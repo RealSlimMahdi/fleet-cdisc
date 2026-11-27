@@ -4,6 +4,13 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: SDTM
+
+- SDTM-F01: `assign(ct_map=)` and `ae_aerel` write a Float source as SAS
+  `BEST.` does before the lookup, so a SAS numeric `1.0` matches the key `"1"`.
+  Before, no row was mapped and `SEX` held `"1.0"`. An unmapped Float is now
+  kept as `"9"`, not `"9.0"`, and the codelist check reads the same text.
+
 ### Study run
 
 #### Added

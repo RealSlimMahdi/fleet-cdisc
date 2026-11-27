@@ -135,6 +135,22 @@ def _settle_on_fail(on_fail: str, summary: str, error: type[Exception]) -> None:
 _CLOCK_UNITS = {"seconds": (1, "S"), "minutes": (60, "M"), "hours": (3600, "H")}
 
 
+def _source_text(source: str, dtype: pl.DataType | None) -> pl.Expr:
+    """Text form of a ``ct_map`` source: a Float writes as SAS ``BEST.``, so 1.0 gives "1"."""
+    from fleet.sdtm.utils import to_char
+
+    if dtype is None:
+        return pl.col(source).cast(pl.String)
+    return to_char(pl.col(source), dtype)
+
+
+def _key_text(key: object) -> str:
+    """Text form of a ``ct_map`` key, by the rule of :func:`_source_text`: 1.0 gives "1"."""
+    if isinstance(key, float) and key.is_integer():
+        return str(int(key))
+    return str(key)
+
+
 def _iso_sign(value: pl.Expr) -> pl.Expr:
     """``"-"`` for a negative span, else empty text."""
     return pl.when(value < 0).then(pl.lit("-")).otherwise(pl.lit(""))
@@ -981,8 +997,12 @@ class SharedVerbsMixin:
                 *source* (raw codes that need remapping).  Requires
                 *source*.  Keys match the text form of the value, so
                 ``{"1": "M"}`` and ``{1: "M"}`` both map a numeric 1; the
-                result is text.  A raw value outside the map is kept as
-                text, as SAS PUT with no OTHER= keeps it.
+                result is text.  A Float source is written as SAS
+                ``BEST.`` writes it, so a SAS numeric ``1.0`` matches the
+                key ``"1"``; a key ``"1.0"`` matches nothing, write
+                ``"1"``.  A raw value outside the map is kept as
+                text, as SAS PUT with no OTHER= keeps it (``9.0``
+                gives ``"9"``).
             ct_validator: Optional pre-built validator instance.
             validate_values: Controls the codelist check of the values the
                 column will hold (after *ct_map*).  ``None`` (default):
@@ -999,6 +1019,11 @@ class SharedVerbsMixin:
             DerivationError: When neither or both of *source* / *value*
                 are given.
             VerbUsageError: When *ct_map* is combined with *value*.
+
+        References:
+            SAS ``PUT(var, fmt.)``: a numeric 1 maps by the text ``1``
+            (``BEST.``), not ``1.0``.  SDTMIG 3.4 section 4.3: a variable
+            with controlled terminology holds the submission value.
 
         Examples:
             Copy, hardcode, and CT-map in one vocabulary::
@@ -1102,9 +1127,9 @@ class SharedVerbsMixin:
         # ── source path ──
         assert source is not None
         if ct_map:
-            text = pl.col(source).cast(pl.String)
+            text = _source_text(source, self._lazy.collect_schema().get(source))
             mapped = text.replace_strict(
-                {str(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
+                {_key_text(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
             )
             ns = self._chain(mapped.alias(target), verb=verb, params=lineage_params)
             ns = self._record_codelist(ns, ct_id, ct_cls, ct_validator)
@@ -1182,18 +1207,18 @@ class SharedVerbsMixin:
         if not valid_values:
             return False
 
+        values = pl.col(source)
+        if value_map:
+            values = _source_text(source, self._lazy.collect_schema().get(source))
         try:
             unique_vals = (
-                self._lazy.select(pl.col(source).drop_nulls().unique())
-                .collect()
-                .to_series()
-                .to_list()
+                self._lazy.select(values.drop_nulls().unique()).collect().to_series().to_list()
             )
         except pl.exceptions.PolarsError:
             # Source values not retrievable — validation did not happen.
             return False
         if value_map:
-            text_map = {str(k): v for k, v in value_map.items()}
+            text_map = {_key_text(k): v for k, v in value_map.items()}
             unique_vals = list(dict.fromkeys(text_map.get(str(v), str(v)) for v in unique_vals))
         # Null and blank are missing values, not CT findings.
         invalid = sorted(

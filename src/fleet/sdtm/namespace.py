@@ -780,7 +780,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         given = aerel_map if aerel_map is not None else self._DEFAULT_AEREL_MAP
         mapping = {k.strip().lower(): v for k, v in given.items()}
 
-        raw = pl.col(source).cast(pl.String)
+        self._require_columns(f"ae_aerel('{target}')", [source])
+        raw = to_char(pl.col(source), self._lazy.collect_schema()[source])
         normalised = raw.str.to_lowercase().str.strip_chars()
         unmapped = (
             self._lazy.select(raw.str.strip_chars().alias("v"))
