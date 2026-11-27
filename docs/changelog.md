@@ -6,48 +6,6 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
-- TA-F16: the 20 therapeutic-area verbs with no `References:` section now
-  cite their rule (admiral templates, NONMEM, ADaM, Kay 1987 for PANSS,
-  admiralmetabolic for the waist ratios). A unit test fails when a verb of
-  the eight TA namespaces has no `References:` section (ADR-0009).
-- TA-F12: a wrong argument now stops with a `DerivationError`:
-  `neuro.mmse_category` and `neuro.moca_category` with cut-offs that do not
-  strictly descend, `onco.confirmed_response_flag` with a negative
-  `confirmation_days`, and `tte.aval()` on a frame with no ADT or STARTDT.
-  A partial text date in `tte.aval`, `peds.age_days`, `peds.age_months` and
-  `peds.age_years` gives null and a warning. The column message of
-  `confirmed_response_flag` no longer lists the internal `__row`.
-- TA-F10: `pk.avalcat` states that a half rounds away from zero, as SAS
-  `ROUND` (ADR-0025), not as R `signif`. `digits=0` raises a Fleet message.
-- TA-F11: the PK verbs read a NaN concentration as missing: `blq_flag`,
-  `blqfn`, `blq_impute`, `mdv`, `log_conc` and `avalcat`. `blq_impute` warns
-  when a BLQ record has no LLOQ and the method needs it.
-- TA-F08: `vaccine.fever_flag`, `metabolic.visceral_fat_flag`,
-  `metabolic.waist_height_ratio`, `metabolic.waist_hip_ratio`,
-  `peds.corrected_age` and `peds.prematurity_flag` give null and one warning
-  for a value outside the range of the unit (ADR-0076). A temperature of 98.6
-  (Fahrenheit) no longer gets FEVFL "Y".
-- TA-F07: `metabolic.body_fat_pct` uses the child equation of Deurenberg
-  1991 for an age of 15 years or less (ADR-0075). A girl of 10 years with
-  BMI 18.5 gets 22.335 %, not 19.1 %.
-- TA-F06: `onco.aval_resp` and `onco.tumor_response_flag` raise on an
-  unknown response text (`"PR "`, `"pr"`, `"iCPD"`), as the three other onco
-  verbs. Before, AVAL and the flag were null with no message. The values of
-  `responses=` are known values for `tumor_response_flag`.
-- TA-F09: `onco.confirmed_response_flag` and `onco.filter_pd` warn, with the
-  group values, on an assessment with no date. The record is not read.
-- TA-F15: `onco.best_overall_response` reads text ADT and reference dates
-  with `str.to_date`, so Polars gives no deprecation warning.
-- TA-F04: `vaccine.aval_adis` finds `<` and `>` at any place in ISORRES,
-  as admiralvaccine `derive_var_aval_adis`. With no ULOQ column, `>1280`
-  gives AVAL 1280, not null; ` <10` and `1:<10` give the LLOQ rule.
-- TA-F03: `peds.age_months` gives completed calendar months, as SAS
-  `INTCK('MONTH', ..., 'C')`. A child is 24 months old on the second
-  birthday, not 23 (ADR-0074).
-- TA-F13: `peds.bmi_percentile_category` gives null for a BMI of zero or
-  below. Before, it gave "Underweight" (CDC 2000) or "Obesity" (WHO 2007).
-- TA-F14: `peds.corrected_age` takes `max_age_years=` (default 3, AAP 2004).
-  Above it the age is not corrected; `None` corrects at all ages (ADR-0074).
 - TA-F01: `tte.param(create_datetime=True)` keeps an event that has a time
   on the day of a date stop (`stop_at=` on an ADSL date column). Before, a
   death at 15:00 on EOSDT was dropped and the subject was censored. A date
@@ -56,11 +14,53 @@ All notable changes to Fleet are documented here.
   the value with the bounds at 15 significant digits (ADR-0025). A BMI of
   exactly 25.0 or 30.0 that is stored just under it gets the upper WHO class,
   and logMAR 0.40 (65 letters) meets "65 or more".
+- TA-F03: `peds.age_months` gives completed calendar months, as SAS
+  `INTCK('MONTH', ..., 'C')`. A child is 24 months old on the second
+  birthday, not 23 (ADR-0074).
+- TA-F04: `vaccine.aval_adis` finds `<` and `>` at any place in ISORRES,
+  as admiralvaccine `derive_var_aval_adis`. With no ULOQ column, `>1280`
+  gives AVAL 1280, not null; ` <10` and `1:<10` give the LLOQ rule.
 - TA-F05: `ophtha.logmar_to_etdrs`, `ophtha.etdrs_to_logmar`,
   `neuro.centiloid`, `metabolic.body_fat_pct`, `metabolic.waist_hip_ratio`
   and `metabolic.waist_height_ratio` keep full precision by default
   (`round_digits=None`, ADR-0025). Pass `round_digits=` to round, or compare
   a rounded QC program with `fleet compare --abs-tol`.
+- TA-F06: `onco.aval_resp` and `onco.tumor_response_flag` raise on an
+  unknown response text (`"PR "`, `"pr"`, `"iCPD"`), as the three other onco
+  verbs. Before, AVAL and the flag were null with no message. The values of
+  `responses=` are known values for `tumor_response_flag`.
+- TA-F07: `metabolic.body_fat_pct` uses the child equation of Deurenberg
+  1991 for an age of 15 years or less (ADR-0075). A girl of 10 years with
+  BMI 18.5 gets 22.335 %, not 19.1 %.
+- TA-F08: `vaccine.fever_flag`, `metabolic.visceral_fat_flag`,
+  `metabolic.waist_height_ratio`, `metabolic.waist_hip_ratio`,
+  `peds.corrected_age` and `peds.prematurity_flag` give null and one warning
+  for a value outside the range of the unit (ADR-0076). A temperature of 98.6
+  (Fahrenheit) no longer gets FEVFL "Y".
+- TA-F09: `onco.confirmed_response_flag` and `onco.filter_pd` warn, with the
+  group values, on an assessment with no date. The record is not read.
+- TA-F10: `pk.avalcat` states that a half rounds away from zero, as SAS
+  `ROUND` (ADR-0025), not as R `signif`. `digits=0` raises a Fleet message.
+- TA-F11: the PK verbs read a NaN concentration as missing: `blq_flag`,
+  `blqfn`, `blq_impute`, `mdv`, `log_conc` and `avalcat`. `blq_impute` warns
+  when a BLQ record has no LLOQ and the method needs it.
+- TA-F12: a wrong argument now stops with a `DerivationError`:
+  `neuro.mmse_category` and `neuro.moca_category` with cut-offs that do not
+  strictly descend, `onco.confirmed_response_flag` with a negative
+  `confirmation_days`, and `tte.aval()` on a frame with no ADT or STARTDT.
+  A partial text date in `tte.aval`, `peds.age_days`, `peds.age_months` and
+  `peds.age_years` gives null and a warning. The column message of
+  `confirmed_response_flag` no longer lists the internal `__row`.
+- TA-F13: `peds.bmi_percentile_category` gives null for a BMI of zero or
+  below. Before, it gave "Underweight" (CDC 2000) or "Obesity" (WHO 2007).
+- TA-F14: `peds.corrected_age` takes `max_age_years=` (default 3, AAP 2004).
+  Above it the age is not corrected; `None` corrects at all ages (ADR-0074).
+- TA-F15: `onco.best_overall_response` reads text ADT and reference dates
+  with `str.to_date`, so Polars gives no deprecation warning.
+- TA-F16: the 20 therapeutic-area verbs with no `References:` section now
+  cite their rule (admiral templates, NONMEM, ADaM, Kay 1987 for PANSS,
+  admiralmetabolic for the waist ratios). A unit test fails when a verb of
+  the eight TA namespaces has no `References:` section (ADR-0009).
 
 ### Study run
 
