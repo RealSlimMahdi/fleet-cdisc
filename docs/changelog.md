@@ -23,6 +23,12 @@ All notable changes to Fleet are documented here.
   the function is declared `@derivation(..., changes_rows=True)`. `trail()`
   shows `(not declared)` for a frame derivation with no `sources=`
   (ADR-0055).
+- LIN-F04: `to_spec_yaml(predecessor=)` checks the columns of the
+  predecessor: it reads the pin of that name, or a frame given as
+  `predecessor=("DM", dm)`. A column that the predecessor does not hold gets
+  a TODO stub, not `origin: Predecessor`. With no pin and no frame, a warning
+  says the origins were not checked. The escape pages of the documentation
+  say this limit. Lineage does not yet follow a frame across `to_frame()`.
 
 ### Study run
 

@@ -917,3 +917,52 @@ def test_row_steps_become_the_dataset_comment(tmp_path):
         "Record selection, in derivation order: after USUBJID, keep the records where "
         "ARMCD != 'SCRNFAIL'."
     )
+
+
+class TestPredecessorColumnsAreChecked:
+    """LIN-F04: after to_frame() and a return to .adam, BMIBL was written as DM.BMIBL."""
+
+    @pytest.fixture
+    def dm(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1       ┆ 70.0   ┆ 170.0  │
+└─────────┴────────┴────────┘
+""")
+
+    @pytest.fixture
+    def custom(self, dm) -> pl.DataFrame:
+        # Built outside the chain, so .adam sees BMIBL and CUSTFL as input columns.
+        return dm.with_columns(
+            BMIBL=pl.col("WEIGHT") / (pl.col("HEIGHT") / 100) ** 2, CUSTFL=pl.lit("Y")
+        )
+
+    @staticmethod
+    def _entries(text: str) -> dict:
+        return {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
+
+    def test_a_column_the_pinned_predecessor_lacks_is_a_stub(self, dm, custom):
+        ns = custom.adam.adsl.pin("DM", dm).derivation(
+            "OBESEFL", expression="pl.when(pl.col('BMIBL') >= 30).then(pl.lit('Y'))"
+        )
+        with pytest.warns(UserWarning, match=r"TODO stubs \(BMIBL, CUSTFL\)"):
+            text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+        entries = self._entries(text)
+        assert entries["WEIGHT"]["predecessor"] == "DM.WEIGHT"
+        for name in ("BMIBL", "CUSTFL"):
+            assert "predecessor" not in entries[name]
+            assert entries[name]["derivation"]["callable"] == f"TODO_{name}"
+        assert "# TODO: BMIBL is not a column of DM" in text
+
+    def test_a_predecessor_frame_can_be_given(self, dm, custom):
+        with pytest.warns(UserWarning, match="TODO stubs"):
+            text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
+        assert "predecessor" not in self._entries(text)["BMIBL"]
+
+    def test_an_unknown_predecessor_is_named_as_not_checked(self, custom):
+        with pytest.warns(UserWarning, match="Predecessor origins were not checked"):
+            custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")

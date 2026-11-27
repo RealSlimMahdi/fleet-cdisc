@@ -3113,7 +3113,7 @@ class SharedVerbsMixin:
         *,
         dataset: str | None = None,
         path: str | Path | None = None,
-        predecessor: str | None = None,
+        predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None,
     ) -> str:
         """Serialise the pipeline's lineage into a define.yaml spec.
 
@@ -3160,7 +3160,13 @@ class SharedVerbsMixin:
                 Only a column present at the start of the chain can be a
                 Predecessor: a column a verb added with no lineage (for
                 example ``merge()``) gets a TODO stub and the warning.
-                ADaM pipelines only.
+                Fleet checks that the predecessor holds each column: it
+                reads the columns of the pin of that name, or of the frame
+                given as ``predecessor=("DM", dm)``.  A column that the
+                predecessor does not hold (one added in native Polars
+                after ``to_frame()``) gets a TODO stub.  With no pin and
+                no frame, a warning says the origins were not checked
+                (LIN-F04).  ADaM pipelines only.
 
         Returns:
             str: The define.yaml document.
@@ -3195,7 +3201,11 @@ class SharedVerbsMixin:
                 "(expected e.g. 'AE' or 'ADSL'). Give the file path as path=."
             )
 
+        pred_frame: pl.DataFrame | pl.LazyFrame | None = None
+        if isinstance(predecessor, tuple):
+            predecessor, pred_frame = predecessor
         pred_ds = predecessor.upper() if predecessor else None
+        pred_cols: set[str] | None = None
         if pred_ds:
             if standard != "adam":
                 raise DerivationError(
@@ -3207,6 +3217,19 @@ class SharedVerbsMixin:
                 raise DerivationError(
                     f"to_spec_yaml(): predecessor {predecessor!r} is not a valid "
                     "dataset name (expected e.g. 'DM' or 'ADSL')."
+                )
+            pinned = getattr(self, "_pinned", {})
+            if pred_frame is not None:
+                pred_cols = set(pred_frame.collect_schema().names())
+            elif pred_ds in pinned:
+                pred_cols = set(pinned[pred_ds][0].columns)
+            else:
+                warnings.warn(
+                    f"to_spec_yaml: Predecessor origins were not checked: {pred_ds} is not "
+                    f"pinned. Pin it (.pin({pred_ds!r}, ...)) or pass "
+                    f"predecessor=({pred_ds!r}, frame), so a column that {pred_ds} does "
+                    "not hold is not written as a Predecessor.",
+                    stacklevel=2,
                 )
 
         try:
@@ -3272,6 +3295,7 @@ class SharedVerbsMixin:
                         and not block.get("ct")
                         and name_pattern.match(source)
                         and (root_cols is None or source in root_cols)
+                        and (pred_cols is None or source in pred_cols)
                     ):
                         entry["origin"] = "Predecessor"
                         entry["predecessor"] = f"{pred_ds}.{source}"
@@ -3302,10 +3326,13 @@ class SharedVerbsMixin:
                         "callable": f"TODO_{col}",
                     }
                 # status == "byproduct": metadata-only (auto-generated column).
-            elif pred_ds:
+            elif pred_ds and (pred_cols is None or col in pred_cols):
                 # Metadata-only carry-through — flowed in untouched.
                 entry["origin"] = "Predecessor"
                 entry["predecessor"] = f"{pred_ds}.{col}"
+            elif pred_ds:
+                comment = f"TODO: {col} is not a column of {pred_ds}. Give its derivation."
+                entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
             entries.append((entry, comment))
 
         if not entries:

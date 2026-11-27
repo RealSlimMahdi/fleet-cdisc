@@ -208,6 +208,15 @@ final_adsl = merged_adsl.adam.adsl.derivation(
 
 This pattern ensures you are never bottlenecked by the package API: if you can write it in Polars, you can execute it in Fleet.
 
+The escape has a limit. `to_frame()` returns a plain Polars frame, and the
+lineage stays on the old namespace. The new `.adam` namespace sees CUSTFL as
+a column of its input. When the study freezes this chain with
+`to_spec_yaml(predecessor="DM")`, pin DM (`.pin("DM", dm)`) or pass
+`predecessor=("DM", dm)`: a column that DM does not hold then gets a TODO
+stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). The first choice for
+logic that must go into the define is a `@derivation` function, which the
+spec names with `callable:`.
+
 ## Subclassing Namespaces
 
 If your organisation uses standard proprietary derivations across multiple datasets, you can extend Fleet namespaces by subclassing them. Every Fleet verb returns `Self`, so a chain of Fleet verbs keeps the subclass type.
