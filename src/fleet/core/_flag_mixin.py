@@ -42,7 +42,9 @@ _FLAG_CRITERIA_KEYWORDS: frozenset[str] = frozenset(
 #: ``VerbUsageError`` instead of being silently ignored.
 _FLAG_MODE_PARAMS: dict[str, frozenset[str]] = {
     "by": frozenset({"first", "last", "max", "min", "before", "after"}),
-    "order_by": frozenset({"first", "last", "before", "after", "exists_after", "exists_before"}),
+    "order_by": frozenset(
+        {"first", "last", "max", "min", "before", "after", "exists_after", "exists_before"}
+    ),
     "value_col": frozenset({"max", "min"}),
     "where": frozenset({"first", "last", "max", "min", "expression"}),
     "from_dataset": frozenset({"exists", "exists_after", "exists_before"}),
@@ -141,7 +143,10 @@ class FlagCriterionMixin:
                 ``"before"``/``"after"``.  An expression flags each row
                 on its own, so *by* raises there and in the exists modes.
             order_by: Sort column(s) required for ``"first"``/``"last"``
-                and ``"before"``/``"after"``.  On a tie among candidates,
+                and ``"before"``/``"after"``.  For ``"max"``/``"min"`` it
+                is optional: the records at the extreme value compete on it,
+                and the first one gets the flag (with no *order_by*, each
+                one gets the flag, with a warning).  On a tie among candidates,
                 ``"last"`` takes the last input record and ``"first"`` the
                 first (SAS ``LAST.``/``FIRST.``); add a sequence variable
                 to remove the dependence on input order.  For
@@ -298,6 +303,7 @@ class FlagCriterionMixin:
                 criteria_lower=mode,
                 grps=grps,
                 value_col=value_col,
+                order_cols=order_cols,
                 where_expr=where_expr,
                 flag_value=flag_value,
                 false_lit=false_lit,
@@ -367,7 +373,7 @@ class FlagCriterionMixin:
                 A tie goes to the first input record.  A missing value sorts
                 last, as admiral: it is first only when every candidate
                 misses it.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             where: Optional pre-filter — only matching rows are candidates.
             flag_all: Flag every tied extreme record instead of one.
             flag_value: Value assigned to flagged records (default ``"Y"``).
@@ -416,7 +422,7 @@ class FlagCriterionMixin:
             order_by: Sort column(s) defining "last" within each group.
                 A tie goes to the last input record.  A missing value sorts
                 last, as admiral, so a record with a missing key is last.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             where: Optional pre-filter — only matching rows are candidates.
             flag_all: Flag every tied extreme record instead of one.
             flag_value: Value assigned to flagged records (default ``"Y"``).
@@ -454,17 +460,24 @@ class FlagCriterionMixin:
         value_col: str,
         mode: Literal["max", "min"] = "max",
         by: str | list[str] | None = None,
+        order_by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_value: str = "Y",
         false_value: str | None = None,
     ) -> Self:
-        """Flag the extreme-valued record(s) per group (``criteria="max"/"min"``).
+        """Flag the extreme-valued record per group (``criteria="max"/"min"``).
 
         Args:
             target: Name of the output flag column.
             value_col: Column whose extreme value is flagged.
             mode: ``"max"`` (default) or ``"min"``.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
+            order_by: Sort column(s) that choose one record when several
+                records have the extreme value: the first of them in this
+                order gets the flag, as ``flag_first`` (a missing value
+                last, then input order).  With no *order_by*, each tied
+                record gets the flag and the verb warns with the count of
+                tied groups.
             where: Optional pre-filter — only matching rows are candidates.
             flag_value: Value assigned to flagged records (default ``"Y"``).
             false_value: Value assigned otherwise (default null).
@@ -473,13 +486,21 @@ class FlagCriterionMixin:
             Self: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
 
+        References:
+            ADaMIG 1.3, section 3.3.8: an analysis flag (ANLzzFL) selects
+            one record for an analysis.  admiral ``derive_var_extreme_flag``
+            with ``order = exprs(desc(AVAL), AVISITN), mode = "first"``.
+            ADR-0013: one flagged record per group.
+
         Examples:
-            Worst-severity record per subject and term::
+            Worst-severity record per subject and term, the first in time
+            on a tie::
 
                 adae = (
                     ae_df.adam.occds
                     .flag_extreme("ANL01FL", value_col="AESEVN",
-                                  by=["USUBJID", "AETERM"])
+                                  by=["USUBJID", "AETERM"],
+                                  order_by=["ASTDT", "AESEQ"])
                     .to_frame()
                 )
         """
@@ -488,6 +509,7 @@ class FlagCriterionMixin:
             criteria=mode,
             value_col=value_col,
             by=by,
+            order_by=order_by,
             where=where,
             flag_value=flag_value,
             false_value=false_value,
@@ -725,11 +747,16 @@ class FlagCriterionMixin:
         criteria_lower,
         grps,
         value_col,
+        order_cols,
         where_expr,
         flag_value,
         false_lit,
     ) -> Self:
-        """Handle max/min value-based extreme flag criteria."""
+        """Handle max/min value-based extreme flag criteria.
+
+        With *order_cols*, the records at the extreme value compete on that
+        order in ``_flag_ranked``, so one record per group gets the flag.
+        """
         if not value_col:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires value_col.")
         if where_expr is not None:
@@ -747,6 +774,33 @@ class FlagCriterionMixin:
                 else pl.col(value_col).min().over(grps)
             )
             row_cond = pl.col(value_col) == agg_val
+        if order_cols:
+            return self._flag_ranked(
+                target,
+                criteria_lower="first",
+                grps=grps,
+                order_cols=order_cols,
+                where_expr=row_cond,
+                flag_all=False,
+                flag_value=flag_value,
+                false_lit=false_lit,
+            )
+        n_tied = (
+            self._lazy.filter(row_cond)
+            .group_by(grps)
+            .len()
+            .filter(pl.col("len") > 1)
+            .select(pl.len())
+            .collect()
+            .item()
+        )
+        if n_tied:
+            warnings.warn(
+                f"flag('{target}', criteria='{criteria_lower}'): {n_tied} group(s) have more "
+                "than one record at the extreme value, and each one gets the flag. Give "
+                "order_by= to flag one record.",
+                stacklevel=4,
+            )
         expr = pl.when(row_cond).then(pl.lit(flag_value)).otherwise(false_lit).alias(target)
         return self._chain(expr, verb="flag")
 

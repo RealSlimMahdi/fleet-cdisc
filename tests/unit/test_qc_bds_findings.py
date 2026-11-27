@@ -151,3 +151,59 @@ def test_flag_first_accepts_one_column_name_for_by() -> None:
     out = advs.adam.flag_first("AFIRSTFL", order_by="AVISITN", by="USUBJID").to_frame()
 
     assert out["AFIRSTFL"].to_list() == ["Y", None]
+
+
+ADLB_TIED_MAX = """\
+┌─────────┬─────────┬─────────┬──────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL │
+│ ---     ┆ ---     ┆ ---     ┆ ---  │
+│ str     ┆ str     ┆ i64     ┆ f64  │
+╞═════════╪═════════╪═════════╪══════╡
+│ 1001    ┆ ALT     ┆ 2       ┆ 80.0 │
+│ 1001    ┆ ALT     ┆ 1       ┆ 80.0 │
+│ 1001    ┆ ALT     ┆ 3       ┆ 40.0 │
+│ 1002    ┆ ALT     ┆ 1       ┆ 30.0 │
+│ 1002    ┆ ALT     ┆ 2       ┆ 20.0 │
+└─────────┴─────────┴─────────┴──────┘
+"""
+
+
+def test_flag_extreme_with_order_by_flags_one_record_per_group() -> None:
+    """BDS-F05: the tied maximum records compete on order_by; the first one gets the flag."""
+    adlb = pl.from_repr(ADLB_TIED_MAX)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = adlb.adam.flag_extreme(
+            "ANL01FL", value_col="AVAL", mode="max", by=["USUBJID", "PARAMCD"], order_by="AVISITN"
+        ).to_frame()
+
+    assert out["ANL01FL"].to_list() == [None, "Y", None, "Y", None]
+
+
+def test_flag_extreme_with_a_tie_and_no_order_by_flags_each_and_warns() -> None:
+    """BDS-F05 (Q3-a): with no order_by each tied record keeps the flag, with a warning."""
+    adlb = pl.from_repr(ADLB_TIED_MAX)
+
+    with pytest.warns(UserWarning, match=r"1 group\(s\) have more than one record"):
+        out = adlb.adam.flag_extreme(
+            "ANL01FL", value_col="AVAL", mode="max", by=["USUBJID", "PARAMCD"]
+        ).to_frame()
+
+    assert out["ANL01FL"].to_list() == ["Y", "Y", None, "Y", None]
+
+
+def test_flag_min_with_where_and_order_by() -> None:
+    """BDS-F05: where= filters first, then the minimum, then order_by on a tie."""
+    adlb = pl.from_repr(ADLB_TIED_MAX)
+
+    out = adlb.adam.flag(
+        "ANL02FL",
+        criteria="min",
+        value_col="AVAL",
+        by=["USUBJID"],
+        order_by="AVISITN",
+        where=pl.col("AVISITN") < 3,
+    ).to_frame()
+
+    assert out["ANL02FL"].to_list() == [None, "Y", None, None, "Y"]

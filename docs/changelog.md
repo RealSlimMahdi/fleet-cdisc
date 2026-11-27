@@ -6,6 +6,10 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: ADaM BDS
 
+#### Added
+
+- `flag_extreme(order_by=)` and `flag(criteria="max"/"min", order_by=)`: the records at the extreme value compete on `order_by`, and one record per group gets the flag, as admiral `derive_var_extreme_flag`. With a tie and no `order_by`, each tied record keeps the flag and a warning gives the count of tied groups (BDS-F05, ADR-0013).
+
 #### Fixed
 
 - `atoxgr`: a frame with 0 records, or with no record whose term has criteria in the direction, gives a null grade on each record; before, it stopped with a Polars error (BDS-F01).

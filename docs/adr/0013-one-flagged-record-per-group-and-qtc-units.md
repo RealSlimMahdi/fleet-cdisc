@@ -7,6 +7,7 @@ The alpha audit of 2 November 2026 (package C) found three verbs that gave a wro
 - **A baseline needs a result.** `baseline_flag` takes a record only when its result is not null or blank and `--STAT` is not NOT DONE. The result is `--STRESC` when present, else `--ORRES`, or the new `result_col=`. When `--ORRES` is present and is not the result, it must hold a value too, unless `--DRVFL` is Y (CG0553). With no result column the verb stops. SDTMIG 3.4 defines `--LOBXFL` as the last non-missing value prior to RFXSTDTC.
 - **One record on a tie, as SAS `LAST.`** (Mahdi, Q1 A). A tie on the last date and time goes to the last record by the new `order_by=`, default `--SEQ`, then input order, with a warning when `order_by=` is not given. This is the admiral `ad_advs.R` order and the result a SAS QC program with PROC SORT and `LAST.` gives. CORE FB2603 and FB2604 expect one flag per group.
 - **`where` filters first.** In `flag(criteria="first"/"last")` a record that fails `where` takes no part, even on a tie. On a tie among candidates, `last` takes the last input record and `first` the first, as SAS PROC SORT with EQUALS and admiral. `flag_all=True` takes the extreme over candidates only.
+- **`flag_extreme` flags one record per group with `order_by=`** (QC report of 9 November 2026, BDS-F05; Mahdi, Q3, 27 November 2026). ADaMIG 1.3, section 3.3.8: an analysis flag selects one record. The records at the extreme value compete on `order_by`, as `first` does (a missing value last, then input order), as admiral `derive_var_extreme_flag(order = exprs(desc(AVAL), AVISITN), mode = "first")`. With a tie and no `order_by`, each tied record keeps the flag, as before, and the verb warns with the count of tied groups (Q3-a).
 - **QTc reads RR in ms by default** (Mahdi, Q2 A), as admiral `compute_qtc`. `rr_unit=` takes `ms`, `msec`, `s` or `sec`. The verb stops when a value cannot be in its unit: an RR under 10 in ms, an RR of 10 or more in seconds, or a QT under 10 ms.
 
 ## Considered options
@@ -21,3 +22,4 @@ The alpha audit of 2 November 2026 (package C) found three verbs that gave a wro
 - `baseline_flag` on a frame with no `--STRESC` or `--ORRES` stops: give `result_col=`.
 - Date-only data with replicates on the last date get one flag, not one per replicate, and a warning.
 - `qtc` on RR in seconds stops until the call gives `rr_unit="s"`.
+- A worst-value flag with no `order_by` warns on each tie; give `order_by=` (for example `["ASTDT", "AESEQ"]`) to flag one record.

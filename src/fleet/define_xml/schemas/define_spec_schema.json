@@ -1812,6 +1812,9 @@
         "by": {
           "anyOf": [
             {
+              "type": "string"
+            },
+            {
               "items": {
                 "type": "string"
               },
@@ -1822,7 +1825,7 @@
             }
           ],
           "default": null,
-          "description": "Partition columns (default ``[\"USUBJID\"]``) for ``\"first\"``/``\"last\"``, ``\"max\"``/``\"min\"`` and ``\"before\"``/``\"after\"``.",
+          "description": "Partition columns, one name or a list (default ``[\"USUBJID\"]``), for ``\"first\"``/``\"last\"``, ``\"max\"``/``\"min\"`` and ``\"before\"``/``\"after\"``.",
           "title": "By"
         },
         "order_by": {
