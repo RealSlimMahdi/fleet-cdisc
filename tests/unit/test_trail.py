@@ -187,3 +187,35 @@ def test_lin_f03_a_frame_derivation_with_no_sources_is_not_declared(capsys):
     out = capsys.readouterr().out
     assert "(not declared)" in out
     assert "(literal)" not in out
+
+
+def test_lin_f05_a_selector_names_the_columns_it_reads(capsys):
+    """LIN-F05: a selector or pl.all() showed (literal), as for a constant."""
+    import polars.selectors as cs
+
+    from fleet.core.lineage import latest_lineage_of
+
+    dm = pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1       ┆ 70.0   ┆ 170.0  │
+└─────────┴────────┴────────┘
+""")
+    ns = (
+        dm.adam.derivation("TOTAL", expression=pl.sum_horizontal(cs.numeric()))
+        .derivation("KEY", expression=pl.concat_str(pl.all()))
+        .assign("FLAG", value="Y")
+    )
+    sources = {n.name: n.sources for n in latest_lineage_of(ns)}
+    assert sources == {
+        "TOTAL": ["WEIGHT", "HEIGHT"],
+        "KEY": ["USUBJID", "WEIGHT", "HEIGHT", "TOTAL"],
+        "FLAG": [],
+    }
+    ns.trail()
+    out = capsys.readouterr().out
+    assert "WEIGHT, HEIGHT" in out
+    assert out.count("(literal)") == 1

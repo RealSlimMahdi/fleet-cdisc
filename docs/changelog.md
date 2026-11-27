@@ -29,6 +29,10 @@ All notable changes to Fleet are documented here.
   a TODO stub, not `origin: Predecessor`. With no pin and no frame, a warning
   says the origins were not checked. The escape pages of the documentation
   say this limit. Lineage does not yet follow a frame across `to_frame()`.
+- LIN-F05: lineage expands a selector (`cs.numeric()`), a regex or
+  `pl.all()` against the schema of the frame, so `trail()`, the DAG and the
+  order check of `to_spec_yaml` name the columns it reads. Before, the trail
+  showed `(literal)`, as for a constant.
 
 ### Study run
 

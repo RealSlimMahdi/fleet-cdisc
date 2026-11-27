@@ -521,7 +521,7 @@ class SharedVerbsMixin:
         self._validate_chain_exprs(exprs, verb)
         new = copy.copy(self)
         new._lazy = self._lazy.with_columns(list(exprs))
-        record_lineage(new, exprs, verb=verb, params=params)
+        record_lineage(new, exprs, verb=verb, params=params, before=self._lazy)
         return new
 
     def _validate_chain_exprs(self, exprs: tuple[pl.Expr, ...], verb: str) -> None:

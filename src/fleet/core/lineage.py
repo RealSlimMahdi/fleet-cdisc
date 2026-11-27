@@ -72,10 +72,22 @@ def _expr_output_name(expr: pl.Expr) -> str | None:
         return None
 
 
-def _expr_sources(expr: pl.Expr) -> list[str]:
-    """Return the deduplicated list of source columns referenced by *expr*."""
+def _expr_sources(expr: pl.Expr, before: pl.LazyFrame | None = None) -> list[str]:
+    """Return the deduplicated list of source columns referenced by *expr*.
+
+    A selector (``cs.numeric()``), a regex or ``pl.all()`` has no root
+    names: Polars expands it only against a schema.  With *before* (the
+    frame the expression runs on), the expression is expanded against its
+    schema and the columns are read from the plan text (LIN-F05).  The
+    plan text is not a stable Polars interface; a test pins it.
+    """
     try:
-        return list(dict.fromkeys(expr.meta.root_names()))
+        names = list(dict.fromkeys(expr.meta.root_names()))
+        if names or before is None:
+            return names
+        schema = before.collect_schema()
+        plan = pl.LazyFrame(schema=schema).select(expr).explain(optimized=False)
+        return [c for c in schema.names() if f'col("{c}")' in plan]
     except Exception:
         return []
 
@@ -246,6 +258,7 @@ def record_lineage(
     exprs: tuple[pl.Expr, ...],
     verb: str | None = None,
     params: dict[str, Any] | None = None,
+    before: pl.LazyFrame | None = None,
 ) -> None:
     """Append one ``VariableNode`` per expression to ``owner._lineage``.
 
@@ -262,6 +275,8 @@ def record_lineage(
         params: Verb keyword arguments to record (already keyed by the
             verb's kwarg names).  When omitted, a best-effort stack
             capture of the verb frame's non-default kwargs is attempted.
+        before: The frame the expressions run on; it expands a selector
+            or ``pl.all()`` to the columns it reads.
     """
     # Lazy import to avoid circulars at module import time.
     from fleet.core.dag import VariableNode
@@ -292,7 +307,7 @@ def record_lineage(
             VariableNode(
                 name=name,
                 verb=verb,
-                sources=_expr_sources(expr),
+                sources=_expr_sources(expr, before),
                 method=method_path,
                 domain=domain,
                 params=params,
