@@ -325,20 +325,25 @@ def _check_row_steps(steps: list[dict[str, Any]], names: list[str], context: str
             )
 
 
-def _spec_order_hazards(nodes: list[Any]) -> dict[str, str]:
+def _spec_order_hazards(
+    nodes: list[Any], root_cols: frozenset[str] | set[str] = frozenset()
+) -> dict[str, str]:
     """Targets whose frozen block cannot give the inline value, with the reason.
 
     ``to_spec_yaml`` writes the last step of each target, in frame order.
     That loses the inline value when a target is changed after another
     step read it, or when its last step reads the target itself after an
     earlier step wrote it (``AVAL`` from ``LBSTRESN``, then
-    ``AVAL.round(2)``).
+    ``AVAL.round(2)``).  A column of the input frame (*root_cols*) counts
+    as a write before the first step, so an input ``AVAL`` that a step
+    reads and a later step rounds is a hazard too (LIN-F01).
     """
     writes: dict[str, list[int]] = {}
     for i, node in enumerate(nodes):
         writes.setdefault(node.name, []).append(i)
     hazards: dict[str, str] = {}
-    for name, idx in writes.items():
+    for name, verb_idx in writes.items():
+        idx = [-1, *verb_idx] if name in root_cols else verb_idx
         if len(idx) < 2:
             continue
         readers = sorted(
@@ -350,7 +355,7 @@ def _spec_order_hazards(nodes: list[Any]) -> dict[str, str]:
         )
         if readers:
             hazards[name] = f"{name} is changed after {', '.join(readers)} read it"
-        elif name in nodes[idx[-1]].sources:
+        elif len(verb_idx) > 1 and name in nodes[idx[-1]].sources:
             hazards[name] = f"the last step of {name} reads {name}, which an earlier step wrote"
     return hazards
 
@@ -3164,12 +3169,12 @@ class SharedVerbsMixin:
         except _MISSING_COLUMN_ERRORS as err:
             raise self._enrich_collect_error(err) from err
         derived = {n.name: n for n in latest_lineage_of(self)}
-        hazards = _spec_order_hazards(lineage_of(self))
         name_pattern = re.compile(r"^[A-Z_][A-Z0-9_]{0,7}$")
         # The columns at the start of the chain: only they can be a carry-through
         # or a Predecessor; a column a verb added with no lineage node is a stub.
         root_lazy = getattr(self, "_root_lazy", None)
         root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
+        hazards = _spec_order_hazards(lineage_of(self), root_cols or frozenset())
 
         entries: list[tuple[dict[str, Any], str | None]] = []
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})

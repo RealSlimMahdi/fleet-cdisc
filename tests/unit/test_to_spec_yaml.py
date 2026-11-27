@@ -572,3 +572,41 @@ class TestDatasetArgument:
         text = ae_ns.to_spec_yaml(dataset="ae", path=path)
         assert path.read_text(encoding="utf-8") == text
         assert "name: AE" in text
+
+
+class TestInputColumnRewrite:
+    """LIN-F01: an input column rewritten after a step read it froze with no warning."""
+
+    @pytest.fixture
+    def advs(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬─────────┬─────────┬────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL   ┆ ABLFL │
+│ ---     ┆ ---     ┆ ---     ┆ ---    ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64    ┆ str   │
+╞═════════╪═════════╪═════════╪════════╪═══════╡
+│ 1       ┆ SYSBP   ┆ 0       ┆ 120.44 ┆ Y     │
+│ 1       ┆ SYSBP   ┆ 1       ┆ 130.46 ┆ null  │
+└─────────┴─────────┴─────────┴────────┴───────┘
+""")
+
+    def test_an_input_column_changed_after_a_read_is_a_stub(self, advs):
+        ns = (
+            advs.adam.baseline("BASE", aval="AVAL", baseline_flag="ABLFL", by=["USUBJID", "PARAMCD"])
+            .chg("CHG", aval="AVAL", base="BASE")
+            .derivation("AVAL", expression="pl.col('AVAL').round(1)")
+        )
+        with pytest.warns(UserWarning, match="AVAL is changed after BASE, CHG read it"):
+            text = ns.to_spec_yaml(dataset="ADVS")
+        variables = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
+        assert variables["AVAL"]["derivation"] == {
+            "algorithm": "derivation",
+            "callable": "TODO_AVAL",
+        }
+
+    def test_an_input_column_rewritten_from_itself_is_not_a_stub(self, advs):
+        ns = advs.adam.derivation("AVAL", expression="pl.col('AVAL').round(1)")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            text = ns.to_spec_yaml(dataset="ADVS")
+        assert "TODO_AVAL" not in text

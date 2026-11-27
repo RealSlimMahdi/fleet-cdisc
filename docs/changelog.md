@@ -4,6 +4,13 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: lineage and spec
+
+- LIN-F01: `to_spec_yaml` counts a column of the input frame as the first
+  write. An input AVAL that BASE and CHG read and a later step rounds is now
+  a TODO stub with a warning. Before, the spec froze with no warning and
+  `from_spec` gave other BASE and CHG values.
+
 ### Study run
 
 #### Added
