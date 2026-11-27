@@ -4,6 +4,18 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: therapeutic areas
+
+- TA-F02: `metabolic.bmi_category_adult` and `ophtha.bcva_criterion` compare
+  the value with the bounds at 15 significant digits (ADR-0025). A BMI of
+  exactly 25.0 or 30.0 that is stored just under it gets the upper WHO class,
+  and logMAR 0.40 (65 letters) meets "65 or more".
+- TA-F05: `ophtha.logmar_to_etdrs`, `ophtha.etdrs_to_logmar`,
+  `neuro.centiloid`, `metabolic.body_fat_pct`, `metabolic.waist_hip_ratio`
+  and `metabolic.waist_height_ratio` keep full precision by default
+  (`round_digits=None`, ADR-0025). Pass `round_digits=` to round, or compare
+  a rounded QC program with `fleet compare --abs-tol`.
+
 ### Study run
 
 #### Added

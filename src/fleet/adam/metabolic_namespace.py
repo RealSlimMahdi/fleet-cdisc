@@ -51,7 +51,7 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         *,
         waist_col: str,
         hip_col: str,
-        round_digits: int | None = 3,
+        round_digits: int | None = None,
     ) -> Self:
         """Derive waist-to-hip ratio: ``waist_col / hip_col``.
 
@@ -62,8 +62,10 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             target: Name of the output column.
             waist_col: Column containing waist circumference.
             hip_col: Column containing hip circumference.
-            round_digits: Decimal places to round to (default ``3``), half
-                away from zero (SAS ``ROUND``, ADR-0025).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -92,7 +94,7 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         *,
         waist_col: str,
         height_col: str,
-        round_digits: int | None = 3,
+        round_digits: int | None = None,
     ) -> Self:
         """Derive waist-to-height ratio: ``waist_col / height_col``.
 
@@ -102,8 +104,10 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             target: Name of the output column.
             waist_col: Column containing waist circumference.
             height_col: Column containing height.
-            round_digits: Decimal places to round to (default ``3``), half
-                away from zero (SAS ``ROUND``, ADR-0025).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -135,7 +139,7 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         sex_col: str,
         sex_male_value: str = "M",
         sex_female_value: str = "F",
-        round_digits: int | None = 1,
+        round_digits: int | None = None,
     ) -> Self:
         """Estimate body fat percentage using the Deurenberg formula.
 
@@ -151,8 +155,10 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             sex_col: Column containing sex code.
             sex_male_value: Value indicating male (default ``"M"``).
             sex_female_value: Value indicating female (default ``"F"``).
-            round_digits: Decimal places to round to (default ``1``), half
-                away from zero (SAS ``ROUND``, ADR-0025).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -262,8 +268,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         """Categorise an adult BMI with the WHO cut-offs.
 
         Default classes: Underweight (< 18.5), Normal weight (18.5 to < 25.0),
-        Overweight (25.0 to < 30.0), Obese (>= 30.0).  A null, NaN or infinite
-        BMI gets null.  For a child, use ``peds.bmi_percentile_category``.
+        Overweight (25.0 to < 30.0), Obese (>= 30.0).  The BMI is compared at
+        15 significant digits.  A null, NaN or infinite BMI gets null.  For a child, use ``peds.bmi_percentile_category``.
 
         Args:
             target: Name of the output column.
@@ -282,7 +288,9 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             WHO. Obesity: preventing and managing the global epidemic. WHO Technical
             Report Series 894 (2000): adult classes at 18.5, 25.0 and 30.0 kg/m2.
             admiral ``derive_vars_cat``: a missing value gets no class.
-            ADR-0026: the adult rule lives in ``metabolic``.
+            ADR-0026: the adult rule lives in ``metabolic``. ADR-0025: the BMI is
+            compared with the bounds at 15 significant digits, as ``nrind``, so a BMI
+            of exactly 25.0 that is stored as 24.999999999999996 is Overweight.
 
         Examples:
             Categorise an adult BMI::
@@ -309,7 +317,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
                 f"bmi_category_adult('{target}'): the label bounds {bounds} do not strictly "
                 "ascend. Give the labels in increasing order of their upper bound."
             )
-        bmi = pl.col(bmi_col).cast(pl.Float64).fill_nan(None)
+        # Compare at 15 significant digits: 64 kg / 1.6 m**2 is stored as 24.999999999999996.
+        bmi = pl.col(bmi_col).cast(pl.Float64).fill_nan(None).round_sig_figs(15)
         chain = pl.when(bmi.is_null()).then(pl.lit(None, dtype=pl.String))
         for label, upper in thresholds:
             chain = chain.when(bmi < upper).then(pl.lit(label))

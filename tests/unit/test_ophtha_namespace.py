@@ -357,3 +357,42 @@ class TestBcvaCriterion:
             df.adam.ophtha.bcva_criterion(
                 "X", value_col="ETDRS", threshold=50, direction="eq"
             ).to_frame()
+
+
+def test_bcva_criterion_on_the_threshold_from_logmar():
+    """TA-F02, TA-F05: logMAR 0.40 is 65 letters (stored 64.99999999999999) and meets ">= 65"."""
+    bcva = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ LOGMAR │
+│ ---     ┆ ---    │
+│ str     ┆ f64    │
+╞═════════╪════════╡
+│ S001    ┆ 0.4    │
+│ S002    ┆ 0.3    │
+│ S003    ┆ 0.301  │
+└─────────┴────────┘
+""")
+    out = (
+        bcva.adam.ophtha.logmar_to_etdrs("ETDRS", source="LOGMAR")
+        .bcva_criterion("GE65FL", value_col="ETDRS", threshold=65)
+        .bcva_criterion("GE70FL", value_col="ETDRS", threshold=70)
+        .to_frame()
+    )
+    assert out["ETDRS"][2] == pytest.approx(69.95)
+    assert out["GE65FL"].to_list() == ["Y", "Y", "Y"]
+    assert out["GE70FL"].to_list() == [None, "Y", None]
+
+
+def test_etdrs_to_logmar_keeps_full_precision_by_default():
+    """TA-F05: the stored logMAR is not rounded unless round_digits is given."""
+    df = pl.from_repr("""
+┌───────┐
+│ ETDRS │
+│ ---   │
+│ f64   │
+╞═══════╡
+│ 57.33 │
+└───────┘
+""")
+    out = df.adam.ophtha.etdrs_to_logmar("LOGMAR", source="ETDRS").to_frame()
+    assert out["LOGMAR"][0] == -0.02 * 57.33 + 1.7

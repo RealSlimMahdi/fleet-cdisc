@@ -69,15 +69,14 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         tracer: str | None = None,
         pipeline: str | None = None,
         ref_region: str = "Whole Cerebellum",
-        round_digits: int | None = 2,
+        round_digits: int | None = None,
     ) -> Self:
         """Convert amyloid PET SUVR to the Centiloid scale.
 
         ``Centiloid = slope * SUVR + intercept``.  Provide either *slope* and
         *intercept* directly or *tracer* + *pipeline* for a built-in lookup.
         A SUVR of zero or below gives a null value (admiralneuro
-        ``compute_centiloid`` stops on it). The value is rounded half away
-        from zero (SAS ``ROUND``, ADR-0025).
+        ``compute_centiloid`` stops on it).
 
         Args:
             target: Name of the output column.
@@ -87,7 +86,10 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             tracer: Tracer name for built-in lookup.
             pipeline: Pipeline name for built-in lookup.
             ref_region: Reference region (default ``"Whole Cerebellum"``).
-            round_digits: Decimal places to round to (default ``2``).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.

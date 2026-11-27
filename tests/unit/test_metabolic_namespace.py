@@ -400,7 +400,7 @@ class TestSexOtherThanMaleOrFemale:
         result = df.adam.metabolic.body_fat_pct(
             "BFPCT", bmi_col="BMI", age_col="AGE", sex_col="SEX"
         ).to_frame()
-        assert result["BFPCT"].to_list() == [23.0, 33.8, None, None, None]
+        assert result["BFPCT"].to_list() == [23.0, pytest.approx(33.8), None, None, None]
 
     def test_body_fat_pct_with_numeric_sex_codes(self):
         df = pl.from_repr(self.FRAME).with_columns(pl.col("SEX").replace({"M": "1", "F": "2"}))
@@ -412,7 +412,7 @@ class TestSexOtherThanMaleOrFemale:
             sex_male_value="1",
             sex_female_value="2",
         ).to_frame()
-        assert result["BFPCT"].to_list() == [23.0, 33.8, None, None, None]
+        assert result["BFPCT"].to_list() == [23.0, pytest.approx(33.8), None, None, None]
 
     def test_visceral_fat_flag(self):
         df = pl.from_repr(self.FRAME)
@@ -442,3 +442,48 @@ def test_ratio_verbs_give_null_for_a_zero_denominator():
     )
     assert result["WAISTHIP"].to_list() == [None, None, 0.9]
     assert result["WAISTHGT"].to_list() == [None, None, 0.5]
+
+
+def test_bmi_on_a_who_bound_gets_the_upper_class():
+    """TA-F02: a BMI of exactly 25 or 30, stored just under it, gets the upper WHO class."""
+    advs = pl.from_repr("""
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ S001    ┆ 64.0   ┆ 160.0  │
+│ S002    ┆ 76.8   ┆ 160.0  │
+│ S003    ┆ 86.7   ┆ 170.0  │
+└─────────┴────────┴────────┘
+""")
+    out = (
+        advs.adam.bmi("BMI", weight="WEIGHT", height="HEIGHT")
+        .to_frame()
+        .adam.metabolic.bmi_category_adult("BMICAT", bmi_col="BMI")
+        .to_frame()
+    )
+    assert out["BMI"][0] < 25.0
+    assert out["BMICAT"].to_list() == ["Overweight", "Obese", "Obese"]
+
+
+def test_metabolic_verbs_keep_full_precision_by_default():
+    """TA-F05: body_fat_pct and the two waist ratios store the unrounded value (ADR-0025)."""
+    advs = pl.from_repr("""
+┌─────────┬────────┬────────┬────────┬──────┬─────┬─────┐
+│ USUBJID ┆ WSTCIR ┆ HIPCIR ┆ HEIGHT ┆ BMI  ┆ AGE ┆ SEX │
+│ ---     ┆ ---    ┆ ---    ┆ ---    ┆ ---  ┆ --- ┆ --- │
+│ str     ┆ f64    ┆ f64    ┆ f64    ┆ f64  ┆ i64 ┆ str │
+╞═════════╪════════╪════════╪════════╪══════╪═════╪═════╡
+│ S001    ┆ 91.0   ┆ 97.0   ┆ 172.0  ┆ 27.0 ┆ 55  ┆ M   │
+└─────────┴────────┴────────┴────────┴──────┴─────┴─────┘
+""")
+    out = (
+        advs.adam.metabolic.body_fat_pct("BFPCT", bmi_col="BMI", age_col="AGE", sex_col="SEX")
+        .waist_hip_ratio("WAISTHIP", waist_col="WSTCIR", hip_col="HIPCIR")
+        .waist_height_ratio("WAISTHGT", waist_col="WSTCIR", height_col="HEIGHT")
+        .to_frame()
+    )
+    assert out["BFPCT"][0] == pytest.approx(28.85, abs=1e-12)
+    assert out["WAISTHIP"][0] == 91.0 / 97.0
+    assert out["WAISTHGT"][0] == 91.0 / 172.0
