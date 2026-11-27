@@ -674,3 +674,122 @@ def test_a_wrong_argument_gives_a_fleet_error(call, error, message) -> None:
     """BDS-F15: a wrong argument gives a Fleet error that names the verb, not a raw error."""
     with pytest.raises(error, match=message):
         call(pl.from_repr(ADVS_SBP)).to_frame()
+
+
+ADLB_LIVER_NO_BASE = """\
+┌─────────┬────────────────────────────────────┬───────┬────────┬───────┬──────┬────────┐
+│ USUBJID ┆ ATOXDSCH                           ┆ AVAL  ┆ AVALU  ┆ ANRHI ┆ BASE ┆ BNRIND │
+│ ---     ┆ ---                                ┆ ---   ┆ ---    ┆ ---   ┆ ---  ┆ ---    │
+│ str     ┆ str                                ┆ f64   ┆ str    ┆ f64   ┆ f64  ┆ str    │
+╞═════════╪════════════════════════════════════╪═══════╪════════╪═══════╪══════╪════════╡
+│ 1001    ┆ Alanine aminotransferase increased ┆ 801.0 ┆ U/L    ┆ 40.0  ┆ null ┆ HIGH   │
+│ 1002    ┆ Blood bilirubin increased          ┆ 400.0 ┆ umol/L ┆ 21.0  ┆ null ┆ HIGH   │
+│ 1003    ┆ Alanine aminotransferase increased ┆ 801.0 ┆ U/L    ┆ 40.0  ┆ null ┆ NORMAL │
+└─────────┴────────────────────────────────────┴───────┴────────┴───────┴──────┴────────┘
+"""
+
+
+@pytest.mark.parametrize("system", ["ctcae_v5", "ctcae_v5_uscv", "ctcae_v6", "ctcae_v6_uscv"])
+def test_atoxgr_abnormal_baseline_and_no_base_gives_null_with_a_warning(system: str) -> None:
+    """BDS-F03 (Q1): BNRIND HIGH and no BASE: the grade is null, and one warning counts them."""
+    adlb = pl.from_repr(ADLB_LIVER_NO_BASE)
+
+    with pytest.warns(UserWarning, match=r"2 record\(s\) have an abnormal BNRIND and no BASE"):
+        out = adlb.adam.atoxgr(
+            "ATOXGRH", system=system, direction="H", term_var="ATOXDSCH", unit_var="AVALU"
+        ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == [None, None, "4"]
+
+
+def test_atoxgr_missing_base_uln_grades_against_uln() -> None:
+    """BDS-F03 (Q1-a): missing_base="uln" applies the ULN rule when BASE is missing."""
+    adlb = pl.from_repr(ADLB_LIVER_NO_BASE)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = adlb.adam.atoxgr(
+            "ATOXGRH",
+            system="ctcae_v5",
+            direction="H",
+            term_var="ATOXDSCH",
+            unit_var="AVALU",
+            missing_base="uln",
+        ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == ["4", "4", "4"]
+    assert out["BNRIND"].to_list() == ["HIGH", "HIGH", "NORMAL"]
+
+
+def test_atoxgr_refuses_an_unknown_missing_base() -> None:
+    """BDS-F03: missing_base takes "null" or "uln"."""
+    with pytest.raises(VerbUsageError, match="missing_base"):
+        pl.from_repr(ADLB_LIVER_NO_BASE).adam.atoxgr(
+            "G", direction="H", term_var="ATOXDSCH", unit_var="AVALU", missing_base="0"
+        )
+
+
+@pytest.mark.parametrize(
+    ("system", "aval", "unit"),
+    [
+        ("ctcae_v5_uscv", 150.0, "mg/dL"),
+        ("ctcae_v5", 1.71, "mmol/L"),
+        ("ctcae_v4_uscv", 150.0, "mg/dL"),
+        ("ctcae_v6", 1.71, "mmol/L"),
+    ],
+)
+def test_atoxgr_triglycerides_at_the_lower_limit_are_grade_1(
+    system: str, aval: float, unit: str
+) -> None:
+    """BDS-F08 (Q1): CTCAE "150 mg/dL - 300 mg/dL; 1.71 mmol/L - 3.42 mmol/L": 150 is grade 1."""
+    adlb = pl.DataFrame(
+        {"ATOXDSCH": ["Hypertriglyceridemia"] * 2, "AVAL": [aval, aval * 0.999], "AVALU": unit}
+    )
+
+    out = adlb.adam.atoxgr(
+        "ATOXGRH", system=system, direction="H", term_var="ATOXDSCH", unit_var="AVALU"
+    ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == ["1", "0"]
+
+
+@pytest.mark.parametrize("system", ["ctcae_v5", "ctcae_v5_uscv"])
+def test_atoxgr_ggt_at_two_times_baseline_is_grade_1(system: str) -> None:
+    """BDS-F10 (Q1): GGT at exactly 2.0 x an abnormal baseline is grade 1, as ALP."""
+    adlb = pl.from_repr("""\
+┌─────────┬────────────────────────────────┬───────┬───────┬───────┬──────┬────────┐
+│ USUBJID ┆ ATOXDSCH                       ┆ AVAL  ┆ AVALU ┆ ANRHI ┆ BASE ┆ BNRIND │
+│ ---     ┆ ---                            ┆ ---   ┆ ---   ┆ ---   ┆ ---  ┆ ---    │
+│ str     ┆ str                            ┆ f64   ┆ str   ┆ f64   ┆ f64  ┆ str    │
+╞═════════╪════════════════════════════════╪═══════╪═══════╪═══════╪══════╪════════╡
+│ 1001    ┆ GGT increased                  ┆ 120.0 ┆ U/L   ┆ 40.0  ┆ 60.0 ┆ HIGH   │
+│ 1001    ┆ Alkaline phosphatase increased ┆ 120.0 ┆ U/L   ┆ 40.0  ┆ 60.0 ┆ HIGH   │
+│ 1002    ┆ GGT increased                  ┆ 119.0 ┆ U/L   ┆ 40.0  ┆ 60.0 ┆ HIGH   │
+└─────────┴────────────────────────────────┴───────┴───────┴───────┴──────┴────────┘
+""")
+
+    out = adlb.adam.atoxgr(
+        "ATOXGRH", system=system, direction="H", term_var="ATOXDSCH", unit_var="AVALU"
+    ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == ["1", "1", "0"]
+
+
+def test_atoxgr_matches_the_indicator_without_case() -> None:
+    """BDS-F11: BNRIND "High" is abnormal, as "HIGH": both take the baseline rule."""
+    adlb = pl.from_repr("""\
+┌─────────┬────────────────────────────────────┬───────┬───────┬───────┬───────┬────────┐
+│ USUBJID ┆ ATOXDSCH                           ┆ AVAL  ┆ AVALU ┆ ANRHI ┆ BASE  ┆ BNRIND │
+│ ---     ┆ ---                                ┆ ---   ┆ ---   ┆ ---   ┆ ---   ┆ ---    │
+│ str     ┆ str                                ┆ f64   ┆ str   ┆ f64   ┆ f64   ┆ str    │
+╞═════════╪════════════════════════════════════╪═══════╪═══════╪═══════╪═══════╪════════╡
+│ 1001    ┆ Alanine aminotransferase increased ┆ 801.0 ┆ U/L   ┆ 40.0  ┆ 100.0 ┆ HIGH   │
+│ 1002    ┆ Alanine aminotransferase increased ┆ 801.0 ┆ U/L   ┆ 40.0  ┆ 100.0 ┆ High   │
+└─────────┴────────────────────────────────────┴───────┴───────┴───────┴───────┴────────┘
+""")
+
+    out = adlb.adam.atoxgr(
+        "ATOXGRH", system="ctcae_v5", direction="H", term_var="ATOXDSCH", unit_var="AVALU"
+    ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == ["3", "3"]

@@ -36,8 +36,89 @@ FILES <- c(
 )
 
 # Fleet deviations from admiral: list(system = list(TERM = function(entry) entry)).
-# Each override must state its reason in a comment. None today.
-OVERRIDES <- list()
+# Each override must state its reason in a comment, and is a line of ADR-0014.
+# An override reads the arms as admiral wrote them, so it checks the arm it
+# changes and stops when a new admiral version moves it.
+
+when_node <- function(arm) fromJSON(arm$when, simplifyVector = FALSE)
+
+# BDS-F08. CTCAE v4.03, v5.0 and v6.0, Hypertriglyceridemia, grade 1:
+# "150 mg/dL - 300 mg/dL; 1.71 mmol/L - 3.42 mmol/L". The lower limit has no
+# ">" sign, so 150 mg/dL (1.71 mmol/L) is grade 1. admiral: AVAL > 150.
+trig_lower_limit_inclusive <- function(entry) {
+  node <- when_node(entry$arms[[5]])
+  stopifnot(identical(entry$arms[[5]]$then, "1"), identical(node$op, "gt"))
+  node$op <- "ge"
+  entry$arms[[5]]$when <- one_line(node)
+  entry
+}
+
+# BDS-F10. CTCAE v5.0, GGT increased, grade 1: "2.0 - 2.5 x baseline if
+# baseline was abnormal", the same words as Alkaline phosphatase increased,
+# where admiral uses >=. admiral: AVAL > 2 * BASE for GGT.
+ggt_two_times_baseline_inclusive <- function(entry) {
+  node <- when_node(entry$arms[[9]])
+  cmp <- node$args[[2]]
+  stopifnot(
+    identical(entry$arms[[9]]$then, "1"), identical(cmp$op, "gt"),
+    isTRUE(all.equal(cmp$args[[2]]$args[[1]]$args[[1]], 2))
+  )
+  node$args[[2]]$op <- "ge"
+  entry$arms[[9]]$when <- one_line(node)
+  entry
+}
+
+# BDS-F03. CTCAE v5.0 and v6.0, the liver terms: "if baseline was abnormal" the
+# grade is a multiple of the baseline. With BNRIND abnormal and no BASE the
+# grade cannot be derived, so it is null. admiral gives "0". atoxgr
+# (missing_base="uln") can grade these rows against ULN instead.
+null_without_base <- function(entry) {
+  stopifnot("BNRIND" %in% entry$required_vars, is.null(entry$arms[[1]]$then))
+  no_base_arm <- list(
+    when = one_line(list(op = "and", args = list(
+      list(op = "in", args = list(list(var = "BNRIND"), list(param = "high_indicator"))),
+      list(op = "is_na", args = list(list(var = "BASE")))
+    ))),
+    then = NULL
+  )
+  entry$arms <- append(entry$arms, list(no_base_arm), after = 1)
+  entry
+}
+
+compose <- function(...) {
+  fs <- list(...)
+  function(entry) Reduce(function(e, f) f(e), fs, entry)
+}
+
+liver <- c(
+  "Alanine aminotransferase increased", "Aspartate aminotransferase increased",
+  "Alkaline phosphatase increased", "GGT increased", "Blood bilirubin increased"
+)
+v5_overrides <- c(
+  setNames(rep(list(null_without_base), length(liver)), liver),
+  list(
+    "GGT increased" = compose(ggt_two_times_baseline_inclusive, null_without_base),
+    "Hypertriglyceridemia" = trig_lower_limit_inclusive
+  )
+)
+v5_overrides <- v5_overrides[!duplicated(names(v5_overrides), fromLast = TRUE)]
+# CTCAE v6.0 Alkaline phosphatase increased has no BNRIND rule: admiral gives
+# NA when BASE is missing, so it needs no override.
+v6_liver <- setdiff(liver, "Alkaline phosphatase increased")
+v6_overrides <- c(
+  setNames(rep(list(null_without_base), length(v6_liver)), v6_liver),
+  list("Hypertriglyceridemia" = trig_lower_limit_inclusive)
+)
+v4_overrides <- list("Hypertriglyceridemia" = trig_lower_limit_inclusive)
+
+OVERRIDES <- list(
+  ctcae_v4 = v4_overrides,
+  ctcae_v4_uscv = v4_overrides,
+  ctcae_v5 = v5_overrides,
+  ctcae_v5_uscv = v5_overrides,
+  ctcae_v6 = v6_overrides,
+  ctcae_v6_uscv = v6_overrides
+)
 
 OPS <- c(
   "&" = "and", "|" = "or", ">" = "gt", "<" = "lt", ">=" = "ge", "<=" = "le",

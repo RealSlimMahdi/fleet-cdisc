@@ -1372,6 +1372,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         unit_var: str,
         signif_dig: int = 15,
         indicators: dict[str, list[str]] | None = None,
+        missing_base: Literal["null", "uln"] = "null",
     ) -> Self:
         """Derive a toxicity grade, as admiral ``derive_var_atoxgr_dir``.
 
@@ -1381,10 +1382,17 @@ class AdamNamespace(SharedADaMVerbsMixin):
         follows the admiral ``case_when``: for example, a null ``BNRIND``
         counts as not abnormal and the ULN criteria apply, and CTCAE v5 INR
         takes the worse of the absolute and the baseline cut-offs (admiral
-        COMMENT: worst case, assume on anticoagulation).  The term and the
-        unit match without case.  A row with another unit, a null unit, no
-        criteria or a population no criteria cover gets a null grade.  Every
-        row stays, in its order.
+        COMMENT: worst case, assume on anticoagulation).  The term, the
+        unit and the indicator values (BNRIND) match without case.  A row
+        with another unit, a null unit, no criteria or a population no
+        criteria cover gets a null grade.  Every row stays, in its order.
+
+        Fleet follows the CTCAE text where admiral differs (ADR-0014):
+        triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1, GGT at
+        exactly 2.0 x an abnormal baseline is grade 1 (CTCAE v5), and a
+        liver term (ALT, AST, ALP, GGT, blood bilirubin; CTCAE v5 and v6)
+        with an abnormal BNRIND and no BASE gets a null grade, with a
+        warning (*missing_base*).
 
         The ``ctcae_*``, ``daids`` systems hold SI cut-offs (hemoglobin in
         g/L); the ``*_uscv`` systems hold US conventional units (g/dL).  A
@@ -1405,6 +1413,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
             indicators: Values of the indicator params of the criteria
                 (default ``{"high_indicator": ["HIGH", "H"],
                 "low_indicator": ["LOW", "L"]}``).
+            missing_base: ``"null"`` (default): a liver term with an
+                abnormal BNRIND and no BASE gets a null grade, because CTCAE
+                grades it against the baseline value.  ``"uln"``: such a row
+                is graded against ULN, as a normal baseline, for a study
+                whose SAP states it.
 
         Returns:
             AdamNamespace: A fresh namespace wrapping the graded frame.
@@ -1413,16 +1426,21 @@ class AdamNamespace(SharedADaMVerbsMixin):
             DerivationError: When *direction* is not ``"L"`` or ``"H"``,
                 *signif_dig* is not a positive integer, or a needed column
                 is missing.
+            VerbUsageError: When *missing_base* is not ``"null"`` or ``"uln"``.
 
         Warns:
             UserWarning: Once, with the *term_var* values that have no
-                criteria in any direction (their grade is null).
+                criteria in any direction (their grade is null).  Once, with
+                the count of rows with an abnormal BNRIND and no BASE, when
+                *missing_base* is ``"null"``.
 
         References:
             admiral ``derive_var_atoxgr_dir`` and the metadata tables
             ``atoxgr_criteria_ctcv4/5/6`` and ``atoxgr_criteria_daids``
             (SI and USCV), admiral 1.4.1, where ``get_unit_expr`` is required;
             NCI CTCAE v4.03, v5.0, v6.0; DAIDS grading table v2.1. ADR-0028.
+            ADR-0014: the CTCAE text where admiral differs (BDS-F03, BDS-F08,
+            BDS-F10, BDS-F11).
 
         Examples:
             Grade low-direction anemia using CTCAE v5::
@@ -1456,6 +1474,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
             unit_var=unit_var,
             signif_dig=signif_dig,
             indicators=indicators,
+            missing_base=missing_base,
         )
         return self._materialise_then(graded)
 

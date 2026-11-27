@@ -8,12 +8,15 @@ All notable changes to Fleet are documented here.
 
 #### Added
 
+- `atoxgr(missing_base=)`: `"null"` (default) or `"uln"`, for a liver term with an abnormal BNRIND and no BASE (BDS-F03, ADR-0014).
 - `flag_extreme(order_by=)` and `flag(criteria="max"/"min", order_by=)`: the records at the extreme value compete on `order_by`, and one record per group gets the flag, as admiral `derive_var_extreme_flag`. With a tie and no `order_by`, each tied record keeps the flag and a warning gives the count of tied groups (BDS-F05, ADR-0013).
 - `on_treatment(missing_adt=)`: `"Y"` (default) gives Y to a record with no ADT and a treatment start, as admiral `derive_var_ontrtfl`; `"null"` keeps a null flag (BDS-F06, ADR-0065).
 - `shift(missing_value=)`: a missing category reads as `"NULL"` (default), as admiral `derive_var_shift`; `None` keeps a null shift (BDS-F14, ADR-0065).
 
 #### Changed
 
+- `atoxgr`: the CTCAE criteria follow the CTCAE text where admiral differs (ADR-0014). An abnormal BNRIND with no BASE gives a null grade for ALT, AST, ALP, GGT and blood bilirubin in CTCAE v5 and v6, with one warning that gives the count; `missing_base="uln"` grades these rows against ULN (BDS-F03). Triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1 in CTCAE v4, v5 and v6 (BDS-F08). GGT at exactly 2.0 x an abnormal baseline is grade 1 in CTCAE v5 (BDS-F10). admiral gives grade 0 in the three cases.
+- `atoxgr`: the indicator values (BNRIND) match without case, as the term and the unit; before, "High" was read as a normal baseline (BDS-F11, ADR-0014).
 - `baseline`: with no `by=`, the group is USUBJID, PARAMCD and BASETYPE when the dataset has BASETYPE; before, a record of a BASETYPE with no baseline record took the baseline of another BASETYPE (BDS-F04, ADR-0065).
 - `on_treatment`: a record with no ADT (or a partial `--DTC`) and a treatment start gets Y; before, it got null (BDS-F06, ADR-0065).
 - `shift`: a missing category gives `"NULL to LOW"`; before, the shift was null (BDS-F14, ADR-0065).

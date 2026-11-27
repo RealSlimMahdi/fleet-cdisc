@@ -1165,6 +1165,16 @@
           "default": null,
           "description": "Values of the indicator params of the criteria (default ``{\"high_indicator\": [\"HIGH\", \"H\"], \"low_indicator\": [\"LOW\", \"L\"]}``).",
           "title": "Indicators"
+        },
+        "missing_base": {
+          "default": "null",
+          "description": "``\"null\"`` (default): a liver term with an abnormal BNRIND and no BASE gets a null grade, because CTCAE grades it against the baseline value.",
+          "enum": [
+            "null",
+            "uln"
+          ],
+          "title": "Missing Base",
+          "type": "string"
         }
       },
       "required": [
