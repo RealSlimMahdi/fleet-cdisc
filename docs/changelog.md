@@ -6,6 +6,10 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F01: `tte.param(create_datetime=True)` keeps an event that has a time
+  on the day of a date stop (`stop_at=` on an ADSL date column). Before, a
+  death at 15:00 on EOSDT was dropped and the subject was censored. A date
+  stop covers the full day (ADR-0043).
 - TA-F02: `metabolic.bmi_category_adult` and `ophtha.bcva_criterion` compare
   the value with the bounds at 15 significant digits (ADR-0025). A BMI of
   exactly 25.0 or 30.0 that is stored just under it gets the upper WHO class,

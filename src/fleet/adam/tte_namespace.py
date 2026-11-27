@@ -137,7 +137,8 @@ class TTENamespace(SharedADaMVerbsMixin):
                 non-null date ends the observation: records after it are
                 dropped, and its CNSR and EVNTDESC go onto a censored row.
                 The CNSR values are distinct integers >= 1 and differ from
-                the *censors* keys.
+                the *censors* keys. A date column covers the full day, also
+                with *create_datetime*.
             keep_reason: Keys of *censors* whose frame keeps its own CNSR
                 and EVNTDESC, also when a stop date applies (for example
                 no baseline assessment).

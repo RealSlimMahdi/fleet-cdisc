@@ -35,6 +35,7 @@ _STOP = "__stopdt__"
 _STOP_COL = "__stop_col__"
 _STOP_CNSR = "__stop_cnsr__"
 _STOP_DESC = "__stop_desc__"
+_STOP_DAY = "__stop_is_day__"
 _FROM = "__cnsr_from__"
 
 _STOP_AT_FORM = 'stop_at={"EOSDT": (4, "END OF STUDY"), "NACTDT": (2, "NEW ANTICANCER THERAPY")}'
@@ -99,9 +100,14 @@ def _candidates(
     after = pl.DataFrame()
     if stops is not None:
         df = df.join(stops, on=subject_keys, how="left", nulls_equal=True)
-        late = pl.col(_STOP).is_not_null() & (pl.col(_ADT) > pl.col(_STOP))
+        # A date stop covers the full day; a date-time stop keeps the time (ADR-0043).
+        after_day = pl.col(_ADT).cast(pl.Date) > pl.col(_STOP).cast(pl.Date)
+        after_time = pl.col(_ADT) > pl.col(_STOP)
+        late = pl.col(_STOP).is_not_null() & (
+            pl.when(pl.col(_STOP_DAY)).then(after_day).otherwise(after_time)
+        )
         after = df.filter(late).with_columns(stamps).select(keys + [_ADT, _KIND, _SRC])
-        df = df.filter(~late).drop(_STOP)
+        df = df.filter(~late).drop(_STOP, _STOP_DAY)
     if df.is_empty():
         return pl.DataFrame(), after
 
@@ -222,8 +228,10 @@ def _stop_frame(
 ) -> pl.DataFrame:
     """Per subject: the first stop date, its column, its CNSR and its EVNTDESC.
 
-    On a date tie, the first column in *stop_at* order wins.
+    On a date tie, the first column in *stop_at* order wins. ``_STOP_DAY`` is
+    true when the stop column is a date, so the stop covers the full day.
     """
+    day_cols = [c for c in stop_at if adsl.schema[c] == pl.Date]
     dates = {c: pl.col(c).cast(date_dtype) for c in stop_at}
     first = pl.min_horizontal(list(dates.values()))
     column = pl.coalesce([pl.when(expr == first).then(pl.lit(col)) for col, expr in dates.items()])
@@ -234,6 +242,7 @@ def _stop_frame(
         pl.col(_STOP_COL)
         .replace_strict({c: v[1] for c, v in stop_at.items()}, default=None, return_dtype=pl.String)
         .alias(_STOP_DESC),
+        pl.col(_STOP_COL).is_in(day_cols).alias(_STOP_DAY),
     )
 
 
@@ -484,7 +493,7 @@ def select_tte(
         + [pl.col(src).alias(dst) for src, dst in flags.items()]
     )
     stops = _stop_frame(adsl, subject_keys, stop_codes, date_dtype) if stop_codes else None
-    stop_dates = stops.select(subject_keys + [_STOP]) if stops is not None else None
+    stop_dates = stops.select(subject_keys + [_STOP, _STOP_DAY]) if stops is not None else None
 
     frames = _cross_strata(sources, by, keys)
     pools: dict[str, list[pl.DataFrame]] = {"event": [], "censor": []}
