@@ -5,7 +5,7 @@ Accessed via ``df.adam.peds`` on any Polars DataFrame.
 
 Key derivations, inspired by pharmaverse/admiralpeds and pediatric standards (not ports; values can differ):
   - ``age_days``          — age in whole days between two date columns
-  - ``age_months``        — age in whole calendar months
+  - ``age_months``        — age in completed calendar months
   - ``age_years``         — age in completed years (or decimal years)
   - ``corrected_age``     — gestational-corrected age for preterm infants
   - ``prematurity_flag``  — flag infants born before *threshold* gestational weeks
@@ -76,13 +76,18 @@ class PedsNamespace(SharedADaMVerbsMixin):
     Inherits shared verbs from ``SharedADaMVerbsMixin``.
     """
 
-    def _age_in_days(self, verb: str, birth_date: str, analysis_date: str) -> pl.Expr:
-        """Days from *birth_date* to *analysis_date*; ``--DTC`` text by its date, a number raises."""
+    def _days(self, verb: str, birth_date: str, analysis_date: str) -> tuple[pl.Expr, pl.Expr]:
+        """The birth and analysis dates as ``pl.Date``; ``--DTC`` text by its date, a number raises."""
         schema = self._lazy.collect_schema()
-        analysis, birth = (
+        birth, analysis = (
             to_day(pl.col(c), schema.get(c), verb=verb).cast(pl.Date)
-            for c in (analysis_date, birth_date)
+            for c in (birth_date, analysis_date)
         )
+        return birth, analysis
+
+    def _age_in_days(self, verb: str, birth_date: str, analysis_date: str) -> pl.Expr:
+        """Days from *birth_date* to *analysis_date*."""
+        birth, analysis = self._days(verb, birth_date, analysis_date)
         return (analysis - birth).dt.total_days()
 
     # ------------------------------------------------------------------ #
@@ -130,7 +135,12 @@ class PedsNamespace(SharedADaMVerbsMixin):
         birth_date: str,
         analysis_date: str,
     ) -> Self:
-        """Compute age in whole months (floor of days / 30.4375).
+        """Compute age in completed calendar months.
+
+        The month difference, minus 1 when the day of the month of birth is
+        not yet reached: a child born on 2021-03-01 is 24 months old on
+        2023-03-01.  A child born on the 31st completes a month on the 1st of
+        the next month when the month is short.
 
         Args:
             target: Name of the output column.
@@ -151,12 +161,19 @@ class PedsNamespace(SharedADaMVerbsMixin):
                 )
 
         References:
-            admiral ``derive_vars_duration`` (pharmaverse): one month = 30.4375 days
-            (365.25 / 12). A month of 30 days gives a different answer.
+            SAS ``INTCK('MONTH', BRTHDT, ADT, 'C')`` and admiral ``compute_duration``
+            with ``type = "interval"`` (pharmaverse): completed calendar months, the
+            rule of ``age_years`` for months (ADR-0025). The CDC 2000 table row is
+            the row of the completed month (ADR-0026). admiral with the default
+            ``type = "duration"`` (days / 30.4375) is one month lower on some
+            birthdays. ADR-0074.
         """
-        days = self._age_in_days("age_months", birth_date, analysis_date)
-        expr = (days / 30.4375).floor().cast(pl.Int64).alias(target)
-        return self._chain(expr)
+        birth, ref = self._days("age_months", birth_date, analysis_date)
+        months = (ref.dt.year().cast(pl.Int64) - birth.dt.year().cast(pl.Int64)) * 12 + (
+            ref.dt.month().cast(pl.Int64) - birth.dt.month().cast(pl.Int64)
+        )
+        not_reached = (ref.dt.day() < birth.dt.day()).cast(pl.Int64)
+        return self._chain((months - not_reached).alias(target))
 
     # ------------------------------------------------------------------ #
     # 3. age_years — age in completed years                               #
@@ -230,20 +247,25 @@ class PedsNamespace(SharedADaMVerbsMixin):
         age_days_col: str,
         gestational_weeks_col: str,
         term_weeks: int = 40,
+        max_age_years: float | None = 3,
         round_digits: int | None = None,
     ) -> Self:
         """Compute gestational-corrected age in decimal years.
 
         Corrected age = (age in days − 7 × (term_weeks − gestational_weeks)) /
-        365.25.  No correction when gestational weeks >= *term_weeks*.  A null
-        or NaN gestational age gives a null result; if the SAP assumes term
-        birth, fill the column with *term_weeks* before the call.
+        365.25.  No correction when gestational weeks >= *term_weeks*, or when
+        the chronological age is above *max_age_years*.  Before the term date
+        the corrected age is negative.  A null or NaN gestational age gives a
+        null result; if the SAP assumes term birth, fill the column with
+        *term_weeks* before the call.
 
         Args:
             target: Name of the output column.
             age_days_col: Column containing age in days.
             gestational_weeks_col: Column containing gestational age in weeks.
             term_weeks: Full-term threshold (default ``40``).
+            max_age_years: Chronological age in years above which the age is
+                not corrected (default ``3``).  ``None`` corrects at all ages.
             round_digits: Decimal places, SAS ``ROUND`` (half away from
                 zero).  ``None`` (default) keeps full precision (ADR-0025).
 
@@ -263,13 +285,18 @@ class PedsNamespace(SharedADaMVerbsMixin):
         References:
             American Academy of Pediatrics, Committee on Fetus and Newborn. Age
             terminology during the perinatal period. Pediatrics. 2004;114(5):1362-1364:
-            corrected age = chronological age minus the weeks born before 40 weeks.
-            One year = 365.25 days, as admiral ``compute_age_years``. ADR-0025.
+            corrected age = chronological age minus the weeks born before 40 weeks,
+            used for children up to 3 years of age who were born preterm; check the
+            SAP for another limit. One year = 365.25 days, as admiral
+            ``compute_age_years``. ADR-0025, ADR-0074.
         """
         from fleet.adam.utils import sas_round
 
         ga = pl.col(gestational_weeks_col).cast(pl.Float64).fill_nan(None)
         premature_days = pl.when(ga >= term_weeks).then(0.0).otherwise(7 * (term_weeks - ga))
+        if max_age_years is not None:
+            too_old = pl.col(age_days_col) / 365.25 > max_age_years
+            premature_days = pl.when(too_old).then(0.0).otherwise(premature_days)
         years = (pl.col(age_days_col) - premature_days) / 365.25
         return self._chain(sas_round(years, round_digits).alias(target))
 
@@ -349,7 +376,7 @@ class PedsNamespace(SharedADaMVerbsMixin):
         (z < -2), Normal (-2 to +1), Overweight (> +1 to +2) or Obesity
         (z > +2).
 
-        A null, NaN or infinite BMI, a null age, an age out of the range of
+        A null, NaN, infinite, zero or negative BMI, a null age, an age out of the range of
         the reference, or a sex that is neither *sex_male_value* nor
         *sex_female_value* gives null.  Check the SAP for the reference and
         for the age rule (completed months or exact age).
@@ -414,7 +441,7 @@ class PedsNamespace(SharedADaMVerbsMixin):
             pl.col(bmi_col).cast(pl.Float64).alias("__bmi__"),
         )
         classed = loaders[reference](keyed)
-        bmi_ok = pl.col("__bmi__").is_finite()
+        bmi_ok = pl.col("__bmi__").is_finite() & (pl.col("__bmi__") > 0)
         result = classed.with_columns(
             pl.when(bmi_ok).then(pl.col("__class__")).alias(target)
         ).select(*[c for c in df.columns if c != target], target)

@@ -6,6 +6,13 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F03: `peds.age_months` gives completed calendar months, as SAS
+  `INTCK('MONTH', ..., 'C')`. A child is 24 months old on the second
+  birthday, not 23 (ADR-0074).
+- TA-F13: `peds.bmi_percentile_category` gives null for a BMI of zero or
+  below. Before, it gave "Underweight" (CDC 2000) or "Obesity" (WHO 2007).
+- TA-F14: `peds.corrected_age` takes `max_age_years=` (default 3, AAP 2004).
+  Above it the age is not corrected; `None` corrects at all ages (ADR-0074).
 - TA-F01: `tte.param(create_datetime=True)` keeps an event that has a time
   on the day of a date stop (`stop_at=` on an ADSL date column). Before, a
   death at 15:00 on EOSDT was dropped and the subject was censored. A date
