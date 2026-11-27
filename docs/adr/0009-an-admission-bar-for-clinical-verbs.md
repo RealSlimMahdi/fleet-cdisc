@@ -15,7 +15,7 @@ The architecture review of 30 August 2026 (candidate 3, #160) found two problems
 - **Delete the weak verbs.** Rejected: the shared verbs fill the completion list, not the TA verbs, so deleting four names changes 45 completions into 41. The `fleet migrate` precedent (six spellings of `assign` became one) stays available if the surface keeps growing.
 - **Filter autocomplete.** Rejected: Pylance builds completions statically and never calls `__dir__`, and a TA verb must chain into `.derivation()` and `.to_frame()`, so the inherited verbs must stay visible.
 - **An `inherited=False` parameter on `verbs()`.** Rejected: the same call would return a different row count depending on a flag. A column and a plain Polars filter do the same work with no new behaviour.
-- **A unit test that fails on a docstring without `References:`.** Deferred: the rule costs nothing in prose, and a fake citation passes a format check anyway. Revisit if the surface keeps growing.
+- **A unit test that fails on a docstring without `References:`.** Deferred: the rule costs nothing in prose, and a fake citation passes a format check anyway. Revisit if the surface keeps growing. Taken on 27 November 2026 for the eight TA namespaces (QC TA-F16): 20 verbs had no section, so the prose rule was not enough. Each new text was checked against its source.
 - **Admit a verb when a published standard fixes a constant, with no wrong-answer test.** Rejected: it admits every formula the SAP already gives, and the surface grows with verbs that save typing only.
 
 ## Grandfathered verbs

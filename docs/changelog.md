@@ -6,6 +6,10 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F16: the 20 therapeutic-area verbs with no `References:` section now
+  cite their rule (admiral templates, NONMEM, ADaM, Kay 1987 for PANSS,
+  admiralmetabolic for the waist ratios). A unit test fails when a verb of
+  the eight TA namespaces has no `References:` section (ADR-0009).
 - TA-F12: a wrong argument now stops with a `DerivationError`:
   `neuro.mmse_category` and `neuro.moca_category` with cut-offs that do not
   strictly descend, `onco.confirmed_response_flag` with a negative

@@ -94,6 +94,11 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
                                      hip_col="HIPCIR")
                     .to_frame()
                 )
+
+        References:
+            admiralmetabolic ``derive_param_waisthip`` (pharmaverse): WAISTHIP =
+            WSTCIR / HIPCIR (ADR-0009 keeps the verb as grandfathered). ADR-0025 (full
+            precision), ADR-0076 (a ratio above 2 means two units).
         """
         ratio = pl.when(pl.col(hip_col) != 0).then(pl.col(waist_col) / pl.col(hip_col))
         expr = sas_round(_plausible_ratio("waist_hip_ratio", ratio), round_digits)
@@ -138,6 +143,12 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
                                         height_col="HEIGHT")
                     .to_frame()
                 )
+
+        References:
+            admiralmetabolic ``derive_param_waisthgt`` (pharmaverse): WAISTHGT =
+            WSTCIR / HEIGHT, both in one unit (ADR-0009 keeps the verb as
+            grandfathered). ADR-0025 (full precision), ADR-0076 (a ratio above 2 means
+            two units).
         """
         ratio = pl.when(pl.col(height_col) != 0).then(pl.col(waist_col) / pl.col(height_col))
         expr = sas_round(_plausible_ratio("waist_height_ratio", ratio), round_digits)

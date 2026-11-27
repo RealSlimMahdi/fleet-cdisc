@@ -208,6 +208,13 @@ class PKNamespace(SharedADaMVerbsMixin):
                                 lloq_col="PCLLOQ", method="half_lloq")
                     .to_frame()
                 )
+
+        References:
+            ADR-0015: a record is BLQ on a number below the LLOQ, or on no number and
+            a BLQ text. No CDISC standard fixes the substitution: LLOQ/2, 0, LLOQ and
+            missing are analysis conventions (ADaMIG-NCA 1.0 leaves the rule to the
+            SAP; the admiral ADPC template adds LLOQ/2 records with DTYPE "HALFLLOQ").
+            Check the SAP.
         """
         valid_methods = {"half_lloq", "zero", "lloq", "missing"}
         if method not in valid_methods:
@@ -272,6 +279,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .nominal_time("NTIME", from_col="PCTPTNUM")
                     .to_frame()
                 )
+
+        References:
+            Unit conversion only (a chain verb by ADR-0009): 1 min = 60 s,
+            1 h = 3600 s, 1 d = 86400 s. The nominal time comes from the protocol
+            schedule (ADaMIG-NCA 1.0 NFRLT).
         """
         valid_units = set(_UNIT_SCALE)
         for u in (input_unit, output_unit):
@@ -326,6 +338,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .predose_flag("PREFL", time_col="NFRLT", include_zero=True)
                     .to_frame()
                 )
+
+        References:
+            No standard fixes the pre-dose window; the caller supplies it from the
+            protocol or SAP (ADaMIG-NCA 1.0 leaves it to the study). Check the SAP.
         """
         t = pl.col(time_col).cast(pl.Float64)
         upper = (t <= 0.0) if include_zero else (t < 0.0)
@@ -360,6 +376,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                                      dose_col="DOSE")
                     .to_frame()
                 )
+
+        References:
+            Analysis convention: concentration / dose; a dose of 0 or a missing dose
+            gives missing, as SAS gives a missing value for a division by 0.
         """
         dose = pl.col(dose_col).cast(pl.Float64)
         conc = pl.col(conc_col).cast(pl.Float64)
@@ -394,6 +414,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .evid("EVID")
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: EVID 0 is an observation record, 1 a dose, 2 an
+            other-type event, 3 a reset and 4 a reset and dose.
         """
         if from_col is not None:
             expr = pl.col(from_col).cast(pl.Int64).alias(target)
@@ -427,6 +451,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .mrrlt("MRRLT", arrlt_col="ARRLT")
                     .to_frame()
                 )
+
+        References:
+            admiral ADPC template (``ad_adpc.R``, pharmaverse):
+            ``MRRLT = if_else(ARRLT < 0, 0, ARRLT)``.
         """
         t = pl.col(arrlt_col).cast(pl.Float64)
         return self._chain(pl.when(t < 0.0).then(pl.lit(0.0)).otherwise(t).alias(target))
@@ -469,6 +497,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                            lloq_col="PCLLOQ")
                     .to_frame()
                 )
+
+        References:
+            The same BLQ rule as :meth:`blq_flag`: SDTMIG 3.4 PC (PCSTRESC holds
+            every result as text, PCSTRESN numeric results only); ADaMIG-NCA 1.0 and
+            ADaM popPK 1.0 BLQFL. ADR-0015.
         """
         cond = self._is_blq(
             "blqfn",
@@ -509,6 +542,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .log_conc("DVL", conc_col="DV")
                     .to_frame()
                 )
+
+        References:
+            Convention: the log of zero or of a negative value is missing, as SAS
+            ``LOG``, which gives a missing value and a note for such an argument.
         """
         valid_bases = {"e", "2", "10"}
         if base not in valid_bases:
@@ -615,6 +652,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .amt("AMT", dose_col="EXDOSE", evid_col="EVID")
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: AMT is the dose amount on a dose record (EVID 1, or
+            EVID 4 reset and dose); it is not given on an observation.
         """
         dose = pl.col(dose_col).cast(pl.Float64)
         evid = pl.col(evid_col).cast(pl.Int64)
@@ -658,6 +699,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .cmt("CMT", evid_col="EVID", dose_cmt=1, conc_cmt=2)
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: CMT is the compartment of the dose or of the
+            observation. The compartment numbers come from the PK model, so the caller
+            supplies them.
         """
         evid = pl.col(evid_col).cast(pl.Int64)
         return self._chain(
@@ -719,6 +765,13 @@ class PKNamespace(SharedADaMVerbsMixin):
                              lloq_col="PCLLOQ")
                     .to_frame()
                 )
+
+        References:
+            ADR-0015: the BLQ rule of :meth:`blq_flag`; another record keeps the
+            source text. admiral ADPC template (``ad_adpc.R``, pharmaverse):
+            ``AVALCAT1`` is the BLQ text, else ``prettyNum(signif(AVAL, digits = 3))``.
+            *digits* rounds half away from zero, as SAS ``ROUND`` (ADR-0025), where R
+            ``signif`` rounds a half to even.
         """
         if digits is not None and digits < 1:
             raise DerivationError(f"avalcat(): digits={digits}. Give 1 or more significant digits.")
@@ -759,6 +812,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .anl_flag("ANL01FL")
                     .to_frame()
                 )
+
+        References:
+            ADaMIG v1.3 ANLzzFL: the analysis rule comes from the SAP. admiral ADPC
+            template (``ad_adpc.R``, pharmaverse): ``ANL01FL = "Y"`` on every record,
+            ``ANL02FL = "Y"`` on records with no DTYPE.
         """
         if exclude_dtype:
             expr = (

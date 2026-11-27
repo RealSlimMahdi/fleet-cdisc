@@ -133,6 +133,10 @@ class PedsNamespace(SharedADaMVerbsMixin):
                               analysis_date="RFSTDTC")
                     .to_frame()
                 )
+
+        References:
+            One date difference: analysis date minus birth date, in days (ADR-0009
+            keeps the verb as grandfathered).
         """
         expr = self._age_in_days("age_days", birth_date, analysis_date).cast(pl.Int64).alias(target)
         return self._chain(expr)

@@ -366,6 +366,11 @@ class TTENamespace(SharedADaMVerbsMixin):
                     .aval(unit="months")
                     .to_frame()
                 )
+
+        References:
+            admiral ``derive_vars_duration`` (pharmaverse): ``add_one = TRUE`` adds
+            one day to a duration of zero or more; one week = 7 days, one month =
+            30.4375 days, one year = 365.25 days. ADR-0043.
         """
         if unit not in _UNIT_DAYS:
             raise DerivationError(
@@ -431,6 +436,11 @@ class TTENamespace(SharedADaMVerbsMixin):
 
                 km = adtte_ns.km_data("OS", by=["TRT01P"])
                 # lifelines: kmf.fit(km["duration"], km["event"])
+
+        References:
+            CDISC ADaM BDS-TTE v1.0: CNSR = 0 is the event and CNSR > 0 a censored
+            time. The frame is the input of ``lifelines.KaplanMeierFitter.fit``; no
+            estimate is computed here.
         """
         df = self.to_frame()
         missing = [c for c in ("AVAL", "CNSR") if c not in df.columns]

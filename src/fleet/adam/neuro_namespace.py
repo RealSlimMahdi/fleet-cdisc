@@ -364,6 +364,12 @@ class NeuroNamespace(SharedADaMVerbsMixin):
                                  general_col="PANSSGEN")
                     .to_frame()
                 )
+
+        References:
+            Kay SR, Fiszbein A, Opler LA. The positive and negative syndrome scale
+            (PANSS) for schizophrenia. Schizophr Bull. 1987;13(2):261-276: the total is
+            the sum of the positive, negative and general psychopathology scales
+            (ADR-0009 keeps the verb as grandfathered).
         """
         schema = self._lazy.collect_schema()
         for col in (positive_col, negative_col, general_col):
