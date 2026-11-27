@@ -842,7 +842,9 @@ class SharedVerbsMixin:
         Only *derived* variables appear; columns that pass through untouched
         from the source frame are not listed. When a variable is derived more
         than once, each derivation is shown in pipeline order. Variables with
-        no source column (e.g. hardcoded constants) are marked ``(literal)``.
+        no source column (e.g. hardcoded constants) are marked ``(literal)``;
+        a frame ``@derivation`` with no ``sources=`` is marked
+        ``(not declared)``, because Fleet cannot know what it read.
 
         Returns:
             Self: The same namespace instance (unchanged); call further
@@ -885,6 +887,8 @@ class SharedVerbsMixin:
             covered = {col for dep in node.pin_sources for col in dep.source_cols}
             local = [src for src in node.sources if src not in covered]
             labels = [_label(dep) for dep in node.pin_sources]
+            if not node.sources_declared and not local and not labels:
+                labels = ["(not declared)"]
             entries.append((node.name, node.verb, [*local, *labels], node.domain))
         for dep in nodeless:
             entries.append((dep.target_col, dep.verb, [_label(dep)], dep.target_domain))
@@ -1755,6 +1759,14 @@ class SharedVerbsMixin:
                 f"Derivation '{drv.name}' is kind={drv.kind!r} but fn() returned "
                 f"{type(result).__name__!r} — expected pl.DataFrame."
             )
+        same_rows = result.height == df.height
+        if not same_rows and not drv.changes_rows:
+            raise VerbUsageError(
+                f"derivation '{drv.name}' changed the number of rows "
+                f"({df.height} -> {result.height}). Declare it: "
+                "@derivation(targets=[...], changes_rows=True), or filter with "
+                ".whereclauses()."
+            )
         self._note_row_change(f"derivation {drv.name}", df, result)
         missing = [t for t in drv.targets if t not in result.columns]
         if missing:
@@ -1770,8 +1782,29 @@ class SharedVerbsMixin:
             if drv.targets
             else [c for c in result.columns if c not in df.columns]
         )
+        # A column the function changed is written by it, declared or not (LIN-F03).
+        # After a row change no column can be compared, so each one counts.
+        changed = [
+            c
+            for c in df.columns
+            if c in result.columns
+            and c not in targets
+            and not (same_rows and result[c].equals(df[c]))
+        ]
+        dropped = [c for c in df.columns if c not in result.columns]
+        if same_rows and (changed or dropped):
+            what = ", ".join(
+                f"{verb} {cols}"
+                for verb, cols in (("changed", changed), ("dropped", dropped))
+                if cols
+            )
+            warnings.warn(
+                f"derivation '{drv.name}': {what}, not declared in targets=. Lineage "
+                "records the changed columns as written by this derivation.",
+                stacklevel=3,
+            )
         ns = self._materialise_then(result)
-        return _append_lineage_nodes(ns, drv, targets=targets)
+        return _append_lineage_nodes(ns, drv, targets=[*targets, *changed])
 
     @staticmethod
     def _note_row_change(step: str, before: pl.DataFrame, after: pl.DataFrame) -> None:

@@ -126,6 +126,12 @@ def add_pop_flags(df: pl.DataFrame) -> pl.DataFrame:
     )
 ```
 
+Fleet compares the frame before and after the call. A column that the
+function changes and that is not in `targets=` gets a warning, and lineage
+records it as written by the derivation. A change in the number of rows is
+refused unless the function is declared `changes_rows=True`; filter records
+with `.whereclauses()` instead (ADR-0055).
+
 ### A new parameter row: `derive_param`
 
 ```python

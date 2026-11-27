@@ -244,12 +244,16 @@ class TestMultiTargetFrameDerivation:
         }
 
     def test_to_spec_yaml_names_the_first_target(self, dm, pop_flags):
-        text = dm.adam.adsl.derivation(pop_flags).to_spec_yaml(dataset="ADSL")
+        with pytest.warns(UserWarning, match=r"changed \['WEIGHT'\]"):
+            ns = dm.adam.adsl.derivation(pop_flags)
+        text = ns.to_spec_yaml(dataset="ADSL")
         blocks = {
             v["name"]: v.get("derivation") for v in yaml.safe_load(text)["datasets"][0]["variables"]
         }
-        assert blocks["SAFFL"] == {"algorithm": "derivation", "callable": pop_flags.dotted_path}
-        assert blocks["ITTFL"] == {"algorithm": "derivation", "from_callable": "SAFFL"}
+        # WEIGHT is the first column, in frame order, that the function writes (LIN-F03).
+        assert blocks["WEIGHT"] == {"algorithm": "derivation", "callable": pop_flags.dotted_path}
+        for name in ("SAFFL", "ITTFL"):
+            assert blocks[name] == {"algorithm": "derivation", "from_callable": "WEIGHT"}
 
     def test_from_callable_does_not_run_the_function_again(self, dm, pop_flags, spec_file):
         inline = dm.adam.adsl.derivation(pop_flags).to_frame()

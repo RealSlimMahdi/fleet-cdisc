@@ -592,7 +592,9 @@ class TestInputColumnRewrite:
 
     def test_an_input_column_changed_after_a_read_is_a_stub(self, advs):
         ns = (
-            advs.adam.baseline("BASE", aval="AVAL", baseline_flag="ABLFL", by=["USUBJID", "PARAMCD"])
+            advs.adam.baseline(
+                "BASE", aval="AVAL", baseline_flag="ABLFL", by=["USUBJID", "PARAMCD"]
+            )
             .chg("CHG", aval="AVAL", base="BASE")
             .derivation("AVAL", expression="pl.col('AVAL').round(1)")
         )

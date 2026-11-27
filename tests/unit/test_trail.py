@@ -158,3 +158,32 @@ class TestTrail:
         assert "TMP" not in ns.to_frame().columns
         assert any(n.name == "TMP" for n in lineage_of(ns))
         assert any(n.name == "TMP" for n in latest_lineage_of(ns))  # not frame-aware by design
+
+
+def test_lin_f03_a_frame_derivation_with_no_sources_is_not_declared(capsys):
+    """LIN-F03: a frame @derivation with no sources= showed (literal), a constant."""
+    from fleet.adam.transforms import clear_transforms
+    from fleet.core.derivation import derivation
+
+    dm = pl.from_repr("""\
+┌─────────┬────────┐
+│ USUBJID ┆ WEIGHT │
+│ ---     ┆ ---    │
+│ str     ┆ f64    │
+╞═════════╪════════╡
+│ 1       ┆ 154.0  │
+└─────────┴────────┘
+""")
+
+    @derivation(targets=["SAFFL"])
+    def lin_f03_flag(df: pl.DataFrame) -> pl.DataFrame:
+        """Safety flag."""
+        return df.with_columns(SAFFL=pl.lit("Y"))
+
+    try:
+        dm.adam.adsl.derivation(lin_f03_flag).trail()
+    finally:
+        clear_transforms()
+    out = capsys.readouterr().out
+    assert "(not declared)" in out
+    assert "(literal)" not in out

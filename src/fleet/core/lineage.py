@@ -422,6 +422,7 @@ def _append_lineage_nodes(ns: Any, drv: Any, targets: list[str] | None = None) -
                 method=drv.dotted_path,
                 domain=domain,
                 spec=dict(spec_block),
+                sources_declared=drv.kind != "frame" or bool(drv.sources),
             )
         )
     ns._lineage = lineage

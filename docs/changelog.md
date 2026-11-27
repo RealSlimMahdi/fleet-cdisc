@@ -16,6 +16,13 @@ All notable changes to Fleet are documented here.
   `callable:` on each target also runs the function one time. Before, the
   second target stopped `from_spec`, and `overwrite=True` ran the function two
   times (ADR-0054).
+- LIN-F03: a frame `@derivation` that changes a column that is not in
+  `targets=` gives a warning, and lineage records the column as written by
+  the derivation. `to_spec_yaml(predecessor=)` no longer writes it as a
+  Predecessor. A change in the number of rows raises `VerbUsageError` unless
+  the function is declared `@derivation(..., changes_rows=True)`. `trail()`
+  shows `(not declared)` for a frame derivation with no `sources=`
+  (ADR-0055).
 
 ### Study run
 
