@@ -15,12 +15,22 @@ import polars as pl
 import polars.selectors as cs
 
 from fleet.adam.grading._expr import compile_node, node_names
-from fleet.core.exceptions import DerivationError
+from fleet.core.exceptions import DerivationError, VerbUsageError
 
 if TYPE_CHECKING:
     from fleet.adam.grading._models import CriteriaFile, TermCriteria
 
 _NULL = pl.lit(None, dtype=pl.String)
+
+#: ``missing_base=`` values of ``grade_dataset``.
+_MISSING_BASE = ("null", "uln")
+
+
+def _needs_base(entry: TermCriteria) -> bool:
+    """True when an arm gives null to an abnormal BNRIND with no BASE (BDS-F03 override)."""
+    return any(
+        arm.then is None and {"BASE", "BNRIND"} <= node_names(arm.when, "var") for arm in entry.arms
+    )
 
 
 def compile_term_expr(
@@ -128,6 +138,7 @@ def grade_dataset(
     unit_var: str | None = None,
     signif_dig: int = 15,
     indicators: dict[str, list[str]] | None = None,
+    missing_base: str = "null",
 ) -> pl.DataFrame:
     """Grade every row of *df* whose term has criteria in *direction*.
 
@@ -148,6 +159,10 @@ def grade_dataset(
             has criteria for one unit.
         signif_dig: Significant digits for R ``signif`` (admiral default 15).
         indicators: Values of each indicator param (e.g. ``high_indicator``).
+        missing_base: For a term whose criteria grade an abnormal baseline
+            against BASE (CTCAE v5 and v6 liver terms): ``"null"`` (default)
+            gives a null grade to a row with an abnormal BNRIND and no BASE;
+            ``"uln"`` grades such a row against ULN, as a normal baseline.
 
     Returns:
         pl.DataFrame: *df* with *target* added.
@@ -162,7 +177,8 @@ def grade_dataset(
         UserWarning: Once per term, with the count of rows whose unit
             matches no criteria entry of the term (their grade is null).
             Once per call, with the terms that have no criteria in any
-            direction.
+            direction.  Once per call with ``missing_base="null"``, with the
+            count of rows with an abnormal BNRIND and no BASE (null grade).
 
     Examples:
         Grade the high direction::
@@ -175,6 +191,11 @@ def grade_dataset(
     if direction not in ("L", "H"):
         raise DerivationError(
             f"atoxgr: direction={direction!r} is not supported. Use 'L' (low) or 'H' (high)."
+        )
+    if missing_base not in _MISSING_BASE:
+        raise VerbUsageError(
+            f"atoxgr: missing_base={missing_base!r} is not supported. Use 'null' (default, "
+            "CTCAE needs the baseline) or 'uln' (the SAP grades a missing baseline against ULN)."
         )
     if isinstance(signif_dig, bool) or not isinstance(signif_dig, int) or signif_dig < 1:
         raise DerivationError(
@@ -198,6 +219,7 @@ def grade_dataset(
             stacklevel=3,
         )
     ind = indicators or {}
+    base_terms = [t for t in data_terms if any(_needs_base(e) for e in by_term.get(t.upper(), []))]
     chain = None
     for data_term in data_terms:
         entries = by_term.get(data_term.upper())
@@ -233,7 +255,40 @@ def grade_dataset(
     grade = _NULL if chain is None else chain.otherwise(_NULL)
     # admiral grades a NaN as NA: read every float column with NaN as null.
     filled = df.with_columns(cs.float().fill_nan(None))
-    return df.with_columns(filled.select(grade.alias(target)).get_column(target))
+    if base_terms:
+        filled = _missing_base(filled, base_terms, term_var, ind, missing_base)
+    # with_columns broadcasts a null literal (no term with criteria) to the frame height.
+    return df.with_columns(filled.with_columns(grade.alias(target)).get_column(target))
+
+
+def _missing_base(
+    df: pl.DataFrame,
+    terms: list[str],
+    term_var: str,
+    indicators: dict[str, list[str]],
+    missing_base: str,
+) -> pl.DataFrame:
+    """Warn on, or grade against ULN, the rows with an abnormal BNRIND and no BASE (BDS-F03)."""
+    high = [str(v).upper() for v in indicators.get("high_indicator", [])]
+    no_base = (
+        pl.col(term_var).cast(pl.String).is_in(terms)
+        & pl.col("BASE").is_null()
+        & pl.col("BNRIND").cast(pl.String).str.to_uppercase().is_in(high)
+    ).fill_null(False)
+    if missing_base == "uln":
+        # A null BNRIND is not abnormal, so the ULN arms grade the row.
+        return df.with_columns(
+            pl.when(no_base).then(None).otherwise(pl.col("BNRIND")).alias("BNRIND")
+        )
+    n_rows = df.select(no_base.sum()).item()
+    if n_rows:
+        warnings.warn(
+            f"atoxgr: {n_rows} record(s) have an abnormal BNRIND and no BASE, so their grade "
+            f"is null: CTCAE grades an abnormal baseline against the baseline value ({terms}). "
+            "Give missing_base='uln' when the SAP grades them against ULN.",
+            stacklevel=3,
+        )
+    return df
 
 
 # ---------------------------------------------------------------------------

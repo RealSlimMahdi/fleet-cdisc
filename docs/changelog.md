@@ -104,6 +104,39 @@ All notable changes to Fleet are documented here.
   admiralmetabolic for the waist ratios). A unit test fails when a verb of
   the eight TA namespaces has no `References:` section (ADR-0009).
 
+### QC report of 9 November 2026: ADaM BDS
+
+#### Added
+
+- `atoxgr(missing_base=)`: `"null"` (default) or `"uln"`, for a liver term with an abnormal BNRIND and no BASE (BDS-F03, ADR-0014).
+- `flag_extreme(order_by=)` and `flag(criteria="max"/"min", order_by=)`: the records at the extreme value compete on `order_by`, and one record per group gets the flag, as admiral `derive_var_extreme_flag`. With a tie and no `order_by`, each tied record keeps the flag and a warning gives the count of tied groups (BDS-F05, ADR-0013).
+- `on_treatment(missing_adt=)`: `"Y"` (default) gives Y to a record with no ADT and a treatment start, as admiral `derive_var_ontrtfl`; `"null"` keeps a null flag (BDS-F06, ADR-0065).
+- `shift(missing_value=)`: a missing category reads as `"NULL"` (default), as admiral `derive_var_shift`; `None` keeps a null shift (BDS-F14, ADR-0065).
+
+#### Changed
+
+- `atoxgr`: the CTCAE criteria follow the CTCAE text where admiral differs (ADR-0014). An abnormal BNRIND with no BASE gives a null grade for ALT, AST, ALP, GGT and blood bilirubin in CTCAE v5 and v6, with one warning that gives the count; `missing_base="uln"` grades these rows against ULN (BDS-F03). Triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1 in CTCAE v4, v5 and v6 (BDS-F08). GGT at exactly 2.0 x an abnormal baseline is grade 1 in CTCAE v5 (BDS-F10). admiral gives grade 0 in the three cases.
+- `atoxgr`: the indicator values (BNRIND) match without case, as the term and the unit; before, "High" was read as a normal baseline (BDS-F11, ADR-0014).
+- `baseline`: with no `by=`, the group is USUBJID, PARAMCD and BASETYPE when the dataset has BASETYPE; before, a record of a BASETYPE with no baseline record took the baseline of another BASETYPE (BDS-F04, ADR-0065).
+- `on_treatment`: a record with no ADT (or a partial `--DTC`) and a treatment start gets Y; before, it got null (BDS-F06, ADR-0065).
+- `shift`: a missing category gives `"NULL to LOW"`; before, the shift was null (BDS-F14, ADR-0065).
+
+#### Fixed
+
+- `atoxgr`: a frame with 0 records, or with no record whose term has criteria in the direction, gives a null grade on each record; before, it stopped with a Polars error (BDS-F01).
+- `flag_relative` and `flag(criteria="before"/"after")`: a missing `order_by` value sorts last, as `flag_first`, `flag_last` and admiral; before, it sorted first, so a record with no AVISITN was before the first PD (BDS-F02, SDTM-F05, ADR-0020).
+- `flag_relative`: a warning gives the count of records that tie on `by` and `order_by`, because the flag of a tied record follows the input order (BDS-F09, ADR-0020).
+- `bmi`, `bsa`: a height above 0 and under 3 (a height in metres) stops the verb; a weight or a height that is not above 0 gives null, where `bsa` gave NaN or 0 and `bmi` a negative value; `bmi` reads text columns as `bsa` does (BDS-F16, ADR-0013).
+- `bmi`, `bsa`: `round_digits=` that is not a whole number gives a `VerbUsageError` (BDS-F15).
+- `baseline`, `chg`, `pchg`, `derive_summary_records`, `derive_locf_records`: a NaN value is read as missing, as SAS and R; before, a NaN baseline gave NaN in BASE, CHG and PCHG, the mean of a group with a NaN was NaN, and LOCF did not impute a NaN record (BDS-F07, ADR-0064).
+- `flag(where=)`, an expression `flag(criteria=)` and `criterion`: a condition that reads NaN values stops with a `DerivationError` that gives the count; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
+- `criterion`: a condition that is not true or false (for example `pl.col("AVAL")`) gives a `VerbUsageError`; before, Polars stopped with a `PanicException` (BDS-F15).
+- `recode`: with no `default=`, a warning lists the values of the source that are not in the map and become null (BDS-F12, ADR-0066).
+- `derive_param`, `derive_summary_records`: a `set_values_to` constant of the wrong kind for its column (text for PARAMN, a number for AVISIT) stops with a `DerivationError`; before, the column type changed on each record. A Categorical PARAMCD stays Categorical (BDS-F13, ADR-0066).
+- `derive_param`: `set_values_to` with no PARAMCD stops, as admiral `derive_param_computed`; before, the new record had a null PARAMCD (BDS-F13, ADR-0066).
+- `derive_summary_records`, `derive_param`, `atoxgr`, `flag_exists`, `nodup`, `derive_locf_records`, `qtc`, `bsa`, `baseline`: a wrong argument (a column name with a typing error, an alias equal to a `by` column, a `descending` list of the wrong length, a `dataset_ref` that is not a DataFrame, `method=None`, `by=123`) gives a `DerivationError` or `VerbUsageError` that names the verb; before, it gave a raw Polars or Python error (BDS-F15).
+- `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
+
 ### Study run
 
 #### Added

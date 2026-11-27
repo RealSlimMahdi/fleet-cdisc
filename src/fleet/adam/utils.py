@@ -25,17 +25,21 @@ def baseline(
     baseline_flag_col: str = "ABLFL",
     group_by: list[str] | None = None,
     target: str = "BASE",
+    *,
+    nan_as_null: bool = False,
 ) -> pl.Expr:
     """
     Compute BASE as the AVAL at the baseline record (where ABLFL == "Y").
 
     Uses a window function so all records in the same subject/parameter get
-    the same baseline value.
+    the same baseline value.  *nan_as_null* (for a float AVAL) reads NaN as
+    missing (ADR-0064).
     """
     groups = group_by or ["USUBJID", "PARAMCD"]
+    value = pl.col(aval).fill_nan(None) if nan_as_null else pl.col(aval)
     base_expr = (
         pl.when(pl.col(baseline_flag_col) == "Y")
-        .then(pl.col(aval))
+        .then(value)
         .otherwise(None)
         .max()
         .over(groups)
@@ -44,9 +48,14 @@ def baseline(
     return base_expr
 
 
+def _num(name: str) -> pl.Expr:
+    """A numeric column as Float64, with NaN read as missing, as SAS and R (ADR-0064)."""
+    return pl.col(name).cast(pl.Float64).fill_nan(None)
+
+
 def chg(aval: str = "AVAL", base: str = "BASE", target: str = "CHG") -> pl.Expr:
     """Change from baseline: CHG = AVAL - BASE, as Float64 (an unsigned input cannot wrap)."""
-    return (pl.col(aval).cast(pl.Float64) - pl.col(base).cast(pl.Float64)).alias(target)
+    return (_num(aval) - _num(base)).alias(target)
 
 
 def pchg(aval: str = "AVAL", base: str = "BASE", target: str = "PCHG") -> pl.Expr:
@@ -55,8 +64,8 @@ def pchg(aval: str = "AVAL", base: str = "BASE", target: str = "PCHG") -> pl.Exp
     ADaMIG formula. admiral ``derive_var_pchg`` divides by abs(BASE), so the
     sign differs on a negative baseline.
     """
-    a = pl.col(aval).cast(pl.Float64)
-    b = pl.col(base).cast(pl.Float64)
+    a = _num(aval)
+    b = _num(base)
     return pl.when(b.is_not_null() & (b != 0)).then((a - b) / b * 100).otherwise(None).alias(target)
 
 
@@ -119,9 +128,10 @@ def bmi(
     *,
     round_digits: int | None = None,
 ) -> pl.Expr:
-    """BMI = weight_kg / (height_m^2). Height input assumed in cm; height 0 gives null."""
-    height_m = pl.col(height) / 100.0
-    value = pl.when(pl.col(height) != 0).then(pl.col(weight) / (height_m * height_m))
+    """BMI = weight_kg / (height_m^2). Height in cm; a weight or height not above 0 gives null."""
+    h = pl.col(height).cast(pl.Float64)
+    w = pl.col(weight).cast(pl.Float64)
+    value = pl.when((h > 0) & (w > 0)).then(w / ((h / 100.0) * (h / 100.0)))
     return sas_round(value, round_digits).alias(target)
 
 
@@ -161,17 +171,25 @@ def on_treatment(
     target: str = "ONTRTFL",
     *,
     open_ended: bool = True,
+    missing_adt: Literal["Y", "null"] = "Y",
     dtypes: Mapping[str, pl.DataType] | None = None,
 ) -> pl.Expr:
     """ONTRTFL = "Y" when ADT is on or between TRTSDT and TRTEDT (inclusive).
 
     When *open_ended* is ``True`` (default) and TRTEDT is null the interval
     is treated as ongoing — ``adt >= trtsdt`` is sufficient for "Y".
+    With *missing_adt* ``"Y"`` (default), a null ADT and a non-null TRTSDT
+    give "Y", as admiral; ``"null"`` gives null.
     Each column is read by its dtype in *dtypes* (``to_day``): ``--DTC``
     text by its date portion, a number raises.  The start comparison
     keeps the time when ADT and TRTSDT are both ``pl.Datetime``; the end
     comparison is at date level (admiral ``derive_var_ontrtfl``).
     """
+    if missing_adt not in ("Y", "null"):
+        raise VerbUsageError(
+            f"on_treatment: missing_adt={missing_adt!r} is not supported. Use 'Y' (admiral) "
+            "or 'null'."
+        )
     dtypes = dtypes or {}
 
     def day(name: str) -> pl.Expr:
@@ -184,13 +202,30 @@ def on_treatment(
     on_trt = started & (adt_d <= end_d)
     if open_ended:
         on_trt = on_trt | (end_d.is_null() & started)
+    if missing_adt == "Y":
+        # admiral derive_var_ontrtfl: no date and a treatment start is on treatment.
+        on_trt = on_trt | (adt_d.is_null() & start_d.is_not_null())
 
     return pl.when(on_trt).then(pl.lit("Y")).otherwise(pl.lit(None)).alias(target)
 
 
-def shift(baseline_cat: str, post_cat: str, target: str = "SHIFT1", sep: str = " to ") -> pl.Expr:
-    """Categorical shift string: "<baseline_cat> to <post_cat>"."""
-    return (pl.col(baseline_cat) + pl.lit(sep) + pl.col(post_cat)).alias(target)
+def shift(
+    baseline_cat: str,
+    post_cat: str,
+    target: str = "SHIFT1",
+    sep: str = " to ",
+    missing_value: str | None = "NULL",
+) -> pl.Expr:
+    """Categorical shift string; a missing category reads as *missing_value* (admiral).
+
+    ``missing_value=None`` gives a null shift when a category is missing.
+    """
+
+    def part(name: str) -> pl.Expr:
+        text = pl.col(name).cast(pl.String)
+        return text if missing_value is None else text.fill_null(missing_value)
+
+    return (part(baseline_cat) + pl.lit(sep) + part(post_cat)).alias(target)
 
 
 # ------------------------------------------------------------------ #
@@ -219,7 +254,7 @@ def bsa(
     """
     h = pl.col(height).cast(pl.Float64)
     w = pl.col(weight).cast(pl.Float64)
-    method_lower = method.lower()
+    method_lower = str(method).lower()
     if method_lower == "mosteller":
         expr = (h * w / 3600.0).sqrt()
     elif method_lower in ("dubois", "dubois-dubois"):
@@ -233,6 +268,8 @@ def bsa(
             f"Unknown BSA method '{method}'. Supported: Mosteller, DuBois (DuBois-DuBois), "
             "Haycock, Gehan-George."
         )
+    # No formula gives a body surface for a weight or height that is not above 0.
+    expr = pl.when((h > 0) & (w > 0)).then(expr)
     return sas_round(expr, round_digits).alias(target)
 
 
@@ -291,7 +328,7 @@ def qtc(
         )
     qt_col = pl.col(qt).cast(pl.Float64)
     rr_col = pl.col(rr).cast(pl.Float64) / _RR_UNITS[unit]
-    method_lower = method.lower()
+    method_lower = str(method).lower()
     if method_lower == "fridericia":
         expr = qt_col / rr_col.pow(1.0 / 3.0)
     elif method_lower == "bazett":

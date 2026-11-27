@@ -1165,6 +1165,16 @@
           "default": null,
           "description": "Values of the indicator params of the criteria (default ``{\"high_indicator\": [\"HIGH\", \"H\"], \"low_indicator\": [\"LOW\", \"L\"]}``).",
           "title": "Indicators"
+        },
+        "missing_base": {
+          "default": "null",
+          "description": "``\"null\"`` (default): a liver term with an abnormal BNRIND and no BASE gets a null grade, because CTCAE grades it against the baseline value.",
+          "enum": [
+            "null",
+            "uln"
+          ],
+          "title": "Missing Base",
+          "type": "string"
         }
       },
       "required": [
@@ -1213,7 +1223,7 @@
             }
           ],
           "default": null,
-          "description": "Partition columns (default ``[\"USUBJID\", \"PARAMCD\"]``).",
+          "description": "Partition columns (default ``[\"USUBJID\", \"PARAMCD\"]``, and ``BASETYPE`` when the column is in the dataset).",
           "title": "By"
         },
         "strict": {
@@ -1824,6 +1834,9 @@
         "by": {
           "anyOf": [
             {
+              "type": "string"
+            },
+            {
               "items": {
                 "type": "string"
               },
@@ -1834,7 +1847,7 @@
             }
           ],
           "default": null,
-          "description": "Partition columns (default ``[\"USUBJID\"]``) for ``\"first\"``/``\"last\"``, ``\"max\"``/``\"min\"`` and ``\"before\"``/``\"after\"``.",
+          "description": "Partition columns, one name or a list (default ``[\"USUBJID\"]``), for ``\"first\"``/``\"last\"``, ``\"max\"``/``\"min\"`` and ``\"before\"``/``\"after\"``.",
           "title": "By"
         },
         "order_by": {
@@ -2324,6 +2337,16 @@
           "description": "Treat null *trtedt* as open-ended (default ``True``).",
           "title": "Open Ended",
           "type": "boolean"
+        },
+        "missing_adt": {
+          "default": "Y",
+          "description": "``\"Y\"`` (default): a null *adt* with a non-null *trtsdt* gives ``\"Y\"``, as admiral (a record with no date cannot be shown to be off treatment).",
+          "enum": [
+            "Y",
+            "null"
+          ],
+          "title": "Missing Adt",
+          "type": "string"
         }
       },
       "required": [
@@ -2639,6 +2662,19 @@
           "description": "Separator string (default ``\" to \"``).",
           "title": "Sep",
           "type": "string"
+        },
+        "missing_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "NULL",
+          "description": "Text for a missing category (default ``\"NULL\"``, as admiral).",
+          "title": "Missing Value"
         }
       },
       "required": [

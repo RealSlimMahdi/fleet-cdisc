@@ -346,7 +346,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         give an integer column, integers with floats a float column (ADaM
         ``*N`` variables such as ASEVN and AVISITN are Num), and text gives
         text.  A map that mixes kinds raises, so a typing slip cannot give a
-        text ``*N`` variable.
+        text ``*N`` variable.  With no *default*, the verb warns with the
+        values of *source* that are not in the map, because they become
+        null; map a value to ``None`` to make it null on purpose.
 
         Args:
             target: Name of the output ADaM variable.
@@ -360,6 +362,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Raises:
             DerivationError: When the map values and *default* mix kinds.
+
+        Warns:
+            UserWarning: With no *default*, when *source* holds non-null
+                values that are not keys of *recode_map* (they become null).
+                The check reads *source* when the verb is called.
 
         Examples:
             Recode numeric sex to character::
@@ -395,12 +402,27 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             )
         elif kinds != {"int"} and kinds != {"float"}:
             return_dtype = pl.String()
+        if default is None and source in self._lazy.collect_schema().names():
+            self._warn_unmapped(target, source, recode_map)
         expr = (
             pl.col(source)
             .replace_strict(recode_map, default=default_expr, return_dtype=return_dtype)
             .alias(target)
         )
         return self._chain(expr, verb="recode")
+
+    def _warn_unmapped(self, target: str, source: str, recode_map: dict[Any, Any]) -> None:
+        """Warn with the non-null *source* values that are not keys of *recode_map* (BDS-F12)."""
+        seen = self._lazy.select(pl.col(source).drop_nulls().unique()).collect().to_series()
+        unmapped = sorted(str(v) for v in seen.to_list() if v not in recode_map)
+        if unmapped:
+            more = f" (+{len(unmapped) - 10} more)" if len(unmapped) > 10 else ""
+            warnings.warn(
+                f"recode('{target}'): {len(unmapped)} value(s) of {source} are not in "
+                f"recode_map and become null: {unmapped[:10]}{more}. Add them to the map "
+                "(a value of None keeps them null), or give default=.",
+                stacklevel=3,
+            )
 
     # ------------------------------------------------------------------ #
     # pick — priority-ordered event selection across sources               #

@@ -460,9 +460,12 @@ class TestFlagFamily:
         with pytest.raises(VerbUsageError, match="value_col"):
             advs.adam.flag("F", criteria="first", order_by="AVISITN", value_col="AVAL")
 
-    def test_irrelevant_order_by_for_max_raises(self, advs):
+    def test_irrelevant_order_by_for_exists_raises(self, advs):
+        # max/min take order_by since BDS-F05, so exists is the mode that rejects it.
         with pytest.raises(VerbUsageError, match="order_by"):
-            advs.adam.flag("F", criteria="max", value_col="AVAL", order_by="AVISITN")
+            advs.adam.flag(
+                "F", criteria="exists", from_dataset=advs, on=["USUBJID"], order_by="AVISITN"
+            )
 
     def test_expression_criteria_allows_where(self, advs):
         out = advs.adam.flag(

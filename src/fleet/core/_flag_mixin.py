@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import difflib
 import re
+import warnings
 from typing import Literal, Self
 
 import polars as pl
 
 from fleet.core.exceptions import DerivationError, VerbUsageError
-from fleet.core.joins import require_frames
+from fleet.core.joins import require_columns, require_frames
 
 #: Built-in shortcut keywords accepted by ``flag(criteria=...)``.
 _FLAG_CRITERIA_KEYWORDS: frozenset[str] = frozenset(
@@ -41,7 +42,9 @@ _FLAG_CRITERIA_KEYWORDS: frozenset[str] = frozenset(
 #: ``VerbUsageError`` instead of being silently ignored.
 _FLAG_MODE_PARAMS: dict[str, frozenset[str]] = {
     "by": frozenset({"first", "last", "max", "min", "before", "after"}),
-    "order_by": frozenset({"first", "last", "before", "after", "exists_after", "exists_before"}),
+    "order_by": frozenset(
+        {"first", "last", "max", "min", "before", "after", "exists_after", "exists_before"}
+    ),
     "value_col": frozenset({"max", "min"}),
     "where": frozenset({"first", "last", "max", "min", "expression"}),
     "from_dataset": frozenset({"exists", "exists_after", "exists_before"}),
@@ -98,7 +101,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         criteria: str | pl.Expr,
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         order_by: str | list[str] | None = None,
         value_col: str | None = None,
         where: str | pl.Expr | None = None,
@@ -134,20 +137,27 @@ class FlagCriterionMixin:
                 ``"last"``, ``"max"``, ``"min"``, ``"exists"``,
                 ``"before"``, ``"after"``, ``"exists_after"``,
                 ``"exists_before"``.
-            by: Partition columns (default ``["USUBJID"]``) for
+            by: Partition columns, one name or a list (default
+                ``["USUBJID"]``), for
                 ``"first"``/``"last"``, ``"max"``/``"min"`` and
                 ``"before"``/``"after"``.  An expression flags each row
                 on its own, so *by* raises there and in the exists modes.
             order_by: Sort column(s) required for ``"first"``/``"last"``
-                and ``"before"``/``"after"``.  On a tie among candidates,
+                and ``"before"``/``"after"``.  For ``"max"``/``"min"`` it
+                is optional: the records at the extreme value compete on it,
+                and the first one gets the flag (with no *order_by*, each
+                one gets the flag, with a warning).  On a tie among candidates,
                 ``"last"`` takes the last input record and ``"first"`` the
                 first (SAS ``LAST.``/``FIRST.``); add a sequence variable
                 to remove the dependence on input order.  For
-                ``"first"``/``"last"`` a missing value sorts last in each
-                key, as admiral (ADR-0020): ``"last"`` takes a record with a
-                missing key, and ``"first"`` takes one only when every
-                candidate misses it.  SAS sorts a missing value first, so a
-                QC program with PROC SORT differs on such a group.
+                ``"first"``/``"last"`` and ``"before"``/``"after"`` a missing
+                value sorts last in each key, as admiral (ADR-0020):
+                ``"last"`` takes a record with a missing key, ``"first"``
+                takes one only when every candidate misses it, and such a
+                record is after the landmark.  SAS sorts a missing value
+                first, so a QC program with PROC SORT differs on such a
+                group.  ``"before"``/``"after"`` warn when records tie on
+                *by* and *order_by*.
                 ``"exists_after"``/``"exists_before"`` take one column
                 only; build one ordered key (ADTM) for date and time.
             value_col: Value column required for ``"max"``/``"min"``.
@@ -188,6 +198,8 @@ class FlagCriterionMixin:
         References:
             admiral ``derive_var_extreme_flag`` (pharmaverse): the order of
             ``"first"``/``"last"``, a missing value last in each key (ADR-0020).
+            admiral ``derive_var_relative_flag``: the same order for
+            ``"before"``/``"after"``.
 
         Examples:
             First observation per group::
@@ -232,7 +244,7 @@ class FlagCriterionMixin:
         """
         from fleet.sdtm.utils import parse_expression
 
-        grps = by or ["USUBJID"]
+        grps = [by] if isinstance(by, str) else list(by or ["USUBJID"])
         order_cols: list[str] | None = None
         if order_by is not None:
             order_cols = [order_by] if isinstance(order_by, str) else list(order_by)
@@ -266,6 +278,7 @@ class FlagCriterionMixin:
         where_expr: pl.Expr | None = None
         if where is not None:
             where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
+            self._refuse_nan(f"flag('{target}')", where_expr)
         # A string condition or source filter is parsed as where= is.
         if isinstance(condition, str):
             condition = parse_expression(condition, self._lazy.collect_schema())
@@ -291,6 +304,7 @@ class FlagCriterionMixin:
                 criteria_lower=mode,
                 grps=grps,
                 value_col=value_col,
+                order_cols=order_cols,
                 where_expr=where_expr,
                 flag_value=flag_value,
                 false_lit=false_lit,
@@ -346,7 +360,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_all: bool = False,
         flag_value: str = "Y",
@@ -360,7 +374,7 @@ class FlagCriterionMixin:
                 A tie goes to the first input record.  A missing value sorts
                 last, as admiral: it is first only when every candidate
                 misses it.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             where: Optional pre-filter — only matching rows are candidates.
             flag_all: Flag every tied extreme record instead of one.
             flag_value: Value assigned to flagged records (default ``"Y"``).
@@ -396,7 +410,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_all: bool = False,
         flag_value: str = "Y",
@@ -409,7 +423,7 @@ class FlagCriterionMixin:
             order_by: Sort column(s) defining "last" within each group.
                 A tie goes to the last input record.  A missing value sorts
                 last, as admiral, so a record with a missing key is last.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             where: Optional pre-filter — only matching rows are candidates.
             flag_all: Flag every tied extreme record instead of one.
             flag_value: Value assigned to flagged records (default ``"Y"``).
@@ -446,18 +460,25 @@ class FlagCriterionMixin:
         *,
         value_col: str,
         mode: Literal["max", "min"] = "max",
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
+        order_by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_value: str = "Y",
         false_value: str | None = None,
     ) -> Self:
-        """Flag the extreme-valued record(s) per group (``criteria="max"/"min"``).
+        """Flag the extreme-valued record per group (``criteria="max"/"min"``).
 
         Args:
             target: Name of the output flag column.
             value_col: Column whose extreme value is flagged.
             mode: ``"max"`` (default) or ``"min"``.
-            by: Partition columns (default ``["USUBJID"]``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
+            order_by: Sort column(s) that choose one record when several
+                records have the extreme value: the first of them in this
+                order gets the flag, as ``flag_first`` (a missing value
+                last, then input order).  With no *order_by*, each tied
+                record gets the flag and the verb warns with the count of
+                tied groups.
             where: Optional pre-filter — only matching rows are candidates.
             flag_value: Value assigned to flagged records (default ``"Y"``).
             false_value: Value assigned otherwise (default null).
@@ -466,13 +487,21 @@ class FlagCriterionMixin:
             Self: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
 
+        References:
+            ADaMIG 1.3, section 3.3.8: an analysis flag (ANLzzFL) selects
+            one record for an analysis.  admiral ``derive_var_extreme_flag``
+            with ``order = exprs(desc(AVAL), AVISITN), mode = "first"``.
+            ADR-0013: one flagged record per group.
+
         Examples:
-            Worst-severity record per subject and term::
+            Worst-severity record per subject and term, the first in time
+            on a tie::
 
                 adae = (
                     ae_df.adam.occds
                     .flag_extreme("ANL01FL", value_col="AESEVN",
-                                  by=["USUBJID", "AETERM"])
+                                  by=["USUBJID", "AETERM"],
+                                  order_by=["ASTDT", "AESEQ"])
                     .to_frame()
                 )
         """
@@ -481,6 +510,7 @@ class FlagCriterionMixin:
             criteria=mode,
             value_col=value_col,
             by=by,
+            order_by=order_by,
             where=where,
             flag_value=flag_value,
             false_value=false_value,
@@ -539,7 +569,7 @@ class FlagCriterionMixin:
         when: Literal["before", "after"],
         condition: str | pl.Expr,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         inclusive: bool = True,
         flag_no_ref_groups: bool = True,
         flag_value: str = "Y",
@@ -552,7 +582,11 @@ class FlagCriterionMixin:
             when: ``"before"`` or ``"after"`` the first landmark record.
             condition: Boolean expression identifying landmark rows.
             order_by: Sort column(s) defining record order within groups.
-            by: Partition columns (default ``["USUBJID"]``).
+                A missing value sorts last, as admiral (ADR-0020), so a
+                record with a missing key is after the landmark.  Records
+                that tie on *by* and *order_by* keep their input order, and
+                the verb warns with their count: add a key (``--SEQ``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             inclusive: Whether the landmark row itself is flagged.
             flag_no_ref_groups: If ``True`` (default), every record of a
                 group with no landmark gets *flag_value*, in both
@@ -565,6 +599,10 @@ class FlagCriterionMixin:
         Returns:
             Self: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
+
+        References:
+            admiral ``derive_var_relative_flag`` (pharmaverse): the order,
+            a missing value last (ADR-0020), and the tie warning.
 
         Examples:
             Analysis flag for records up to first disease progression::
@@ -645,6 +683,30 @@ class FlagCriterionMixin:
         parts.append(f"Valid keywords: {sorted(_FLAG_CRITERIA_KEYWORDS)}.")
         raise DerivationError(" ".join(parts))
 
+    def _refuse_nan(self, label: str, condition: pl.Expr) -> None:
+        """Stop when a float column that *condition* reads holds NaN (ADR-0064).
+
+        Polars orders NaN above each number, so ``AVAL > 100`` is true for
+        NaN; SAS and R read the value as missing.  The verb cannot rewrite the
+        condition, so it reads the columns and stops.
+        """
+        schema = self._lazy.collect_schema()
+        cols = [
+            c
+            for c in dict.fromkeys(condition.meta.root_names())
+            if c in schema and schema[c].is_float()
+        ]
+        if not cols:
+            return
+        counts = self._lazy.select(pl.col(cols).is_nan().sum()).collect().row(0, named=True)
+        bad = {c: n for c, n in counts.items() if n}
+        if bad:
+            raise DerivationError(
+                f"{label}: the condition reads NaN values {bad}. Polars orders NaN above each "
+                "number, so 'AVAL > 100' is true for NaN. Make them missing first: "
+                "derivation('AVAL', expression=pl.col('AVAL').fill_nan(None))."
+            )
+
     def _flag_ranked(
         self,
         target,
@@ -710,11 +772,16 @@ class FlagCriterionMixin:
         criteria_lower,
         grps,
         value_col,
+        order_cols,
         where_expr,
         flag_value,
         false_lit,
     ) -> Self:
-        """Handle max/min value-based extreme flag criteria."""
+        """Handle max/min value-based extreme flag criteria.
+
+        With *order_cols*, the records at the extreme value compete on that
+        order in ``_flag_ranked``, so one record per group gets the flag.
+        """
         if not value_col:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires value_col.")
         if where_expr is not None:
@@ -732,6 +799,33 @@ class FlagCriterionMixin:
                 else pl.col(value_col).min().over(grps)
             )
             row_cond = pl.col(value_col) == agg_val
+        if order_cols:
+            return self._flag_ranked(
+                target,
+                criteria_lower="first",
+                grps=grps,
+                order_cols=order_cols,
+                where_expr=row_cond,
+                flag_all=False,
+                flag_value=flag_value,
+                false_lit=false_lit,
+            )
+        n_tied = (
+            self._lazy.filter(row_cond)
+            .group_by(grps)
+            .len()
+            .filter(pl.col("len") > 1)
+            .select(pl.len())
+            .collect()
+            .item()
+        )
+        if n_tied:
+            warnings.warn(
+                f"flag('{target}', criteria='{criteria_lower}'): {n_tied} group(s) have more "
+                "than one record at the extreme value, and each one gets the flag. Give "
+                "order_by= to flag one record.",
+                stacklevel=4,
+            )
         expr = pl.when(row_cond).then(pl.lit(flag_value)).otherwise(false_lit).alias(target)
         return self._chain(expr, verb="flag")
 
@@ -751,6 +845,11 @@ class FlagCriterionMixin:
             raise DerivationError("flag criteria='exists' requires from_dataset and on.")
         require_frames(f"flag('{target}', criteria='exists')", from_dataset)
         datasets = from_dataset if isinstance(from_dataset, list) else [from_dataset]
+        on = [on] if isinstance(on, str) else list(on)
+        for ds in datasets:
+            require_columns(
+                f"flag('{target}', criteria='exists', on=...)", on, ds.columns, where="from_dataset"
+            )
         key_frames: list[pl.DataFrame] = []
         for ds in datasets:
             filtered = ds
@@ -795,6 +894,16 @@ class FlagCriterionMixin:
         if not order_cols:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires order_by.")
 
+        keys = [*grps, *order_cols]
+        n_rows, n_keys = self._lazy.select(pl.len(), pl.struct(keys).n_unique()).collect().row(0)
+        if n_keys < n_rows:
+            warnings.warn(
+                f"flag('{target}', criteria='{criteria_lower}'): {n_rows - n_keys} record(s) "
+                f"tie on {keys}. A tie keeps the input row order, so the flag of a record "
+                "that ties with the landmark depends on that order. Add a key to order_by.",
+                stacklevel=4,
+            )
+
         tmp = "__flag_landmark__"
         staged = self._with_lazy(self._lazy.with_columns(condition.cast(pl.Boolean).alias(tmp)))
         pos = pl.int_range(pl.len())
@@ -802,6 +911,12 @@ class FlagCriterionMixin:
 
         norm_false = pl.lit(false_value) if false_value else pl.lit(None, dtype=pl.String)
         no_ref = pl.lit(flag_value) if flag_no_ref_groups else norm_false
+        # A missing value sorts last, as _flag_ranked and admiral (ADR-0020).
+        null_keys = [
+            k
+            for i, c in enumerate(order_cols)
+            for k in (pl.col(c).is_null().alias(f"__null_{i}"), pl.col(c))
+        ]
         if criteria_lower == "before":
             flagged = (pos <= landmark) if inclusive else (pos < landmark)
         else:
@@ -813,7 +928,7 @@ class FlagCriterionMixin:
             .when(flagged)
             .then(pl.lit(flag_value))
             .otherwise(norm_false)
-            .over(grps, order_by=[pl.col(c) for c in order_cols])
+            .over(grps, order_by=[*null_keys, pl.int_range(pl.len()).alias("__tie")])
             .alias(target)
         )
         out = staged._chain(expr, verb="flag")
@@ -916,6 +1031,7 @@ class FlagCriterionMixin:
             row_cond = criteria
         else:
             row_cond = parse_expression(str(criteria), self._lazy.collect_schema())
+        self._refuse_nan(f"flag('{target}')", row_cond)
         final_cond = (where_expr & row_cond) if where_expr is not None else row_cond
         expr = pl.when(final_cond).then(pl.lit(flag_value)).otherwise(false_lit).alias(target)
         return self._chain(expr, verb="flag")
@@ -987,6 +1103,13 @@ class FlagCriterionMixin:
             from fleet.sdtm.utils import parse_expression
 
             condition = parse_expression(condition, self._lazy.collect_schema())
+        kind = self._lazy.select(condition.alias("__c")).collect_schema()["__c"]
+        if kind not in (pl.Boolean, pl.Null):
+            raise VerbUsageError(
+                f"criterion({number}): condition= gives {kind}, not true or false. Write a "
+                "comparison, for example pl.col('AVAL') >= 10."
+            )
+        self._refuse_nan(f"criterion({number})", condition)
         col_crit = f"CRIT{number}"
         col_fl = f"CRIT{number}FL"
         col_fn = f"CRIT{number}FN"
