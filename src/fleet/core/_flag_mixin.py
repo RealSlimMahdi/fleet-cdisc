@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import difflib
 import re
+import warnings
 from typing import Literal, Self
 
 import polars as pl
@@ -98,7 +99,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         criteria: str | pl.Expr,
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         order_by: str | list[str] | None = None,
         value_col: str | None = None,
         where: str | pl.Expr | None = None,
@@ -134,7 +135,8 @@ class FlagCriterionMixin:
                 ``"last"``, ``"max"``, ``"min"``, ``"exists"``,
                 ``"before"``, ``"after"``, ``"exists_after"``,
                 ``"exists_before"``.
-            by: Partition columns (default ``["USUBJID"]``) for
+            by: Partition columns, one name or a list (default
+                ``["USUBJID"]``), for
                 ``"first"``/``"last"``, ``"max"``/``"min"`` and
                 ``"before"``/``"after"``.  An expression flags each row
                 on its own, so *by* raises there and in the exists modes.
@@ -143,11 +145,14 @@ class FlagCriterionMixin:
                 ``"last"`` takes the last input record and ``"first"`` the
                 first (SAS ``LAST.``/``FIRST.``); add a sequence variable
                 to remove the dependence on input order.  For
-                ``"first"``/``"last"`` a missing value sorts last in each
-                key, as admiral (ADR-0020): ``"last"`` takes a record with a
-                missing key, and ``"first"`` takes one only when every
-                candidate misses it.  SAS sorts a missing value first, so a
-                QC program with PROC SORT differs on such a group.
+                ``"first"``/``"last"`` and ``"before"``/``"after"`` a missing
+                value sorts last in each key, as admiral (ADR-0020):
+                ``"last"`` takes a record with a missing key, ``"first"``
+                takes one only when every candidate misses it, and such a
+                record is after the landmark.  SAS sorts a missing value
+                first, so a QC program with PROC SORT differs on such a
+                group.  ``"before"``/``"after"`` warn when records tie on
+                *by* and *order_by*.
                 ``"exists_after"``/``"exists_before"`` take one column
                 only; build one ordered key (ADTM) for date and time.
             value_col: Value column required for ``"max"``/``"min"``.
@@ -188,6 +193,8 @@ class FlagCriterionMixin:
         References:
             admiral ``derive_var_extreme_flag`` (pharmaverse): the order of
             ``"first"``/``"last"``, a missing value last in each key (ADR-0020).
+            admiral ``derive_var_relative_flag``: the same order for
+            ``"before"``/``"after"``.
 
         Examples:
             First observation per group::
@@ -232,7 +239,7 @@ class FlagCriterionMixin:
         """
         from fleet.sdtm.utils import parse_expression
 
-        grps = by or ["USUBJID"]
+        grps = [by] if isinstance(by, str) else list(by or ["USUBJID"])
         order_cols: list[str] | None = None
         if order_by is not None:
             order_cols = [order_by] if isinstance(order_by, str) else list(order_by)
@@ -346,7 +353,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_all: bool = False,
         flag_value: str = "Y",
@@ -396,7 +403,7 @@ class FlagCriterionMixin:
         target: str,
         *,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_all: bool = False,
         flag_value: str = "Y",
@@ -446,7 +453,7 @@ class FlagCriterionMixin:
         *,
         value_col: str,
         mode: Literal["max", "min"] = "max",
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         where: str | pl.Expr | None = None,
         flag_value: str = "Y",
         false_value: str | None = None,
@@ -539,7 +546,7 @@ class FlagCriterionMixin:
         when: Literal["before", "after"],
         condition: str | pl.Expr,
         order_by: str | list[str],
-        by: list[str] | None = None,
+        by: str | list[str] | None = None,
         inclusive: bool = True,
         flag_no_ref_groups: bool = True,
         flag_value: str = "Y",
@@ -552,7 +559,11 @@ class FlagCriterionMixin:
             when: ``"before"`` or ``"after"`` the first landmark record.
             condition: Boolean expression identifying landmark rows.
             order_by: Sort column(s) defining record order within groups.
-            by: Partition columns (default ``["USUBJID"]``).
+                A missing value sorts last, as admiral (ADR-0020), so a
+                record with a missing key is after the landmark.  Records
+                that tie on *by* and *order_by* keep their input order, and
+                the verb warns with their count: add a key (``--SEQ``).
+            by: Partition columns, one name or a list (default ``["USUBJID"]``).
             inclusive: Whether the landmark row itself is flagged.
             flag_no_ref_groups: If ``True`` (default), every record of a
                 group with no landmark gets *flag_value*, in both
@@ -565,6 +576,10 @@ class FlagCriterionMixin:
         Returns:
             Self: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
+
+        References:
+            admiral ``derive_var_relative_flag`` (pharmaverse): the order,
+            a missing value last (ADR-0020), and the tie warning.
 
         Examples:
             Analysis flag for records up to first disease progression::
@@ -795,6 +810,16 @@ class FlagCriterionMixin:
         if not order_cols:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires order_by.")
 
+        keys = [*grps, *order_cols]
+        n_rows, n_keys = self._lazy.select(pl.len(), pl.struct(keys).n_unique()).collect().row(0)
+        if n_keys < n_rows:
+            warnings.warn(
+                f"flag('{target}', criteria='{criteria_lower}'): {n_rows - n_keys} record(s) "
+                f"tie on {keys}. A tie keeps the input row order, so the flag of a record "
+                "that ties with the landmark depends on that order. Add a key to order_by.",
+                stacklevel=4,
+            )
+
         tmp = "__flag_landmark__"
         staged = self._with_lazy(self._lazy.with_columns(condition.cast(pl.Boolean).alias(tmp)))
         pos = pl.int_range(pl.len())
@@ -802,6 +827,12 @@ class FlagCriterionMixin:
 
         norm_false = pl.lit(false_value) if false_value else pl.lit(None, dtype=pl.String)
         no_ref = pl.lit(flag_value) if flag_no_ref_groups else norm_false
+        # A missing value sorts last, as _flag_ranked and admiral (ADR-0020).
+        null_keys = [
+            k
+            for i, c in enumerate(order_cols)
+            for k in (pl.col(c).is_null().alias(f"__null_{i}"), pl.col(c))
+        ]
         if criteria_lower == "before":
             flagged = (pos <= landmark) if inclusive else (pos < landmark)
         else:
@@ -813,7 +844,7 @@ class FlagCriterionMixin:
             .when(flagged)
             .then(pl.lit(flag_value))
             .otherwise(norm_false)
-            .over(grps, order_by=[pl.col(c) for c in order_cols])
+            .over(grps, order_by=[*null_keys, pl.int_range(pl.len()).alias("__tie")])
             .alias(target)
         )
         out = staged._chain(expr, verb="flag")

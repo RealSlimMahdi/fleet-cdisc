@@ -7,6 +7,8 @@ The admiral oracle of alpha audit 5.3 found that `flag(criteria="last")` differs
 - **A missing value sorts last in each key**, then the next key, then input order. `"last"` takes the last record of that order, so a record with a missing key wins over the others. `"first"` takes a record with a missing key only when every candidate of the group misses that key, and the next key then decides.
 - **`flag_all=True` flags every candidate equal to the winner on the order keys**, where a missing value equals a missing value.
 - **`where` still filters first**: a record that fails it takes no part (ADR-0013).
+- **`before` and `after` use the same order** (QC report of 9 November 2026, BDS-F02 and SDTM-F05). `flag_relative` sorted with a plain window, where Polars puts a missing value first, so a record with no AVISITN was before the first PD. It now sorts as `first` and `last`, as admiral `derive_var_relative_flag`: the record is after the landmark.
+- **`before` and `after` warn on a tie** of `by` and `order_by` (BDS-F09), with the count of records, as admiral warns on duplicate records. A tie keeps the input order, so the flag of a record that ties with the landmark depends on that order. The flags do not change.
 
 admiral 1.4.1, run on the rows of `test_a_missing_order_value_sorts_last_as_admiral`, gives the values that test holds. `scripts/admiral_oracle.py` compares the same rule weekly.
 

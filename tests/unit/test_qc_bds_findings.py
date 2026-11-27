@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import polars as pl
 import pytest
 
@@ -29,3 +31,123 @@ def test_atoxgr_with_no_term_to_grade_gives_null(n_rows: int) -> None:
     assert out.height == n_rows
     assert out.schema["ATOXGRL"] == pl.String
     assert out["ATOXGRL"].null_count() == n_rows
+
+
+ADRS_MISSING_VISIT = """\
+┌─────────┬─────────┬───────┐
+│ USUBJID ┆ AVISITN ┆ AVALC │
+│ ---     ┆ ---     ┆ ---   │
+│ str     ┆ i64     ┆ str   │
+╞═════════╪═════════╪═══════╡
+│ 1001    ┆ 1       ┆ SD    │
+│ 1001    ┆ 2       ┆ PD    │
+│ 1001    ┆ null    ┆ SD    │
+└─────────┴─────────┴───────┘
+"""
+
+
+def test_flag_relative_sorts_a_missing_order_value_last() -> None:
+    """BDS-F02: a missing AVISITN sorts after the PD record, as admiral (ADR-0020)."""
+    adrs = pl.from_repr(ADRS_MISSING_VISIT)
+    is_pd = pl.col("AVALC") == "PD"
+
+    out = (
+        adrs.adam.flag_relative(
+            "ANL01FL", when="before", condition=is_pd, order_by="AVISITN", by=["USUBJID"]
+        )
+        .flag_relative("ANL02FL", when="after", condition=is_pd, order_by="AVISITN", by=["USUBJID"])
+        .to_frame()
+    )
+
+    assert out["ANL01FL"].to_list() == ["Y", "Y", None]
+    assert out["ANL02FL"].to_list() == [None, "Y", "Y"]
+
+
+def test_sdtm_flag_relative_and_flag_last_agree_on_a_missing_date() -> None:
+    """SDTM-F05: flag_relative and flag_last put the record with no ADT last."""
+    rs = pl.from_repr("""\
+┌─────────┬────────────┬───────┐
+│ USUBJID ┆ ADT        ┆ AVALC │
+│ ---     ┆ ---        ┆ ---   │
+│ str     ┆ date       ┆ str   │
+╞═════════╪════════════╪═══════╡
+│ S1      ┆ 2024-01-01 ┆ SD    │
+│ S1      ┆ 2024-02-01 ┆ PD    │
+│ S1      ┆ null       ┆ SD    │
+└─────────┴────────────┴───────┘
+""")
+
+    out = (
+        rs.sdtm.flag_relative(
+            "ANL02FL", when="before", condition=pl.col("AVALC") == "PD", order_by="ADT"
+        )
+        .flag_last("LASTFL", order_by="ADT")
+        .to_frame()
+    )
+
+    assert out["ANL02FL"].to_list() == ["Y", "Y", None]
+    assert out["LASTFL"].to_list() == [None, None, "Y"]
+
+
+ADRS_TIE = """\
+┌─────────┬────────────┬───────┐
+│ USUBJID ┆ ADT        ┆ AVALC │
+│ ---     ┆ ---        ┆ ---   │
+│ str     ┆ date       ┆ str   │
+╞═════════╪════════════╪═══════╡
+│ 1001    ┆ 2020-01-01 ┆ SD    │
+│ 1001    ┆ 2020-01-02 ┆ SD    │
+│ 1001    ┆ 2020-01-02 ┆ PD    │
+└─────────┴────────────┴───────┘
+"""
+
+
+def test_flag_relative_warns_on_a_tie_of_the_order_keys() -> None:
+    """BDS-F09: two records of one subject on one ADT: the verb warns with the count."""
+    adrs = pl.from_repr(ADRS_TIE)
+
+    with pytest.warns(UserWarning, match=r"1 record\(s\) tie on \['USUBJID', 'ADT'\]"):
+        out = adrs.adam.flag_relative(
+            "ANL01FL",
+            when="before",
+            condition=pl.col("AVALC") == "PD",
+            order_by="ADT",
+            inclusive=False,
+        ).to_frame()
+
+    assert out["ANL01FL"].to_list() == ["Y", "Y", None]
+
+
+def test_flag_relative_with_unique_keys_does_not_warn() -> None:
+    """BDS-F09: a second key that removes the tie gives no warning."""
+    adrs = pl.from_repr(ADRS_TIE).with_row_index("RSSEQ", offset=1)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = adrs.adam.flag_relative(
+            "ANL01FL",
+            when="before",
+            condition=pl.col("AVALC") == "PD",
+            order_by=["ADT", "RSSEQ"],
+            inclusive=False,
+        ).to_frame()
+
+    assert out["ANL01FL"].to_list() == ["Y", "Y", None]
+
+
+def test_flag_first_accepts_one_column_name_for_by() -> None:
+    """BDS-F15 sub-case A: by="USUBJID" is read as ["USUBJID"], not as its letters."""
+    advs = pl.from_repr("""\
+┌─────────┬─────────┬─────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL  │
+│ ---     ┆ ---     ┆ ---     ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64   │
+╞═════════╪═════════╪═════════╪═══════╡
+│ 1001    ┆ SBP     ┆ 0       ┆ 120.0 │
+│ 1001    ┆ SBP     ┆ 8       ┆ 130.0 │
+└─────────┴─────────┴─────────┴───────┘
+""")
+
+    out = advs.adam.flag_first("AFIRSTFL", order_by="AVISITN", by="USUBJID").to_frame()
+
+    assert out["AFIRSTFL"].to_list() == ["Y", None]
