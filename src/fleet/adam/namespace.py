@@ -90,6 +90,28 @@ if TYPE_CHECKING:
 _GRADES = frozenset({"0", "1", "2", "3", "4"})
 
 
+def _constant(name: str, value: Any, schema: pl.Schema, verb: str) -> pl.Expr:
+    """A ``set_values_to`` constant, in the dtype of the existing column (BDS-F13)."""
+    dtype = schema.get(name)
+    if dtype is None or value is None:
+        return pl.lit(value).alias(name)
+    is_text = dtype in (pl.String, pl.Categorical) or isinstance(dtype, pl.Enum)
+    is_number = dtype.is_numeric()
+    fits = (
+        isinstance(value, str)
+        if is_text
+        else not isinstance(value, str)
+        and (not is_number or isinstance(value, int | float))
+        and not (dtype.is_integer() and isinstance(value, float) and not value.is_integer())
+    )
+    if not fits:
+        raise DerivationError(
+            f"{verb}(): set_values_to gives {value!r} ({type(value).__name__}) for {name}, "
+            f"which is {dtype} in the dataset. Give a value of that type."
+        )
+    return pl.lit(value).cast(dtype).alias(name)
+
+
 def _require_round_digits(label: str, round_digits: object) -> None:
     """Refuse a *round_digits* that is not a whole number or None."""
     if round_digits is None or (
@@ -874,7 +896,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
         # Apply constant values to the summary rows
         for col_name, col_val in set_values_to.items():
             if not isinstance(col_val, pl.Expr):
-                summary = summary.with_columns(pl.lit(col_val).alias(col_name))
+                summary = summary.with_columns(
+                    _constant(col_name, col_val, df.schema, "derive_summary_records")
+                )
 
         # Align schemas before concat: add missing columns as null in both directions
         for c in df.columns:
@@ -1171,6 +1195,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 f"derive_param(): set_values_to holds an expression for {exprs}. Give a "
                 "constant for each column; compute AVAL with analysis_value=."
             )
+        if "PARAMCD" not in set_values_to:
+            raise DerivationError(
+                "derive_param(): set_values_to needs PARAMCD, the code of the new parameter, "
+                "for example set_values_to={'PARAMCD': 'BMI', 'PARAM': 'Body Mass Index'}."
+            )
 
         grps = [by] if isinstance(by, str) else list(by or ["USUBJID"])
         const_grps = [constant_by] if isinstance(constant_by, str) else list(constant_by or [])
@@ -1278,7 +1307,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
 
         # Apply set_values_to constants
         for col_name, col_val in set_values_to.items():
-            new_rows = new_rows.with_columns(pl.lit(col_val).alias(col_name))
+            new_rows = new_rows.with_columns(
+                _constant(col_name, col_val, df.schema, "derive_param")
+            )
 
         # Align schemas both ways: new set_values_to columns (e.g. DTYPE)
         # are added to the base frame instead of being silently dropped.

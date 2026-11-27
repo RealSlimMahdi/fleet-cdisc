@@ -481,3 +481,112 @@ def test_criterion_refuses_a_condition_that_is_not_true_or_false() -> None:
     """BDS-F15 sub-case B: a number as condition gives a VerbUsageError, not a Polars panic."""
     with pytest.raises(VerbUsageError, match=r"condition= gives Float64, not true or false"):
         pl.from_repr(NAN_LAST).adam.criterion(1, condition=pl.col("AVAL"), description="AVAL")
+
+
+ADAE_SEV = """\
+┌─────────┬──────────────────┐
+│ USUBJID ┆ ASEV             │
+│ ---     ┆ ---              │
+│ str     ┆ str              │
+╞═════════╪══════════════════╡
+│ 1001    ┆ MILD             │
+│ 1002    ┆ Mild             │
+│ 1003    ┆ SEVERE           │
+│ 1004    ┆ LIFE THREATENING │
+│ 1005    ┆ null             │
+└─────────┴──────────────────┘
+"""
+
+
+def test_recode_warns_on_values_that_are_not_in_the_map() -> None:
+    """BDS-F12: values not in recode_map become null, and the verb names them."""
+    adae = pl.from_repr(ADAE_SEV)
+
+    with pytest.warns(UserWarning, match=r"2 value\(s\) of ASEV .*\['LIFE THREATENING', 'Mild'\]"):
+        out = adae.adam.recode(
+            "ASEVN", source="ASEV", recode_map={"MILD": 1, "MODERATE": 2, "SEVERE": 3}
+        ).to_frame()
+
+    assert out["ASEVN"].to_list() == [1, None, 3, None, None]
+
+
+def test_recode_with_every_value_mapped_does_not_warn() -> None:
+    """BDS-F12: a complete map (None on purpose for one value) gives no warning."""
+    adae = pl.from_repr(ADAE_SEV)
+    severity = {"MILD": 1, "Mild": 1, "SEVERE": 3, "LIFE THREATENING": None}
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = adae.adam.recode("ASEVN", source="ASEV", recode_map=severity).to_frame()
+
+    assert out["ASEVN"].to_list() == [1, 1, 3, None, None]
+
+
+ADVS_WH = """\
+┌─────────┬─────────┬────────┬────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ PARAMN ┆ AVISIT ┆ AVAL  │
+│ ---     ┆ ---     ┆ ---    ┆ ---    ┆ ---   │
+│ str     ┆ str     ┆ i64    ┆ str    ┆ f64   │
+╞═════════╪═════════╪════════╪════════╪═══════╡
+│ 1001    ┆ WEIGHT  ┆ 1      ┆ WEEK 1 ┆ 70.0  │
+│ 1001    ┆ HEIGHT  ┆ 2      ┆ WEEK 1 ┆ 170.0 │
+└─────────┴─────────┴────────┴────────┴───────┘
+"""
+BMI_EXPR = pl.col("W") / (pl.col("H") / 100) ** 2
+BMI_SOURCE = {"W": "WEIGHT", "H": "HEIGHT"}
+
+
+def test_derive_param_refuses_text_for_a_numeric_paramn() -> None:
+    """BDS-F13 sub-case A: text "3" for the Int64 PARAMN stops; before, PARAMN became text."""
+    advs = pl.from_repr(ADVS_WH)
+
+    with pytest.raises(DerivationError, match=r"gives '3' \(str\) for PARAMN, which is Int64"):
+        advs.adam.derive_param(
+            by=["USUBJID", "AVISIT"],
+            parameter_filter=BMI_SOURCE,
+            analysis_value=BMI_EXPR,
+            set_values_to={"PARAMCD": "BMI", "PARAMN": "3"},
+        )
+
+    out = advs.adam.derive_param(
+        by=["USUBJID", "AVISIT"],
+        parameter_filter=BMI_SOURCE,
+        analysis_value=BMI_EXPR,
+        set_values_to={"PARAMCD": "BMI", "PARAMN": 3},
+    ).to_frame()
+    assert out.schema["PARAMN"] == pl.Int64
+    assert out["PARAMN"].to_list() == [1, 2, 3]
+
+
+def test_derive_param_needs_paramcd() -> None:
+    """BDS-F13 sub-case B: set_values_to with no PARAMCD stops, as admiral."""
+    with pytest.raises(DerivationError, match="set_values_to needs PARAMCD"):
+        pl.from_repr(ADVS_WH).adam.derive_param(
+            by=["USUBJID", "AVISIT"],
+            parameter_filter=BMI_SOURCE,
+            analysis_value=BMI_EXPR,
+            set_values_to={"PARAM": "Body Mass Index (kg/m2)"},
+        )
+
+
+def test_derive_summary_records_refuses_a_number_for_a_text_column() -> None:
+    """BDS-F13 sub-case C: AVISIT 99 (int) for the text AVISIT stops."""
+    with pytest.raises(DerivationError, match=r"gives 99 \(int\) for AVISIT, which is String"):
+        pl.from_repr(ADVS_WH).adam.derive_summary_records(
+            by=["USUBJID", "PARAMCD"], set_values_to={"DTYPE": "AVERAGE", "AVISIT": 99}
+        )
+
+
+def test_derive_param_keeps_a_categorical_paramcd() -> None:
+    """BDS-F13: a Categorical PARAMCD stays Categorical."""
+    advs = pl.from_repr(ADVS_WH).with_columns(pl.col("PARAMCD").cast(pl.Categorical))
+
+    out = advs.adam.derive_param(
+        by=["USUBJID", "AVISIT"],
+        parameter_filter=BMI_SOURCE,
+        analysis_value=BMI_EXPR,
+        set_values_to={"PARAMCD": "BMI"},
+    ).to_frame()
+
+    assert out.schema["PARAMCD"] == pl.Categorical
+    assert out["PARAMCD"].cast(pl.String).to_list() == ["WEIGHT", "HEIGHT", "BMI"]

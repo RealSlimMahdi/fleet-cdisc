@@ -28,6 +28,9 @@ All notable changes to Fleet are documented here.
 - `baseline`, `chg`, `pchg`, `derive_summary_records`, `derive_locf_records`: a NaN value is read as missing, as SAS and R; before, a NaN baseline gave NaN in BASE, CHG and PCHG, the mean of a group with a NaN was NaN, and LOCF did not impute a NaN record (BDS-F07, ADR-0064).
 - `flag(where=)`, an expression `flag(criteria=)` and `criterion`: a condition that reads NaN values stops with a `DerivationError` that gives the count; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
 - `criterion`: a condition that is not true or false (for example `pl.col("AVAL")`) gives a `VerbUsageError`; before, Polars stopped with a `PanicException` (BDS-F15).
+- `recode`: with no `default=`, a warning lists the values of the source that are not in the map and become null (BDS-F12, ADR-0066).
+- `derive_param`, `derive_summary_records`: a `set_values_to` constant of the wrong kind for its column (text for PARAMN, a number for AVISIT) stops with a `DerivationError`; before, the column type changed on each record. A Categorical PARAMCD stays Categorical (BDS-F13, ADR-0066).
+- `derive_param`: `set_values_to` with no PARAMCD stops, as admiral `derive_param_computed`; before, the new record had a null PARAMCD (BDS-F13, ADR-0066).
 - `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
 
 ### Study run
