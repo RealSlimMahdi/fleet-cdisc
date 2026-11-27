@@ -10,6 +10,15 @@ All notable changes to Fleet are documented here.
   `BEST.` does before the lookup, so a SAS numeric `1.0` matches the key `"1"`.
   Before, no row was mapped and `SEX` held `"1.0"`. An unmapped Float is now
   kept as `"9"`, not `"9.0"`, and the codelist check reads the same text.
+- SDTM-F02: `date()` to a `--DTC` target raises on a numeric source, as the
+  DT and DTM targets do. Before, a SAS date 5000 became the year `"5000"`
+  (ADR 0059).
+- SDTM-F06: `date()` writes a `pl.Datetime` source as `YYYY-MM-DDThh:mm:ss`,
+  as SAS `E8601DT.` does. Before, the value had six fraction digits (ADR 0059).
+- SDTM-F08: `date(time=)` gives one warning for one unreadable date. Before,
+  Polars ran the check once for each use of the date text.
+- SDTM-F12: `date()` names an absent `source=` column with a hint, not a raw
+  Polars error.
 
 ### Study run
 

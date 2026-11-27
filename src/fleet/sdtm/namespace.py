@@ -35,7 +35,7 @@ from fleet.core._flag_mixin import FlagCriterionMixin
 from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.define_spec import load_define_spec
-from fleet.core.dtc import date_part, datetime_part, warn_on_collect
+from fleet.core.dtc import date_part, datetime_part, refuse_number, warn_on_collect
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
@@ -160,6 +160,10 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         DTM) or an explicit *output* override.
 
         For DTC targets: converts raw text to ISO 8601 and never guesses.
+        A number raises, as for DT and DTM targets: a SAS date 5000 is not
+        the year 5000.  A ``pl.Date`` source writes ``YYYY-MM-DD`` and a
+        ``pl.Datetime`` source writes ``YYYY-MM-DDThh:mm:ss``, as SAS
+        ``E8601DA.`` and ``E8601DT.`` do (ADR-0059).
         A valid ISO 8601 value stays as it is, partial dates included
         (SDTMIG 3.4 section 4.4).  ``YYYYMMDD``, ``DD-MON-YYYY``,
         ``DD MON YYYY`` and ``DDMONYYYY`` convert with no *format*.  A slash
@@ -207,7 +211,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         References:
             SDTMIG 3.4 section 4.4; admiral 1.4.1 ``derive_vars_dt`` and
-            ``derive_vars_dtm``; ADR-0021; ADR-0045.
+            ``derive_vars_dtm``; ADR-0021; ADR-0022; ADR-0045; ADR-0059.
 
         Examples:
             Parse raw date to ISO 8601 DTC::
@@ -251,6 +255,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         # source= path
         assert source is not None
+        self._require_columns(f"date('{target}')", [source])
 
         if output_type == "dtc":
             return self._dtc(target, source, time=time, format=format)
@@ -283,7 +288,11 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
     def _dtc(self, target: str, source: str, *, time: str | None, format: str | None) -> Self:
         """``--DTC`` text from raw text: ISO 8601 or null, never a guess, with warnings."""
+        dtype = self._lazy.collect_schema()[source]
+        refuse_number(source, dtype, verb=f"date('{target}')")
         raw = pl.col(source)
+        if dtype == pl.Date or isinstance(dtype, pl.Datetime):
+            raw = to_char(raw, dtype)
         guessed = guessed_values(raw, input_format=format).fill_null(False)
         sample = (
             self._lazy.select(raw.cast(pl.String).filter(guessed).unique(maintain_order=True))
@@ -308,8 +317,13 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         text = dtc_text(raw, input_format=format)
         given = raw.cast(pl.String).str.strip_chars().fill_null("") != ""
+        raw_time = None
+        if time is not None:
+            raw_time = pl.lit(time) if TIME_LITERAL.match(time) else pl.col(time)
+        # The date check wraps the final value, so it runs once: the time
+        # step reads the date text at several places.
         value = warn_on_collect(
-            text,
+            text if raw_time is None else dtc_with_time(text, raw, raw_time),
             given & text.is_null(),
             lambda n, values: (
                 f"date('{target}'): {n} value(s) of {source} are not ISO 8601 and could not be "
@@ -319,10 +333,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             dtype=pl.String,
             shown=raw.cast(pl.String),
         )
-        if time is not None:
-            raw_time = pl.lit(time) if TIME_LITERAL.match(time) else pl.col(time)
+        if raw_time is not None:
             value = warn_on_collect(
-                dtc_with_time(value, raw, raw_time),
+                value,
                 bad_time(raw_time),
                 lambda n, values: (
                     f"date('{target}'): {n} time value(s) of {time} are not hh:mm[:ss], so "
