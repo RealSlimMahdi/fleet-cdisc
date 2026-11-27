@@ -233,7 +233,8 @@ def grade_dataset(
     grade = _NULL if chain is None else chain.otherwise(_NULL)
     # admiral grades a NaN as NA: read every float column with NaN as null.
     filled = df.with_columns(cs.float().fill_nan(None))
-    return df.with_columns(filled.select(grade.alias(target)).get_column(target))
+    # with_columns broadcasts a null literal (no term with criteria) to the frame height.
+    return df.with_columns(filled.with_columns(grade.alias(target)).get_column(target))
 
 
 # ---------------------------------------------------------------------------
