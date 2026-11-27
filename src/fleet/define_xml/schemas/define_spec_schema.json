@@ -1213,7 +1213,7 @@
             }
           ],
           "default": null,
-          "description": "Partition columns (default ``[\"USUBJID\", \"PARAMCD\"]``).",
+          "description": "Partition columns (default ``[\"USUBJID\", \"PARAMCD\"]``, and ``BASETYPE`` when the column is in the dataset).",
           "title": "By"
         },
         "strict": {
@@ -2315,6 +2315,16 @@
           "description": "Treat null *trtedt* as open-ended (default ``True``).",
           "title": "Open Ended",
           "type": "boolean"
+        },
+        "missing_adt": {
+          "default": "Y",
+          "description": "``\"Y\"`` (default): a null *adt* with a non-null *trtsdt* gives ``\"Y\"``, as admiral (a record with no date cannot be shown to be off treatment).",
+          "enum": [
+            "Y",
+            "null"
+          ],
+          "title": "Missing Adt",
+          "type": "string"
         }
       },
       "required": [
@@ -2630,6 +2640,19 @@
           "description": "Separator string (default ``\" to \"``).",
           "title": "Sep",
           "type": "string"
+        },
+        "missing_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "NULL",
+          "description": "Text for a missing category (default ``\"NULL\"``, as admiral).",
+          "title": "Missing Value"
         }
       },
       "required": [

@@ -9,6 +9,14 @@ All notable changes to Fleet are documented here.
 #### Added
 
 - `flag_extreme(order_by=)` and `flag(criteria="max"/"min", order_by=)`: the records at the extreme value compete on `order_by`, and one record per group gets the flag, as admiral `derive_var_extreme_flag`. With a tie and no `order_by`, each tied record keeps the flag and a warning gives the count of tied groups (BDS-F05, ADR-0013).
+- `on_treatment(missing_adt=)`: `"Y"` (default) gives Y to a record with no ADT and a treatment start, as admiral `derive_var_ontrtfl`; `"null"` keeps a null flag (BDS-F06, ADR-0065).
+- `shift(missing_value=)`: a missing category reads as `"NULL"` (default), as admiral `derive_var_shift`; `None` keeps a null shift (BDS-F14, ADR-0065).
+
+#### Changed
+
+- `baseline`: with no `by=`, the group is USUBJID, PARAMCD and BASETYPE when the dataset has BASETYPE; before, a record of a BASETYPE with no baseline record took the baseline of another BASETYPE (BDS-F04, ADR-0065).
+- `on_treatment`: a record with no ADT (or a partial `--DTC`) and a treatment start gets Y; before, it got null (BDS-F06, ADR-0065).
+- `shift`: a missing category gives `"NULL to LOW"`; before, the shift was null (BDS-F14, ADR-0065).
 
 #### Fixed
 

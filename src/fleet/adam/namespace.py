@@ -164,7 +164,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
             target: Name of the output column (e.g. ``"BASE"``).
             aval: Analysis value column (default ``"AVAL"``).
             baseline_flag: Flag column indicating the baseline record.
-            by: Partition columns (default ``["USUBJID", "PARAMCD"]``).
+            by: Partition columns (default ``["USUBJID", "PARAMCD"]``, and
+                ``BASETYPE`` when the column is in the dataset).
             strict: Raise when a group has multiple baseline-flagged
                 records (default ``True``).
 
@@ -174,6 +175,12 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Raises:
             DerivationError: When ``strict=True`` and at least one group
                 carries more than one baseline-flagged record.
+
+        References:
+            ADaMIG 1.3, section 3.3.4: BASE is the baseline value of the
+            record within its BASETYPE.  admiral template ``ad_advs.R``:
+            ``derive_var_base(by_vars = exprs(STUDYID, USUBJID, PARAMCD,
+            BASETYPE))``.
 
         Examples:
             Propagate baseline AVAL to all records::
@@ -187,8 +194,13 @@ class AdamNamespace(SharedADaMVerbsMixin):
         """
         import warnings
 
-        grps = [by] if isinstance(by, str) else list(by or ["USUBJID", "PARAMCD"])
         schema_names = self._lazy.collect_schema().names()
+        if by is None:
+            grps = ["USUBJID", "PARAMCD"]
+            if "BASETYPE" in schema_names:
+                grps.append("BASETYPE")
+        else:
+            grps = [by] if isinstance(by, str) else list(by)
         if baseline_flag not in schema_names or any(g not in schema_names for g in grps):
             # Missing columns — defer to _chain's verb-attributed error.
             return self._chain(
@@ -440,6 +452,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         trtsdt: str,
         trtedt: str,
         open_ended: bool = True,
+        missing_adt: Literal["Y", "null"] = "Y",
     ) -> Self:
         """Set *target* to ``"Y"`` when *adt* is within [trtsdt, trtedt].
 
@@ -457,13 +470,18 @@ class AdamNamespace(SharedADaMVerbsMixin):
             trtsdt: Treatment start date column.
             trtedt: Treatment end date column.
             open_ended: Treat null *trtedt* as open-ended (default ``True``).
+            missing_adt: ``"Y"`` (default): a null *adt* with a non-null
+                *trtsdt* gives ``"Y"``, as admiral (a record with no date
+                cannot be shown to be off treatment).  ``"null"``: such a
+                record gets null.  A partial ``--DTC`` reads as a null date.
 
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
         References:
             admiral ``derive_var_ontrtfl`` (start compared with time when
-            both are date-times); ADR-0011 and ADR-0022.
+            both are date-times; a missing start date with a treatment start
+            gives "Y"); ADR-0011, ADR-0022 and ADR-0065.
 
         Examples:
             Derive on-treatment flag::
@@ -482,6 +500,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 trtedt=trtedt,
                 target=target,
                 open_ended=open_ended,
+                missing_adt=missing_adt,
                 dtypes=self._lazy.collect_schema(),
             ),
             verb="on_treatment",
@@ -498,17 +517,29 @@ class AdamNamespace(SharedADaMVerbsMixin):
         baseline_cat: str,
         post_cat: str,
         sep: str = " to ",
+        missing_value: str | None = "NULL",
     ) -> Self:
         """Derive a categorical shift label: ``"<baseline><sep><post>"``.
+
+        A missing category reads as *missing_value*, so the record stays in
+        the shift table: a null BNRIND and ANRIND ``"LOW"`` give
+        ``"NULL to LOW"``.
 
         Args:
             target: Name of the output column (e.g. ``"SHIFT1"``).
             baseline_cat: Column with baseline category (e.g. ``"BNRIND"``).
             post_cat: Column with post-baseline category (e.g. ``"NRIND"``).
             sep: Separator string (default ``" to "``).
+            missing_value: Text for a missing category (default ``"NULL"``,
+                as admiral).  ``None`` gives a null shift when a category
+                is missing.
 
         Returns:
             AdamNamespace: The namespace with *target* appended.
+
+        References:
+            admiral ``derive_var_shift(missing_value = "NULL")`` (pharmaverse).
+            ADR-0065.
 
         Examples:
             Create a shift variable from baseline and post normal range::
@@ -521,7 +552,13 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 )
         """
         return self._chain(
-            _shift_expr(baseline_cat=baseline_cat, post_cat=post_cat, target=target, sep=sep),
+            _shift_expr(
+                baseline_cat=baseline_cat,
+                post_cat=post_cat,
+                target=target,
+                sep=sep,
+                missing_value=missing_value,
+            ),
             verb="shift",
         )
 

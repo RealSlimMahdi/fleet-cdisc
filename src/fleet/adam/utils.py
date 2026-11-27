@@ -123,17 +123,25 @@ def on_treatment(
     target: str = "ONTRTFL",
     *,
     open_ended: bool = True,
+    missing_adt: Literal["Y", "null"] = "Y",
     dtypes: Mapping[str, pl.DataType] | None = None,
 ) -> pl.Expr:
     """ONTRTFL = "Y" when ADT is on or between TRTSDT and TRTEDT (inclusive).
 
     When *open_ended* is ``True`` (default) and TRTEDT is null the interval
     is treated as ongoing — ``adt >= trtsdt`` is sufficient for "Y".
+    With *missing_adt* ``"Y"`` (default), a null ADT and a non-null TRTSDT
+    give "Y", as admiral; ``"null"`` gives null.
     Each column is read by its dtype in *dtypes* (``to_day``): ``--DTC``
     text by its date portion, a number raises.  The start comparison
     keeps the time when ADT and TRTSDT are both ``pl.Datetime``; the end
     comparison is at date level (admiral ``derive_var_ontrtfl``).
     """
+    if missing_adt not in ("Y", "null"):
+        raise VerbUsageError(
+            f"on_treatment: missing_adt={missing_adt!r} is not supported. Use 'Y' (admiral) "
+            "or 'null'."
+        )
     dtypes = dtypes or {}
 
     def day(name: str) -> pl.Expr:
@@ -146,13 +154,30 @@ def on_treatment(
     on_trt = started & (adt_d <= end_d)
     if open_ended:
         on_trt = on_trt | (end_d.is_null() & started)
+    if missing_adt == "Y":
+        # admiral derive_var_ontrtfl: no date and a treatment start is on treatment.
+        on_trt = on_trt | (adt_d.is_null() & start_d.is_not_null())
 
     return pl.when(on_trt).then(pl.lit("Y")).otherwise(pl.lit(None)).alias(target)
 
 
-def shift(baseline_cat: str, post_cat: str, target: str = "SHIFT1", sep: str = " to ") -> pl.Expr:
-    """Categorical shift string: "<baseline_cat> to <post_cat>"."""
-    return (pl.col(baseline_cat) + pl.lit(sep) + pl.col(post_cat)).alias(target)
+def shift(
+    baseline_cat: str,
+    post_cat: str,
+    target: str = "SHIFT1",
+    sep: str = " to ",
+    missing_value: str | None = "NULL",
+) -> pl.Expr:
+    """Categorical shift string; a missing category reads as *missing_value* (admiral).
+
+    ``missing_value=None`` gives a null shift when a category is missing.
+    """
+
+    def part(name: str) -> pl.Expr:
+        text = pl.col(name).cast(pl.String)
+        return text if missing_value is None else text.fill_null(missing_value)
+
+    return (part(baseline_cat) + pl.lit(sep) + part(post_cat)).alias(target)
 
 
 # ------------------------------------------------------------------ #

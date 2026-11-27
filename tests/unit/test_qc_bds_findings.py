@@ -207,3 +207,90 @@ def test_flag_min_with_where_and_order_by() -> None:
     ).to_frame()
 
     assert out["ANL02FL"].to_list() == [None, "Y", None, None, "Y"]
+
+
+def test_baseline_default_group_takes_basetype() -> None:
+    """BDS-F04: PERIOD 2 has no baseline record, so its BASE and CHG are null."""
+    advs = pl.from_repr("""\
+┌─────────┬─────────┬──────────┬───────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ BASETYPE ┆ AVAL  ┆ ABLFL │
+│ ---     ┆ ---     ┆ ---      ┆ ---   ┆ ---   │
+│ str     ┆ str     ┆ str      ┆ f64   ┆ str   │
+╞═════════╪═════════╪══════════╪═══════╪═══════╡
+│ 1001    ┆ SBP     ┆ PERIOD 1 ┆ 120.0 ┆ Y     │
+│ 1001    ┆ SBP     ┆ PERIOD 1 ┆ 130.0 ┆ null  │
+│ 1001    ┆ SBP     ┆ PERIOD 2 ┆ 150.0 ┆ null  │
+│ 1001    ┆ SBP     ┆ PERIOD 2 ┆ 155.0 ┆ null  │
+└─────────┴─────────┴──────────┴───────┴───────┘
+""")
+
+    out = advs.adam.baseline("BASE").chg("CHG").to_frame()
+
+    assert out["BASE"].to_list() == [120.0, 120.0, None, None]
+    assert out["CHG"].to_list() == [0.0, 10.0, None, None]
+
+
+ADVS_NO_ADT = """\
+┌─────────┬────────────┬────────────┬────────────┐
+│ USUBJID ┆ ADT        ┆ TRTSDT     ┆ TRTEDT     │
+│ ---     ┆ ---        ┆ ---        ┆ ---        │
+│ str     ┆ date       ┆ date       ┆ date       │
+╞═════════╪════════════╪════════════╪════════════╡
+│ 1001    ┆ null       ┆ 2020-01-01 ┆ 2020-01-10 │
+│ 1001    ┆ 2020-01-05 ┆ 2020-01-01 ┆ 2020-01-10 │
+│ 1002    ┆ null       ┆ null       ┆ null       │
+└─────────┴────────────┴────────────┴────────────┘
+"""
+
+
+def test_on_treatment_missing_adt_with_a_start_is_on_treatment() -> None:
+    """BDS-F06: a missing ADT and a treatment start give Y, as admiral derive_var_ontrtfl."""
+    advs = pl.from_repr(ADVS_NO_ADT)
+
+    out = advs.adam.on_treatment("ONTRTFL", adt="ADT", trtsdt="TRTSDT", trtedt="TRTEDT")
+
+    assert out.to_frame()["ONTRTFL"].to_list() == ["Y", "Y", None]
+
+
+def test_on_treatment_missing_adt_null_keeps_a_null_flag() -> None:
+    """BDS-F06: missing_adt="null" keeps the null flag of a record with no ADT."""
+    advs = pl.from_repr(ADVS_NO_ADT)
+
+    out = advs.adam.on_treatment(
+        "ONTRTFL", adt="ADT", trtsdt="TRTSDT", trtedt="TRTEDT", missing_adt="null"
+    )
+
+    assert out.to_frame()["ONTRTFL"].to_list() == [None, "Y", None]
+
+
+ADLB_SHIFT = """\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ BNRIND ┆ ANRIND │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ str    ┆ str    │
+╞═════════╪════════╪════════╡
+│ 1001    ┆ null   ┆ LOW    │
+│ 1002    ┆ NORMAL ┆ null   │
+│ 1003    ┆ NORMAL ┆ HIGH   │
+└─────────┴────────┴────────┘
+"""
+
+
+def test_shift_reads_a_missing_category_as_null_text() -> None:
+    """BDS-F14: a missing category reads as "NULL", as admiral derive_var_shift."""
+    adlb = pl.from_repr(ADLB_SHIFT)
+
+    out = adlb.adam.shift("SHIFT1", baseline_cat="BNRIND", post_cat="ANRIND").to_frame()
+
+    assert out["SHIFT1"].to_list() == ["NULL to LOW", "NORMAL to NULL", "NORMAL to HIGH"]
+
+
+def test_shift_missing_value_none_keeps_a_null_shift() -> None:
+    """BDS-F14: missing_value=None keeps a null shift."""
+    adlb = pl.from_repr(ADLB_SHIFT)
+
+    out = adlb.adam.shift(
+        "SHIFT1", baseline_cat="BNRIND", post_cat="ANRIND", missing_value=None
+    ).to_frame()
+
+    assert out["SHIFT1"].to_list() == [None, None, "NORMAL to HIGH"]
