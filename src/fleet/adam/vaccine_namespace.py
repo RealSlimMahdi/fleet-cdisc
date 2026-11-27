@@ -274,11 +274,13 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         Rules (based on ``admiralvaccine::derive_var_aval_adis``):
 
-        1. If *stresn_col* is missing:
-           - If *orres_col* starts with ``">"`` and *uloq_col* is present →
-             use *uloq_col* value.
-           - If *orres_col* starts with ``"<"`` → use *lloq_col* × factor
+        1. If *stresn_col* is missing, *orres_col* is read for a sign at any
+           place in the text (``" <10"`` and ``"1:<10"`` count):
+           - If it holds ``"<"`` → use *lloq_col* × factor
              (``"half"`` = ÷2, ``"lloq"`` = *lloq_col* itself).
+           - Else if it holds ``">"`` → use the *uloq_col* value, or the
+             number after ``">"`` when there is no *uloq_col*
+             (``">1280"`` gives 1280).
            - Otherwise → null.
         2. If *stresn_col* < *lloq_col* → use *lloq_col* × factor.
         3. If *uloq_col* present and *stresn_col* > *uloq_col* → use *uloq_col*.
@@ -316,8 +318,10 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         References:
             admiralvaccine ``derive_var_aval_adis`` (pharmaverse): the rule set this
-            verb is based on. No CDISC standard fixes the LLOQ/2 imputation; it is an
-            analysis convention. Check the SAP for the rule in force.
+            verb is based on: ``str_detect(ISORRES, "<")`` for the lower rule, and
+            ``as.numeric(gsub("^.*?>", "", ISORRES))`` when there is no upper rule.
+            No CDISC standard fixes the LLOQ/2 imputation; it is an analysis
+            convention. Check the SAP for the rule in force.
         """
         if lloq_rule not in ("half", "lloq"):
             raise DerivationError(
@@ -329,7 +333,6 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         if uloq_col:
             uloq = pl.col(uloq_col)
-            # When STRESN is present: apply LLOQ/ULOQ capping
             stresn_rule = (
                 pl.when(stresn < lloq)
                 .then(lloq_val)
@@ -337,33 +340,28 @@ class VaccineNamespace(SharedADaMVerbsMixin):
                 .then(uloq)
                 .otherwise(stresn)
             )
-            # When STRESN is missing: use ORRES string to infer direction
-            if orres_col:
-                orres_str = pl.col(orres_col).cast(pl.Utf8)
-                missing_rule = (
-                    pl.when(orres_str.str.starts_with(">"))
-                    .then(uloq)
-                    .when(orres_str.str.starts_with("<"))
-                    .then(lloq_val)
-                    .otherwise(pl.lit(None))
-                )
-            else:
-                missing_rule = pl.lit(None)
-
-            expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
         else:
-            # No ULOQ column
             stresn_rule = pl.when(stresn < lloq).then(lloq_val).otherwise(stresn)
-            if orres_col:
-                orres_str = pl.col(orres_col).cast(pl.Utf8)
-                missing_rule = (
-                    pl.when(orres_str.str.starts_with("<")).then(lloq_val).otherwise(pl.lit(None))
-                )
-            else:
-                missing_rule = pl.lit(None)
 
-            expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
+        # STRESN missing: the sign may be anywhere in ORRES (" <10", "1:<10"), as
+        # admiralvaccine str_detect(); "<" wins over ">", and with no ULOQ column
+        # the number after ">" is the value.
+        missing_rule = pl.lit(None, dtype=pl.Float64)
+        if orres_col:
+            orres_str = pl.col(orres_col).cast(pl.Utf8)
+            upper = (
+                pl.col(uloq_col)
+                if uloq_col
+                else orres_str.str.extract(r">=?\s*([0-9.]+)").cast(pl.Float64, strict=False)
+            )
+            missing_rule = (
+                pl.when(orres_str.str.contains("<", literal=True))
+                .then(lloq_val)
+                .when(orres_str.str.contains(">", literal=True))
+                .then(upper)
+            )
 
+        expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
         return self._chain(sas_round(expr, round_digits).alias(target))
 
     # ------------------------------------------------------------------ #

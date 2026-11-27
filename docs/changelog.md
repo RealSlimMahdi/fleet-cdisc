@@ -6,6 +6,9 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F04: `vaccine.aval_adis` finds `<` and `>` at any place in ISORRES,
+  as admiralvaccine `derive_var_aval_adis`. With no ULOQ column, `>1280`
+  gives AVAL 1280, not null; ` <10` and `1:<10` give the LLOQ rule.
 - TA-F03: `peds.age_months` gives completed calendar months, as SAS
   `INTCK('MONTH', ..., 'C')`. A child is 24 months old on the second
   birthday, not 23 (ADR-0074).

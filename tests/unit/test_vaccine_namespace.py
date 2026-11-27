@@ -394,8 +394,8 @@ class TestAvalAdis:
         result = df.adam.vaccine.aval_adis(
             "AVAL", stresn_col="ISSTRESN", lloq_col="ISLLOQ", uloq_col=None, orres_col="ISORRES"
         ).to_frame()
-        # No ULOQ: 250 is kept and ">200" with no number gives null; LLOQ / 2 still applies.
-        assert result["AVAL"].to_list() == [2.0, 50.0, 250.0, 2.0, None]
+        # No ULOQ: 250 is kept and ">200" gives 200 (TA-F04); LLOQ / 2 still applies.
+        assert result["AVAL"].to_list() == [2.0, 50.0, 250.0, 2.0, 200.0]
 
     def test_round_digits_rounds_every_branch(self):
         df = pl.from_repr("""
@@ -643,3 +643,25 @@ def test_aval_adis_refuses_an_unknown_lloq_rule(rule: str) -> None:
 """)
     with pytest.raises(DerivationError, match="'half' or 'lloq'"):
         df.adam.vaccine.aval_adis("AVAL", lloq_rule=rule)
+
+
+def test_aval_adis_reads_the_sign_anywhere_and_the_number_after_greater_than():
+    """TA-F04: as admiralvaccine with no upper rule, ">1280" gives 1280 and " <10" gives LLOQ/2."""
+    # pl.DataFrame: from_repr removes the leading blank of " <10".
+    adis = pl.DataFrame(
+        {
+            "USUBJID": ["S001", "S002", "S003", "S004"],
+            "ISSTRESN": [None, None, None, None],
+            "ISORRES": [">1280", " <10", "1:<10", "<10"],
+            "ISLLOQ": [10.0, 10.0, 10.0, 10.0],
+            "ISULOQ": [640.0, 640.0, 640.0, 640.0],
+        },
+        schema_overrides={"ISSTRESN": pl.Float64},
+    )
+    out = (
+        adis.adam.vaccine.aval_adis("AVAL", uloq_col=None)
+        .aval_adis("AVALU", uloq_col="ISULOQ")
+        .to_frame()
+    )
+    assert out["AVAL"].to_list() == [1280.0, 5.0, 5.0, 5.0]
+    assert out["AVALU"].to_list() == [640.0, 5.0, 5.0, 5.0]
