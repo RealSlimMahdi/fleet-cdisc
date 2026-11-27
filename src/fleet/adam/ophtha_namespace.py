@@ -51,7 +51,7 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         target: str,
         *,
         source: str,
-        round_digits: int | None = 4,
+        round_digits: int | None = None,
     ) -> Self:
         """Convert an ETDRS letter score to LogMAR units.
 
@@ -60,8 +60,10 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         Args:
             target: Name of the output column.
             source: Column containing the ETDRS letter score.
-            round_digits: Decimal places to round to (default ``4``), half
-                away from zero (SAS ``ROUND``, ADR-0025).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -92,7 +94,7 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         target: str,
         *,
         source: str,
-        round_digits: int | None = 1,
+        round_digits: int | None = None,
     ) -> Self:
         """Convert a LogMAR value back to ETDRS letter score.
 
@@ -101,8 +103,10 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         Args:
             target: Name of the output column.
             source: Column containing the LogMAR value.
-            round_digits: Decimal places to round to (default ``1``), half
-                away from zero (SAS ``ROUND``, ADR-0025).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -271,6 +275,9 @@ class OphthaNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Flag records meeting a BCVA criterion threshold.
 
+        The score is compared with *threshold* at 15 significant digits, so a
+        converted score of exactly 65 letters meets ``>= 65``.
+
         Args:
             target: Name of the output flag column.
             value_col: Column containing the BCVA score.
@@ -291,10 +298,16 @@ class OphthaNamespace(SharedADaMVerbsMixin):
                                     threshold=70, direction="ge")
                     .to_frame()
                 )
+
+        References:
+            No standard fixes the threshold; the caller supplies it from the SAP
+            (ADR-0009 keeps the verb as grandfathered). ADR-0025: the value is
+            compared at 15 significant digits, as ``nrind`` and admiral ``signif()``.
         """
         direction = direction.lower()
-        # NaN is a missing score, not one above every threshold.
-        col = pl.col(value_col).cast(pl.Float64).fill_nan(None)
+        # NaN is a missing score, not one above every threshold.  The score is compared
+        # at 15 significant digits: logMAR 0.40 is stored as 64.99999999999999 letters.
+        col = pl.col(value_col).cast(pl.Float64).fill_nan(None).round_sig_figs(15)
         if direction == "ge":
             cond = col >= threshold
         elif direction == "gt":

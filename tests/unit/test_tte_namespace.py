@@ -944,3 +944,76 @@ class TestParamFromCT:
                 **_os_frames(adsl, EVNTDESC=pl.lit("ALIVE")),
                 set_values_to={"PARAMCD": pl.lit("OS2")},
             )
+
+
+def test_event_with_a_time_on_a_date_stop_is_kept_with_create_datetime():
+    """TA-F01: a death at 15:00 on the EOSDT date stays an event (ADR-0043)."""
+    adsl = pl.from_repr("""
+┌─────────┬────────────┬────────────┬────────────┐
+│ USUBJID ┆ TRTSDT     ┆ EOSDT      ┆ LSTALVDT   │
+│ ---     ┆ ---        ┆ ---        ┆ ---        │
+│ str     ┆ date       ┆ date       ┆ date       │
+╞═════════╪════════════╪════════════╪════════════╡
+│ A       ┆ 2024-01-01 ┆ 2024-06-01 ┆ 2024-05-01 │
+└─────────┴────────────┴────────────┴────────────┘
+""")
+    death = pl.from_repr("""
+┌─────────┬─────────────────────┐
+│ USUBJID ┆ ADT                 │
+│ ---     ┆ ---                 │
+│ str     ┆ datetime[μs]        │
+╞═════════╪═════════════════════╡
+│ A       ┆ 2024-06-01 15:00:00 │
+└─────────┴─────────────────────┘
+""")
+    alive = adsl.select("USUBJID", ADT="LSTALVDT", EVNTDESC=pl.lit("ALIVE"))
+    for flag in (False, True):
+        out = (
+            adsl.adam.tte.param(
+                "OS",
+                "Overall Survival",
+                start="TRTSDT",
+                events={"DEATH": death},
+                censors={1: alive},
+                stop_at={"EOSDT": (4, "END OF STUDY")},
+                create_datetime=flag,
+            )
+            .aval(unit="days")
+            .to_frame()
+        )
+        assert out["CNSR"].to_list() == [0], flag
+        assert out["AVAL"].to_list() == [153.0], flag
+        assert out["EVNTDESC"].to_list() == ["DEATH"], flag
+
+
+def test_aval_before_param_raises():
+    """TA-F12: aval() on a frame with no ADT and no STARTDT is a call in the wrong place."""
+    adsl = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ TRTSDT     │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ S001    ┆ 2024-01-01 │
+└─────────┴────────────┘
+""")
+    with pytest.raises(DerivationError, match=r"aval\(\): the frame has no ADT/ADTM or no"):
+        adsl.adam.tte.aval(unit="days")
+
+
+def test_aval_warns_on_a_partial_text_start_date():
+    """TA-F12: a partial STARTDT text gives AVAL null and a warning."""
+    part = pl.from_repr("""
+┌─────────┬─────────┬────────────┐
+│ USUBJID ┆ STARTDT ┆ ADT        │
+│ ---     ┆ ---     ┆ ---        │
+│ str     ┆ str     ┆ str        │
+╞═════════╪═════════╪════════════╡
+│ S001    ┆ 2024-01 ┆ 2024-02-15 │
+└─────────┴─────────┴────────────┘
+""")
+    with pytest.warns(
+        UserWarning, match=r"aval\(\): 1 value\(s\) of STARTDT are not a complete date"
+    ):
+        out = part.adam.tte.aval(unit="days").to_frame()
+    assert out["AVAL"].to_list() == [None]

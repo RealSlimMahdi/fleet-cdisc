@@ -74,6 +74,44 @@ def sas_round(expr: pl.Expr, digits: int | None) -> pl.Expr:
     return rounded.round(digits)
 
 
+def null_unless_plausible(value: pl.Expr, ok: pl.Expr, message: str) -> pl.Expr:
+    """Return *value* where *ok* holds, else null, and warn once at collect with the count.
+
+    *message* holds ``{n}`` (the count) and ``{shown}`` (up to five of the
+    values).  A value in another unit then gives null and a message, not a
+    wrong flag (ADR-0076).  The frame stays lazy.
+    """
+    return warn_on_collect(
+        pl.when(ok).then(value),
+        value.is_not_null() & ~ok,
+        lambda n, shown: message.format(n=n, shown=shown),
+        dtype=pl.Float64,
+        shown=value,
+    )
+
+
+def day_or_warn(name: str, dtype: pl.DataType | None, *, verb: str) -> pl.Expr:
+    """Column *name* as ``pl.Date``; a text that is not a complete date gives null and a warning.
+
+    The warning comes once at collect, with the count and up to five texts,
+    so a partial date such as ``"2024-01"`` is not a silent null.
+    """
+    day = to_day(pl.col(name), dtype, verb=verb).cast(pl.Date)
+    if dtype != pl.String:
+        return day
+    raw = pl.col(name)
+    return warn_on_collect(
+        day,
+        raw.is_not_null() & day.is_null(),
+        lambda n, shown: (
+            f"{verb}(): {n} value(s) of {name} are not a complete date, for example {shown}. "
+            "Impute the date first."
+        ),
+        dtype=pl.Date,
+        shown=raw,
+    )
+
+
 def bmi(
     weight: str = "weight_kg",
     height: str = "height_cm",

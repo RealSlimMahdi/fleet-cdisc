@@ -109,7 +109,7 @@ class TestAgeDays:
 
 
 class TestAgeMonths:
-    """Test 2: Age in months (floor of days / 30.4375)."""
+    """Test 2: Age in completed calendar months (TA-F03)."""
 
     def test_approx_24_months(self, age_frame):
         result = age_frame.adam.peds.age_months(
@@ -117,12 +117,8 @@ class TestAgeMonths:
         ).to_frame()
         assert result["AGEMOS"][0] == 24
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="c1-855: days / 30.4375 gives 23 on the 24-month anniversary; rule not decided",
-    )
     def test_the_anniversary_completes_the_month(self, age_frame):
-        # 2020-06-15 to 2022-06-15 is 730 days: 730 / 30.4375 = 23.98.
+        """c1-855, TA-F03: 2020-06-15 to 2022-06-15 is 24 completed months, not 23."""
         result = age_frame.adam.peds.age_months(
             "AGEMOS", birth_date="BRTHDT", analysis_date="RFSTDTC"
         ).to_frame()
@@ -448,3 +444,123 @@ class TestBmiPercentileCategory:
 └──────┘
 """)
         assert not hasattr(df.adam.peds, "bmi_category")
+
+
+def test_age_months_counts_completed_calendar_months():
+    """TA-F03: AGEMOS on a birthday agrees with AGEY and with SAS INTCK('MONTH', ..., 'C')."""
+    dm = pl.from_repr("""
+┌─────────┬────────────┬────────────┬──────┬─────┐
+│ USUBJID ┆ BRTHDT     ┆ ADT        ┆ BMI  ┆ SEX │
+│ ---     ┆ ---        ┆ ---        ┆ ---  ┆ --- │
+│ str     ┆ date       ┆ date       ┆ f64  ┆ str │
+╞═════════╪════════════╪════════════╪══════╪═════╡
+│ S001    ┆ 2021-03-01 ┆ 2023-03-01 ┆ 20.0 ┆ M   │
+│ S002    ┆ 2021-03-01 ┆ 2026-03-01 ┆ 16.9 ┆ M   │
+│ S003    ┆ 2020-02-01 ┆ 2020-03-01 ┆ 14.0 ┆ F   │
+│ S004    ┆ 2020-01-31 ┆ 2020-02-29 ┆ 14.0 ┆ F   │
+│ S005    ┆ 2020-01-31 ┆ 2020-03-01 ┆ 14.0 ┆ F   │
+└─────────┴────────────┴────────────┴──────┴─────┘
+""")
+    out = (
+        dm.adam.peds.age_months("AGEMOS", birth_date="BRTHDT", analysis_date="ADT")
+        .bmi_percentile_category(
+            "BMICG", bmi_col="BMI", age_months_col="AGEMOS", sex_col="SEX", reference="CDC2000"
+        )
+        .to_frame()
+    )
+    assert out["AGEMOS"].to_list() == [24, 60, 1, 0, 1]
+    assert out["BMICG"].to_list()[:3] == ["Obesity", "Overweight", None]
+
+
+def test_bmi_percentile_category_zero_or_negative_bmi_is_null():
+    """TA-F13: a BMI of zero or below is a data error and gets no class."""
+    advs = pl.from_repr("""
+┌─────────┬──────┬────────┬─────┐
+│ USUBJID ┆ BMI  ┆ AGEMOS ┆ SEX │
+│ ---     ┆ ---  ┆ ---    ┆ --- │
+│ str     ┆ f64  ┆ f64    ┆ str │
+╞═════════╪══════╪════════╪═════╡
+│ S001    ┆ 0.0  ┆ 100.0  ┆ M   │
+│ S002    ┆ -5.0 ┆ 100.0  ┆ M   │
+└─────────┴──────┴────────┴─────┘
+""")
+    for reference in ("CDC2000", "WHO2007"):
+        out = advs.adam.peds.bmi_percentile_category(
+            "CAT", bmi_col="BMI", age_months_col="AGEMOS", sex_col="SEX", reference=reference
+        ).to_frame()
+        assert out["CAT"].to_list() == [None, None], reference
+
+
+def test_corrected_age_stops_at_three_years_by_default():
+    """TA-F14: AAP 2004 corrects the age up to 3 years; max_age_years=None removes the limit."""
+    dm = pl.from_repr("""
+┌─────────┬─────────┬────────┐
+│ USUBJID ┆ AGEDAYS ┆ GESTAG │
+│ ---     ┆ ---     ┆ ---    │
+│ str     ┆ i64     ┆ f64    │
+╞═════════╪═════════╪════════╡
+│ S001    ┆ 1200    ┆ 30.0   │
+│ S002    ┆ 30      ┆ 24.0   │
+└─────────┴─────────┴────────┘
+""")
+    out = (
+        dm.adam.peds.corrected_age("CORAGE", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG")
+        .corrected_age(
+            "CORAGEX", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG", max_age_years=None
+        )
+        .to_frame()
+    )
+    assert out["CORAGE"].to_list() == [
+        pytest.approx(1200 / 365.25),
+        pytest.approx((30 - 112) / 365.25),
+    ]
+    assert out["CORAGEX"][0] == pytest.approx((1200 - 70) / 365.25)
+
+
+def test_gestational_age_in_days_gives_null_and_a_warning():
+    """TA-F08: GESTAG 196 (days, not weeks) gives null and a warning in the two verbs."""
+    dm = pl.from_repr("""
+┌─────────┬─────────┬────────┐
+│ USUBJID ┆ AGEDAYS ┆ GESTAG │
+│ ---     ┆ ---     ┆ ---    │
+│ str     ┆ i64     ┆ f64    │
+╞═════════╪═════════╪════════╡
+│ S001    ┆ 100     ┆ 196.0  │
+│ S002    ┆ 100     ┆ 28.0   │
+└─────────┴─────────┴────────┘
+""")
+    with pytest.warns(UserWarning) as caught:
+        out = (
+            dm.adam.peds.corrected_age(
+                "CORAGE", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG"
+            )
+            .prematurity_flag("PREMFL", gestational_weeks_col="GESTAG")
+            .to_frame()
+        )
+    text = " ".join(str(w.message) for w in caught)
+    assert "corrected_age(): 1 value(s) of GESTAG are not a gestational age in weeks" in text
+    assert "prematurity_flag(): 1 value(s) of GESTAG are not a gestational age in weeks" in text
+    assert out["CORAGE"].to_list() == [None, pytest.approx((100 - 84) / 365.25)]
+    assert out["PREMFL"].to_list() == [None, "Y"]
+
+
+def test_partial_birth_date_gives_null_and_a_warning():
+    """TA-F12: a partial BRTHDT text gives a null age and a warning, not a silent null."""
+    dm = pl.from_repr("""
+┌─────────┬─────────┬────────────┐
+│ USUBJID ┆ BRTHDT  ┆ ADT        │
+│ ---     ┆ ---     ┆ ---        │
+│ str     ┆ str     ┆ str        │
+╞═════════╪═════════╪════════════╡
+│ S001    ┆ 2021-03 ┆ 2024-02-15 │
+└─────────┴─────────┴────────────┘
+""")
+    with pytest.warns(
+        UserWarning, match=r"age_days\(\): 1 value\(s\) of BRTHDT are not a complete date"
+    ):
+        out = dm.adam.peds.age_days("AGEDAYS", birth_date="BRTHDT", analysis_date="ADT").to_frame()
+    assert out["AGEDAYS"].to_list() == [None]
+    with pytest.warns(
+        UserWarning, match=r"age_years\(\): 1 value\(s\) of BRTHDT are not a complete date"
+    ):
+        dm.adam.peds.age_years("AGE", birth_date="BRTHDT", analysis_date="ADT").to_frame()

@@ -21,6 +21,10 @@ Usage
         .merge_adsl(adsl_df, keep=["TRTSDT", "TRT01P"])
         .to_frame()
     )
+
+A float NaN in a concentration (for example 0/0 in a unit conversion) is
+read as a missing concentration: the BLQ text then decides, MDV is 1 and the
+log is null.  ``load_raw_data`` already reads a CSV ``NaN`` cell as null.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
+from fleet.core.dtc import warn_on_collect
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm.utils import to_char
 
@@ -45,6 +50,11 @@ BLQ_TEXT = r"(?i)^\s*(<|(BLQ|BQL|BLOQ|LLOQ)\s*$)"
 
 #: NONMEM EVID values of a dose record: 1 (dose) and 4 (reset and dose).
 _DOSE_EVIDS = (1, 4)
+
+
+def _conc(col: str, *, strict: bool = True) -> pl.Expr:
+    """The concentration as Float64, with NaN read as missing (TA-F11)."""
+    return pl.col(col).cast(pl.Float64, strict=strict).fill_nan(None)
 
 
 class PKNamespace(SharedADaMVerbsMixin):
@@ -144,7 +154,7 @@ class PKNamespace(SharedADaMVerbsMixin):
         """
         cond = self._is_blq(
             "blq_flag",
-            pl.col(conc_col).cast(pl.Float64),
+            _conc(conc_col),
             lloq_col,
             text_col,
             blq_text,
@@ -165,7 +175,9 @@ class PKNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Impute BLQ concentrations with a standard substitution method.
 
-        BLQ follows :meth:`blq_flag`.  Other records keep *conc_col*.
+        BLQ follows :meth:`blq_flag`.  Other records keep *conc_col*.  A BLQ
+        record with no LLOQ gets null with ``"half_lloq"`` or ``"lloq"``, and
+        the verb warns with the count.
         One rule applies to every row, whatever the sample position. For a
         SAP rule by position (for example 0 before the first quantifiable
         value, missing after it), use ``.derivation`` with ``pl.when``.
@@ -196,6 +208,13 @@ class PKNamespace(SharedADaMVerbsMixin):
                                 lloq_col="PCLLOQ", method="half_lloq")
                     .to_frame()
                 )
+
+        References:
+            ADR-0015: a record is BLQ on a number below the LLOQ, or on no number and
+            a BLQ text. No CDISC standard fixes the substitution: LLOQ/2, 0, LLOQ and
+            missing are analysis conventions (ADaMIG-NCA 1.0 leaves the rule to the
+            SAP; the admiral ADPC template adds LLOQ/2 records with DTYPE "HALFLLOQ").
+            Check the SAP.
         """
         valid_methods = {"half_lloq", "zero", "lloq", "missing"}
         if method not in valid_methods:
@@ -204,8 +223,8 @@ class PKNamespace(SharedADaMVerbsMixin):
                 f"Choose one of: {sorted(valid_methods)}"
             )
 
-        conc = pl.col(conc_col).cast(pl.Float64)
-        lloq = pl.col(lloq_col).cast(pl.Float64)
+        conc = _conc(conc_col)
+        lloq = pl.col(lloq_col).cast(pl.Float64).fill_nan(None)
         is_blq = self._is_blq("blq_impute", conc, lloq_col, text_col, blq_text, numeric_below_lloq)
 
         if method == "half_lloq":
@@ -217,7 +236,17 @@ class PKNamespace(SharedADaMVerbsMixin):
         else:  # missing
             imputed = pl.lit(None).cast(pl.Float64)
 
-        return self._chain(pl.when(is_blq).then(imputed).otherwise(conc).alias(target))
+        value = pl.when(is_blq).then(imputed).otherwise(conc)
+        if method in ("half_lloq", "lloq"):
+            value = warn_on_collect(
+                value,
+                is_blq & lloq.is_null(),
+                lambda n, _: (
+                    f"blq_impute(): {n} BLQ record(s) have no {lloq_col}; {target} is null."
+                ),
+                dtype=pl.Float64,
+            )
+        return self._chain(value.alias(target))
 
     def nominal_time(
         self,
@@ -250,6 +279,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .nominal_time("NTIME", from_col="PCTPTNUM")
                     .to_frame()
                 )
+
+        References:
+            Unit conversion only (a chain verb by ADR-0009): 1 min = 60 s,
+            1 h = 3600 s, 1 d = 86400 s. The nominal time comes from the protocol
+            schedule (ADaMIG-NCA 1.0 NFRLT).
         """
         valid_units = set(_UNIT_SCALE)
         for u in (input_unit, output_unit):
@@ -304,6 +338,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .predose_flag("PREFL", time_col="NFRLT", include_zero=True)
                     .to_frame()
                 )
+
+        References:
+            No standard fixes the pre-dose window; the caller supplies it from the
+            protocol or SAP (ADaMIG-NCA 1.0 leaves it to the study). Check the SAP.
         """
         t = pl.col(time_col).cast(pl.Float64)
         upper = (t <= 0.0) if include_zero else (t < 0.0)
@@ -338,6 +376,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                                      dose_col="DOSE")
                     .to_frame()
                 )
+
+        References:
+            Analysis convention: concentration / dose; a dose of 0 or a missing dose
+            gives missing, as SAS gives a missing value for a division by 0.
         """
         dose = pl.col(dose_col).cast(pl.Float64)
         conc = pl.col(conc_col).cast(pl.Float64)
@@ -372,6 +414,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .evid("EVID")
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: EVID 0 is an observation record, 1 a dose, 2 an
+            other-type event, 3 a reset and 4 a reset and dose.
         """
         if from_col is not None:
             expr = pl.col(from_col).cast(pl.Int64).alias(target)
@@ -405,6 +451,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .mrrlt("MRRLT", arrlt_col="ARRLT")
                     .to_frame()
                 )
+
+        References:
+            admiral ADPC template (``ad_adpc.R``, pharmaverse):
+            ``MRRLT = if_else(ARRLT < 0, 0, ARRLT)``.
         """
         t = pl.col(arrlt_col).cast(pl.Float64)
         return self._chain(pl.when(t < 0.0).then(pl.lit(0.0)).otherwise(t).alias(target))
@@ -447,10 +497,15 @@ class PKNamespace(SharedADaMVerbsMixin):
                            lloq_col="PCLLOQ")
                     .to_frame()
                 )
+
+        References:
+            The same BLQ rule as :meth:`blq_flag`: SDTMIG 3.4 PC (PCSTRESC holds
+            every result as text, PCSTRESN numeric results only); ADaMIG-NCA 1.0 and
+            ADaM popPK 1.0 BLQFL. ADR-0015.
         """
         cond = self._is_blq(
             "blqfn",
-            pl.col(conc_col).cast(pl.Float64),
+            _conc(conc_col),
             lloq_col,
             text_col,
             blq_text,
@@ -469,7 +524,7 @@ class PKNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive the logarithm of concentration.
 
-        Returns null when *conc_col* is null or <= 0.
+        Returns null when *conc_col* is null, NaN or <= 0.
 
         Args:
             target: Name of the output column.
@@ -487,13 +542,17 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .log_conc("DVL", conc_col="DV")
                     .to_frame()
                 )
+
+        References:
+            Convention: the log of zero or of a negative value is missing, as SAS
+            ``LOG``, which gives a missing value and a note for such an argument.
         """
         valid_bases = {"e", "2", "10"}
         if base not in valid_bases:
             raise DerivationError(
                 f"log_conc base={base!r} is not supported. Choose one of: {sorted(valid_bases)}"
             )
-        c = pl.col(conc_col).cast(pl.Float64)
+        c = _conc(conc_col)
         safe = pl.when(c.is_null() | (c <= 0.0)).then(pl.lit(None).cast(pl.Float64))
         if base == "e":
             expr = safe.otherwise(c.log(base=2.718281828459045))
@@ -512,7 +571,7 @@ class PKNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive MDV (Missing Dependent Variable) for PopPK datasets.
 
-        ``MDV = 1`` when the dependent variable is missing (null, or a text
+        ``MDV = 1`` when the dependent variable is missing (null, NaN, or a text
         that is not a number, such as ``"."``) or the record is not an
         observation (EVID is not 0, or is null); ``0`` otherwise.
 
@@ -557,7 +616,7 @@ class PKNamespace(SharedADaMVerbsMixin):
         if evid_col is not None:
             conditions.append(pl.col(evid_col).cast(pl.Int64).ne_missing(0))
         if conc_col is not None:
-            conditions.append(pl.col(conc_col).cast(pl.Float64, strict=False).is_null())
+            conditions.append(_conc(conc_col, strict=False).is_null())
         combined = conditions[0]
         for cond in conditions[1:]:
             combined = combined | cond
@@ -593,6 +652,10 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .amt("AMT", dose_col="EXDOSE", evid_col="EVID")
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: AMT is the dose amount on a dose record (EVID 1, or
+            EVID 4 reset and dose); it is not given on an observation.
         """
         dose = pl.col(dose_col).cast(pl.Float64)
         evid = pl.col(evid_col).cast(pl.Int64)
@@ -636,6 +699,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .cmt("CMT", evid_col="EVID", dose_cmt=1, conc_cmt=2)
                     .to_frame()
                 )
+
+        References:
+            NONMEM users guide: CMT is the compartment of the dose or of the
+            observation. The compartment numbers come from the PK model, so the caller
+            supplies them.
         """
         evid = pl.col(evid_col).cast(pl.Int64)
         return self._chain(
@@ -677,14 +745,16 @@ class PKNamespace(SharedADaMVerbsMixin):
             blq_text: BLQ texts; see :meth:`blq_flag`.
             numeric_below_lloq: See :meth:`blq_flag`.
             digits: Significant digits of the number text (default
-                ``None``, no rounding). ``3`` gives ``"10.3"`` for 10.27,
-                as admiral's ``signif(AVAL, 3)``.
+                ``None``, no rounding). ``3`` gives ``"10.3"`` for 10.27.
+                A half rounds away from zero, as SAS ``ROUND`` (ADR-0025):
+                10.25 gives ``"10.3"``, where R ``signif`` gives 10.2.
 
         Returns:
             Self: The namespace with *target* appended.
 
         Raises:
-            DerivationError: When *text_col* is not in the frame.
+            DerivationError: When *text_col* is not in the frame, or *digits*
+                is below 1.
 
         Examples:
             Derive AVALCAT1 from concentration and LLOQ::
@@ -695,8 +765,17 @@ class PKNamespace(SharedADaMVerbsMixin):
                              lloq_col="PCLLOQ")
                     .to_frame()
                 )
+
+        References:
+            ADR-0015: the BLQ rule of :meth:`blq_flag`; another record keeps the
+            source text. admiral ADPC template (``ad_adpc.R``, pharmaverse):
+            ``AVALCAT1`` is the BLQ text, else ``prettyNum(signif(AVAL, digits = 3))``.
+            *digits* rounds half away from zero, as SAS ``ROUND`` (ADR-0025), where R
+            ``signif`` rounds a half to even.
         """
-        conc_num = pl.col(conc_col).cast(pl.Float64, strict=False)
+        if digits is not None and digits < 1:
+            raise DerivationError(f"avalcat(): digits={digits}. Give 1 or more significant digits.")
+        conc_num = _conc(conc_col, strict=False)
         is_blq = self._is_blq("avalcat", conc_num, lloq_col, text_col, blq_text, numeric_below_lloq)
         shown_num = conc_num.round_sig_figs(digits) if digits is not None else conc_num
         shown = to_char(shown_num, pl.Float64)
@@ -733,6 +812,11 @@ class PKNamespace(SharedADaMVerbsMixin):
                     .anl_flag("ANL01FL")
                     .to_frame()
                 )
+
+        References:
+            ADaMIG v1.3 ANLzzFL: the analysis rule comes from the SAP. admiral ADPC
+            template (``ad_adpc.R``, pharmaverse): ``ANL01FL = "Y"`` on every record,
+            ``ANL02FL = "Y"`` on records with no DTYPE.
         """
         if exclude_dtype:
             expr = (
