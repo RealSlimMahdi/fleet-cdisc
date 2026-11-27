@@ -1228,7 +1228,7 @@ class DefineSpecGenerator:
         if not self._enrich_methods:
             self._gaps.append(f"{label}: no MethodDef (enrich_methods=False)")
             return None
-        derivation = var.get("derivation") or {}
+        derivation = self._shared_callable(var.get("derivation") or {}, dataset)
         if not derivation and not var.get("comment"):
             self._gaps.append(f"{label}: no method text (add a comment: or a derivation: block)")
             return None
@@ -1243,6 +1243,24 @@ class DefineSpecGenerator:
         if problem:
             self._gaps.append(f"{label}: {problem}")
         return method_oid
+
+    def _shared_callable(self, derivation: dict[str, Any], dataset: str) -> dict[str, Any]:
+        """Replace ``from_callable: <first target>`` with the callable of that target.
+
+        One frame function writes several targets (ADR-0054): each target
+        gets its own MethodDef, with the text and expression of the function.
+        """
+        first = derivation.get("from_callable")
+        if not first:
+            return derivation
+        for ds in self._data.get("datasets") or []:
+            if ds.get("name") != dataset:
+                continue
+            for other in ds.get("variables", []):
+                block = other.get("derivation") or {}
+                if other.get("name") == first and block.get("callable"):
+                    return {"algorithm": "derivation", "callable": block["callable"]}
+        return derivation
 
     @staticmethod
     def _method_oid(dataset: str, target: str, vl_key: str | None = None) -> str:

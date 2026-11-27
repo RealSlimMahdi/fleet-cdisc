@@ -194,3 +194,78 @@ class TestSDTMFromSpecCallable:
         }
         result = simple_df.sdtm.from_spec(spec_file(spec), dataset="DM").to_frame()
         assert "SDTM_DRV" in result.columns
+
+
+# ── LIN-F02: a frame derivation with two targets runs one time per from_spec ──────────
+
+
+class TestMultiTargetFrameDerivation:
+    """LIN-F02: the second target re-ran the callable, so WEIGHT was divided two times."""
+
+    @pytest.fixture
+    def dm(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────┐
+│ USUBJID ┆ WEIGHT │
+│ ---     ┆ ---    │
+│ str     ┆ f64    │
+╞═════════╪════════╡
+│ 1       ┆ 154.0  │
+│ 2       ┆ 176.0  │
+└─────────┴────────┘
+""")
+
+    @pytest.fixture
+    def pop_flags(self):
+        @derivation(targets=["SAFFL", "ITTFL"])
+        def pop_flags(df: pl.DataFrame) -> pl.DataFrame:
+            """Population flags. WEIGHT is converted from lb to kg."""
+            return df.with_columns(
+                SAFFL=pl.lit("Y"), ITTFL=pl.lit("Y"), WEIGHT=pl.col("WEIGHT") / 2.2046
+            )
+
+        return pop_flags
+
+    @staticmethod
+    def _spec(ittfl: dict) -> dict:
+        return {
+            "datasets": [
+                {
+                    "name": "ADSL",
+                    "variables": [
+                        {
+                            "name": "SAFFL",
+                            "derivation": {"algorithm": "derivation", "callable": "pop_flags"},
+                        },
+                        {"name": "ITTFL", "derivation": ittfl},
+                    ],
+                }
+            ]
+        }
+
+    def test_to_spec_yaml_names_the_first_target(self, dm, pop_flags):
+        text = dm.adam.adsl.derivation(pop_flags).to_spec_yaml(dataset="ADSL")
+        blocks = {
+            v["name"]: v.get("derivation") for v in yaml.safe_load(text)["datasets"][0]["variables"]
+        }
+        assert blocks["SAFFL"] == {"algorithm": "derivation", "callable": pop_flags.dotted_path}
+        assert blocks["ITTFL"] == {"algorithm": "derivation", "from_callable": "SAFFL"}
+
+    def test_from_callable_does_not_run_the_function_again(self, dm, pop_flags, spec_file):
+        inline = dm.adam.adsl.derivation(pop_flags).to_frame()
+        path = spec_file(self._spec({"algorithm": "derivation", "from_callable": "SAFFL"}))
+        result = dm.adam.from_spec(path, dataset="ADSL").to_frame()
+        assert result.equals(inline.select(result.columns))
+        assert result["WEIGHT"].round(2).to_list() == [69.85, 79.83]
+
+    def test_the_same_callable_on_two_targets_runs_one_time(self, dm, pop_flags, spec_file):
+        path = spec_file(self._spec({"algorithm": "derivation", "callable": "pop_flags"}))
+        result = dm.adam.from_spec(path, dataset="ADSL").to_frame()
+        assert result["WEIGHT"].round(2).to_list() == [69.85, 79.83]
+
+    def test_from_callable_needs_an_earlier_callable(self, dm, pop_flags, spec_file):
+        from fleet.core.exceptions import SpecError
+
+        spec = self._spec({"algorithm": "derivation", "from_callable": "AGEGR1"})
+        with pytest.raises(SpecError, match="from_callable"):
+            dm.adam.from_spec(spec_file(spec), dataset="ADSL").to_frame()

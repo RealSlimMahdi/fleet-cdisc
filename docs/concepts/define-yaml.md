@@ -97,7 +97,8 @@ The SEX block gives no `ct:`: it defaults to the `codelist:` of the variable,
 so the id is written once. A `ct_map` on a variable with no `codelist:` and no
 `ct:` is a load-time error, because a mapping needs a codelist. Validation is
 strict in the other direction too: `source` and `value` exclude each other on
-`assign`, a `derivation` needs exactly one of `expression` and `callable`, and
+`assign`, a `derivation` needs exactly one of `expression`, `callable` and
+`from_callable`, and
 a misspelled key is rejected.
 
 A spec written before ADR-0008 (`assign_ct`, `hardcode_no_ct`, `if_then_else`,
@@ -168,6 +169,28 @@ Or use the registered short name (if the derivations module was imported):
   derivation:
     callable: AGEGR1 # algorithm: derivation injected automatically
 ```
+
+A frame derivation can write several targets. Give `callable:` on the first
+target, and `from_callable: <first target>` on each other target. The
+function runs one time per `from_spec` (ADR-0054). A second run on its own
+result gives a wrong value when the function also changes a column, for
+example WEIGHT from lb to kg.
+
+```yaml
+- name: SAFFL
+  derivation:
+    algorithm: derivation
+    callable: programs.derivations.pop_flags
+- name: ITTFL
+  derivation:
+    algorithm: derivation
+    from_callable: SAFFL # pop_flags wrote ITTFL too; it does not run again
+```
+
+`to_spec_yaml()` writes this form. An older file that gives the same
+`callable:` on each target runs the function one time too. In Define-XML,
+each target gets its own MethodDef with the text and expression of the
+function.
 
 ### Derivations folder convention
 

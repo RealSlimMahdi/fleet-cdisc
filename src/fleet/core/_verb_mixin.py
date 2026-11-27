@@ -2971,6 +2971,9 @@ class SharedVerbsMixin:
                 ns = _run_row_step(ns, row_steps.pop(0), f"{path} → dataset {ds_name}")
             return ns
 
+        # A frame callable runs one time per from_spec: a later block with the same
+        # callable reads the columns it wrote (ADR-0054, LIN-F02).
+        frame_callables: dict[str, str] = {}
         for var_name, drv, codelist in raw_vars:
             ns = _flush(ns, position.get(var_name, len(all_names)))
             if only is not None and var_name not in only:
@@ -3015,6 +3018,11 @@ class SharedVerbsMixin:
                     "derivation. Use row_steps: for a record filter (ADR-0034).",
                     stacklevel=2,
                 )
+            if algo.name == "derivation" and drv.get("callable") in frame_callables:
+                drv = {
+                    **{k: v for k, v in drv.items() if k != "callable"},
+                    "from_callable": frame_callables[drv["callable"]],
+                }
             try:
                 drv = spec_registry.with_codelist(standard, drv, codelist)
                 model = spec_registry.model_for(standard, algo.name)
@@ -3032,6 +3040,7 @@ class SharedVerbsMixin:
                 and not overwrite
                 and var.target in columns
                 and not spec_registry.is_identity_copy(var)
+                and not getattr(var, "from_callable", None)
             ):
                 raise SpecError(
                     f"{context}: would overwrite the existing column "
@@ -3047,6 +3056,9 @@ class SharedVerbsMixin:
                 raise
             except Exception as err:
                 raise SpecError(f"{context}: {type(err).__name__}: {err}") from err
+            if algo.name == "derivation" and getattr(var, "callable", None):
+                if spec_registry.is_frame_callable(var.callable):
+                    frame_callables[var.callable] = var_name
             if algo.name == "merge" and var_name not in ns._lazy.collect_schema().names():
                 raise SpecError(
                     f"{context}: the merge block does not give the column '{var_name}'. "
@@ -3180,6 +3192,7 @@ class SharedVerbsMixin:
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})
         codelists: dict[str, dict] = {}
         ct_todos: list[str] = []
+        first_target: dict[str, str] = {}
         for col in schema.names():
             node = derived.get(col)
             if node is None and not name_pattern.match(col):
@@ -3236,6 +3249,13 @@ class SharedVerbsMixin:
                         else:
                             entry["codelist"] = ct_ref
                             codelists[ct_ref] = frozen_codelists[ct_ref]
+                    shared = block.get("callable") if block else None
+                    if shared and shared in first_target:
+                        # One frame function writes several targets: it runs one time
+                        # (ADR-0054, LIN-F02).
+                        block = {"algorithm": "derivation", "from_callable": first_target[shared]}
+                    elif shared:
+                        first_target[shared] = col
                     entry["derivation"] = block
                 elif status == "stub":
                     srcs = ", ".join(node.sources) if node.sources else "none"

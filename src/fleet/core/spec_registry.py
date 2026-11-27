@@ -1196,8 +1196,51 @@ def render_formal_expression(
 # --------------------------------------------------------------------- #
 
 
+def is_frame_callable(ref: str) -> bool:
+    """Whether a ``callable:`` reference is a frame ``@derivation`` (it may write several columns)."""
+    from fleet.core._resolve_callable import resolve_callable
+
+    try:
+        return getattr(resolve_callable(ref), "kind", None) == "frame"
+    except Exception:
+        return False
+
+
+def _dispatch_from_callable(ns: Any, var: SpecVariableBase) -> Any:
+    """``from_callable:``: the callable of an earlier variable wrote this target.
+
+    The function does not run again (ADR-0054).  The target must be in the
+    frame, and the named variable must come from a ``callable:`` block.
+    """
+    from fleet.core.exceptions import SpecError
+
+    first = str(var.from_callable)
+    node = next(
+        (
+            n
+            for n in reversed(getattr(ns, "_lineage", []))
+            if n.name == first and n.spec and n.spec.get("callable")
+        ),
+        None,
+    )
+    if node is None:
+        raise SpecError(
+            f"from_callable: {first!r} names no variable derived earlier by a callable: "
+            f"block. Put the callable: block of {first} before {var.target}."
+        )
+    if var.target not in ns._lazy.collect_schema().names():
+        raise SpecError(
+            f"from_callable: the callable {node.spec['callable']!r} of {first} does not "
+            f"write {var.target}. Add {var.target} to its targets, or give "
+            f"{var.target} its own derivation."
+        )
+    return ns
+
+
 def _dispatch_derivation(ns: Any, var: SpecVariableBase) -> Any:
     """``callable:`` resolves a registered Derivation or dotted path; else the expression."""
+    if var.from_callable:
+        return _dispatch_from_callable(ns, var)
     if var.callable:
         from fleet.core._resolve_callable import resolve_callable
 
@@ -1264,7 +1307,9 @@ _DURATION_TEXT = ((set(), "Duration from {start} to {end}, in {unit}."),)
 #: ``duration`` on a ``*DY`` target in days is a study day (no day 0), not a span.
 _STUDY_DAY_TEXT = "Study day of {end} relative to {start}."
 _DERIVATION_TEXT = (({"expression"}, "Derived as: {expression}."),)
-_CALLABLE_FIELD = (("callable", str | None, None),)
+#: ``from_callable: <first target>`` names the variable whose ``callable:`` writes
+#: this target too: the frame function runs one time (ADR-0054, LIN-F02).
+_CALLABLE_FIELD = (("callable", str | None, None), ("from_callable", str | None, None))
 
 
 # --------------------------------------------------------------------- #
@@ -1360,7 +1405,7 @@ spec_verb(
 spec_verb(
     "derivation",
     standard="sdtm",
-    one_of=("expression", "callable"),
+    one_of=("expression", "callable", "from_callable"),
     extra=_CALLABLE_FIELD,
     dispatch=_dispatch_derivation,
     description=(
@@ -1388,7 +1433,7 @@ spec_verb(
 spec_verb(
     "derivation",
     standard="adam",
-    one_of=("expression", "callable"),
+    one_of=("expression", "callable", "from_callable"),
     extra=_CALLABLE_FIELD,
     dispatch=_dispatch_derivation,
     description=(

@@ -1651,6 +1651,18 @@
           ],
           "default": null,
           "title": "Callable"
+        },
+        "from_callable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Callable"
         }
       },
       "required": [
@@ -3026,6 +3038,18 @@
           ],
           "default": null,
           "title": "Callable"
+        },
+        "from_callable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Callable"
         }
       },
       "required": [

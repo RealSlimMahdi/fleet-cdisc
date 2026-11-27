@@ -10,6 +10,12 @@ All notable changes to Fleet are documented here.
   write. An input AVAL that BASE and CHG read and a later step rounds is now
   a TODO stub with a warning. Before, the spec froze with no warning and
   `from_spec` gave other BASE and CHG values.
+- LIN-F02: a frame `@derivation` with several targets runs one time per
+  `from_spec`. `to_spec_yaml` writes `callable:` on the first target and
+  `from_callable: <first target>` on the others. An older file with the same
+  `callable:` on each target also runs the function one time. Before, the
+  second target stopped `from_spec`, and `overwrite=True` ran the function two
+  times (ADR-0054).
 
 ### Study run
 
