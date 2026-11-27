@@ -100,7 +100,9 @@ This approach means the validation does not depend on an R installation, a speci
 | Record structure   | `derive_locf_records` fills the null values in place and adds no DTYPE.   | `derive_locf_records` adds new records with `DTYPE = "LOCF"`.  |
 | Missing values     | `pchg` gives null when BASE is 0.                                         | Same: `NA` when BASE is 0.                                     |
 | Units              | `qtc` reads RR in ms (ADR-0013).                                          | Same: RR in ms.                                                |
-| Grading boundary   | `atoxgr` CTCAE v5 GGT, high baseline: AVAL = 2 x BASE gives grade 0, as admiral (ADR-0014). The CTCAE text gives grade 1; ALP at the same boundary gives 1. | `atoxgr_criteria_ctcv5` GGT uses `>`, ALP uses `>=`. |
+| Grading boundary   | `atoxgr` follows the CTCAE text (ADR-0014): CTCAE v5 GGT at AVAL = 2 x an abnormal BASE is grade 1, as ALP; triglycerides of 150 mg/dL (1.71 mmol/L) are grade 1. | `atoxgr_criteria_ctcv5` GGT uses `>`, ALP uses `>=`; triglycerides use `>`: grade 0. |
+| Grading baseline   | `atoxgr` CTCAE v5 and v6 liver terms: an abnormal BNRIND with no BASE gives null, with a warning; `missing_base="uln"` grades against ULN (ADR-0014). | `derive_var_atoxgr_dir` gives grade 0. |
+| Grading indicator  | `atoxgr` matches BNRIND without case: "High" is abnormal (ADR-0014). | `high_indicator` matches with case. |
 
 ```python
 # Example: ANL01FL last-valid-row parity test
