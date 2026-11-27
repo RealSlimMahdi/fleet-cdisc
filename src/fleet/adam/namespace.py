@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self
 import polars as pl
 
 from fleet.core.exceptions import DerivationError, VerbUsageError
+from fleet.core.joins import require_frames
 
 from ._mixins import SharedADaMVerbsMixin
 from .utils import (
@@ -225,6 +226,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
         """
         import warnings
 
+        if not (by is None or isinstance(by, str | list | tuple)):
+            raise VerbUsageError(
+                f"baseline('{target}'): by= is a column name or a list of names, got "
+                f"{type(by).__name__} {by!r}."
+            )
         schema_names = self._lazy.collect_schema().names()
         if by is None:
             grps = ["USUBJID", "PARAMCD"]
@@ -874,6 +880,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         }
         if stat_lower not in agg_map:
             raise DerivationError(f"Unknown stat '{stat}'. Supported: {', '.join(agg_map)}.")
+        self._require_columns("derive_summary_records(by=...)", [*by, analysis_var])
 
         df = self.to_frame()
         source = df
@@ -987,6 +994,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
             admiral ``derive_locf_records`` (pharmaverse) defines the three
             imputation modes. ADR-0029.
         """
+        if not isinstance(dataset_ref, pl.DataFrame):
+            raise VerbUsageError(
+                "derive_locf_records(): dataset_ref must be a DataFrame of the expected visits, "
+                f"got {type(dataset_ref).__name__}. Build it with pl.from_repr or pl.DataFrame."
+            )
         by = [by] if isinstance(by, str) else list(by)
         order = [order_by] if isinstance(order_by, str) else list(order_by)
         keep = list(keep_vars or [])
@@ -1221,6 +1233,19 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 f"derive_param(): alias(es) {shared} are in parameter_filter and in "
                 "constant_parameters. Give each alias once."
             )
+        in_by = sorted((set(parameter_filter) | set(constants)) & set(grps))
+        if in_by:
+            raise DerivationError(
+                f"derive_param(): alias(es) {in_by} of parameter_filter or "
+                f"constant_parameters are names of by columns {grps}. Give another alias."
+            )
+        if from_dataset is None:
+            self._require_columns("derive_param(by=...)", grps)
+        else:
+            require_frames("derive_param()", from_dataset)
+            self._require_columns(
+                "derive_param(by=...)", grps, frame=from_dataset.lazy(), where="from_dataset"
+            )
         df = self.to_frame()
 
         # Guard the BDS one-to-one parameter mapping: appending rows under an
@@ -1414,6 +1439,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         from .grading._registry import load_criteria
 
         criteria = load_criteria(system)
+        self._require_columns("atoxgr(term_var=...)", [term_var])
         df = self.to_frame()
         # Provide standard BNRIND defaults when no indicators are given.
         if indicators is None:

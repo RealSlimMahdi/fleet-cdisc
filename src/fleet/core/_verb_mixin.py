@@ -3467,6 +3467,12 @@ class SharedVerbsMixin:
         self._require_columns("nodup(subset=...)", subset)
         if order_by:
             self._require_columns("nodup(order_by=...)", order_by)
+        if keep is not None and isinstance(descending, list) and len(descending) != len(order_by):
+            raise DerivationError(
+                f"nodup(): descending needs one value for each order_by column: "
+                f"{len(order_by)} order_by column(s) {order_by}, {len(descending)} value(s) "
+                f"{descending}. Or give one bool for all."
+            )
 
         fleet_log.ensure_default_handler()
         df = self._collect_checked()

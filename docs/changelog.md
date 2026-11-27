@@ -31,6 +31,7 @@ All notable changes to Fleet are documented here.
 - `recode`: with no `default=`, a warning lists the values of the source that are not in the map and become null (BDS-F12, ADR-0066).
 - `derive_param`, `derive_summary_records`: a `set_values_to` constant of the wrong kind for its column (text for PARAMN, a number for AVISIT) stops with a `DerivationError`; before, the column type changed on each record. A Categorical PARAMCD stays Categorical (BDS-F13, ADR-0066).
 - `derive_param`: `set_values_to` with no PARAMCD stops, as admiral `derive_param_computed`; before, the new record had a null PARAMCD (BDS-F13, ADR-0066).
+- `derive_summary_records`, `derive_param`, `atoxgr`, `flag_exists`, `nodup`, `derive_locf_records`, `qtc`, `bsa`, `baseline`: a wrong argument (a column name with a typing error, an alias equal to a `by` column, a `descending` list of the wrong length, a `dataset_ref` that is not a DataFrame, `method=None`, `by=123`) gives a `DerivationError` or `VerbUsageError` that names the verb; before, it gave a raw Polars or Python error (BDS-F15).
 - `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
 
 ### Study run

@@ -216,7 +216,7 @@ def bsa(
     """
     h = pl.col(height).cast(pl.Float64)
     w = pl.col(weight).cast(pl.Float64)
-    method_lower = method.lower()
+    method_lower = str(method).lower()
     if method_lower == "mosteller":
         expr = (h * w / 3600.0).sqrt()
     elif method_lower in ("dubois", "dubois-dubois"):
@@ -290,7 +290,7 @@ def qtc(
         )
     qt_col = pl.col(qt).cast(pl.Float64)
     rr_col = pl.col(rr).cast(pl.Float64) / _RR_UNITS[unit]
-    method_lower = method.lower()
+    method_lower = str(method).lower()
     if method_lower == "fridericia":
         expr = qt_col / rr_col.pow(1.0 / 3.0)
     elif method_lower == "bazett":

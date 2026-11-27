@@ -590,3 +590,87 @@ def test_derive_param_keeps_a_categorical_paramcd() -> None:
 
     assert out.schema["PARAMCD"] == pl.Categorical
     assert out["PARAMCD"].cast(pl.String).to_list() == ["WEIGHT", "HEIGHT", "BMI"]
+
+
+ADVS_SBP = """\
+┌─────────┬─────────┬─────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL  │
+│ ---     ┆ ---     ┆ ---     ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64   │
+╞═════════╪═════════╪═════════╪═══════╡
+│ 1001    ┆ SBP     ┆ 0       ┆ 120.0 │
+│ 1001    ┆ SBP     ┆ 8       ┆ 130.0 │
+└─────────┴─────────┴─────────┴───────┘
+"""
+
+
+@pytest.mark.parametrize(
+    ("call", "error", "message"),
+    [
+        (
+            lambda f: f.adam.derive_summary_records(
+                by=["USUBJIDX"], set_values_to={"DTYPE": "AVERAGE"}
+            ),
+            DerivationError,
+            r"derive_summary_records\(by=\.\.\.\).*did you mean 'USUBJID'",
+        ),
+        (
+            lambda f: f.adam.derive_param(
+                by=["USUBJIDX"],
+                parameter_filter={"S": "SBP"},
+                analysis_value=pl.col("S"),
+                set_values_to={"PARAMCD": "X"},
+            ),
+            DerivationError,
+            r"derive_param\(by=\.\.\.\).*did you mean 'USUBJID'",
+        ),
+        (
+            lambda f: f.adam.derive_param(
+                by=["USUBJID", "AVISITN"],
+                parameter_filter={"AVISITN": "SBP"},
+                analysis_value=pl.col("AVISITN"),
+                set_values_to={"PARAMCD": "X"},
+            ),
+            DerivationError,
+            r"alias\(es\) \['AVISITN'\] .* by",
+        ),
+        (
+            lambda f: f.adam.flag_exists("X", from_dataset=f.select("PARAMCD"), on=["USUBJID"]),
+            DerivationError,
+            r"'USUBJID' not found in from_dataset",
+        ),
+        (
+            lambda f: f.adam.atoxgr("G", direction="L", term_var="TX", unit_var="U"),
+            DerivationError,
+            r"atoxgr.*'TX'",
+        ),
+        (
+            lambda f: f.adam.nodup(
+                subset="USUBJID", order_by=["AVISITN", "AVAL"], keep="first", descending=[True]
+            ),
+            DerivationError,
+            r"descending.*one value for each order_by column",
+        ),
+        (
+            lambda f: f.adam.derive_locf_records(
+                dataset_ref={"AVISITN": [0, 1]}, by="USUBJID", order_by="AVISITN"
+            ),
+            VerbUsageError,
+            r"dataset_ref.*DataFrame",
+        ),
+        (
+            lambda f: f.adam.qtc("Q", qt="AVAL", rr="AVAL", method=None),
+            DerivationError,
+            r"Unknown QTc method 'None'\. Supported: Fridericia, Bazett",
+        ),
+        (
+            lambda f: f.adam.baseline("BASE", by=123),
+            VerbUsageError,
+            r"baseline\('BASE'\): by= is a column name or a list of names",
+        ),
+    ],
+)
+def test_a_wrong_argument_gives_a_fleet_error(call, error, message) -> None:
+    """BDS-F15: a wrong argument gives a Fleet error that names the verb, not a raw error."""
+    with pytest.raises(error, match=message):
+        call(pl.from_repr(ADVS_SBP)).to_frame()
