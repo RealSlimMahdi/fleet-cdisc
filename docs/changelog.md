@@ -6,6 +6,11 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F10: `pk.avalcat` states that a half rounds away from zero, as SAS
+  `ROUND` (ADR-0025), not as R `signif`. `digits=0` raises a Fleet message.
+- TA-F11: the PK verbs read a NaN concentration as missing: `blq_flag`,
+  `blqfn`, `blq_impute`, `mdv`, `log_conc` and `avalcat`. `blq_impute` warns
+  when a BLQ record has no LLOQ and the method needs it.
 - TA-F08: `vaccine.fever_flag`, `metabolic.visceral_fat_flag`,
   `metabolic.waist_height_ratio`, `metabolic.waist_hip_ratio`,
   `peds.corrected_age` and `peds.prematurity_flag` give null and one warning
