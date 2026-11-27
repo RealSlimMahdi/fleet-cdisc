@@ -24,7 +24,8 @@ Examples:
             return (
                 pl.when(pl.col("AGE") < 65)
                 .then(pl.lit("<65 yrs"))
-                .otherwise(pl.lit(">=65 yrs"))
+                .when(pl.col("AGE") >= 65)
+                .then(pl.lit(">=65 yrs"))  # a missing AGE stays missing
                 .alias("AGEGR1")
             )
 
@@ -235,7 +236,12 @@ def derivation(
 
         @derivation
         def AGEGR1() -> pl.Expr:
-            return pl.when(pl.col("AGE") < 65).then(pl.lit("<65 yrs")).otherwise(pl.lit(">=65 yrs"))
+            return (
+                pl.when(pl.col("AGE") < 65)
+                .then(pl.lit("<65 yrs"))
+                .when(pl.col("AGE") >= 65)
+                .then(pl.lit(">=65 yrs"))  # a missing AGE stays missing
+            )
 
     A column derivation writes to the column named as the function
     (``AGEGR1`` above).  An explicit ``.alias()`` on the expression wins.

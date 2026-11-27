@@ -202,7 +202,11 @@ print("\n══ 6. Pre-merge stratification (C3 pattern) ═══════�
 
 # Add AGEGR1 from ADSL to ADVS via pre-merge
 adsl_age = adsl.with_columns(
-    pl.when(pl.col("AGE") < 65).then(pl.lit("<65")).otherwise(pl.lit(">=65")).alias("AGEGR1")
+    pl.when(pl.col("AGE") < 65)
+    .then(pl.lit("<65"))
+    .when(pl.col("AGE") >= 65)
+    .then(pl.lit(">=65"))  # a missing AGE stays missing
+    .alias("AGEGR1")
 )
 advs_strat = advs.join(
     adsl_age.select(["USUBJID", "AGEGR1"]),

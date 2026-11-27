@@ -1448,7 +1448,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 def add_agegr1(df):
                     return df.with_columns(
                         pl.when(pl.col("AGE") < 65).then(pl.lit("<65"))
-                          .otherwise(pl.lit(">=65")).alias("AGEGR1")
+                          .when(pl.col("AGE") >= 65).then(pl.lit(">=65"))
+                          .alias("AGEGR1")  # a missing AGE stays missing
                     )
 
                 adsl = (

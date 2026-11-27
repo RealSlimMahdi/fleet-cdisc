@@ -17,7 +17,11 @@ A string may use Polars expression constructors (`pl.col`, `pl.lit`, `pl.when`, 
 ```python
 adsl = dm.adam.adsl.derivation(
     "AGEGR1",
-    expression="pl.when(pl.col('AGE') < 65).then(pl.lit('<65 yrs')).otherwise(pl.lit('>=65 yrs'))",
+    # Two branches: a missing AGE stays missing (an otherwise() branch would take it).
+    expression=(
+        "pl.when(pl.col('AGE') < 65).then(pl.lit('<65 yrs'))"
+        ".when(pl.col('AGE') >= 65).then(pl.lit('>=65 yrs'))"
+    ),
 ).to_frame()
 ```
 

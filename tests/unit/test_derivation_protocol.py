@@ -389,3 +389,21 @@ def test_lin_f03_a_declared_row_change_records_every_column():
     ns = dm.adam.adsl.derivation(safety_pop)
     assert ns.to_frame().height == 2
     assert {n.name for n in latest_lineage_of(ns)} == {"SAFFL", "USUBJID", "AGE", "WEIGHT"}
+
+
+def test_lin_f08_no_example_puts_a_missing_age_in_the_upper_group():
+    """LIN-F08: ``.otherwise(">=65")`` puts a subject with no AGE in the ">=65" group."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).parents[2]
+    trap = re.compile(r"""otherwise\(\s*(pl\.lit\(\s*)?["']>=\s*65""")
+    hits = [
+        f"{path.relative_to(root)}:{nr}"
+        for folder in ("src", "docs", "examples")
+        for path in sorted((root / folder).rglob("*"))
+        if path.suffix in (".py", ".md") and path.name != "changelog.md"
+        for nr, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if trap.search(line)
+    ]
+    assert hits == []

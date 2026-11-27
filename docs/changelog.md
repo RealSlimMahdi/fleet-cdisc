@@ -41,6 +41,10 @@ All notable changes to Fleet are documented here.
   the dataset to `inputs:` (ADR-0006). A `study_day` on a `*DY` target whose
   reference date is a column of the frame is written as `algorithm:
   duration` (ADR-0008). Before, both were TODO stubs.
+- LIN-F08: the age-group examples in the `@derivation` docstrings,
+  `transform`, *Advanced* and `examples/tlg_vs_example.py` use two `when`
+  branches, so a missing AGE stays missing. Before, `.otherwise(">=65")` put
+  it in the upper group. *Coming from SAS* names the `otherwise` trap.
 
 ### Study run
 
