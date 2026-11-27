@@ -210,12 +210,17 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 grps.append("BASETYPE")
         else:
             grps = [by] if isinstance(by, str) else list(by)
+        nan_as_null = bool(aval in schema_names and self._lazy.collect_schema()[aval].is_float())
+        base_expr = baseline(
+            aval=aval,
+            baseline_flag_col=baseline_flag,
+            group_by=grps,
+            target=target,
+            nan_as_null=nan_as_null,
+        )
         if baseline_flag not in schema_names or any(g not in schema_names for g in grps):
             # Missing columns — defer to _chain's verb-attributed error.
-            return self._chain(
-                baseline(aval=aval, baseline_flag_col=baseline_flag, group_by=grps, target=target),
-                verb="baseline",
-            )
+            return self._chain(base_expr, verb="baseline")
         dup_groups = (
             self._lazy.filter(pl.col(baseline_flag) == "Y")
             .group_by(grps)
@@ -242,10 +247,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 f"{detail} Taking the maximum flagged value per group (strict=False).",
                 stacklevel=2,
             )
-        return self._chain(
-            baseline(aval=aval, baseline_flag_col=baseline_flag, group_by=grps, target=target),
-            verb="baseline",
-        )
+        return self._chain(base_expr, verb="baseline")
 
     # ------------------------------------------------------------------ #
     # 10. chg — change from baseline                                      #
@@ -835,13 +837,17 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 )
         """
         stat_lower = stat.lower()
+        value = pl.col(analysis_var)
+        value_dtype = self._lazy.collect_schema().get(analysis_var)
+        if value_dtype is not None and value_dtype.is_float():
+            value = value.fill_nan(None)  # NaN is missing, as SAS and R (ADR-0064)
         agg_map = {
-            "mean": pl.col(analysis_var).mean(),
-            "sum": pl.when(pl.col(analysis_var).count() > 0).then(pl.col(analysis_var).sum()),
-            "min": pl.col(analysis_var).min(),
-            "max": pl.col(analysis_var).max(),
-            "median": pl.col(analysis_var).median(),
-            "count": pl.col(analysis_var).count().cast(pl.Float64),
+            "mean": value.mean(),
+            "sum": pl.when(value.count() > 0).then(value.sum()),
+            "min": value.min(),
+            "max": value.max(),
+            "median": value.median(),
+            "count": value.count().cast(pl.Float64),
         }
         if stat_lower not in agg_map:
             raise DerivationError(f"Unknown stat '{stat}'. Supported: {', '.join(agg_map)}.")
@@ -979,6 +985,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
         if missing:
             raise DerivationError(f"derive_locf_records(): column(s) {missing} not in the dataset.")
 
+        if df.schema[analysis_var].is_float():
+            # NaN is missing, as SAS and R (ADR-0064): the record is imputed.
+            df = df.with_columns(pl.col(analysis_var).fill_nan(None))
         ref = dataset_ref.cast({c: df.schema[c] for c in ref_cols})
         ids = df.select([c for c in by if c not in ref_cols]).unique(maintain_order=True)
         expected = ids.join(ref, how="cross") if ids.width else ref

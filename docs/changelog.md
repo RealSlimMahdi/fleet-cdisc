@@ -25,6 +25,9 @@ All notable changes to Fleet are documented here.
 - `flag_relative`: a warning gives the count of records that tie on `by` and `order_by`, because the flag of a tied record follows the input order (BDS-F09, ADR-0020).
 - `bmi`, `bsa`: a height above 0 and under 3 (a height in metres) stops the verb; a weight or a height that is not above 0 gives null, where `bsa` gave NaN or 0 and `bmi` a negative value; `bmi` reads text columns as `bsa` does (BDS-F16, ADR-0013).
 - `bmi`, `bsa`: `round_digits=` that is not a whole number gives a `VerbUsageError` (BDS-F15).
+- `baseline`, `chg`, `pchg`, `derive_summary_records`, `derive_locf_records`: a NaN value is read as missing, as SAS and R; before, a NaN baseline gave NaN in BASE, CHG and PCHG, the mean of a group with a NaN was NaN, and LOCF did not impute a NaN record (BDS-F07, ADR-0064).
+- `flag(where=)`, an expression `flag(criteria=)` and `criterion`: a condition that reads NaN values stops with a `DerivationError` that gives the count; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
+- `criterion`: a condition that is not true or false (for example `pl.col("AVAL")`) gives a `VerbUsageError`; before, Polars stopped with a `PanicException` (BDS-F15).
 - `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
 
 ### Study run

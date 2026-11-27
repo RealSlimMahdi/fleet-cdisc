@@ -25,17 +25,21 @@ def baseline(
     baseline_flag_col: str = "ABLFL",
     group_by: list[str] | None = None,
     target: str = "BASE",
+    *,
+    nan_as_null: bool = False,
 ) -> pl.Expr:
     """
     Compute BASE as the AVAL at the baseline record (where ABLFL == "Y").
 
     Uses a window function so all records in the same subject/parameter get
-    the same baseline value.
+    the same baseline value.  *nan_as_null* (for a float AVAL) reads NaN as
+    missing (ADR-0064).
     """
     groups = group_by or ["USUBJID", "PARAMCD"]
+    value = pl.col(aval).fill_nan(None) if nan_as_null else pl.col(aval)
     base_expr = (
         pl.when(pl.col(baseline_flag_col) == "Y")
-        .then(pl.col(aval))
+        .then(value)
         .otherwise(None)
         .max()
         .over(groups)
@@ -44,9 +48,14 @@ def baseline(
     return base_expr
 
 
+def _num(name: str) -> pl.Expr:
+    """A numeric column as Float64, with NaN read as missing, as SAS and R (ADR-0064)."""
+    return pl.col(name).cast(pl.Float64).fill_nan(None)
+
+
 def chg(aval: str = "AVAL", base: str = "BASE", target: str = "CHG") -> pl.Expr:
     """Change from baseline: CHG = AVAL - BASE, as Float64 (an unsigned input cannot wrap)."""
-    return (pl.col(aval).cast(pl.Float64) - pl.col(base).cast(pl.Float64)).alias(target)
+    return (_num(aval) - _num(base)).alias(target)
 
 
 def pchg(aval: str = "AVAL", base: str = "BASE", target: str = "PCHG") -> pl.Expr:
@@ -55,8 +64,8 @@ def pchg(aval: str = "AVAL", base: str = "BASE", target: str = "PCHG") -> pl.Exp
     ADaMIG formula. admiral ``derive_var_pchg`` divides by abs(BASE), so the
     sign differs on a negative baseline.
     """
-    a = pl.col(aval).cast(pl.Float64)
-    b = pl.col(base).cast(pl.Float64)
+    a = _num(aval)
+    b = _num(base)
     return pl.when(b.is_not_null() & (b != 0)).then((a - b) / b * 100).otherwise(None).alias(target)
 
 

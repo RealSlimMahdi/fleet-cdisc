@@ -370,3 +370,114 @@ def test_bmi_refuses_round_digits_as_text() -> None:
 
     with pytest.raises(VerbUsageError, match=r"bmi\('BMI'\): round_digits= is a whole number"):
         advs.adam.bmi("BMI", weight="WEIGHT", height="HEIGHT", round_digits="1")
+
+
+def test_nan_baseline_gives_missing_base_chg_pchg_and_criterion() -> None:
+    """BDS-F07 sub-case A: a NaN baseline AVAL is missing: BASE, CHG, PCHG and CRIT1FL null."""
+    nan_base = pl.from_repr("""\
+┌─────────┬─────────┬─────────┬───────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL  ┆ ABLFL │
+│ ---     ┆ ---     ┆ ---     ┆ ---   ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64   ┆ str   │
+╞═════════╪═════════╪═════════╪═══════╪═══════╡
+│ 1001    ┆ SBP     ┆ 0       ┆ NaN   ┆ Y     │
+│ 1001    ┆ SBP     ┆ 8       ┆ 130.0 ┆ null  │
+└─────────┴─────────┴─────────┴───────┴───────┘
+""")
+
+    out = (
+        nan_base.adam.baseline("BASE")
+        .chg("CHG")
+        .pchg("PCHG")
+        .criterion(1, condition=pl.col("CHG") > 0, description="Increase from baseline")
+        .to_frame()
+    )
+
+    for col in ("BASE", "CHG", "PCHG", "CRIT1FL", "CRIT1FN"):
+        assert out[col].to_list() == [None, None], col
+
+
+def test_pchg_reads_a_nan_aval_as_missing() -> None:
+    """BDS-F07: pchg with AVAL NaN and BASE 1 gives null, not NaN."""
+    adlb = pl.from_repr("""\
+┌─────────┬──────┬──────┐
+│ USUBJID ┆ AVAL ┆ BASE │
+│ ---     ┆ ---  ┆ ---  │
+│ str     ┆ f64  ┆ f64  │
+╞═════════╪══════╪══════╡
+│ 1001    ┆ NaN  ┆ 1.0  │
+└─────────┴──────┴──────┘
+""")
+
+    assert adlb.adam.pchg("PCHG").to_frame()["PCHG"].to_list() == [None]
+
+
+NAN_LAST = """\
+┌─────────┬─────────┬─────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL  │
+│ ---     ┆ ---     ┆ ---     ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64   │
+╞═════════╪═════════╪═════════╪═══════╡
+│ 1002    ┆ SBP     ┆ 0       ┆ 150.0 │
+│ 1002    ┆ SBP     ┆ 8       ┆ 90.0  │
+│ 1002    ┆ SBP     ┆ 16      ┆ NaN   │
+└─────────┴─────────┴─────────┴───────┘
+"""
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda f: f.adam.flag_last(
+            "ANL01FL", order_by="AVISITN", by=["USUBJID"], where=pl.col("AVAL") > 100
+        ),
+        lambda f: f.adam.flag("X", criteria=pl.col("AVAL") > 2, false_value="N"),
+        lambda f: f.adam.criterion(1, condition=pl.col("AVAL") >= 3, description="x"),
+    ],
+)
+def test_a_condition_on_nan_values_stops(call) -> None:
+    """BDS-F07 sub-case B: Polars reads NaN > 100 as true, so a condition on NaN stops."""
+    with pytest.raises(DerivationError, match=r"reads NaN values \{'AVAL': 1\}"):
+        call(pl.from_repr(NAN_LAST)).to_frame()
+
+
+def test_derive_locf_records_imputes_a_nan_value() -> None:
+    """BDS-F07 sub-case C: a NaN AVAL is missing, so LOCF adds a record for visit 16."""
+    visits = pl.from_repr("""\
+┌─────────┐
+│ AVISITN │
+│ ---     │
+│ i64     │
+╞═════════╡
+│ 0       │
+│ 8       │
+│ 16      │
+└─────────┘
+""")
+
+    out = (
+        pl.from_repr(NAN_LAST)
+        .adam.derive_locf_records(dataset_ref=visits, by=["USUBJID", "PARAMCD"], order_by="AVISITN")
+        .to_frame()
+    )
+
+    assert out["AVISITN"].to_list() == [0, 8, 16, 16]
+    assert out["AVAL"].to_list() == [150.0, 90.0, 90.0, None]
+    assert out["DTYPE"].to_list() == [None, None, "LOCF", None]
+
+
+def test_derive_summary_records_mean_skips_a_nan_value() -> None:
+    """BDS-F07: the mean of a group that holds a NaN is the mean of the other values."""
+    out = (
+        pl.from_repr(NAN_LAST)
+        .adam.derive_summary_records(by=["USUBJID", "PARAMCD"], set_values_to={"DTYPE": "AVERAGE"})
+        .to_frame()
+    )
+
+    assert out.filter(pl.col("DTYPE") == "AVERAGE")["AVAL"].to_list() == [120.0]
+
+
+def test_criterion_refuses_a_condition_that_is_not_true_or_false() -> None:
+    """BDS-F15 sub-case B: a number as condition gives a VerbUsageError, not a Polars panic."""
+    with pytest.raises(VerbUsageError, match=r"condition= gives Float64, not true or false"):
+        pl.from_repr(NAN_LAST).adam.criterion(1, condition=pl.col("AVAL"), description="AVAL")
