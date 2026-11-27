@@ -6,6 +6,14 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F06: `onco.aval_resp` and `onco.tumor_response_flag` raise on an
+  unknown response text (`"PR "`, `"pr"`, `"iCPD"`), as the three other onco
+  verbs. Before, AVAL and the flag were null with no message. The values of
+  `responses=` are known values for `tumor_response_flag`.
+- TA-F09: `onco.confirmed_response_flag` and `onco.filter_pd` warn, with the
+  group values, on an assessment with no date. The record is not read.
+- TA-F15: `onco.best_overall_response` reads text ADT and reference dates
+  with `str.to_date`, so Polars gives no deprecation warning.
 - TA-F04: `vaccine.aval_adis` finds `<` and `>` at any place in ISORRES,
   as admiralvaccine `derive_var_aval_adis`. With no ULOQ column, `>1280`
   gives AVAL 1280, not null; ` <10` and `1:<10` give the LLOQ rule.

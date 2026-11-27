@@ -81,9 +81,9 @@ def _check_columns(verb: str, names: list[str], cols: list[str]) -> None:
         raise DerivationError(f"{verb}(): column(s) {missing} not found. Available: {names[:25]}")
 
 
-def _check_responses(verb: str, values: pl.Series) -> None:
-    """Raise on a non-null response value that is not a known RECIST code."""
-    known = set(_RESP_TO_NUM) | _NO_RESPONSE
+def _check_responses(verb: str, values: pl.Series, extra: list[str] | None = None) -> None:
+    """Raise on a non-null response value that is not a known RECIST code or in *extra*."""
+    known = set(_RESP_TO_NUM) | _NO_RESPONSE | set(extra or [])
     unknown = sorted({v for v in values.cast(pl.String).drop_nulls() if v not in known})
     if unknown:
         raise DerivationError(
@@ -108,6 +108,21 @@ def _as_date(verb: str, frame: pl.DataFrame, col: str) -> pl.Series:
             f"{verb}(): {col} must be a complete date (YYYY-MM-DD); got '{bad[0]}'"
         )
     return parsed
+
+
+def _warn_no_date(verb: str, frame: pl.DataFrame, grps: list[str], date_col: str) -> None:
+    """Warn, with the group values, on records whose date is null: the verb does not read them."""
+    no_date = frame.filter(pl.col(date_col).is_null())
+    if no_date.height:
+        rows = no_date.select(grps).unique(maintain_order=True).rows()
+        shown = ", ".join(str(r[0] if len(r) == 1 else r) for r in rows[:5])
+        shown += " ..." if len(rows) > 5 else ""
+        warnings.warn(
+            f"{verb}(): {grps} {shown} have an assessment with no date; it is not read. "
+            "Impute the date first.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _num_resp_expr(num_expr: pl.Expr) -> pl.Expr:
@@ -167,7 +182,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
         """Map RECIST response text to numeric codes.
 
         Mapping: CR=1, PR=2, SD=3, NON-CR/NON-PD=4, PD=5, NE=6,
-        MISSING=7.  Other/null values produce null.
+        MISSING=7.  ND, UNK and null give null; another value raises.
 
         Args:
             target: Name of the output numeric column.
@@ -175,6 +190,10 @@ class OncoNamespace(SharedADaMVerbsMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        Raises:
+            DerivationError: If *source* holds a value that is not a known
+                response code (for example ``"PR "``, ``"pr"`` or ``"iCPD"``).
 
         Examples:
             Map overall response to a numeric code::
@@ -191,7 +210,14 @@ class OncoNamespace(SharedADaMVerbsMixin):
             tumours. Eur J Cancer. 2009;45(2):228-247. The numeric ranks follow
             admiralonco ``aval_resp`` (pharmaverse).
         """
+        self._check_source("aval_resp", source)
         return self._chain(_resp_num_expr(source).cast(pl.Float64).alias(target))
+
+    def _check_source(self, verb: str, source: str, extra: list[str] | None = None) -> None:
+        """Read the distinct values of *source* and raise on an unknown response."""
+        if source in self._lazy.collect_schema().names():
+            values = self._lazy.select(pl.col(source).unique()).collect().get_column(source)
+            _check_responses(verb, values, extra)
 
     # ------------------------------------------------------------------ #
     # 2. tumor_response_flag — flag responders                            #
@@ -207,6 +233,9 @@ class OncoNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Flag records where *source* matches a target response.
 
+        The values of *source* must be known response codes (RECIST 1.1,
+        ``ND``, ``UNK``) or values of *responses*; another value raises.
+
         Args:
             target: Name of the output flag column.
             source: Column containing response text.
@@ -215,6 +244,10 @@ class OncoNamespace(SharedADaMVerbsMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        Raises:
+            DerivationError: If *source* holds a value that is not a known
+                response code and not in *responses*.
 
         Examples:
             Flag objective responders (CR or PR)::
@@ -225,8 +258,15 @@ class OncoNamespace(SharedADaMVerbsMixin):
                     .tumor_response_flag("RSPFL", source="AVALC")
                     .to_frame()
                 )
+
+        References:
+            RECIST 1.1 (Eisenhauer EA et al. Eur J Cancer. 2009;45(2):228-247),
+            section 4.4: CR and PR are the objective responses. The caller supplies
+            the list for another endpoint, for example clinical benefit with SD
+            (ADR-0009 keeps the verb as grandfathered); check the SAP.
         """
         rsp = responses if responses is not None else ["CR", "PR"]
+        self._check_source("tumor_response_flag", source, rsp)
         return self._chain(
             pl.when(pl.col(source).is_in(rsp))
             .then(pl.lit(flag_value))
@@ -318,9 +358,15 @@ class OncoNamespace(SharedADaMVerbsMixin):
             )
         resp = pl.col(source).cast(pl.String)
         if min_sd_days:
+            schema = self._lazy.collect_schema()
+
+            def _day(col: str) -> pl.Expr:
+                if schema.get(col) == pl.String:
+                    return pl.col(col).str.to_date("%Y-%m-%d", strict=True)
+                return pl.col(col).cast(pl.Date)
+
             early = (
-                pl.col(date_col).cast(pl.Date)
-                < pl.col(reference_date).cast(pl.Date) + pl.duration(days=min_sd_days)
+                _day(date_col) < _day(reference_date) + pl.duration(days=min_sd_days)
             ).fill_null(True)
             resp = (
                 pl.when(resp.is_in(["SD", "NON-CR/NON-PD"]) & early)
@@ -359,8 +405,8 @@ class OncoNamespace(SharedADaMVerbsMixin):
         nothing. Only the confirmed record is flagged.
 
         The verb warns, with the group values, when a CR is followed by a PR
-        or SD, when two assessments of a group have the same date, and when
-        *source* is null.
+        or SD, when two assessments of a group have the same date, when
+        *source* is null, and when a date is null (the record is not read).
 
         Args:
             target: Name of the output flag column.
@@ -382,7 +428,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
 
         Raises:
             DerivationError: If *responses* holds a value other than CR or PR,
-                a column is missing, *source* holds an unknown response code,
+                *confirmation_days* is negative, a column is missing, *source* holds an unknown response code,
                 or a text date is not a complete date.
 
         Examples:
@@ -414,9 +460,14 @@ class OncoNamespace(SharedADaMVerbsMixin):
                 f"confirmed_response_flag(): responses={rsp!r}. Only CR and PR can be "
                 "confirmed; give ['CR', 'PR'] or a subset."
             )
+        if confirmation_days < 0:
+            raise DerivationError(
+                f"confirmed_response_flag(): confirmation_days={confirmation_days}. Give 0 or more."
+            )
         grps = by or ["USUBJID"]
-        df = self.to_frame().with_row_index("__row")
+        df = self.to_frame()
         _check_columns("confirmed_response_flag", df.columns, [*grps, date_col, source])
+        df = df.with_row_index("__row")
         _check_responses("confirmed_response_flag", df.get_column(source))
         work = df.select(
             "__row",
@@ -429,6 +480,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
             .group_by(grps)
             .agg(pl.col("__dt").min().alias("__pd"))
         )
+        _warn_no_date("confirmed_response_flag", work, grps, "__dt")
         scope = (
             work.join(first_pd, on=grps, how="left", nulls_equal=True)
             .filter(pl.col("__pd").is_null() | (pl.col("__dt") <= pl.col("__pd")))
@@ -486,8 +538,10 @@ class OncoNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Keep records up to and including the first PD per group.
 
-        Groups without any PD observation are fully retained.
-        Materialises the pipeline before filtering.
+        Groups without any PD observation are fully retained.  A record
+        with no date is not read: it is dropped from a group with a PD, and
+        the verb warns with the group values.  Materialises the pipeline
+        before filtering.
 
         Args:
             response_col: Column containing response text.
@@ -521,6 +575,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
         _check_columns("filter_pd", df.columns, [*grps, response_col, date_col])
         _check_responses("filter_pd", df.get_column(response_col))
         work = df.with_columns(_as_date("filter_pd", df, date_col).alias("_dt"))
+        _warn_no_date("filter_pd", work, grps, "_dt")
 
         # First PD date per group
         pd_dates = (
