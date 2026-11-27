@@ -81,9 +81,10 @@ def bmi(
     *,
     round_digits: int | None = None,
 ) -> pl.Expr:
-    """BMI = weight_kg / (height_m^2). Height input assumed in cm; height 0 gives null."""
-    height_m = pl.col(height) / 100.0
-    value = pl.when(pl.col(height) != 0).then(pl.col(weight) / (height_m * height_m))
+    """BMI = weight_kg / (height_m^2). Height in cm; a weight or height not above 0 gives null."""
+    h = pl.col(height).cast(pl.Float64)
+    w = pl.col(weight).cast(pl.Float64)
+    value = pl.when((h > 0) & (w > 0)).then(w / ((h / 100.0) * (h / 100.0)))
     return sas_round(value, round_digits).alias(target)
 
 
@@ -220,6 +221,8 @@ def bsa(
             f"Unknown BSA method '{method}'. Supported: Mosteller, DuBois (DuBois-DuBois), "
             "Haycock, Gehan-George."
         )
+    # No formula gives a body surface for a weight or height that is not above 0.
+    expr = pl.when((h > 0) & (w > 0)).then(expr)
     return sas_round(expr, round_digits).alias(target)
 
 

@@ -23,6 +23,8 @@ All notable changes to Fleet are documented here.
 - `atoxgr`: a frame with 0 records, or with no record whose term has criteria in the direction, gives a null grade on each record; before, it stopped with a Polars error (BDS-F01).
 - `flag_relative` and `flag(criteria="before"/"after")`: a missing `order_by` value sorts last, as `flag_first`, `flag_last` and admiral; before, it sorted first, so a record with no AVISITN was before the first PD (BDS-F02, SDTM-F05, ADR-0020).
 - `flag_relative`: a warning gives the count of records that tie on `by` and `order_by`, because the flag of a tied record follows the input order (BDS-F09, ADR-0020).
+- `bmi`, `bsa`: a height above 0 and under 3 (a height in metres) stops the verb; a weight or a height that is not above 0 gives null, where `bsa` gave NaN or 0 and `bmi` a negative value; `bmi` reads text columns as `bsa` does (BDS-F16, ADR-0013).
+- `bmi`, `bsa`: `round_digits=` that is not a whole number gives a `VerbUsageError` (BDS-F15).
 - `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
 
 ### Study run

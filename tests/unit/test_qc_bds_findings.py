@@ -8,6 +8,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401
+from fleet.core.exceptions import DerivationError, VerbUsageError
 
 
 @pytest.mark.parametrize("n_rows", [0, 2])
@@ -294,3 +295,78 @@ def test_shift_missing_value_none_keeps_a_null_shift() -> None:
     ).to_frame()
 
     assert out["SHIFT1"].to_list() == [None, None, "NORMAL to HIGH"]
+
+
+@pytest.mark.parametrize("verb", ["bmi", "bsa"])
+def test_bmi_bsa_refuse_a_height_in_metres(verb: str) -> None:
+    """BDS-F16 sub-case A: a height under 3 cannot be in cm, so the verb stops."""
+    advs = pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1001    ┆ 70.0   ┆ 1.7    │
+│ 1002    ┆ 70.0   ┆ 170.0  │
+└─────────┴────────┴────────┘
+""")
+
+    with pytest.raises(DerivationError, match=r"1 HEIGHT value\(s\) are under 3"):
+        getattr(advs.adam, verb)("X", weight="WEIGHT", height="HEIGHT").to_frame()
+
+
+def test_bmi_bsa_give_null_for_a_weight_or_height_not_above_zero() -> None:
+    """BDS-F16 sub-cases B and C: a negative weight or a height of 0 gives null, not NaN or 0."""
+    advs = pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1001    ┆ 70.0   ┆ 170.0  │
+│ 1002    ┆ -5.0   ┆ 170.0  │
+│ 1003    ┆ 70.0   ┆ 0.0    │
+└─────────┴────────┴────────┘
+""")
+
+    out = (
+        advs.adam.bmi("BMI", weight="WEIGHT", height="HEIGHT", round_digits=6)
+        .bsa("BSA", weight="WEIGHT", height="HEIGHT", round_digits=6)
+        .to_frame()
+    )
+
+    assert out["BMI"].to_list() == [24.221453, None, None]
+    assert out["BSA"].to_list() == [1.818119, None, None]
+
+
+def test_bmi_reads_text_columns_as_bsa_does() -> None:
+    """BDS-F16 sub-case D: bmi casts text weight and height to numbers, as bsa."""
+    advs = pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ str    ┆ str    │
+╞═════════╪════════╪════════╡
+│ 1001    ┆ 70     ┆ 170    │
+└─────────┴────────┴────────┘
+""")
+
+    out = advs.adam.bmi("BMI", weight="WEIGHT", height="HEIGHT", round_digits=6).to_frame()
+
+    assert out["BMI"].to_list() == [24.221453]
+
+
+def test_bmi_refuses_round_digits_as_text() -> None:
+    """BDS-F15 sub-case E: round_digits="1" gives a VerbUsageError that names the argument."""
+    advs = pl.from_repr("""\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ WEIGHT ┆ HEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1001    ┆ 70.0   ┆ 170.0  │
+└─────────┴────────┴────────┘
+""")
+
+    with pytest.raises(VerbUsageError, match=r"bmi\('BMI'\): round_digits= is a whole number"):
+        advs.adam.bmi("BMI", weight="WEIGHT", height="HEIGHT", round_digits="1")

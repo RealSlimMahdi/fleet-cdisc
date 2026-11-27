@@ -90,6 +90,15 @@ if TYPE_CHECKING:
 _GRADES = frozenset({"0", "1", "2", "3", "4"})
 
 
+def _require_round_digits(label: str, round_digits: object) -> None:
+    """Refuse a *round_digits* that is not a whole number or None."""
+    if round_digits is None or (
+        isinstance(round_digits, int) and not isinstance(round_digits, bool)
+    ):
+        return
+    raise VerbUsageError(f"{label}: round_digits= is a whole number or None, got {round_digits!r}.")
+
+
 def _post_baseline_only(
     verb: str,
     expr: pl.Expr,
@@ -360,8 +369,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive Body Mass Index: ``weight_kg / (height_cm / 100) ** 2``.
 
-        The value keeps full precision.  A height of 0 gives null, as SAS
-        gives a missing value for a division by zero.
+        The value keeps full precision.  A weight or a height that is not
+        above 0 gives null (SAS gives a missing value for a division by
+        zero).  Text columns are read as numbers.
 
         Args:
             target: Name of the output column.
@@ -373,9 +383,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When a height is above 0 and under 3: it
+                cannot be in cm (a height in metres).
+
         References:
             admiral ``compute_bmi`` (pharmaverse): full precision, NA for height 0.
             ADR-0025: a derived value is rounded only when the call says so.
+            ADR-0013: the verb stops when a value cannot be in its unit.
 
         Examples:
             Compute BMI from weight and height::
@@ -386,10 +401,24 @@ class AdamNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        _require_round_digits(f"bmi('{target}')", round_digits)
+        self._refuse_height_in_metres(f"bmi('{target}')", height)
         return self._chain(
             _bmi_expr(weight=weight, height=height, target=target, round_digits=round_digits),
             verb="bmi",
         )
+
+    def _refuse_height_in_metres(self, label: str, height: str) -> None:
+        """Stop when a height is above 0 and under 3: no person is under 3 cm (ADR-0013)."""
+        if height not in self._lazy.collect_schema().names():
+            return
+        h = pl.col(height).cast(pl.Float64, strict=False)
+        n_small = self._lazy.select(((h > 0) & (h < 3)).sum()).collect().item()
+        if n_small:
+            raise DerivationError(
+                f"{label}: {n_small} {height} value(s) are under 3. Height must be in cm; "
+                f"a value in metres needs pl.col('{height}') * 100 first."
+            )
 
     # ------------------------------------------------------------------ #
     # 14. nrind — normal range indicator                                   #
@@ -577,6 +606,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive Body Surface Area in m², at full precision.
 
+        A weight or a height that is not above 0 gives null.
+
         Args:
             target: Name of the output column.
             weight: Column containing weight in kg.
@@ -590,9 +621,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When *method* is unknown, or a height is above
+                0 and under 3: it cannot be in cm (a height in metres).
+
         References:
             admiral ``compute_bsa`` (pharmaverse): full precision.
             ADR-0025: a derived value is rounded only when the call says so.
+            ADR-0013: the verb stops when a value cannot be in its unit.
 
         Examples:
             Compute BSA using the Mosteller formula::
@@ -603,6 +639,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        _require_round_digits(f"bsa('{target}')", round_digits)
+        self._refuse_height_in_metres(f"bsa('{target}')", height)
         return self._chain(
             _bsa_expr(
                 weight=weight,
