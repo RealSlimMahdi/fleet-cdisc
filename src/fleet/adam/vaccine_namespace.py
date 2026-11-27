@@ -50,8 +50,11 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import null_unless_plausible, sas_round
 from fleet.core.exceptions import DerivationError
+
+#: A body temperature in °C outside these limits is in another unit (ADR-0076).
+_TEMP_MIN_C, _TEMP_MAX_C = 25.0, 45.0
 
 
 class VaccineNamespace(SharedADaMVerbsMixin):
@@ -85,7 +88,9 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         Args:
             target: Name of the output flag column.
-            temp_col: Column with the body temperature in °C.
+            temp_col: Column with the body temperature in °C.  A value
+                outside 25 to 45 is not in °C: it gets no flag, and the verb
+                warns (ADR-0076).
             threshold: Fever limit in °C (default ``38.0``).
             inclusive: ``True`` flags at or above *threshold*, ``False``
                 strictly above.
@@ -110,9 +115,15 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             (2007): grade 1 fever starts at 38.0 °C; grade 4 is > 40 °C. Brighton
             Collaboration fever case definition (Marcy SM et al. Vaccine.
             2004;22:551-556): >= 38.0 °C. admiralvaccine ``derive_fever_records``:
-            VSSTRESN >= 38. ADR-0027.
+            VSSTRESN >= 38. ADR-0027. ADR-0076: plausible range of the unit.
         """
-        temp = pl.col(temp_col)
+        raw = pl.col(temp_col).cast(pl.Float64).fill_nan(None)
+        temp = null_unless_plausible(
+            raw,
+            raw.is_between(_TEMP_MIN_C, _TEMP_MAX_C),
+            f"fever_flag(): {{n}} value(s) of {temp_col} are not a body temperature in °C, "
+            "for example {shown}. Convert the column to °C first.",
+        )
         return self._chain(
             pl.when(temp >= threshold if inclusive else temp > threshold)
             .then(pl.lit(flag_value))

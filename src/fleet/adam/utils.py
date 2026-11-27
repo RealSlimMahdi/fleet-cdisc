@@ -74,6 +74,22 @@ def sas_round(expr: pl.Expr, digits: int | None) -> pl.Expr:
     return rounded.round(digits)
 
 
+def null_unless_plausible(value: pl.Expr, ok: pl.Expr, message: str) -> pl.Expr:
+    """Return *value* where *ok* holds, else null, and warn once at collect with the count.
+
+    *message* holds ``{n}`` (the count) and ``{shown}`` (up to five of the
+    values).  A value in another unit then gives null and a message, not a
+    wrong flag (ADR-0076).  The frame stays lazy.
+    """
+    return warn_on_collect(
+        pl.when(ok).then(value),
+        value.is_not_null() & ~ok,
+        lambda n, shown: message.format(n=n, shown=shown),
+        dtype=pl.Float64,
+        shown=value,
+    )
+
+
 def bmi(
     weight: str = "weight_kg",
     height: str = "height_cm",

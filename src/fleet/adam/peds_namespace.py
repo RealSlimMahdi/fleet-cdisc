@@ -37,9 +37,24 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import null_unless_plausible, sas_round
 from fleet.core.dtc import to_day
 from fleet.core.exceptions import VerbUsageError
+
+#: A gestational age in weeks outside these limits is in another unit (ADR-0076).
+_GA_MIN_WEEKS, _GA_MAX_WEEKS = 20.0, 45.0
+
+
+def _gestational_weeks(verb: str, col: str) -> pl.Expr:
+    """The gestational age in weeks; a value outside 20 to 45 gives null and a warning."""
+    raw = pl.col(col).cast(pl.Float64).fill_nan(None)
+    return null_unless_plausible(
+        raw,
+        raw.is_between(_GA_MIN_WEEKS, _GA_MAX_WEEKS),
+        f"{verb}(): {{n}} value(s) of {col} are not a gestational age in weeks, "
+        "for example {shown}. Convert the column to weeks first.",
+    )
+
 
 _GROWTH_DIR = Path(__file__).parent / "data" / "growth"
 
@@ -263,6 +278,8 @@ class PedsNamespace(SharedADaMVerbsMixin):
             target: Name of the output column.
             age_days_col: Column containing age in days.
             gestational_weeks_col: Column containing gestational age in weeks.
+                A value outside 20 to 45 is not in weeks: it gives null and a
+                warning (ADR-0076).
             term_weeks: Full-term threshold (default ``40``).
             max_age_years: Chronological age in years above which the age is
                 not corrected (default ``3``).  ``None`` corrects at all ages.
@@ -290,10 +307,8 @@ class PedsNamespace(SharedADaMVerbsMixin):
             SAP for another limit. One year = 365.25 days, as admiral
             ``compute_age_years``. ADR-0025, ADR-0074.
         """
-        from fleet.adam.utils import sas_round
-
-        ga = pl.col(gestational_weeks_col).cast(pl.Float64).fill_nan(None)
-        premature_days = pl.when(ga >= term_weeks).then(0.0).otherwise(7 * (term_weeks - ga))
+        ga = _gestational_weeks("corrected_age", gestational_weeks_col)
+        premature_days = 7 * (term_weeks - ga).clip(lower_bound=0)
         if max_age_years is not None:
             too_old = pl.col(age_days_col) / 365.25 > max_age_years
             premature_days = pl.when(too_old).then(0.0).otherwise(premature_days)
@@ -320,6 +335,8 @@ class PedsNamespace(SharedADaMVerbsMixin):
         Args:
             target: Name of the output flag column.
             gestational_weeks_col: Column containing gestational age in weeks.
+                A value outside 20 to 45 is not in weeks: it gets no flag, and
+                the verb warns (ADR-0076).
             threshold: Weeks below which prematurity is flagged (default ``37``).
             flag_value: Value to assign (default ``"Y"``).
 
@@ -338,13 +355,12 @@ class PedsNamespace(SharedADaMVerbsMixin):
 
         References:
             WHO: preterm birth is birth before 37 completed weeks of gestation
-            (ICD-10 P07; WHO preterm birth fact sheet).
+            (ICD-10 P07; WHO preterm birth fact sheet). ADR-0076: plausible range of
+            the unit.
         """
+        ga = _gestational_weeks("prematurity_flag", gestational_weeks_col)
         return self._chain(
-            pl.when(pl.col(gestational_weeks_col) < threshold)
-            .then(pl.lit(flag_value))
-            .otherwise(pl.lit(None))
-            .alias(target)
+            pl.when(ga < threshold).then(pl.lit(flag_value)).otherwise(pl.lit(None)).alias(target)
         )
 
     # ------------------------------------------------------------------ #

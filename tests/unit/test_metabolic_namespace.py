@@ -510,3 +510,31 @@ def test_body_fat_pct_uses_the_child_equation_up_to_15_years():
         pytest.approx(15.235),
         pytest.approx(9.68),
     ]
+
+
+def test_waist_in_the_wrong_unit_gives_null_and_a_warning():
+    """TA-F08: a waist in inches and a height in metres give null and a warning."""
+    advs = pl.from_repr("""
+┌─────────┬────────┬───────────┬────────┬────────┬─────┐
+│ USUBJID ┆ WSTCIR ┆ WSTCIR_CM ┆ HEIGHT ┆ HIPCIR ┆ SEX │
+│ ---     ┆ ---    ┆ ---       ┆ ---    ┆ ---    ┆ --- │
+│ str     ┆ f64    ┆ f64       ┆ f64    ┆ f64    ┆ str │
+╞═════════╪════════╪═══════════╪════════╪════════╪═════╡
+│ S001    ┆ 44.0   ┆ 112.0     ┆ 1.8    ┆ 1.1    ┆ M   │
+│ S002    ┆ 110.0  ┆ 110.0     ┆ 180.0  ┆ 110.0  ┆ M   │
+└─────────┴────────┴───────────┴────────┴────────┴─────┘
+""")
+    with pytest.warns(UserWarning) as caught:
+        out = (
+            advs.adam.metabolic.visceral_fat_flag("ABDFL", waist_col="WSTCIR", sex_col="SEX")
+            .waist_height_ratio("WAISTHGT", waist_col="WSTCIR_CM", height_col="HEIGHT")
+            .waist_hip_ratio("WAISTHIP", waist_col="WSTCIR_CM", hip_col="HIPCIR")
+            .to_frame()
+        )
+    text = " ".join(str(w.message) for w in caught)
+    assert "visceral_fat_flag(): 1 value(s) of WSTCIR are not a waist in cm" in text
+    assert "waist_height_ratio(): 1 ratio(s) are above 2" in text
+    assert "waist_hip_ratio(): 1 ratio(s) are above 2" in text
+    assert out["ABDFL"].to_list() == [None, "Y"]
+    assert out["WAISTHGT"].to_list() == [None, pytest.approx(110 / 180)]
+    assert out["WAISTHIP"].to_list() == [None, 1.0]

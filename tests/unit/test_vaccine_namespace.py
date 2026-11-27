@@ -665,3 +665,21 @@ def test_aval_adis_reads_the_sign_anywhere_and_the_number_after_greater_than():
     )
     assert out["AVAL"].to_list() == [1280.0, 5.0, 5.0, 5.0]
     assert out["AVALU"].to_list() == [640.0, 5.0, 5.0, 5.0]
+
+
+def test_fever_flag_refuses_a_temperature_that_is_not_in_celsius():
+    """TA-F08: 98.6 (Fahrenheit) gets no flag and a warning, not FEVFL "Y"."""
+    face = pl.from_repr("""
+┌─────────┬──────┐
+│ USUBJID ┆ TEMP │
+│ ---     ┆ ---  │
+│ str     ┆ f64  │
+╞═════════╪══════╡
+│ S001    ┆ 98.6 │
+│ S002    ┆ 37.0 │
+│ S003    ┆ 38.5 │
+└─────────┴──────┘
+""")
+    with pytest.warns(UserWarning, match=r"fever_flag\(\): 1 value\(s\) of TEMP are not a body"):
+        out = face.adam.vaccine.fever_flag("FEVFL", temp_col="TEMP").to_frame()
+    assert out["FEVFL"].to_list() == [None, None, "Y"]

@@ -30,8 +30,22 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import null_unless_plausible, sas_round
 from fleet.core.exceptions import DerivationError
+
+#: Plausible limits of a waist in cm and of a ratio of two lengths in one unit (ADR-0076).
+_WAIST_MIN_CM, _WAIST_MAX_CM = 50.0, 250.0
+_RATIO_MAX = 2.0
+
+
+def _plausible_ratio(verb: str, ratio: pl.Expr) -> pl.Expr:
+    """Null and a warning for a ratio above 2: the two lengths are in two units."""
+    return null_unless_plausible(
+        ratio,
+        ratio <= _RATIO_MAX,
+        f"{verb}(): {{n}} ratio(s) are above 2, for example {{shown}}. "
+        "Give the two columns in the same unit.",
+    )
 
 
 class MetabolicNamespace(SharedADaMVerbsMixin):
@@ -56,7 +70,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         """Derive waist-to-hip ratio: ``waist_col / hip_col``.
 
         Both columns must be in the same unit.  A hip circumference of 0
-        gives null.
+        gives null.  A ratio above 2 means two units: it gives null and a
+        warning (ADR-0076).
 
         Args:
             target: Name of the output column.
@@ -80,8 +95,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
-        expr = pl.when(pl.col(hip_col) != 0).then(pl.col(waist_col) / pl.col(hip_col))
-        expr = sas_round(expr, round_digits)
+        ratio = pl.when(pl.col(hip_col) != 0).then(pl.col(waist_col) / pl.col(hip_col))
+        expr = sas_round(_plausible_ratio("waist_hip_ratio", ratio), round_digits)
         return self._chain(expr.alias(target))
 
     # ------------------------------------------------------------------ #
@@ -99,6 +114,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         """Derive waist-to-height ratio: ``waist_col / height_col``.
 
         Both columns must be in the same unit.  A height of 0 gives null.
+        A ratio above 2 means two units: it gives null and a warning
+        (ADR-0076).
 
         Args:
             target: Name of the output column.
@@ -122,8 +139,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
-        expr = pl.when(pl.col(height_col) != 0).then(pl.col(waist_col) / pl.col(height_col))
-        expr = sas_round(expr, round_digits)
+        ratio = pl.when(pl.col(height_col) != 0).then(pl.col(waist_col) / pl.col(height_col))
+        expr = sas_round(_plausible_ratio("waist_height_ratio", ratio), round_digits)
         return self._chain(expr.alias(target))
 
     # ------------------------------------------------------------------ #
@@ -221,7 +238,9 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
 
         Args:
             target: Name of the output flag column.
-            waist_col: Column containing waist circumference in cm.
+            waist_col: Column containing waist circumference in cm.  A value
+                outside 50 to 250 is not in cm: it gets no flag, and the verb
+                warns (ADR-0076).
             sex_col: Column containing sex code.
             sex_male_value: Value indicating male (default ``"M"``).
             sex_female_value: Value indicating female (default ``"F"``).
@@ -247,15 +266,24 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             AHA/NHLBI scientific statement. Circulation. 2005;112:2735-2752: waist
             circumference >= 102 cm (men) and >= 88 cm (women). NCEP ATP III (2001)
             states the same cut-offs as strictly greater; IDF (2005) uses 94 and 80 cm
-            for Europids. Check the SAP for the population.
+            for Europids. Check the SAP for the population. ADR-0076: plausible range
+            of the unit.
         """
-        is_male = pl.col(sex_col) == sex_male_value
-        is_female = pl.col(sex_col) == sex_female_value
-        waist = pl.col(waist_col).cast(pl.Float64).fill_nan(None)
+        raw = pl.col(waist_col).cast(pl.Float64).fill_nan(None)
+        waist = null_unless_plausible(
+            raw,
+            raw.is_between(_WAIST_MIN_CM, _WAIST_MAX_CM),
+            f"visceral_fat_flag(): {{n}} value(s) of {waist_col} are not a waist in cm, "
+            "for example {shown}. Convert the column to cm first.",
+        )
+        threshold = (
+            pl.when(pl.col(sex_col) == sex_male_value)
+            .then(pl.lit(male_threshold))
+            .when(pl.col(sex_col) == sex_female_value)
+            .then(pl.lit(female_threshold))
+        )
         return self._chain(
-            pl.when(
-                (is_male & (waist >= male_threshold)) | (is_female & (waist >= female_threshold))
-            )
+            pl.when(waist >= threshold)
             .then(pl.lit(flag_value))
             .otherwise(pl.lit(None))
             .alias(target)

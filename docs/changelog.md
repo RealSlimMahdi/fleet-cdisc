@@ -6,6 +6,11 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F08: `vaccine.fever_flag`, `metabolic.visceral_fat_flag`,
+  `metabolic.waist_height_ratio`, `metabolic.waist_hip_ratio`,
+  `peds.corrected_age` and `peds.prematurity_flag` give null and one warning
+  for a value outside the range of the unit (ADR-0076). A temperature of 98.6
+  (Fahrenheit) no longer gets FEVFL "Y".
 - TA-F07: `metabolic.body_fat_pct` uses the child equation of Deurenberg
   1991 for an age of 15 years or less (ADR-0075). A girl of 10 years with
   BMI 18.5 gets 22.335 %, not 19.1 %.

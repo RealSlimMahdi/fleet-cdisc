@@ -515,3 +515,30 @@ def test_corrected_age_stops_at_three_years_by_default():
         pytest.approx((30 - 112) / 365.25),
     ]
     assert out["CORAGEX"][0] == pytest.approx((1200 - 70) / 365.25)
+
+
+def test_gestational_age_in_days_gives_null_and_a_warning():
+    """TA-F08: GESTAG 196 (days, not weeks) gives null and a warning in the two verbs."""
+    dm = pl.from_repr("""
+┌─────────┬─────────┬────────┐
+│ USUBJID ┆ AGEDAYS ┆ GESTAG │
+│ ---     ┆ ---     ┆ ---    │
+│ str     ┆ i64     ┆ f64    │
+╞═════════╪═════════╪════════╡
+│ S001    ┆ 100     ┆ 196.0  │
+│ S002    ┆ 100     ┆ 28.0   │
+└─────────┴─────────┴────────┘
+""")
+    with pytest.warns(UserWarning) as caught:
+        out = (
+            dm.adam.peds.corrected_age(
+                "CORAGE", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG"
+            )
+            .prematurity_flag("PREMFL", gestational_weeks_col="GESTAG")
+            .to_frame()
+        )
+    text = " ".join(str(w.message) for w in caught)
+    assert "corrected_age(): 1 value(s) of GESTAG are not a gestational age in weeks" in text
+    assert "prematurity_flag(): 1 value(s) of GESTAG are not a gestational age in weeks" in text
+    assert out["CORAGE"].to_list() == [None, pytest.approx((100 - 84) / 365.25)]
+    assert out["PREMFL"].to_list() == [None, "Y"]
