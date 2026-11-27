@@ -143,15 +143,18 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Estimate body fat percentage using the Deurenberg formula.
 
-        ``BF% = 1.2 × BMI + 0.23 × age − 10.8 × sex_num − 5.4``
-        where sex_num = 1 (male) or 0 (female).  Any other sex value (null,
+        Adults: ``BF% = 1.2 × BMI + 0.23 × age − 10.8 × sex_num − 5.4``.
+        Children aged 15 years or less:
+        ``BF% = 1.51 × BMI − 0.70 × age − 3.6 × sex_num + 1.4``.
+        sex_num = 1 (male) or 0 (female).  The age is in completed years: a
+        decimal age of 15.5 takes the adult equation.  Any other sex value (null,
         ``U``, ``UNDIFFERENTIATED``) gives null, because the equation has no
         value for it.
 
         Args:
             target: Name of the output column.
             bmi_col: Column containing BMI.
-            age_col: Column containing age in years.
+            age_col: Column containing age in completed years.
             sex_col: Column containing sex code.
             sex_male_value: Value indicating male (default ``"M"``).
             sex_female_value: Value indicating female (default ``"F"``).
@@ -176,9 +179,10 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
         References:
             Deurenberg P, Weststrate JA, Seidell JC. Body mass index as a measure of
             body fatness: age- and sex-specific prediction formulas. Br J Nutr.
-            1991;65(2):105-114. Constants 1.2, 0.23, 10.8 and 5.4 are the adult
-            equation; admiralmetabolic ships the same rule. CDISC CT C66731 (SEX) also
-            holds U and UNDIFFERENTIATED, for which the equation has no value.
+            1991;65(2):105-114 (abstract, PMID 2043597): adults 1.20, 0.23, 10.8 and
+            5.4; children aged 15 years and younger 1.51, 0.70, 3.6 and 1.4.
+            ADR-0075. CDISC CT C66731 (SEX) also holds U and UNDIFFERENTIATED, for
+            which the equation has no value.
         """
         sex = pl.col(sex_col)
         sex_num = (
@@ -187,7 +191,10 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             .when(sex == sex_female_value)
             .then(pl.lit(0.0))
         )
-        expr = 1.2 * pl.col(bmi_col) + 0.23 * pl.col(age_col) - 10.8 * sex_num - 5.4
+        bmi, age = pl.col(bmi_col), pl.col(age_col)
+        adult = 1.2 * bmi + 0.23 * age - 10.8 * sex_num - 5.4
+        child = 1.51 * bmi - 0.70 * age - 3.6 * sex_num + 1.4
+        expr = pl.when(age <= 15).then(child).otherwise(adult)
         expr = sas_round(expr, round_digits)
         return self._chain(expr.alias(target))
 

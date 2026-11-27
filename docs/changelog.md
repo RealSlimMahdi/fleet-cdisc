@@ -6,6 +6,9 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F07: `metabolic.body_fat_pct` uses the child equation of Deurenberg
+  1991 for an age of 15 years or less (ADR-0075). A girl of 10 years with
+  BMI 18.5 gets 22.335 %, not 19.1 %.
 - TA-F06: `onco.aval_resp` and `onco.tumor_response_flag` raise on an
   unknown response text (`"PR "`, `"pr"`, `"iCPD"`), as the three other onco
   verbs. Before, AVAL and the flag were null with no message. The values of

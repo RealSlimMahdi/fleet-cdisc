@@ -487,3 +487,26 @@ def test_metabolic_verbs_keep_full_precision_by_default():
     assert out["BFPCT"][0] == pytest.approx(28.85, abs=1e-12)
     assert out["WAISTHIP"][0] == 91.0 / 97.0
     assert out["WAISTHGT"][0] == 91.0 / 172.0
+
+
+def test_body_fat_pct_uses_the_child_equation_up_to_15_years():
+    """TA-F07: Deurenberg 1991 gives a child equation for an age of 15 or less."""
+    advs = pl.from_repr("""
+┌─────────┬──────┬─────┬─────┐
+│ USUBJID ┆ BMI  ┆ AGE ┆ SEX │
+│ ---     ┆ ---  ┆ --- ┆ --- │
+│ str     ┆ f64  ┆ i64 ┆ str │
+╞═════════╪══════╪═════╪═════╡
+│ S001    ┆ 18.5 ┆ 10  ┆ F   │
+│ S002    ┆ 18.5 ┆ 15  ┆ M   │
+│ S003    ┆ 18.5 ┆ 16  ┆ M   │
+└─────────┴──────┴─────┴─────┘
+""")
+    out = advs.adam.metabolic.body_fat_pct(
+        "BFPCT", bmi_col="BMI", age_col="AGE", sex_col="SEX"
+    ).to_frame()
+    assert out["BFPCT"].to_list() == [
+        pytest.approx(22.335),
+        pytest.approx(15.235),
+        pytest.approx(9.68),
+    ]
