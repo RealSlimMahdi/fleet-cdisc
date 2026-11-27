@@ -388,3 +388,26 @@ def test_centiloid_keeps_full_precision_by_default():
         "AVAL", suvr_col="SUVR", tracer="18F-Florbetapir", pipeline="AVID FBP SUVR PIPELINE"
     ).to_frame()
     assert out["AVAL"][0] == pytest.approx(51.5775, abs=1e-9)
+
+
+def test_category_cut_offs_must_strictly_descend():
+    """TA-F12: MMSE and MoCA cut-offs in the wrong order raise, as bmi_category_adult does."""
+    from fleet.core.exceptions import DerivationError
+
+    adqs = pl.from_repr("""
+┌─────────┬──────┐
+│ USUBJID ┆ AVAL │
+│ ---     ┆ ---  │
+│ str     ┆ f64  │
+╞═════════╪══════╡
+│ S001    ┆ 22.0 │
+└─────────┴──────┘
+""")
+    with pytest.raises(DerivationError, match=r"mmse_category\(\): the cut-offs 19, 24, 10"):
+        adqs.adam.neuro.mmse_category(
+            "MMSECG", score_col="AVAL", normal_threshold=19, mild_threshold=24
+        )
+    with pytest.raises(DerivationError, match=r"moca_category\(\): the cut-offs 18, 26"):
+        adqs.adam.neuro.moca_category(
+            "MOCACG", score_col="AVAL", normal_threshold=18, mci_threshold=26
+        )

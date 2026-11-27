@@ -26,8 +26,8 @@ import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
 from fleet.adam.tte import param_label, select_tte
+from fleet.adam.utils import day_or_warn
 from fleet.core import log as fleet_log
-from fleet.core.dtc import to_day
 from fleet.core.exceptions import DerivationError
 from fleet.core.joins import refuse_repeated_keys
 
@@ -335,7 +335,8 @@ class TTENamespace(SharedADaMVerbsMixin):
         ``derive_vars_duration(add_one=TRUE)``.  Each row takes its end as
         the date of ``ADTM``, else ``ADT``, and its start as the date of
         ``STARTDTM``, else ``STARTDT``, so one chain can mix date and
-        date-time parameters.
+        date-time parameters.  A text date that is not complete gives a
+        null AVAL and a warning.
 
         Args:
             unit: Output unit (default ``"days"``).
@@ -347,6 +348,10 @@ class TTENamespace(SharedADaMVerbsMixin):
         Returns:
             TTENamespace: The namespace with ``AVAL`` (and ``AVALU``)
                 appended; call ``.to_frame()`` to materialise.
+
+        Raises:
+            DerivationError: When *unit* is unknown, or the frame has no
+                ADT/ADTM or no STARTDT/STARTDTM (call ``param()`` first).
 
         Examples:
             Analysis value in months::
@@ -367,13 +372,14 @@ class TTENamespace(SharedADaMVerbsMixin):
                 f"aval() unit={unit!r} is not supported. Choose one of {sorted(_UNIT_DAYS)}."
             )
         schema = self._lazy.collect_schema()
+        names = set(schema.names())
+        if not names & {"ADT", "ADTM"} or not names & {"STARTDT", "STARTDTM"}:
+            raise DerivationError(
+                "aval(): the frame has no ADT/ADTM or no STARTDT/STARTDTM. Call param() first."
+            )
 
-        def day(*names: str) -> pl.Expr:
-            present = [
-                to_day(pl.col(n), schema.get(n), verb="aval").cast(pl.Date)
-                for n in names
-                if n in schema.names()
-            ]
+        def day(*cols: str) -> pl.Expr:
+            present = [day_or_warn(n, schema.get(n), verb="aval") for n in cols if n in names]
             return pl.coalesce(present) if present else pl.lit(None, dtype=pl.Date)
 
         days = (day("ADTM", "ADT") - day("STARTDTM", "STARTDT")).dt.total_days()

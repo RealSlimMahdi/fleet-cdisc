@@ -37,8 +37,7 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import null_unless_plausible, sas_round
-from fleet.core.dtc import to_day
+from fleet.adam.utils import day_or_warn, null_unless_plausible, sas_round
 from fleet.core.exceptions import VerbUsageError
 
 #: A gestational age in weeks outside these limits is in another unit (ADR-0076).
@@ -95,8 +94,7 @@ class PedsNamespace(SharedADaMVerbsMixin):
         """The birth and analysis dates as ``pl.Date``; ``--DTC`` text by its date, a number raises."""
         schema = self._lazy.collect_schema()
         birth, analysis = (
-            to_day(pl.col(c), schema.get(c), verb=verb).cast(pl.Date)
-            for c in (birth_date, analysis_date)
+            day_or_warn(c, schema.get(c), verb=verb) for c in (birth_date, analysis_date)
         )
         return birth, analysis
 
@@ -243,11 +241,7 @@ class PedsNamespace(SharedADaMVerbsMixin):
         """
         from fleet.adam.utils import age_between
 
-        schema = self._lazy.collect_schema()
-        reference, birth = (
-            to_day(pl.col(c), schema.get(c), verb="age_years").cast(pl.Date)
-            for c in (analysis_date, birth_date)
-        )
+        birth, reference = self._days("age_years", birth_date, analysis_date)
         expr = age_between(birth, reference, unit=unit, round_digits=round_digits, verb="age_years")
         return self._chain(expr.alias(target))
 

@@ -164,6 +164,9 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         Returns:
             Self: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When the cut-offs do not strictly descend.
+
         Examples:
             Derive MMSE category::
 
@@ -190,6 +193,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             9 and below severe). Other schemes are in use, for example mild 21-26
             and moderate 10-20; take the cut-offs from the SAP.
         """
+        if not normal_threshold > mild_threshold > moderate_threshold > 0:
+            raise DerivationError(
+                f"mmse_category(): the cut-offs {normal_threshold}, {mild_threshold}, "
+                f"{moderate_threshold} do not strictly descend. Give normal > mild > moderate > 0."
+            )
         score = pl.col(score_col).cast(pl.Float64).fill_nan(None)
         return self._chain(
             pl.when(score > 30)
@@ -283,6 +291,9 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         Returns:
             Self: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When the cut-offs do not strictly descend.
+
         Examples:
             Derive MoCA category::
 
@@ -297,6 +308,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             Soc. 2005;53:695-699: a total of 26 or more is normal. The MCI lower
             bound of 18 is not fixed by the instrument; check the SAP.
         """
+        if not normal_threshold > mci_threshold > 0:
+            raise DerivationError(
+                f"moca_category(): the cut-offs {normal_threshold}, {mci_threshold} do not "
+                "strictly descend. Give normal > mci > 0."
+            )
         score = pl.col(score_col).cast(pl.Float64).fill_nan(None)
         return self._chain(
             pl.when(score > 30)

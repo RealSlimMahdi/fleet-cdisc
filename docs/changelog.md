@@ -6,6 +6,13 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: therapeutic areas
 
+- TA-F12: a wrong argument now stops with a `DerivationError`:
+  `neuro.mmse_category` and `neuro.moca_category` with cut-offs that do not
+  strictly descend, `onco.confirmed_response_flag` with a negative
+  `confirmation_days`, and `tte.aval()` on a frame with no ADT or STARTDT.
+  A partial text date in `tte.aval`, `peds.age_days`, `peds.age_months` and
+  `peds.age_years` gives null and a warning. The column message of
+  `confirmed_response_flag` no longer lists the internal `__row`.
 - TA-F10: `pk.avalcat` states that a half rounds away from zero, as SAS
   `ROUND` (ADR-0025), not as R `signif`. `digits=0` raises a Fleet message.
 - TA-F11: the PK verbs read a NaN concentration as missing: `blq_flag`,

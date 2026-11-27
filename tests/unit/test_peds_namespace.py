@@ -542,3 +542,25 @@ def test_gestational_age_in_days_gives_null_and_a_warning():
     assert "prematurity_flag(): 1 value(s) of GESTAG are not a gestational age in weeks" in text
     assert out["CORAGE"].to_list() == [None, pytest.approx((100 - 84) / 365.25)]
     assert out["PREMFL"].to_list() == [None, "Y"]
+
+
+def test_partial_birth_date_gives_null_and_a_warning():
+    """TA-F12: a partial BRTHDT text gives a null age and a warning, not a silent null."""
+    dm = pl.from_repr("""
+┌─────────┬─────────┬────────────┐
+│ USUBJID ┆ BRTHDT  ┆ ADT        │
+│ ---     ┆ ---     ┆ ---        │
+│ str     ┆ str     ┆ str        │
+╞═════════╪═════════╪════════════╡
+│ S001    ┆ 2021-03 ┆ 2024-02-15 │
+└─────────┴─────────┴────────────┘
+""")
+    with pytest.warns(
+        UserWarning, match=r"age_days\(\): 1 value\(s\) of BRTHDT are not a complete date"
+    ):
+        out = dm.adam.peds.age_days("AGEDAYS", birth_date="BRTHDT", analysis_date="ADT").to_frame()
+    assert out["AGEDAYS"].to_list() == [None]
+    with pytest.warns(
+        UserWarning, match=r"age_years\(\): 1 value\(s\) of BRTHDT are not a complete date"
+    ):
+        dm.adam.peds.age_years("AGE", birth_date="BRTHDT", analysis_date="ADT").to_frame()
