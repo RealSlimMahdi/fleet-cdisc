@@ -354,7 +354,7 @@ class TestSourceRoundTrip:
             inline.select("USUBJID", "AGE", "AGE2")
         )
 
-    def test_the_readme_advs_chain_stubs_only_study_day(self):
+    def test_the_readme_advs_chain_has_no_stub(self):
         vs_sdtm = pl.from_repr("""\
 ┌─────────┬─────────┬───────┬────────────┬────────────┬──────────┐
 │ USUBJID ┆ PARAMCD ┆ AVAL  ┆ ADT        ┆ TRTSDT     ┆ VISITNUM │
@@ -376,8 +376,9 @@ class TestSourceRoundTrip:
             warnings.simplefilter("ignore")
             text = chain.to_spec_yaml(dataset="ADVS")
 
-        assert "TODO_ADY" in text
-        for name in ("USUBJID", "PARAMCD", "AVAL"):
+        # LIN-F07: study_day with its reference in the frame freezes as duration.
+        assert "algorithm: duration" in text
+        for name in ("ADY", "USUBJID", "PARAMCD", "AVAL"):
             assert f"TODO_{name}" not in text
 
 
@@ -612,3 +613,65 @@ class TestInputColumnRewrite:
             warnings.simplefilter("error")
             text = ns.to_spec_yaml(dataset="ADVS")
         assert "TODO_AVAL" not in text
+
+
+class TestJoinAdslAndStudyDay:
+    """LIN-F07: join_adsl and study_day froze to TODO stubs."""
+
+    @pytest.fixture
+    def adsl(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────────┐
+│ USUBJID ┆ TRTSDT     │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ 1       ┆ 2024-01-10 │
+└─────────┴────────────┘
+""")
+
+    @pytest.fixture
+    def ae(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────────┐
+│ USUBJID ┆ ASTDT      │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ 1       ┆ 2024-01-12 │
+└─────────┴────────────┘
+""")
+
+    def test_the_chain_freezes_with_no_stub_and_replays(self, ae, adsl, tmp_path):
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            text = ns.to_spec_yaml(dataset="ADAE", path=path)
+        jsonschema.Draft202012Validator(_schema()).validate(yaml.safe_load(text))
+        dataset = yaml.safe_load(text)["datasets"][0]
+        variables = {v["name"]: v for v in dataset["variables"]}
+        assert {"name": "ADSL", "type": "dataset"} in dataset["inputs"]
+        assert variables["TRTSDT"]["origin"] == "Predecessor"
+        assert variables["TRTSDT"]["predecessor"] == "ADSL.TRTSDT"
+        assert "derivation" not in variables["TRTSDT"]
+        assert variables["ASTDY"]["derivation"] == {
+            "algorithm": "duration",
+            "start": "TRTSDT",
+            "end": "ASTDT",
+        }
+        # A study run carries TRTSDT from the ADSL input before the blocks run (ADR-0006).
+        replay = (
+            ae.adam.pin("ADSL", adsl).join_adsl("TRTSDT").from_spec(path, dataset="ADAE")
+        ).to_frame()
+        assert replay["ASTDY"].to_list() == ns.to_frame()["ASTDY"].to_list() == [3]
+
+    def test_a_reference_read_from_the_pin_only_stays_a_stub(self, ae, adsl):
+        ns = ae.adam.pin("ADSL", adsl).study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        with pytest.warns(UserWarning, match="TODO stubs"):
+            text = ns.to_spec_yaml(dataset="ADAE")
+        assert "add join_adsl('TRTSDT') first" in text

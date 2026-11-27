@@ -36,6 +36,11 @@ All notable changes to Fleet are documented here.
 - LIN-F06: a test pins that `fleet run --check` exits 1 when a variable
   of the define (CUSTFL, `origin: Derived`, no derivation) is in no input.
   The stop itself came with ADR-0053.
+- LIN-F07: `to_spec_yaml` writes a column that `join_adsl` carried as
+  `origin: Predecessor` of the pinned dataset, with no derivation, and adds
+  the dataset to `inputs:` (ADR-0006). A `study_day` on a `*DY` target whose
+  reference date is a column of the frame is written as `algorithm:
+  duration` (ADR-0008). Before, both were TODO stubs.
 
 ### Study run
 

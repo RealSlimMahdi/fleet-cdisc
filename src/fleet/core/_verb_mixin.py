@@ -360,6 +360,32 @@ def _spec_order_hazards(
     return hazards
 
 
+def _study_day_block(node: Any, columns: list[str]) -> tuple[dict | None, str | None]:
+    """The ``duration`` block of a ``study_day`` node, or the reason it has none.
+
+    ``duration`` on a ``*DY`` target in days follows the same study-day
+    rule (no day 0, ADR-0008), so the block gives the inline value when the
+    reference date is a column of the frame (LIN-F07).
+
+    References:
+        SDTMIG 3.4, section 4.4.4 (Use of the Study Day Variables).
+    """
+    params = node.params or {}
+    date_col, ref_col = params.get("date_col"), params.get("ref_col")
+    if "ref_df" in params or not isinstance(date_col, str) or not isinstance(ref_col, str):
+        return None, None
+    if not node.name.endswith("DY"):
+        return None, None
+    if ref_col not in columns:
+        pin = str(params.get("ref_pin") or "the pin")
+        step = f"join_adsl({ref_col!r})" if pin == "ADSL" else f"a merge of {ref_col}"
+        return None, (
+            f"TODO: {node.name} reads {ref_col} from {pin}, which a block cannot "
+            f"name — add {step} first, or replace this stub."
+        )
+    return {"algorithm": "duration", "start": ref_col, "end": date_col}, None
+
+
 def _dtype_to_spec_type(dtype: pl.DataType | None) -> str:
     """Map a Polars dtype onto the define-spec ``type`` vocabulary."""
     if dtype is None:
@@ -3129,7 +3155,12 @@ class SharedVerbsMixin:
         e.g. inline Polars expressions) emit an ``algorithm: derivation``
         stub with a ``callable:`` placeholder and a ``# TODO`` comment carrying the verb name and
         sources, and a warning names them.  A column that a verb added
-        with no lineage node (``merge``) also gets a stub.  Auto-generated
+        with no lineage node (``merge``) also gets a stub.  A column that
+        ``join_adsl`` carried from a pin is written with no derivation, as
+        ``origin: Predecessor`` of the pinned dataset, which goes to the
+        dataset ``inputs:`` (ADR-0006); a ``study_day`` on a ``*DY`` target
+        whose reference date is a column of the frame is written as
+        ``algorithm: duration`` (ADR-0008).  Auto-generated
         by-product columns (e.g. ``--DTF`` imputation flags) are listed
         without a derivation.
 
@@ -3190,7 +3221,7 @@ class SharedVerbsMixin:
                 adsl_ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
         """
         from fleet.core import spec_registry
-        from fleet.core.lineage import latest_lineage_of, lineage_of
+        from fleet.core.lineage import latest_lineage_of, lineage_of, pin_lineage_of
         from fleet.validation.run_setup import DEFAULT_IG_VERSIONS
 
         standard = self._VALIDATE_STANDARD
@@ -3244,6 +3275,14 @@ class SharedVerbsMixin:
         root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
         hazards = _spec_order_hazards(lineage_of(self), root_cols or frozenset())
 
+        # join_adsl() records a carry_forward pin read and no node: the column is
+        # a Predecessor of the pinned dataset, which becomes an input (LIN-F07).
+        carried = {
+            dep.target_col: dep
+            for dep in pin_lineage_of(self)
+            if dep.relationship == "carry_forward" and dep.source_cols
+        }
+        inputs: list[str] = []
         entries: list[tuple[dict[str, Any], str | None]] = []
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})
         codelists: dict[str, dict] = {}
@@ -3259,7 +3298,13 @@ class SharedVerbsMixin:
                 "type": _dtype_to_spec_type(schema.get(col)),
             }
             comment: str | None = None
-            if node is None and root_cols is not None and col not in root_cols:
+            if node is None and col in carried:
+                dep = carried[col]
+                entry["origin"] = "Predecessor"
+                entry["predecessor"] = f"{dep.source_domain}.{dep.source_cols[0]}"
+                if dep.source_domain not in inputs:
+                    inputs.append(dep.source_domain)
+            elif node is None and root_cols is not None and col not in root_cols:
                 comment = (
                     f"TODO: column {col} was added by a verb that records no lineage "
                     "(for example merge) — replace this stub with a registered "
@@ -3313,6 +3358,17 @@ class SharedVerbsMixin:
                         block = {"algorithm": "derivation", "from_callable": first_target[shared]}
                     elif shared:
                         first_target[shared] = col
+                    entry["derivation"] = block
+                elif status == "stub" and node.verb == "study_day":
+                    block, comment = _study_day_block(node, schema.names())
+                    if block is None:
+                        srcs = ", ".join(node.sources) if node.sources else "none"
+                        comment = comment or (
+                            f"TODO: verb 'study_day' (sources: {srcs}) is not "
+                            "spec-expressible — replace this stub with a registered "
+                            "derivation (algorithm: derivation, callable: <name>)."
+                        )
+                        block = {"algorithm": "derivation", "callable": f"TODO_{col}"}
                     entry["derivation"] = block
                 elif status == "stub":
                     srcs = ", ".join(node.sources) if node.sources else "none"
@@ -3407,6 +3463,10 @@ class SharedVerbsMixin:
             "structure": "One record per observation (review)",
             "keys": keys,
         }
+        if inputs and pred_ds and pred_ds not in inputs:
+            inputs.insert(0, pred_ds)  # a study run reads its rows from the first input
+        if inputs:
+            ds_head["inputs"] = [{"name": name, "type": "dataset"} for name in inputs]
         if row_steps:
             ds_head["row_steps"] = row_steps
 
@@ -3418,6 +3478,11 @@ class SharedVerbsMixin:
             lines.append(
                 "# TODO: row_steps holds algorithm: TODO for "
                 f"{', '.join(todo_steps)} — write each step before from_spec runs."
+            )
+        if inputs and inputs[0] != pred_ds:
+            lines.append(
+                f"# TODO: inputs: names the pinned {', '.join(inputs)}; put the dataset of "
+                "the rows first (a study run reads its rows from the first input)."
             )
         if ct_todos:
             lines.append(

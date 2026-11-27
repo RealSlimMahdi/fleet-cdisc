@@ -1673,7 +1673,7 @@ spec_verb(
 #: inline only, except the dotted verbs registered above (issues #89, #90).
 SPEC_UNSUPPORTED: dict[str, set[str]] = {
     "sdtm": {
-        "study_day",  # pin-based reference join; no spec form yet (duration gives a day 0)
+        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
         "export_supp",  # terminal exporter; fleet run calls it for qualifier variables
         "baseline_flag",  # inline flag sugar; no per-variable spec semantics yet
         "epoch_assign",  # trial-design lookup (TrialDesignMixin)
@@ -1699,7 +1699,7 @@ SPEC_UNSUPPORTED: dict[str, set[str]] = {
         "verbs",  # discoverability helper, not a derivation
     },
     "adam": {
-        "study_day",  # pin-based reference join; no spec form yet (duration gives a day 0)
+        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
         "source",  # variadic carry-through sugar; to_spec_yaml writes it as assign
         "join_adsl",  # variadic pin sugar; a define.yaml uses merge
         "merge_adsl",  # pin sugar; a define.yaml uses merge
