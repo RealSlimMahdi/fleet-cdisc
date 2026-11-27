@@ -709,6 +709,29 @@ class TestAbsentVariable:
 
         assert dm.frame["RACE"].to_list() == ["ASIAN", "ASIAN"]
 
+    def test_lin_f06_a_derived_variable_with_no_derivation_fails_run_check(
+        self, tmp_path: Path, monkeypatch, capsys
+    ) -> None:
+        """LIN-F06: `fleet run --check` exited 0 when CUSTFL was absent from the dataset."""
+        from fleet import cli
+
+        custfl = """\
+      - name: CUSTFL
+        type: text
+        origin: Derived
+"""
+        ctx = _write_study(tmp_path, sdtm=_DM + custfl, adam=None)
+        ctx.raw_data_dir.mkdir(parents=True)
+        DM_RAW.write_csv(ctx.raw_data_dir / "dm_raw.csv")
+        monkeypatch.chdir(tmp_path)
+
+        with pytest.raises(SystemExit) as exc:
+            cli.main(["run", "--check", "--out", "out"])
+
+        assert exc.value.code == 1
+        assert "no input (dm_raw) has CUSTFL" in capsys.readouterr().err
+        assert not (tmp_path / "out" / "dm.parquet").exists()
+
 
 class TestPilotStudy:
     """The CDISCPILOT01 define files run from the raw inputs to ADSL."""

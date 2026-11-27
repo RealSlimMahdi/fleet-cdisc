@@ -33,6 +33,9 @@ All notable changes to Fleet are documented here.
   `pl.all()` against the schema of the frame, so `trail()`, the DAG and the
   order check of `to_spec_yaml` name the columns it reads. Before, the trail
   showed `(literal)`, as for a constant.
+- LIN-F06: a test pins that `fleet run --check` exits 1 when a variable
+  of the define (CUSTFL, `origin: Derived`, no derivation) is in no input.
+  The stop itself came with ADR-0053.
 
 ### Study run
 
