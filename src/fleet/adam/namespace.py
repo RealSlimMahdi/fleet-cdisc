@@ -834,7 +834,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Args:
             by: Group columns of the summary.
             analysis_var: Column to summarise (default ``"AVAL"``).
-            set_values_to: Constant columns on each new record.
+            set_values_to: Constant columns on each new record.  A constant
+                for an existing column must have its type (ADR-0066).
             stat: Summary statistic.
             where: Filter on the source records of the summary.
 
@@ -1111,7 +1112,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
 
         Args:
             by: Group columns that identify one new record.
-            set_values_to: Constant columns on the new records.
+            set_values_to: Constant columns on the new records.  Must hold
+                PARAMCD, as admiral; a constant for an existing column must
+                have its type (ADR-0066).
             parameter_filter: ``{alias: PARAMCD}`` pairs of the source
                 records.
             analysis_value: Expression of the aliases that gives AVAL.
