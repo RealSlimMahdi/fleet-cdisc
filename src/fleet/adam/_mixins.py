@@ -886,9 +886,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         Materialises the current pipeline, aggregates *from_dataset* to
         subject level, then left-joins.  Useful for ASTDTM, TRTSDT, etc.
         ``--DTC`` text is compared as dates: ``*DT`` gives a date, ``*DTM``
-        a date-time, ``*DTC`` the text of the earliest record.  A partial
-        or unreadable value is left out with a warning, unless *impute*
-        states the SAP rule (admiral ``derive_vars_dt``).
+        a date-time, ``*DTC`` the text of the earliest record.  For a
+        ``*DTM`` target, a complete date with no time takes 00:00:00 and the
+        ``*TMF`` flag of the earliest record is written (``H``, ``M`` or
+        ``S``).  A partial or unreadable value is left out with a warning,
+        unless *impute* states the SAP rule (admiral ``derive_vars_dt``).
 
         Args:
             target: Name of the output date column.
@@ -902,6 +904,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        References:
+            admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
+            and ``derive_vars_merged`` (ADSL template, TRTSDTM); ADaMIG 1.3
+            section 3.3.3 (TMF); ADR-0011.
 
         Examples:
             Derive earliest serious AE start date::
@@ -942,7 +949,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         """Derive *target* as the latest date in *date_col* from *from_dataset*.
 
         Useful for AENDTM, TRTEDT, DTHDT, etc.  Reads ``--DTC`` text as
-        :meth:`first_date` does.
+        :meth:`first_date` does; a ``*DTM`` target gives a complete date with
+        no time 23:59:59 and the ``*TMF`` flag of the latest record.
 
         Args:
             target: Name of the output date column.
@@ -955,6 +963,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        References:
+            admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
+            and ``derive_vars_merged`` (ADSL template, TRTEDTM); ADaMIG 1.3
+            section 3.3.3 (TMF); ADR-0011.
 
         Examples:
             Derive latest treatment end date::
@@ -996,8 +1009,10 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         ``--DTC`` text is read by the shared reader and compared as dates, so
         the extreme is a date, never a text minimum.  The output type
-        follows the target: ``*DT`` a date, ``*DTM`` a date-time (values with
-        hours and minutes), ``*DTC`` the text of the winning record.  With no
+        follows the target: ``*DT`` a date, ``*DTM`` a date-time (a complete
+        date with no time takes the first or last time of the day, and the
+        ``*TMF`` flag of the winning record is written), ``*DTC`` the text of
+        the winning record.  With no
         *impute*, a partial value is left out with a warning; with one, a
         partial value is imputed and the ``*DTF`` flag comes from the
         winning record.
@@ -1007,8 +1022,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             _infer_output_type,
             dtf_expr,
             impute_dtc_to_date,
+            impute_dtc_to_datetime,
         )
-        from fleet.core.dtc import date_part, datetime_part
+        from fleet.core.dtc import date_part
         from fleet.sdtm.utils import parse_expression
 
         verb = "first_date" if agg_fn == "min" else "last_date"
@@ -1038,6 +1054,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         raw = pl.col(date_col)
         flag = None
+        flag_expr = dtf_expr(date_col, "__flag__")
         if impute is not None:
             if output != "dt":
                 raise DerivationError(
@@ -1049,7 +1066,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             )
             flag = f"{_extract_prefix(target)}DTF"
         elif output == "dtm":
-            key = datetime_part(raw)
+            key, _, tmf = impute_dtc_to_datetime(
+                date_col,
+                "__key__",
+                time_imputation="first" if agg_fn == "min" else "last",
+                highest="h",
+            )
+            flag, flag_expr = f"{_extract_prefix(target)}TMF", tmf.alias("__flag__")
         else:
             key = date_part(raw)
 
@@ -1058,16 +1081,21 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         left_out = rows.filter(given & pl.col("__key__").is_null())
         if left_out.height:
             values = left_out[date_col].unique(maintain_order=True).head(5).to_list()
+            hint = (
+                "Impute the source with .adam.date() first to impute partial dates."
+                if output == "dtm"
+                else "Pass impute= to impute partial dates."
+            )
             warnings.warn(
                 f"{verb}('{target}'): {date_col} has {left_out.height} partial or unreadable "
-                f"value(s), left out of the {verb}. Pass impute= to impute partial dates. "
+                f"value(s), left out of the {verb}. {hint} "
                 f"Values: {values}",
                 stacklevel=3,
             )
 
         picks = [pl.col("__key__").alias(target) if output != "dtc" else raw.alias(target)]
         if flag is not None:
-            rows = rows.with_columns(dtf_expr(date_col, "__flag__"))
+            rows = rows.with_columns(flag_expr)
             picks.append(pl.col("__flag__").alias(flag))
         winners = (
             rows.filter(pl.col("__key__").is_not_null())
@@ -1080,7 +1108,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             .first()
             .select(*grps, *picks)
         )
-        if flag is not None:
+        if flag is not None and impute is not None:
             imputed = winners.filter(pl.col(flag).is_not_null()).height
             if imputed:
                 warnings.warn(

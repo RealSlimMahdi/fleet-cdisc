@@ -4,6 +4,15 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: dates, ADSL and OCCDS
+
+- DATE-F03: `first_date` and `last_date` with a `*DTM` target no longer leave
+  out a complete date with no time. It takes 00:00:00 (`first_date`) or
+  23:59:59 (`last_date`), and the `*TMF` flag of the winning record is
+  written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
+  TRTSDTM could be one week after TRTSDT, or null for a treated subject
+  (ADR-0011).
+
 ### QC report of 9 November 2026: lineage and spec
 
 - LIN-F01: `to_spec_yaml` counts a column of the input frame as the first
