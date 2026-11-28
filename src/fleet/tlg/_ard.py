@@ -46,6 +46,7 @@ from ._specs import (
     SummarySpecBase,
     TLGSpec,
     blank_filter_columns,
+    check_filter_columns,
     check_listing_columns,
     resolve_filter,
 )
@@ -646,6 +647,7 @@ def compute_big_n(
     """
     categories = enum_arms(adsl, group_col)
     df = adsl.with_columns(pl.col(group_col).cast(pl.Utf8))
+    check_filter_columns(filter_expr, df.columns, field="adsl_filter", frame="ADSL")
     if filter_expr is not None:
         df = df.filter(filter_expr)
     dup = df.group_by(["USUBJID", group_col]).len().filter(pl.col("len") > 1)
@@ -725,6 +727,7 @@ def restrict_to_population(
     """
     all_ids = adsl["USUBJID"].drop_nulls().unique()
     filter_expr = resolve_filter(adsl_filter)
+    check_filter_columns(filter_expr, adsl.columns, field="adsl_filter", frame="ADSL")
     pop_ids = adsl.filter(filter_expr)["USUBJID"] if filter_expr is not None else all_ids
     in_adsl = pl.col("USUBJID").is_in(all_ids.implode())
     in_pop = pl.col("USUBJID").is_in(pop_ids.drop_nulls().unique().implode())
@@ -1520,6 +1523,9 @@ def summarize_ard(
     known_arms = set(df[group_col].drop_nulls().unique().to_list())
 
     dataset_filter_expr = resolve_filter(dataset_filter)
+    check_filter_columns(
+        dataset_filter_expr, df.columns, field="dataset_filter", frame="the analysis dataset"
+    )
     if dataset_filter_expr is not None:
         df = df.filter(dataset_filter_expr)
     prefilter_expr = resolve_filter(prefilter)
@@ -1624,6 +1630,12 @@ def summarize_ard(
     for hdr in header_rows:
         hdr_df = df
         hdr_filter = resolve_filter(hdr.filter)
+        check_filter_columns(
+            hdr_filter,
+            hdr_df.columns,
+            field=f"the filter of header row '{hdr.label}'",
+            frame="the analysis dataset",
+        )
         hdr_warning = None
         if hdr_filter is not None:
             blank = blank_filter_columns(hdr_filter, hdr_df)
@@ -1779,6 +1791,9 @@ def prepare_frame(df: pl.DataFrame, spec: SummarySpecBase) -> pl.DataFrame:
     if spec.uncoded is not None:
         df = fill_uncoded(df, spec.uncoded.columns, spec.uncoded.label)
     dataset_filter = resolve_filter(spec.dataset_filter)
+    check_filter_columns(
+        dataset_filter, df.columns, field="dataset_filter", frame="the analysis dataset"
+    )
     if dataset_filter is not None:
         df = df.filter(dataset_filter)
     prefilter = resolve_filter(spec.prefilter)

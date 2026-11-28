@@ -10,6 +10,10 @@ All notable changes to Fleet are documented here.
   prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
   matches the `<0.1%` rule at the other end, so `100.0%` means all
   subjects. The ARD value does not change.
+- TLG-F19: a `dataset_filter`, an `adsl_filter` or a header-row `filter`
+  that names a column that is not in its frame raises `SchemaError`. The
+  message names the spec field, the absent column and the columns that
+  are there. Before, it was a raw Polars `ColumnNotFoundError`.
 - TLG-F22: `examples/tlg_ae_example.py` makes the folder
   `outputs/cdiscpilot01` before it writes, so it runs in a new clone and
   from any working folder.

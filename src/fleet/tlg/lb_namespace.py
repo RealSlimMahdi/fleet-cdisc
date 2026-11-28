@@ -37,6 +37,7 @@ from ._specs import (
     TLGSpec,
     _check_filter_field,
     change_from_baseline_prefilter,
+    check_filter_columns,
     resolve_filter,
 )
 
@@ -710,6 +711,9 @@ class LBTLGNamespace(BuilderVerbsMixin):
 
         df = self._df
         dataset_filter = resolve_filter(spec.dataset_filter)
+        check_filter_columns(
+            dataset_filter, df.columns, field="dataset_filter", frame="the analysis dataset"
+        )
         if dataset_filter is not None:
             df = df.filter(dataset_filter)
         prefilter = resolve_filter(spec.prefilter)

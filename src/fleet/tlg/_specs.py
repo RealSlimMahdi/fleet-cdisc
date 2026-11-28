@@ -57,6 +57,39 @@ def resolve_filter(value: Any) -> pl.Expr | None:
     )
 
 
+def check_filter_columns(
+    expr: pl.Expr | None, columns: Iterable[str], *, field: str, frame: str
+) -> None:
+    """Raise ``SchemaError`` when a filter names a column that is not in its frame.
+
+    Polars would stop with a ``ColumnNotFoundError`` that does not name the
+    spec field; this message names the field, the absent columns and the
+    columns that are there.
+
+    Args:
+        expr: The resolved filter, or ``None`` (no check).
+        columns: The columns of the frame the filter applies to.
+        field: The spec field that holds the filter, as the message shows it.
+        frame: The frame the filter applies to, as the message shows it.
+
+    Raises:
+        SchemaError: When a column of the filter is not in *columns*.
+
+    Examples:
+        ``check_filter_columns(expr, adae.columns, field="dataset_filter",
+        frame="the analysis dataset")``
+    """
+    if expr is None:
+        return
+    available = list(columns)
+    absent = [c for c in dict.fromkeys(expr.meta.root_names()) if c not in available]
+    if absent:
+        raise SchemaError(
+            f"{field} names column(s) {absent} that are not in {frame}. "
+            f"Available: {sorted(available)}"
+        )
+
+
 def _check_filter_field(value: Any, info: ValidationInfo) -> Any:
     """Shared Pydantic validator body for filter-carrying spec fields.
 
