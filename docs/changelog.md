@@ -137,6 +137,66 @@ All notable changes to Fleet are documented here.
 - `derive_summary_records`, `derive_param`, `atoxgr`, `flag_exists`, `nodup`, `derive_locf_records`, `qtc`, `bsa`, `baseline`: a wrong argument (a column name with a typing error, an alias equal to a `by` column, a `descending` list of the wrong length, a `dataset_ref` that is not a DataFrame, `method=None`, `by=123`) gives a `DerivationError` or `VerbUsageError` that names the verb; before, it gave a raw Polars or Python error (BDS-F15).
 - `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
 
+### QC report of 9 November 2026: SDTM
+
+- SDTM-F01: `assign(ct_map=)` and `ae_aerel` write a Float source as SAS
+  `BEST.` does before the lookup, so a SAS numeric `1.0` matches the key `"1"`.
+  Before, no row was mapped and `SEX` held `"1.0"`. An unmapped Float is now
+  kept as `"9"`, not `"9.0"`, and the codelist check reads the same text.
+- SDTM-F02: `date()` to a `--DTC` target raises on a numeric source, as the
+  DT and DTM targets do. Before, a SAS date 5000 became the year `"5000"`
+  (ADR 0059).
+- SDTM-F03: `visit_map(tolerance=)` stops on a key that is not `before` or
+  `after`, on a value that is not a whole number of 0 or more, and on a value
+  that is not a dict. Before, `{"afer": 3}` gave no upper limit.
+- SDTM-F04: `baseline_flag` takes the last date first, then the time, only
+  when each record of that date has a time. A date-only record ties with the
+  timed records of its date (`--SEQ` rule, with a warning), and an hour-only
+  time is ordered as `hh:00`. Before, both were read as 00:00 (ADR 0061).
+- SDTM-F06: `date()` writes a `pl.Datetime` source as `YYYY-MM-DDThh:mm:ss`,
+  as SAS `E8601DT.` does. Before, the value had six fraction digits (ADR 0059).
+- SDTM-F07: `visit_map` stops when the pinned DM has two rows with different
+  `ref_date` values for one subject, as `study_day` does (ADR 0032). Before,
+  the first DM row was used with no message.
+- SDTM-F08: `date(time=)` gives one warning for one unreadable date. Before,
+  Polars ran the check once for each use of the date text.
+- SDTM-F09: `export_supp` on a frame with a `DOMAIN` column and no row gives
+  an empty SUPP-- frame, after the column checks. Before, it stopped with
+  "RDOMAIN is unknown" (ADR 0060).
+- SDTM-F10: `export_supp` stops on a Boolean qualifier, on a SUPP record from
+  a parent record with a null `idvar`, and on a SUPPQUAL key that repeats.
+  QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
+  notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
+  of a `pl.Datetime` source too (ADR 0060).
+- SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
+  `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
+  as SAS does. Before, `"2024-03-15 "` gave a null study day.
+- SDTM-F12: `date()`, `study_day`, `baseline_flag`, `flag_exists`,
+  `element_boundaries`, `visit_map`, `nodup`, `epoch_assign` and `merge` give a
+  Fleet error that names the verb and the wrong argument, not a raw Polars or
+  Python error: an absent column (in the frame, the pin or `from_dataset`), a
+  Categorical date column, a key that is text on one side and numeric (or
+  Float and Integer) on the other, a TV with no VISITDY, a `descending=` list
+  of the wrong length, and `merge(how="cross")`.
+- SDTM-F13: `baseline_flag` reads `ref_col` from `dm=`, then the pinned
+  domain, then the frame, as `study_day` does, and warns when the frame column
+  differs from the pin. Before, the frame column came first (ADR 0061).
+- SDTM-F14: `baseline_flag` gives no Polars `DeprecationWarning` on each call.
+- SDTM-F15: `duration` in seconds, minutes and hours keeps the fraction of a
+  second. 1.5 seconds gives `1.5` and `PT1.5S`. `unit="seconds"` gives
+  `Float64`, not `Int64` (ADR 0062).
+- SDTM-F16: the trial design models stop on a TA.ELEMENT that is not the TE
+  name (`add_arms(te=)`), an ARMCD with two ARM names, `VISITDY` 0, and a TS
+  row with no TSVAL and no TSVALNF (ADR 0063).
+- SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
+  impossible bound, or with no `start`, `end` or `epoch`, and names an absent
+  `date_col`. Before, a partial bound gave a null EPOCH on each row.
+- SDTM-F18: `condition_add` stops when `then_value` is text for a numeric
+  target, or a number for a text target. `notsubmitted` keeps the type of an
+  existing column and gives text for a new one. `element_boundaries` with no
+  milestone and `epoch_assign` with no range give text columns. Before, the
+  type changed, or was `Null`, with no message.
+
 ### Study run
 
 #### Added

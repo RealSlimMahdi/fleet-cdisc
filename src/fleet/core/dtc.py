@@ -17,6 +17,7 @@ from fleet.core.exceptions import DerivationError
 
 __all__ = [
     "cdisc_day",
+    "clock_part",
     "date_part",
     "datetime_part",
     "has_time",
@@ -50,7 +51,8 @@ def date_part(dtc: pl.Expr) -> pl.Expr:
 
     ``2021-03-20T10:30`` gives 2021-03-20.  A partial date (``2021-03``),
     an impossible date (``2021-02-30``) and text that is not ISO 8601 give
-    null.
+    null.  Blanks at the two ends are ignored, as SAS ignores trailing
+    blanks.
 
     Args:
         dtc: An expression of ``--DTC`` text.
@@ -58,12 +60,16 @@ def date_part(dtc: pl.Expr) -> pl.Expr:
     Returns:
         pl.Expr: A ``pl.Date`` expression.
 
+    References:
+        SDTMIG 3.4 section 4.4.1 (ISO 8601 dates); QC report of
+        9 November 2026, finding SDTM-F11 (trailing blanks).
+
     Examples:
         Study day on the date part of a timed value::
 
             ae = raw.with_columns(date_part(pl.col("AESTDTC")).alias("ASTDT"))
     """
-    return dtc.str.extract(_DATE, 1).str.to_date("%Y-%m-%d", strict=False)
+    return dtc.str.strip_chars().str.extract(_DATE, 1).str.to_date("%Y-%m-%d", strict=False)
 
 
 def time_groups(dtc: pl.Expr) -> pl.Expr:
@@ -71,7 +77,8 @@ def time_groups(dtc: pl.Expr) -> pl.Expr:
 
     The struct has the fields ``hour``, ``minute``, ``second`` and ``zone``
     (text, null when absent).  Every field is null when the value has no
-    complete date or does not follow ISO 8601.
+    complete date or does not follow ISO 8601.  Blanks at the two ends are
+    ignored, as in :func:`date_part`.
 
     Args:
         dtc: An expression of ``--DTC`` text.
@@ -84,7 +91,8 @@ def time_groups(dtc: pl.Expr) -> pl.Expr:
 
             hours = raw.select(time_groups(pl.col("EXSTDTC")).struct.field("hour"))
     """
-    return dtc.str.extract_groups(_TIME).struct.rename_fields(["hour", "minute", "second", "zone"])
+    fields = ["hour", "minute", "second", "zone"]
+    return dtc.str.strip_chars().str.extract_groups(_TIME).struct.rename_fields(fields)
 
 
 def has_time(dtc: pl.Expr) -> pl.Expr:
@@ -133,6 +141,34 @@ def datetime_part(dtc: pl.Expr) -> pl.Expr:
         parts.struct.field("second").fill_null("00"),
     )
     return text.str.to_datetime("%Y-%m-%dT%H:%M:%S%.f", time_unit="us", strict=False)
+
+
+def clock_part(dtc: pl.Expr) -> pl.Expr:
+    """Return the date-time of a value with a complete date and at least the hour.
+
+    It is :func:`datetime_part`, and also reads an hour-only value
+    (``2024-03-14T10``) as 10:00.  Use it to order records only: the
+    minutes of an hour-only value are not known.  A value with no time gives
+    null.
+
+    Args:
+        dtc: An expression of ``--DTC`` text.
+
+    Returns:
+        pl.Expr: A ``pl.Datetime("us")`` expression.
+
+    References:
+        SDTMIG 3.4 section 4.4.1 (an hour-only time is allowed); QC report
+        of 9 November 2026, SDTM-F04.
+
+    Examples:
+        Order the records of one day by their time::
+
+            vs = vs.sort(clock_part(pl.col("VSDTC")))
+    """
+    hour = time_groups(dtc).struct.field("hour").cast(pl.Int64)
+    hour_only = date_part(dtc).cast(pl.Datetime("us")) + pl.duration(hours=hour)
+    return pl.coalesce(datetime_part(dtc), hour_only)
 
 
 def is_iso8601(dtc: pl.Expr) -> pl.Expr:
@@ -243,7 +279,7 @@ def to_day(expr: pl.Expr, dtype: pl.DataType | None, *, verb: str | None = None)
         pl.Expr: A ``pl.Date`` expression for the three temporal sources.
 
     Raises:
-        DerivationError: When *dtype* is numeric.
+        DerivationError: When *dtype* is numeric, Categorical or Enum.
 
     Examples:
         Day difference between a timed text and a date::
@@ -254,6 +290,12 @@ def to_day(expr: pl.Expr, dtype: pl.DataType | None, *, verb: str | None = None)
         return date_part(expr)
     if isinstance(dtype, pl.Datetime):
         return expr.cast(pl.Date)
+    if isinstance(dtype, pl.Categorical | pl.Enum):
+        name = expr.meta.output_name(raise_if_undetermined=False) or "the column"
+        raise DerivationError(
+            f"{verb + ': ' if verb else ''}{name} is {dtype.__class__.__name__}. Cast it to "
+            f'text first: pl.col("{name}").cast(pl.String).'
+        )
     refuse_number(
         expr.meta.output_name(raise_if_undetermined=False) or "the column", dtype, verb=verb
     )

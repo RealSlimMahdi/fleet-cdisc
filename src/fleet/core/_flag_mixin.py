@@ -852,6 +852,10 @@ class FlagCriterionMixin:
             )
         key_frames: list[pl.DataFrame] = []
         for ds in datasets:
+            keys = [on] if isinstance(on, str) else list(on)
+            require_columns(
+                f"flag('{target}', criteria='exists')", keys, ds.columns, where="from_dataset"
+            )
             filtered = ds
             if source_filter is not None:
                 filtered = ds.filter(source_filter)

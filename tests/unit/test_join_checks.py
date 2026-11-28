@@ -297,9 +297,24 @@ class TestCtMapOnANumericSource:
         out = self.RAW.sdtm.assign("SEX", source="sexn", ct_map=ct_map).to_frame()
         assert out["SEX"].to_list() == ["M", "F", "9"]
 
-    def test_float_source(self):
-        out = self.RAW.sdtm.assign("SEX", source="sexf", ct_map={1.0: "M"}).to_frame()
-        assert out["SEX"].to_list() == ["M", "2.0", "9.0"]
+    @pytest.mark.parametrize(
+        "ct_map", [{"1": "M", "2": "F"}, {1: "M", 2: "F"}, {1.0: "M", 2.0: "F"}]
+    )
+    def test_float_source(self, ct_map):
+        """SDTM-F01: a SAS numeric read as Float64 maps as SAS PUT maps it."""
+        out = self.RAW.sdtm.assign("SEX", source="sexf", ct_map=ct_map).to_frame()
+        assert out["SEX"].to_list() == ["M", "F", "9"]
+
+    def test_float_source_validation_reads_the_mapped_values(self):
+        """SDTM-F01: the codelist check sees M and F, not 1.0 and 2.0."""
+
+        class SEX:
+            _concept_id = "C66731"
+            M = "M"
+            F = "F"
+
+        with pytest.warns(UserWarning, match=r"not in codelist.*\['9'\]"):
+            self.RAW.sdtm.assign("SEX", source="sexf", ct=SEX, ct_map={"1": "M", "2": "F"})
 
     def test_validation_reads_the_mapped_values(self):
         class SEX:

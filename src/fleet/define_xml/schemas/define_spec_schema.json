@@ -2153,7 +2153,7 @@
         },
         "how": {
           "default": "left",
-          "description": "Join strategy (default ``\"left\"``).",
+          "description": "Join strategy (default ``\"left\"``): ``\"left\"``, ``\"inner\"``, ``\"full\"``, ``\"right\"``, ``\"semi\"`` or ``\"anti\"``.",
           "title": "How",
           "type": "string"
         },
@@ -3235,7 +3235,7 @@
         },
         "how": {
           "default": "left",
-          "description": "Join strategy (default ``\"left\"``).",
+          "description": "Join strategy (default ``\"left\"``): ``\"left\"``, ``\"inner\"``, ``\"full\"``, ``\"right\"``, ``\"semi\"`` or ``\"anti\"``.",
           "title": "How",
           "type": "string"
         },

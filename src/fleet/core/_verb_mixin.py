@@ -59,6 +59,7 @@ from fleet.core.exceptions import (
 from fleet.core.joins import (
     JoinCheck,
     name_hints,
+    refuse_key_types,
     refuse_repeated_keys,
     refuse_shared_columns,
     require_columns,
@@ -133,6 +134,24 @@ def _settle_on_fail(on_fail: str, summary: str, error: type[Exception]) -> None:
 
 
 _CLOCK_UNITS = {"seconds": (1, "S"), "minutes": (60, "M"), "hours": (3600, "H")}
+_MICROS = 1_000_000
+_MERGE_HOWS = ("left", "inner", "full", "right", "semi", "anti")
+
+
+def _source_text(source: str, dtype: pl.DataType | None) -> pl.Expr:
+    """Text form of a ``ct_map`` source: a Float writes as SAS ``BEST.``, so 1.0 gives "1"."""
+    from fleet.sdtm.utils import to_char
+
+    if dtype is None:
+        return pl.col(source).cast(pl.String)
+    return to_char(pl.col(source), dtype)
+
+
+def _key_text(key: object) -> str:
+    """Text form of a ``ct_map`` key, by the rule of :func:`_source_text`: 1.0 gives "1"."""
+    if isinstance(key, float) and key.is_integer():
+        return str(int(key))
+    return str(key)
 
 
 def _iso_sign(value: pl.Expr) -> pl.Expr:
@@ -140,21 +159,35 @@ def _iso_sign(value: pl.Expr) -> pl.Expr:
     return pl.when(value < 0).then(pl.lit("-")).otherwise(pl.lit(""))
 
 
-def _iso_clock(seconds: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
-    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of seconds (PT1H30M, -PT15M)."""
+def _iso_clock(micros: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
+    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of microseconds (PT1H30M, -PT0.25S).
+
+    The seconds keep a fraction that is not zero, as ISO 8601 allows in the
+    smallest component (``PT1.5S``).
+    """
     size, letter = _CLOCK_UNITS[unit]
+    size *= _MICROS
     if add_one:
-        seconds = pl.when(seconds >= 0).then(seconds + size).otherwise(seconds)
-    total = seconds.abs()
+        micros = pl.when(micros >= 0).then(micros + size).otherwise(micros)
+    total = micros.abs()
 
-    def part(value: pl.Expr, mark: str) -> pl.Expr:
-        return pl.when(value > 0).then(value.cast(pl.String) + pl.lit(mark)).otherwise(pl.lit(""))
+    def part(value: pl.Expr, text: pl.Expr, mark: str) -> pl.Expr:
+        return pl.when(value > 0).then(text + pl.lit(mark)).otherwise(pl.lit(""))
 
+    hours = total // (3600 * _MICROS)
+    minutes = total % (3600 * _MICROS) // (60 * _MICROS)
+    sec_micros = total % (60 * _MICROS)
+    fraction = (sec_micros % _MICROS).cast(pl.String).str.zfill(6).str.strip_chars_end("0")
+    sec_text = (sec_micros // _MICROS).cast(pl.String) + pl.when(fraction != "").then(
+        pl.lit(".") + fraction
+    ).otherwise(pl.lit(""))
     body = pl.concat_str(
-        part(total // 3600, "H"), part(total % 3600 // 60, "M"), part(total % 60, "S")
+        part(hours, hours.cast(pl.String), "H"),
+        part(minutes, minutes.cast(pl.String), "M"),
+        part(sec_micros, sec_text, "S"),
     )
     body = pl.when(total == 0).then(pl.lit(f"0{letter}")).otherwise(body)
-    return pl.when(seconds.is_null()).then(None).otherwise(_iso_sign(seconds) + "PT" + body)
+    return pl.when(micros.is_null()).then(None).otherwise(_iso_sign(micros) + "PT" + body)
 
 
 def _iso_days(days: pl.Expr, unit: str, *, add_one: bool, call: str, target: str) -> pl.Expr:
@@ -1016,8 +1049,12 @@ class SharedVerbsMixin:
                 *source* (raw codes that need remapping).  Requires
                 *source*.  Keys match the text form of the value, so
                 ``{"1": "M"}`` and ``{1: "M"}`` both map a numeric 1; the
-                result is text.  A raw value outside the map is kept as
-                text, as SAS PUT with no OTHER= keeps it.
+                result is text.  A Float source is written as SAS
+                ``BEST.`` writes it, so a SAS numeric ``1.0`` matches the
+                key ``"1"``; a key ``"1.0"`` matches nothing, write
+                ``"1"``.  A raw value outside the map is kept as
+                text, as SAS PUT with no OTHER= keeps it (``9.0``
+                gives ``"9"``).
             ct_validator: Optional pre-built validator instance.
             validate_values: Controls the codelist check of the values the
                 column will hold (after *ct_map*).  ``None`` (default):
@@ -1034,6 +1071,11 @@ class SharedVerbsMixin:
             DerivationError: When neither or both of *source* / *value*
                 are given.
             VerbUsageError: When *ct_map* is combined with *value*.
+
+        References:
+            SAS ``PUT(var, fmt.)``: a numeric 1 maps by the text ``1``
+            (``BEST.``), not ``1.0``.  SDTMIG 3.4 section 4.3: a variable
+            with controlled terminology holds the submission value.
 
         Examples:
             Copy, hardcode, and CT-map in one vocabulary::
@@ -1137,9 +1179,9 @@ class SharedVerbsMixin:
         # ── source path ──
         assert source is not None
         if ct_map:
-            text = pl.col(source).cast(pl.String)
+            text = _source_text(source, self._lazy.collect_schema().get(source))
             mapped = text.replace_strict(
-                {str(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
+                {_key_text(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
             )
             ns = self._chain(mapped.alias(target), verb=verb, params=lineage_params)
             ns = self._record_codelist(ns, ct_id, ct_cls, ct_validator)
@@ -1217,18 +1259,18 @@ class SharedVerbsMixin:
         if not valid_values:
             return False
 
+        values = pl.col(source)
+        if value_map:
+            values = _source_text(source, self._lazy.collect_schema().get(source))
         try:
             unique_vals = (
-                self._lazy.select(pl.col(source).drop_nulls().unique())
-                .collect()
-                .to_series()
-                .to_list()
+                self._lazy.select(values.drop_nulls().unique()).collect().to_series().to_list()
             )
         except pl.exceptions.PolarsError:
             # Source values not retrievable — validation did not happen.
             return False
         if value_map:
-            text_map = {str(k): v for k, v in value_map.items()}
+            text_map = {_key_text(k): v for k, v in value_map.items()}
             unique_vals = list(dict.fromkeys(text_map.get(str(v), str(v)) for v in unique_vals))
         # Null and blank are missing values, not CT findings.
         invalid = sorted(
@@ -1418,7 +1460,8 @@ class SharedVerbsMixin:
         Args:
             dataset: The ``pl.DataFrame`` / ``pl.LazyFrame`` to merge in.
             on: Key column name(s) for the join.
-            how: Join strategy (default ``"left"``).
+            how: Join strategy (default ``"left"``): ``"left"``,
+                ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
             keep: Optional columns of *dataset* to bring in, besides the
                 *on* key(s).  When ``None``, every column of *dataset* is
                 brought in.
@@ -1433,7 +1476,10 @@ class SharedVerbsMixin:
             Self: The namespace continuing from the joined plan.
 
         Raises:
-            VerbUsageError: When *dataset* or *on* is missing.
+            VerbUsageError: When *dataset* or *on* is missing, or *how* is
+                not one of the six joins.
+            DerivationError: When a key is text on one side and numeric, or
+                Float on one side and Integer, on the other.
             DerivationError: When a *keep* entry is absent from *dataset*
                 (with a did-you-mean suggestion), or a non-key column is on
                 both sides.  At ``to_frame()``, when *validate* fails; the
@@ -1488,19 +1534,21 @@ class SharedVerbsMixin:
             )
         if on is None:
             raise VerbUsageError(f"{verb}() requires on= (join key column(s)).")
+        if how not in _MERGE_HOWS:
+            raise VerbUsageError(
+                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. A cross join "
+                "has no key; SAS MERGE has none either."
+            )
         on_list = [on] if isinstance(on, str) else list(on)
         self._require_columns(f"{verb}(on=...)", on_list, where="the pipeline")
         self._require_columns(f"{verb}(on=...)", on_list, frame=right, where="the right dataset")
-        left_schema, right_schema = self._lazy.collect_schema(), right.collect_schema()
-        for key in on_list:
-            ltype, rtype = left_schema[key], right_schema[key]
-            if ltype != rtype and pl.Null not in (ltype, rtype):
-                if not (ltype.is_numeric() and rtype.is_numeric()):
-                    raise DerivationError(
-                        f"{verb}(on=...): key '{key}' is {ltype} in the pipeline and {rtype} "
-                        "in the right dataset. Cast one side first, as SAS stops on a BY "
-                        "variable that is character on one side and numeric on the other."
-                    )
+        refuse_key_types(
+            f"{verb}(on=...)",
+            dict(self._lazy.collect_schema()),
+            dict(right.collect_schema()),
+            on_list,
+            where=("the pipeline", "the right dataset"),
+        )
         if where is not None:
             where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
             self._require_expr_columns(
@@ -1876,7 +1924,9 @@ class SharedVerbsMixin:
         admiral ``compute_duration`` does: an end one day before the start
         gives -1, never 0.  Weeks, months and years divide the day count
         by 7, 30.4375 and 365.25, so this verb does not give a completed
-        age in years.
+        age in years.  Hours, minutes and seconds keep the fraction of a
+        second: 1.5 seconds gives ``1.5`` (``Float64``) and ``PT1.5S``, as
+        SAS gives for the difference of two datetime values.
 
         Args:
             target: Name of the output column.
@@ -1908,8 +1958,9 @@ class SharedVerbsMixin:
                 guessed).
 
         References:
-            ISO 8601 durations and SDTMIG 3.4 ``--ELTM``; admiral
-            ``compute_duration``; ADR-0011 and ADR-0022.
+            ISO 8601 durations (a decimal fraction in the smallest
+            component) and SDTMIG 3.4 ``--ELTM``; admiral
+            ``compute_duration``; ADR-0011, ADR-0022 and ADR-0062.
 
         Examples:
             ISO 8601 duration::
@@ -2009,10 +2060,11 @@ class SharedVerbsMixin:
         if sub_day:
             s_dtm = s_expr.cast(pl.Datetime("us"))
             e_dtm = e_expr.cast(pl.Datetime("us"))
-            seconds = (e_dtm - s_dtm).dt.total_seconds()
-            diff_s = seconds.cast(pl.Float64)
+            # Microseconds keep the fraction of a second (SDTM-F15).
+            micros = (e_dtm - s_dtm).dt.total_microseconds()
+            diff_s = micros.cast(pl.Float64) / _MICROS
             if unit == "seconds":
-                diff = diff_s.cast(pl.Int64)
+                diff = diff_s
             elif unit == "minutes":
                 diff = diff_s / 60.0
             else:  # hours
@@ -2029,7 +2081,7 @@ class SharedVerbsMixin:
                     f"{unit}, because a month or a year has no fixed length. Use unit='days'."
                 )
             if sub_day:
-                iso_expr = _iso_clock(seconds, unit, add_one=add_one is True)
+                iso_expr = _iso_clock(micros, unit, add_one=add_one is True)
             else:
                 iso_expr = _iso_days(
                     diff_days, unit, add_one=add_one is True, call=call, target=target
@@ -2114,6 +2166,9 @@ class SharedVerbsMixin:
                 is given.
             DerivationError: If the reference frame has two different
                 reference dates for one subject (ADR-0032).
+            DerivationError: If *date_col* or a key is not in the frame,
+                *ref_col* is not in the reference frame, a key has another
+                type on each side, or *date_col* is Categorical.
 
         Examples:
             Derive study day from pinned reference::
@@ -2157,6 +2212,8 @@ class SharedVerbsMixin:
         _ref_pin = ref_pin if ref_pin is not None else self._STUDY_DAY_REF_PIN
 
         schema = self._lazy.collect_schema()
+        verb = f"study_day('{target}')"
+        self._require_columns(verb, [date_col])
 
         # Resolve reference date source: explicit frame, then pin, then frame column.
         if ref_df is not None:
@@ -2181,6 +2238,23 @@ class SharedVerbsMixin:
             source_df = self._require_pin(_ref_pin.upper(), "study_day", columns=[_ref_col])
             join_key = self._pin_join_key(_ref_pin.upper())
 
+        self._require_columns(verb, join_key)
+        require_columns(
+            verb,
+            [*join_key, _ref_col],
+            source_df.columns,
+            where=f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+        )
+        refuse_key_types(
+            verb,
+            dict(schema),
+            dict(source_df.schema),
+            join_key,
+            where=(
+                "the frame",
+                f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+            ),
+        )
         df = self._lazy.collect()
 
         # Join, compute, drop temp column
