@@ -1513,6 +1513,13 @@ def summarize_ard(
     for r in row_defs:
         order_col = r.order_by or f"{r.field}N"
         if order_col in df.columns:
+            dtype = df.schema[order_col]
+            if not (dtype.is_numeric() or dtype.is_temporal()):
+                # A text AVISITN sorts Week 12 before Week 2 (ADR-0049).
+                raise SchemaError(
+                    f"The order column '{order_col}' of '{r.field}' is {dtype}; it must be "
+                    f"numeric. Cast it: pl.col('{order_col}').cast(pl.Float64)"
+                )
             order_cols[r.field] = order_col
     check_text_arm(df, group_col, "the analysis dataset")
     adsl_col = adsl_group_col or group_col

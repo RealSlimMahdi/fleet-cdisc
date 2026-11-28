@@ -14,6 +14,9 @@ All notable changes to Fleet are documented here.
   that names a column that is not in its frame raises `SchemaError`. The
   message names the spec field, the absent column and the columns that
   are there. Before, it was a raw Polars `ColumnNotFoundError`.
+- TLG-F20: a row order column (`AVISITN`, or `Row.order_by`) that is text
+  raises `SchemaError` and shows the cast. Before, a text AVISITN sorted
+  Week 12 before Week 2 with no message (ADR-0049).
 - TLG-F22: `examples/tlg_ae_example.py` makes the folder
   `outputs/cdiscpilot01` before it writes, so it runs in a new clone and
   from any working folder.
