@@ -4,6 +4,35 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: dates, ADSL and OCCDS
+
+- DATE-F03: `first_date` and `last_date` with a `*DTM` target no longer leave
+  out a complete date with no time. It takes 00:00:00 (`first_date`) or
+  23:59:59 (`last_date`), and the `*TMF` flag of the winning record is
+  written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
+  TRTSDTM could be one week after TRTSDT, or null for a treated subject
+  (ADR-0011).
+- DATE-F08: `first_date` and `last_date` with a `*DTC` target (RFXSTDTC)
+  no longer take the text of an arbitrary record of the first day. The
+  earliest (latest) collected time wins, and a record with no time comes
+  after the timed records. Before, another sort order of EX gave another
+  RFXSTDTC (ADR-0011).
+- DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
+  numeric date column (a SAS date), as the other date verbs do (ADR-0022).
+  A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
+  verb wrote the minimum number, or a `pl.Date` named `*DTM`.
+- DATE-F14: a wrong argument gives a Fleet error that names the verb and
+  the argument, not a raw Polars or Python error (ADR-0032).
+  `first_date` and `last_date` refuse an `impute` value that is not
+  `first`, `mid`, `last` or `none` (before, `impute="lst"` was read as a
+  column name). `first_date`, `last_date` and `count_events` stack a list
+  of frames in `from_dataset`, and name a wrong `by=` or `where=` column.
+  `first_date`, `last_date`, `count_events`, `merge_adsl`, `join_adsl` and
+  `study_day` name a key that is text on one side and numeric on the
+  other. `merge_adsl` and `study_day` accept an ADSL `pl.LazyFrame`.
+  `date()` gives null for a column with no value, and reads a
+  `min_date=`/`max_date=` text column that holds a time.
+
 ### QC report of 9 November 2026: lineage and spec
 
 - LIN-F01: `to_spec_yaml` counts a column of the input frame as the first

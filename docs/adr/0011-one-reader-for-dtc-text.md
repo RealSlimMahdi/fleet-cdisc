@@ -13,7 +13,7 @@ The alpha audit of 2 November 2026 (package A) found 43 places in `src/fleet` th
 - **Duration adds one day only when the end is on or after the start,** before the division for weeks, months and years, and never for hours, minutes and seconds by default (admiral `compute_duration`; Q3 A).
 - **A date-time keeps every collected part.** Only missing parts are imputed, by position; a fraction stays; an offset is dropped with a warning, so the wall clock stays (admiral).
 - **A bound moves only an imputed date** whose possible range holds it; a complete date never moves (admiral `derive_vars_dt`).
-- **First and last dates compare dates.** A partial value is left out with a warning unless `impute=` states the SAP rule, which then writes the `*DTF` flag of the winning record.
+- **First and last dates compare dates.** A partial value is left out with a warning unless `impute=` states the SAP rule, which then writes the `*DTF` flag of the winning record. A `*DTM` target reads the text as admiral `derive_vars_dtm` with `highest_imputation = "h"`: a complete date with no time takes 00:00:00 in `first_date` and 23:59:59 in `last_date`, and the `*TMF` flag of the winning record is written. So TRTSDT and TRTSDTM come from the same record (DATE-F03). A `*DTC` target sorts the records of one day by the collected time: the earliest (`first_date`) or latest (`last_date`) time wins, a record with no time comes after the timed records, and the text breaks a last tie. So the row order never decides (DATE-F08).
 - **`select(spec=)` never casts `--DTC` and never imputes.** SDTM columns stay text; ADaM `*DT` and `*DTM` are read from text, and a value that is not complete becomes null with a warning. `DatasetChecker` expects text for every `*DTC`.
 
 ## Considered options

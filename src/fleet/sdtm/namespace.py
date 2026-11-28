@@ -249,6 +249,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         from fleet.adam.utils import (
             _resolve_output_type,
+            bound_day,
             dtm_source_text,
             impute_and_flag,
             source_text,
@@ -296,8 +297,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             impute=impute,
             impute_time=impute_time,
             highest=highest,
-            min_date=min_date,
-            max_date=max_date,
+            min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
+            max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
             flag=flag,
         )
         return self._chain(*exprs, verb="date")

@@ -84,6 +84,7 @@ from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.exceptions import DerivationError
 from fleet.core.joins import (
+    refuse_key_types,
     refuse_repeated_keys,
     refuse_shared_columns,
     require_columns,
@@ -98,6 +99,18 @@ _CLASH_HINT = "Drop the column from the pipeline first, or choose another target
 
 #: The ``impute=`` values of ``date()``.
 _IMPUTE_CHOICES = ("first", "mid", "last", "none")
+
+
+def _refuse_impute(verb: str, impute: object, *, hint: str = "") -> None:
+    """Raise ``DerivationError`` naming the choices when *impute* is not one of them."""
+    if impute in _IMPUTE_CHOICES:
+        return
+    close = difflib.get_close_matches(str(impute), _IMPUTE_CHOICES, n=1)
+    raise DerivationError(
+        f"{verb}: impute={impute!r} is not supported. "
+        + (f"Did you mean {close[0]!r}? " if close else "")
+        + f"Choose one of {list(_IMPUTE_CHOICES)}{hint}."
+    )
 
 
 def _value_kind(value: Any) -> str:
@@ -237,8 +250,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         Raises:
             LookupError: If ADSL is not pinned.
             DerivationError: If a column is not in ADSL (with a
-                did-you-mean suggestion), is already in the pipeline, or
-                ADSL has two different rows for one subject.
+                did-you-mean suggestion), is already in the pipeline, the
+                key has another type on each side, or ADSL has two
+                different rows for one subject.
 
         References:
             ADR-0032 (docs/adr/0032-merge-reads-as-sas-merge-and-stops-on-a-clash.md).
@@ -260,6 +274,15 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         adsl = self._require_pin("ADSL", "join_adsl")
         join_key = self._pin_join_key("ADSL")
         require_columns("join_adsl()", cols, adsl.columns, where="the pinned ADSL")
+        self._require_columns("join_adsl()", join_key)
+        require_columns("join_adsl()", join_key, adsl.columns, where="the pinned ADSL")
+        refuse_key_types(
+            "join_adsl()",
+            dict(self._lazy.collect_schema()),
+            dict(adsl.schema),
+            join_key,
+            where=("the pipeline", "the pinned ADSL"),
+        )
         refuse_shared_columns(
             "join_adsl()",
             self._lazy.collect_schema().names(),
@@ -810,7 +833,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
     def merge_adsl(
         self,
-        adsl: pl.DataFrame,
+        adsl: pl.DataFrame | pl.LazyFrame,
         *,
         by: str | list[str] | None = None,
         keep: list[str] | None = None,
@@ -824,7 +847,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         STUDYID to *by*, as admiral ``derive_vars_merged`` asks.
 
         Args:
-            adsl: The ADSL ``pl.DataFrame`` to merge in.
+            adsl: The ADSL frame to merge in; a ``pl.LazyFrame`` is collected.
             by: Key column(s) for the join (default ``["USUBJID"]``).
             keep: Subset of ADSL columns to bring in (excluding *by*
                 keys, which are always included).  When ``None``, all ADSL
@@ -834,9 +857,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             Self: A fresh namespace wrapping the joined frame.
 
         Raises:
-            DerivationError: When a *keep* column is not in *adsl*, a
-                non-key column is on both sides, or *adsl* has two
-                different rows for one key.
+            DerivationError: When a *keep* or *by* column is not in *adsl*, a
+                key has another type on each side, a non-key column is on
+                both sides, or *adsl* has two different rows for one key.
 
         References:
             ADR-0032 (docs/adr/0032-merge-reads-as-sas-merge-and-stops-on-a-clash.md).
@@ -852,10 +875,21 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 )
         """
         join_keys = [by] if isinstance(by, str) else (list(by) if by is not None else ["USUBJID"])
+        if isinstance(adsl, pl.LazyFrame):
+            adsl = adsl.collect()
         if keep is not None:
             require_columns("merge_adsl(keep=...)", keep, adsl.columns, where="ADSL")
             adsl = adsl.select(list(dict.fromkeys(keep + join_keys)))
         df = self.to_frame()
+        require_columns("merge_adsl(by=...)", join_keys, df.columns, where="the pipeline")
+        require_columns("merge_adsl(by=...)", join_keys, adsl.columns, where="ADSL")
+        refuse_key_types(
+            "merge_adsl()",
+            dict(df.schema),
+            dict(adsl.schema),
+            join_keys,
+            where=("the pipeline", "ADSL"),
+        )
         refuse_shared_columns(
             "merge_adsl()",
             df.columns,
@@ -886,9 +920,16 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         Materialises the current pipeline, aggregates *from_dataset* to
         subject level, then left-joins.  Useful for ASTDTM, TRTSDT, etc.
         ``--DTC`` text is compared as dates: ``*DT`` gives a date, ``*DTM``
-        a date-time, ``*DTC`` the text of the earliest record.  A partial
-        or unreadable value is left out with a warning, unless *impute*
-        states the SAP rule (admiral ``derive_vars_dt``).
+        a date-time, ``*DTC`` the text of the earliest record.  For a
+        ``*DTM`` target, a complete date with no time takes 00:00:00 and the
+        ``*TMF`` flag of the earliest record is written (``H``, ``M`` or
+        ``S``).  For a ``*DTC`` target, on the first day the earliest
+        collected time wins and a record with no time comes after the timed
+        records, so the row order never decides.  A partial or unreadable
+        value is left out with a warning, unless *impute* states the SAP
+        rule (admiral ``derive_vars_dt``).
+        A numeric column raises, because the origin of a SAS date is a
+        guess; a ``pl.Date`` column gives a date-time for a ``*DTM`` target.
 
         Args:
             target: Name of the output date column.
@@ -902,6 +943,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        References:
+            admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
+            and ``derive_vars_merged`` (ADSL template, TRTSDTM); ADaMIG 1.3
+            section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
+            last date/time of exposure); ADR-0011; ADR-0022 (a number is
+            not a date).
 
         Examples:
             Derive earliest serious AE start date::
@@ -942,7 +990,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         """Derive *target* as the latest date in *date_col* from *from_dataset*.
 
         Useful for AENDTM, TRTEDT, DTHDT, etc.  Reads ``--DTC`` text as
-        :meth:`first_date` does.
+        :meth:`first_date` does; a ``*DTM`` target gives a complete date with
+        no time 23:59:59 and the ``*TMF`` flag of the latest record, and a
+        ``*DTC`` target takes the latest collected time of the last day.
 
         Args:
             target: Name of the output date column.
@@ -955,6 +1005,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        References:
+            admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
+            and ``derive_vars_merged`` (ADSL template, TRTEDTM); ADaMIG 1.3
+            section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
+            last date/time of exposure); ADR-0011; ADR-0022 (a number is
+            not a date).
 
         Examples:
             Derive latest treatment end date::
@@ -996,8 +1053,10 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         ``--DTC`` text is read by the shared reader and compared as dates, so
         the extreme is a date, never a text minimum.  The output type
-        follows the target: ``*DT`` a date, ``*DTM`` a date-time (values with
-        hours and minutes), ``*DTC`` the text of the winning record.  With no
+        follows the target: ``*DT`` a date, ``*DTM`` a date-time (a complete
+        date with no time takes the first or last time of the day, and the
+        ``*TMF`` flag of the winning record is written), ``*DTC`` the text of
+        the winning record.  With no
         *impute*, a partial value is left out with a warning; with one, a
         partial value is imputed and the ``*DTF`` flag comes from the
         winning record.
@@ -1007,27 +1066,28 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             _infer_output_type,
             dtf_expr,
             impute_dtc_to_date,
+            impute_dtc_to_datetime,
         )
-        from fleet.core.dtc import date_part, datetime_part
-        from fleet.sdtm.utils import parse_expression
+        from fleet.core.dtc import date_part, datetime_part, refuse_number
 
         verb = "first_date" if agg_fn == "min" else "last_date"
-        require_frames(f"{verb}('{target}')", from_dataset)
+        if impute is not None:
+            _refuse_impute(f"{verb}('{target}')", impute)
         grps = by or ["USUBJID"]
-        src = from_dataset
+        src = self._event_source(f"{verb}('{target}')", from_dataset, where, grps)
         require_columns(
             f"{verb}('{target}', date_col=...)", [date_col], src.columns, where="from_dataset"
         )
-        if where is not None:
-            where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
-            src = src.filter(where_expr)
         output = _infer_output_type(target) or "dt"
         if src.schema[date_col] != pl.String:
+            refuse_number(date_col, src.schema[date_col], verb=f"{verb}('{target}')")
             if impute is not None:
                 raise DerivationError(f"{verb}('{target}'): impute= reads --DTC text only.")
             col = pl.col(date_col)
             if output == "dt" and isinstance(src.schema[date_col], pl.Datetime):
                 col = col.cast(pl.Date)
+            elif output == "dtm" and src.schema[date_col] == pl.Date:
+                col = col.cast(pl.Datetime("us"))
             agg_df = src.group_by(grps).agg(
                 (col.min() if agg_fn == "min" else col.max()).alias(target)
             )
@@ -1038,6 +1098,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         raw = pl.col(date_col)
         flag = None
+        flag_expr = dtf_expr(date_col, "__flag__")
         if impute is not None:
             if output != "dt":
                 raise DerivationError(
@@ -1049,7 +1110,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             )
             flag = f"{_extract_prefix(target)}DTF"
         elif output == "dtm":
-            key = datetime_part(raw)
+            key, _, tmf = impute_dtc_to_datetime(
+                date_col,
+                "__key__",
+                time_imputation="first" if agg_fn == "min" else "last",
+                highest="h",
+            )
+            flag, flag_expr = f"{_extract_prefix(target)}TMF", tmf.alias("__flag__")
         else:
             key = date_part(raw)
 
@@ -1058,29 +1125,41 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         left_out = rows.filter(given & pl.col("__key__").is_null())
         if left_out.height:
             values = left_out[date_col].unique(maintain_order=True).head(5).to_list()
+            hint = (
+                "Impute the source with .adam.date() first to impute partial dates."
+                if output == "dtm"
+                else "Pass impute= to impute partial dates."
+            )
             warnings.warn(
                 f"{verb}('{target}'): {date_col} has {left_out.height} partial or unreadable "
-                f"value(s), left out of the {verb}. Pass impute= to impute partial dates. "
+                f"value(s), left out of the {verb}. {hint} "
                 f"Values: {values}",
                 stacklevel=3,
             )
 
         picks = [pl.col("__key__").alias(target) if output != "dtc" else raw.alias(target)]
         if flag is not None:
-            rows = rows.with_columns(dtf_expr(date_col, "__flag__"))
+            rows = rows.with_columns(flag_expr)
             picks.append(pl.col("__flag__").alias(flag))
+        order: list[str | pl.Expr] = [*grps, "__key__"]
+        descending = [False] * len(grps) + [agg_fn == "max"]
+        if flag:
+            order.append("__flag__")
+            descending.append(False)
+        if output == "dtc":
+            # Same day: the earliest (latest) collected time wins, a date-only record comes
+            # after the timed ones, and the text breaks a last tie, so the row order never decides.
+            time = datetime_part(raw)
+            order += [time.is_null(), time, raw]
+            descending += [False, agg_fn == "max", False]
         winners = (
             rows.filter(pl.col("__key__").is_not_null())
-            .sort(
-                [*grps, "__key__", *(["__flag__"] if flag else [])],
-                descending=[False] * len(grps) + [agg_fn == "max"] + ([False] if flag else []),
-                nulls_last=False,
-            )
+            .sort(order, descending=descending, nulls_last=False)
             .group_by(grps, maintain_order=True)
             .first()
             .select(*grps, *picks)
         )
-        if flag is not None:
+        if flag is not None and impute is not None:
             imputed = winners.filter(pl.col(flag).is_not_null()).height
             if imputed:
                 warnings.warn(
@@ -1092,6 +1171,44 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         refuse_shared_columns(f"{verb}()", df.columns, winners.columns, grps, hint=_CLASH_HINT)
         df = df.join(winners, on=grps, how="left", nulls_equal=True)
         return self._materialise_then(df)
+
+    def _event_source(
+        self,
+        verb: str,
+        from_dataset: pl.DataFrame | list[pl.DataFrame],
+        where: str | pl.Expr | None,
+        grps: list[str],
+    ) -> pl.DataFrame:
+        """Check *from_dataset* for a subject-level aggregation and apply *where*.
+
+        A list of frames is stacked.  A *by* or *where* column that is not in
+        the frame, or a key with another type on each side, raises
+        ``DerivationError`` before Polars sees it (ADR-0032).
+        """
+        from fleet.sdtm.utils import parse_expression
+
+        require_frames(verb, from_dataset)
+        src = (
+            pl.concat(from_dataset, how="diagonal_relaxed")
+            if isinstance(from_dataset, list)
+            else from_dataset
+        )
+        require_columns(f"{verb}, by=", grps, src.columns, where="from_dataset")
+        self._require_columns(f"{verb}, by=", grps)
+        refuse_key_types(
+            verb,
+            dict(self._lazy.collect_schema()),
+            dict(src.schema),
+            grps,
+            where=("the pipeline", "from_dataset"),
+        )
+        if where is None:
+            return src
+        where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
+        require_columns(
+            f"{verb}, where=", where_expr.meta.root_names(), src.columns, where="from_dataset"
+        )
+        return src.filter(where_expr)
 
     def count_events(
         self,
@@ -1124,14 +1241,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                     .to_frame()
                 )
         """
-        from fleet.sdtm.utils import parse_expression
-
-        require_frames(f"count_events('{target}')", from_dataset)
         grps = by or ["USUBJID"]
-        src = from_dataset
-        if where is not None:
-            where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
-            src = src.filter(where_expr)
+        src = self._event_source(f"count_events('{target}')", from_dataset, where, grps)
         agg_df = src.group_by(grps).agg(pl.len().cast(pl.Int64).alias(target))
         df = self.to_frame()
         refuse_shared_columns("count_events()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
@@ -1289,14 +1400,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         # source= path: one engine for both namespaces; time= first, then imputation
         assert source is not None
-        if impute not in _IMPUTE_CHOICES:
-            close = difflib.get_close_matches(str(impute), _IMPUTE_CHOICES, n=1)
-            raise DerivationError(
-                f"date('{target}'): impute={impute!r} is not supported. "
-                + (f"Did you mean {close[0]!r}? " if close else "")
-                + f"Choose one of {list(_IMPUTE_CHOICES)}; impute_time= can name a column."
-            )
-        from fleet.adam.utils import dtm_source_text, source_text
+        _refuse_impute(f"date('{target}')", impute, hint="; impute_time= can name a column")
+        from fleet.adam.utils import bound_day, dtm_source_text, source_text
 
         schema = self._lazy.collect_schema()
         if time is not None:
@@ -1310,8 +1415,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             impute=impute,
             impute_time=impute_time,
             highest=highest,
-            min_date=min_date,
-            max_date=max_date,
+            min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
+            max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
             flag=flag,
         )
         return self._chain(*exprs, verb="date")

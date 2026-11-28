@@ -515,7 +515,8 @@ def source_text(source: str, dtype: pl.DataType | None, *, verb: str) -> pl.Expr
 
     A ``pl.Date`` gives ``2021-03-15`` and a ``pl.Datetime`` gives
     ``2021-03-15T10:30:00.000000``, so the one date engine reads every
-    source.  A number raises (``refuse_number``).
+    source.  A column with no value at all (``pl.Null``) is null text.  A
+    number raises (``refuse_number``).
 
     Args:
         source: The column name.
@@ -538,8 +539,42 @@ def source_text(source: str, dtype: pl.DataType | None, *, verb: str) -> pl.Expr
         return col.dt.to_string("%Y-%m-%d")
     if isinstance(dtype, pl.Datetime):
         return col.dt.to_string("%Y-%m-%dT%H:%M:%S%.f")
+    if dtype == pl.Null:
+        return col.cast(pl.String)
     refuse_number(source, dtype, verb=verb)
     return col
+
+
+def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Expr | None:
+    """Return a ``min_date=`` or ``max_date=`` column as a date expression.
+
+    A text column is read by ``date_part``, so a time part does not stop the
+    cast; a date-time gives its date.  A date literal and ``None`` stay as
+    they are.
+
+    Args:
+        bound: A column name, a ``YYYY-MM-DD`` literal, or ``None``.
+        schema: The schema of the frame.
+        verb: The verb call, quoted in the error.
+
+    Returns:
+        str | pl.Expr | None: A ``pl.Date`` expression for a column, else *bound*.
+
+    Raises:
+        DerivationError: When the column is not in the frame, or holds numbers.
+
+    Examples:
+        Read RFSTDTC with a time as the lower bound::
+
+            lower = bound_day("RFSTDTC", ae.collect_schema(), verb="date('ASTDT')")
+    """
+    if bound is None or _is_date_literal(bound):
+        return bound
+    if bound not in schema:
+        from fleet.core.joins import require_columns
+
+        require_columns(verb, [bound], schema.names(), where="the frame")
+    return to_day(pl.col(bound), schema.get(bound), verb=verb)
 
 
 def dtf_expr(source: str | pl.Expr, target: str = "DTF") -> pl.Expr:
@@ -912,8 +947,8 @@ def _apply_highest(
 def _apply_bounds(
     source: str | pl.Expr,
     target_expr: pl.Expr,
-    min_date: str | None,
-    max_date: str | None,
+    min_date: str | pl.Expr | None,
+    max_date: str | pl.Expr | None,
 ) -> pl.Expr:
     """Move an imputed date to a bound that lies inside the possible range of the partial value.
 
@@ -928,11 +963,12 @@ def _apply_bounds(
     for bound_name, lower in ((min_date, True), (max_date, False)):
         if bound_name is None:
             continue
-        bound = (
-            pl.lit(bound_name).str.to_date("%Y-%m-%d", strict=False)
-            if _is_date_literal(bound_name)
-            else pl.col(bound_name).cast(pl.Date)
-        )
+        if isinstance(bound_name, pl.Expr):
+            bound = bound_name
+        elif _is_date_literal(bound_name):
+            bound = pl.lit(bound_name).str.to_date("%Y-%m-%d", strict=False)
+        else:
+            bound = pl.col(bound_name).cast(pl.Date)
         inside = (lowest <= bound) & (bound <= highest)
         moves = expr < bound if lower else expr > bound
         expr = pl.when(inside & moves).then(bound).otherwise(expr)
@@ -962,8 +998,8 @@ def impute_and_flag(
     impute: str = "first",
     impute_time: str | None = None,
     highest: str | None = None,
-    min_date: str | None = None,
-    max_date: str | None = None,
+    min_date: str | pl.Expr | None = None,
+    max_date: str | pl.Expr | None = None,
     flag: bool | str = True,
 ) -> list[pl.Expr]:
     """Unified imputation engine for the ``.date()`` verb.
@@ -1059,7 +1095,9 @@ def impute_and_flag(
     return exprs
 
 
-def refuse_dtm_bounds(target: str, min_date: str | None, max_date: str | None) -> None:
+def refuse_dtm_bounds(
+    target: str, min_date: str | pl.Expr | None, max_date: str | pl.Expr | None
+) -> None:
     """Refuse ``min_date`` and ``max_date`` on a date-time target (no tested rule)."""
     if min_date is not None or max_date is not None:
         raise DerivationError(
