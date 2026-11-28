@@ -137,3 +137,24 @@ def test_visit_map_refuses_two_dm_rows_for_one_subject() -> None:
             ref_date="RFSTDTC",
             tolerance={"before": 3, "after": 3},
         )
+
+
+# ── export_supp ───────────────────────────────────────────────────────────────
+
+
+def test_export_supp_of_a_domain_with_no_record_is_an_empty_supp() -> None:
+    """SDTM-F09: an AE frame with 0 rows gives an empty SUPPAE, not 'RDOMAIN is unknown'."""
+    ae = pl.from_repr("""
+┌─────────┬────────┬─────────┬───────┬─────────┐
+│ STUDYID ┆ DOMAIN ┆ USUBJID ┆ AESEQ ┆ AETRTEM │
+│ ---     ┆ ---    ┆ ---     ┆ ---   ┆ ---     │
+│ str     ┆ str    ┆ str     ┆ i64   ┆ str     │
+╞═════════╪════════╪═════════╪═══════╪═════════╡
+└─────────┴────────┴─────────┴───────┴─────────┘
+""")
+    ns = ae.sdtm.nsv("AETRTEM", source="AETRTEM", label="Treatment Emergent Flag")
+    supp = ns.export_supp(idvar="AESEQ")
+    assert supp.height == 0
+    assert supp.columns[:3] == ["STUDYID", "RDOMAIN", "USUBJID"]
+    with pytest.raises(DerivationError, match="idvar 'AESEQX'"):
+        ns.export_supp(idvar="AESEQX")

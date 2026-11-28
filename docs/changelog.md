@@ -25,6 +25,9 @@ All notable changes to Fleet are documented here.
 - SDTM-F07: `visit_map` stops when the pinned DM has two rows with different
   `ref_date` values for one subject, as `study_day` does (ADR 0032). Before,
   the first DM row was used with no message.
+- SDTM-F09: `export_supp` on a frame with a `DOMAIN` column and no row gives
+  an empty SUPP-- frame, after the column checks. Before, it stopped with
+  "RDOMAIN is unknown" (ADR 0060).
 - SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
   `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
   as SAS does. Before, `"2024-03-15 "` gave a null study day.

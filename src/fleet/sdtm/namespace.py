@@ -1068,6 +1068,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 RDOMAIN, USUBJID, IDVAR, IDVARVAL, QNAM, QLABEL, QVAL,
                 QORIG, QEVAL.  A null or blank value gives no record.  A
                 float is written with no ``.0`` end and a date as ISO 8601.
+                A frame with no row gives an empty frame, after the column
+                checks.
 
         Raises:
             DerivationError: When no source gives qualifier metadata, a
@@ -1146,6 +1148,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 f"export_supp(): DOMAIN holds {' and '.join(domains)}; export one domain or "
                 "pass domain=."
             )
+        elif df.height == 0 and "DOMAIN" in df.columns:
+            # No parent record, so no SUPP record and no RDOMAIN value to write (SDTM-F09).
+            rdomain = "--"
         else:
             raise DerivationError(
                 "export_supp(): RDOMAIN is unknown, because the frame has no DOMAIN value. "
@@ -1171,6 +1176,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 f"export_supp(): give idvar= (for example {rdomain}SEQ) for RDOMAIN "
                 f"{rdomain}. Only DM may have no IDVAR (SDTMIG 3.4 section 8.4)."
             )
+        if df.height == 0:
+            return pl.DataFrame(schema=dict.fromkeys(_SUPP_COLUMNS, pl.String))
 
         qual_cols = [m.target for m in meta]
         label_map = {m.target: m.label for m in meta}
