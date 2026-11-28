@@ -17,6 +17,7 @@ from fleet.core.exceptions import DerivationError
 
 __all__ = [
     "cdisc_day",
+    "clock_part",
     "date_part",
     "datetime_part",
     "has_time",
@@ -140,6 +141,34 @@ def datetime_part(dtc: pl.Expr) -> pl.Expr:
         parts.struct.field("second").fill_null("00"),
     )
     return text.str.to_datetime("%Y-%m-%dT%H:%M:%S%.f", time_unit="us", strict=False)
+
+
+def clock_part(dtc: pl.Expr) -> pl.Expr:
+    """Return the date-time of a value with a complete date and at least the hour.
+
+    It is :func:`datetime_part`, and also reads an hour-only value
+    (``2024-03-14T10``) as 10:00.  Use it to order records only: the
+    minutes of an hour-only value are not known.  A value with no time gives
+    null.
+
+    Args:
+        dtc: An expression of ``--DTC`` text.
+
+    Returns:
+        pl.Expr: A ``pl.Datetime("us")`` expression.
+
+    References:
+        SDTMIG 3.4 section 4.4.1 (an hour-only time is allowed); QC report
+        of 9 November 2026, SDTM-F04.
+
+    Examples:
+        Order the records of one day by their time::
+
+            vs = vs.sort(clock_part(pl.col("VSDTC")))
+    """
+    hour = time_groups(dtc).struct.field("hour").cast(pl.Int64)
+    hour_only = date_part(dtc).cast(pl.Datetime("us")) + pl.duration(hours=hour)
+    return pl.coalesce(datetime_part(dtc), hour_only)
 
 
 def is_iso8601(dtc: pl.Expr) -> pl.Expr:

@@ -75,6 +75,32 @@ def test_baseline_flag_takes_the_pinned_reference_before_the_frame_column() -> N
     assert out["VSLOBXFL"].to_list() == ["Y", None]
     assert out["RFXSTDTC"].to_list() == ["2024-04-01", "2024-04-01"]
 
+
+def test_baseline_flag_invents_no_midnight_for_a_date_or_an_hour_only() -> None:
+    """SDTM-F04: a date-only record ties with a timed one; an hour-only time is ordered."""
+    vs = pl.from_repr("""
+┌─────────┬──────────┬───────┬──────────────────┬─────────┐
+│ USUBJID ┆ VSTESTCD ┆ VSSEQ ┆ VSDTC            ┆ VSORRES │
+│ ---     ┆ ---      ┆ ---   ┆ ---              ┆ ---     │
+│ str     ┆ str      ┆ i64   ┆ str              ┆ str     │
+╞═════════╪══════════╪═══════╪══════════════════╪═════════╡
+│ S1      ┆ SYSBP    ┆ 1     ┆ 2024-03-14T06:00 ┆ 120     │
+│ S1      ┆ SYSBP    ┆ 2     ┆ 2024-03-14       ┆ 122     │
+│ S1      ┆ PULSE    ┆ 1     ┆ 2024-03-14T09:00 ┆ 60      │
+│ S1      ┆ PULSE    ┆ 2     ┆ 2024-03-14T10    ┆ 64      │
+│ S1      ┆ DIABP    ┆ 1     ┆ 2024-03-14T10    ┆ 80      │
+│ S1      ┆ DIABP    ┆ 2     ┆ 2024-03-14T08:30 ┆ 82      │
+└─────────┴──────────┴───────┴──────────────────┴─────────┘
+""")
+    with pytest.warns(UserWarning, match="1 group"):
+        out = (
+            vs.sdtm.pin("DM", pl.from_repr(_DM))
+            .baseline_flag("VSLOBXFL", date_col="VSDTC", testcd_col="VSTESTCD", ref_col="RFXSTDTC")
+            .to_frame()
+        )
+    assert out["VSLOBXFL"].to_list() == [None, "Y", None, "Y", "Y", None]
+    assert out.columns == [*vs.columns, "VSLOBXFL"]
+
 # ── --DTC reader ──────────────────────────────────────────────────────────────
 
 

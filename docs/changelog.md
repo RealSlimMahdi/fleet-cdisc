@@ -13,6 +13,10 @@ All notable changes to Fleet are documented here.
 - SDTM-F02: `date()` to a `--DTC` target raises on a numeric source, as the
   DT and DTM targets do. Before, a SAS date 5000 became the year `"5000"`
   (ADR 0059).
+- SDTM-F04: `baseline_flag` takes the last date first, then the time, only
+  when each record of that date has a time. A date-only record ties with the
+  timed records of its date (`--SEQ` rule, with a warning), and an hour-only
+  time is ordered as `hh:00`. Before, both were read as 00:00 (ADR 0061).
 - SDTM-F06: `date()` writes a `pl.Datetime` source as `YYYY-MM-DDThh:mm:ss`,
   as SAS `E8601DT.` does. Before, the value had six fraction digits (ADR 0059).
 - SDTM-F08: `date(time=)` gives one warning for one unreadable date. Before,

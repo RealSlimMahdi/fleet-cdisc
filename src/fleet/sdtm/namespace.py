@@ -35,7 +35,7 @@ from fleet.core._flag_mixin import FlagCriterionMixin
 from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.define_spec import load_define_spec
-from fleet.core.dtc import date_part, datetime_part, refuse_number, warn_on_collect
+from fleet.core.dtc import clock_part, date_part, datetime_part, refuse_number, warn_on_collect
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
@@ -466,7 +466,11 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         reference both have a time and the record time is earlier; a record
         on that date with no time is not eligible, because it may follow
         the dose (SDTMIG "prior to"; sdtm.oak ``derive_blfl``).  Among
-        eligible records the latest date, then the latest time, wins.
+        eligible records the latest date, then the latest time, wins.  The
+        time decides only when each record of that date has one; an
+        hour-only time (``T10``) is ordered as 10:00.  A record with the date
+        only ties with the timed records of its date: no midnight is
+        invented.
 
         A record has a result when *result_col* is not null or blank and
         ``--STAT`` (when present) is not ``"NOT DONE"``.  When ``--ORRES`` is
@@ -647,9 +651,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             has_result = has_result & orres_ok
 
         eligible = before_ref.fill_null(False) & has_result.fill_null(False)
-        key = pl.coalesce(time, day.cast(pl.Datetime("us")))
+        # The last date first, then the time. No time is invented (SDTM-F04): an hour-only
+        # time is ordered as hh:00, and a date with no time ties with each record of that date.
+        clock = clock_part(pl.col(date_col)) if df.schema[date_col] == pl.String else time
         df = df.with_row_index("__bl_row__").with_columns(
-            pl.when(eligible).then(key).alias("__bl_key__"),
+            pl.when(eligible).then(day).alias("__bl_day__"),
+            pl.when(eligible).then(clock).alias("__bl_clock__"),
         )
 
         if order_by is not None:
@@ -657,9 +664,15 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         else:
             tie_cols = [c for c in (f"{prefix}SEQ",) if c in df.columns]
         last_day = (
-            df.filter(pl.col("__bl_key__").is_not_null())
-            .filter(pl.col("__bl_key__") == pl.col("__bl_key__").max().over(grp_keys))
-            .sort(["__bl_key__", *tie_cols, "__bl_row__"], descending=True, nulls_last=True)
+            df.filter(pl.col("__bl_day__").is_not_null())
+            .filter(pl.col("__bl_day__") == pl.col("__bl_day__").max().over(grp_keys))
+            .with_columns(
+                pl.when(pl.col("__bl_clock__").is_not_null().all().over(grp_keys))
+                .then(pl.col("__bl_clock__"))
+                .alias("__bl_clock__")
+            )
+            .filter(pl.col("__bl_clock__").eq_missing(pl.col("__bl_clock__").max().over(grp_keys)))
+            .sort([*tie_cols, "__bl_row__"], descending=True, nulls_last=True)
             .group_by(grp_keys, maintain_order=True)
             .agg(pl.col("__bl_row__").first().alias("__bl_win__"), pl.len().alias("__bl_n__"))
         )
@@ -681,7 +694,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         )
 
         # Clean up temp columns
-        drop_cols = ["__bl_row__", "__bl_key__"]
+        drop_cols = ["__bl_row__", "__bl_day__", "__bl_clock__"]
         if ref_df is not None:
             drop_cols.append(_ref_tmp)
         df = df.drop([c for c in drop_cols if c in df.columns])
