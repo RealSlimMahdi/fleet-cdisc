@@ -6,17 +6,34 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: dates, ADSL and OCCDS
 
+- DATE-F02: `date(impute_time=...)` reads a column whose name starts with
+  T (`TIME`, `TRTSTM`) as a column. Before, `TIME` was read as the clock
+  text `IME` and ASTDTM was null with no message. An `hh:mm:ss` literal
+  (`impute_time="12:34:56"`) is accepted, as admiral `time_imputation`.
 - DATE-F03: `first_date` and `last_date` with a `*DTM` target no longer leave
   out a complete date with no time. It takes 00:00:00 (`first_date`) or
   23:59:59 (`last_date`), and the `*TMF` flag of the winning record is
   written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
   TRTSDTM could be one week after TRTSDT, or null for a treated subject
   (ADR-0011).
+- DATE-F05: `impute="mid"` on a value with no month gives 30 June, as
+  admiral `derive_vars_dt(date_imputation = "mid")`. A value with no day
+  still gives day 15. Before, 2024 gave 2024-06-15. This applies to
+  `date`, `first_date` and `last_date`, on `*DT` and `*DTM` targets
+  (ADR-0045).
+- DATE-F07: `date(time=<column>)` writes the joined date and time text
+  one time, then imputes. Before, Polars ran the Python step of the join
+  about 80 times: 200,000 records took 58 s (now 1.8 s), and one bad time
+  value gave one warning per run. The values do not change.
 - DATE-F08: `first_date` and `last_date` with a `*DTC` target (RFXSTDTC)
   no longer take the text of an arbitrary record of the first day. The
   earliest (latest) collected time wins, and a record with no time comes
   after the timed records. Before, another sort order of EX gave another
   RFXSTDTC (ADR-0011).
+- DATE-F09: `date(time="23:59:59")` on a `*DTM` target gives the TMF flag
+  `H` to a record with no collected time, as the literal is an imputed
+  time (ADaMIG 1.3 section 3.3.3). Before, the flag was null, so the data
+  said that the time was collected (ADR-0045).
 - DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the

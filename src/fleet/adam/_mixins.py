@@ -1301,12 +1301,18 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             output: Explicit output type override: ``"dt"`` or ``"dtm"``.
                 When omitted, inferred from the *target* suffix.
             time: Time column name or ``"HH:MM:SS"`` literal to combine
-                with the date from *source* (DTM targets only).
+                with the date from *source* (DTM targets only).  A literal
+                is an imputed time: a record with no collected time gets
+                the *TMF* flag ``H``.
             impute: Imputation strategy for missing date components:
                 ``"first"`` (default), ``"mid"``, ``"last"``, ``"none"``.
-                Another value raises.
+                ``"mid"`` gives day 15 when only the day is missing and
+                30 June when the month is missing, as admiral.  Another
+                value raises.
             impute_time: Override for time-part imputation, separate from
-                *impute*.  Only relevant for DTM targets.
+                *impute*: ``"first"``, ``"mid"``, ``"last"``, an
+                ``hh:mm:ss`` literal (admiral ``time_imputation``), or the
+                name of a ``pl.Time`` column.  Only relevant for DTM targets.
             highest: Maximum imputation ceiling (``"n"`` for none, ``"D"``,
                 ``"M"``, ``"h"``, ``"m"``, ``"s"``).  Rows that exceed the ceiling
                 are set to null.
@@ -1401,22 +1407,36 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         # source= path: one engine for both namespaces; time= first, then imputation
         assert source is not None
         _refuse_impute(f"date('{target}')", impute, hint="; impute_time= can name a column")
-        from fleet.adam.utils import bound_day, dtm_source_text, source_text
+        from fleet.adam.utils import bound_day, dtm_source_text, literal_time_rows, source_text
 
         schema = self._lazy.collect_schema()
         if time is not None:
             src = dtm_source_text(schema, source=source, target=target, time=time)
         else:
             src = source_text(source, schema.get(source), verb=f"date('{target}')")
-        exprs = impute_and_flag(
-            src,
-            target,
-            output_type=output_type,
-            impute=impute,
-            impute_time=impute_time,
-            highest=highest,
-            min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
-            max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
-            flag=flag,
+        stamped = literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')")
+
+        def engine(text: pl.Expr) -> list[pl.Expr]:
+            return impute_and_flag(
+                text,
+                target,
+                output_type=output_type,
+                impute=impute,
+                impute_time=impute_time,
+                highest=highest,
+                min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
+                max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
+                flag=flag,
+                stamped=stamped,
+            )
+
+        if time is None:
+            return self._chain(*engine(src), verb="date")
+        # The joined text holds a Python step: write it once, not once per engine read.
+        staged = f"__{target}_dtc__"
+        return self._chain_staged(
+            {staged: src},
+            engine(pl.col(staged).alias(source)),
+            lineage=engine(src),
+            verb="date",
         )
-        return self._chain(*exprs, verb="date")
