@@ -51,7 +51,6 @@ def test_baseline_flag_gives_no_polars_deprecation_warning() -> None:
     assert not [w for w in caught if issubclass(w.category, DeprecationWarning)]
 
 
-
 def test_baseline_flag_takes_the_pinned_reference_before_the_frame_column() -> None:
     """SDTM-F13: baseline_flag reads RFXSTDTC from the pinned DM first, as study_day does."""
     vs = pl.from_repr("""
@@ -100,6 +99,7 @@ def test_baseline_flag_invents_no_midnight_for_a_date_or_an_hour_only() -> None:
         )
     assert out["VSLOBXFL"].to_list() == [None, "Y", None, "Y", "Y", None]
     assert out.columns == [*vs.columns, "VSLOBXFL"]
+
 
 # ── --DTC reader ──────────────────────────────────────────────────────────────
 
@@ -454,9 +454,9 @@ def _dm() -> pl.DataFrame:
     ("call", "message"),
     [
         (
-            lambda: _ae()
-            .sdtm.pin("DM", _dm().drop("RFSTDTC"))
-            .study_day("AESTDY", date_col="AESTDAT"),
+            lambda: (
+                _ae().sdtm.pin("DM", _dm().drop("RFSTDTC")).study_day("AESTDY", date_col="AESTDAT")
+            ),
             r"'RFSTDTC'.* not found in the pinned DM",
         ),
         (
@@ -464,17 +464,21 @@ def _dm() -> pl.DataFrame:
             r"study_day\('AESTDY'\): column\(s\) 'ZZ'.* not found in the frame",
         ),
         (
-            lambda: _ae()
-            .with_columns(pl.col("AESTDAT").cast(pl.Categorical))
-            .sdtm.pin("DM", _dm())
-            .study_day("AESTDY", date_col="AESTDAT"),
+            lambda: (
+                _ae()
+                .with_columns(pl.col("AESTDAT").cast(pl.Categorical))
+                .sdtm.pin("DM", _dm())
+                .study_day("AESTDY", date_col="AESTDAT")
+            ),
             r"study_day: AESTDAT is Categorical",
         ),
         (
-            lambda: _ae()
-            .with_columns(pl.lit(1).alias("USUBJID"))
-            .sdtm.pin("DM", _dm())
-            .study_day("AESTDY", date_col="AESTDAT"),
+            lambda: (
+                _ae()
+                .with_columns(pl.lit(1).alias("USUBJID"))
+                .sdtm.pin("DM", _dm())
+                .study_day("AESTDY", date_col="AESTDAT")
+            ),
             r"key 'USUBJID' is Int32 in the frame and String in the pinned DM",
         ),
         (
@@ -494,9 +498,7 @@ def _dm() -> pl.DataFrame:
             r"'ZZ'.* not found in from_dataset",
         ),
         (
-            lambda: _ae().sdtm.element_boundaries(
-                "SESTDTC", "SEENDTC", milestones={"SCRN": "zz"}
-            ),
+            lambda: _ae().sdtm.element_boundaries("SESTDTC", "SEENDTC", milestones={"SCRN": "zz"}),
             r"element_boundaries\('SESTDTC'\): column\(s\) 'zz'",
         ),
         (
