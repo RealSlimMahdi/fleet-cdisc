@@ -26,6 +26,10 @@ All notable changes to Fleet are documented here.
   earliest (latest) collected time wins, and a record with no time comes
   after the timed records. Before, another sort order of EX gave another
   RFXSTDTC (ADR-0011).
+- DATE-F09: `date(time="23:59:59")` on a `*DTM` target gives the TMF flag
+  `H` to a record with no collected time, as the literal is an imputed
+  time (ADaMIG 1.3 section 3.3.3). Before, the flag was null, so the data
+  said that the time was collected (ADR-0045).
 - DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the

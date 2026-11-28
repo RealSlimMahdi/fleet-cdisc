@@ -1011,12 +1011,15 @@ def impute_and_flag(
     min_date: str | pl.Expr | None = None,
     max_date: str | pl.Expr | None = None,
     flag: bool | str = True,
+    stamped: pl.Expr | None = None,
 ) -> list[pl.Expr]:
     """Unified imputation engine for the ``.date()`` verb.
 
     Returns a list of expressions: the target column plus any flag columns.
     *source* is a column name or a text expression (``source_text``).  A
-    flag is null where the target is null.
+    flag is null where the target is null.  Where *stamped* is true (a
+    ``time=`` literal stands in for a time that was not collected), the
+    *TMF* flag is ``H`` (``literal_time_rows``).
 
     When *value* is provided, broadcasts a literal and skips imputation.
     When *flag* is a str, uses it as the explicit DTF flag name.
@@ -1101,8 +1104,44 @@ def impute_and_flag(
     if dtf_name is not None:
         exprs.append(dtf.alias(dtf_name))
     if tmf_name is not None:
+        if stamped is not None:
+            tmf = pl.when(dtm_expr.is_not_null() & stamped).then(pl.lit("H")).otherwise(tmf)
         exprs.append(tmf.alias(tmf_name))
     return exprs
+
+
+def literal_time_rows(
+    schema: pl.Schema, *, source: str, time: str | None, verb: str
+) -> pl.Expr | None:
+    """True where a ``time=`` literal stands in for a time that was not collected.
+
+    A constant clock time that the program adds is an imputation of hours,
+    minutes and seconds, so the *TMF* flag of these records is ``H``
+    (ADaMIG 1.3 section 3.3.3; ADR-0045).  A record whose source already
+    holds a time keeps it, and its flag.
+
+    Args:
+        schema: The schema of the frame.
+        source: The date column.
+        time: The ``time=`` argument: a column name, a literal, or ``None``.
+        verb: The verb call, quoted in an error.
+
+    Returns:
+        pl.Expr | None: A boolean expression, or ``None`` when *time* is
+            not a literal.
+
+    Examples:
+        Flag the records that take the literal 23:59:59::
+
+            stamped = literal_time_rows(schema, source="AEENDTC", time="23:59:59",
+                                        verb="date('AENDTM')")
+    """
+    from fleet.core.dtc import has_time
+    from fleet.sdtm.utils import TIME_LITERAL
+
+    if time is None or time in schema or not TIME_LITERAL.match(time):
+        return None
+    return ~has_time(source_text(source, schema.get(source), verb=verb)).fill_null(False)
 
 
 def refuse_dtm_bounds(

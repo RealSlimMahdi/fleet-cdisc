@@ -1301,7 +1301,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             output: Explicit output type override: ``"dt"`` or ``"dtm"``.
                 When omitted, inferred from the *target* suffix.
             time: Time column name or ``"HH:MM:SS"`` literal to combine
-                with the date from *source* (DTM targets only).
+                with the date from *source* (DTM targets only).  A literal
+                is an imputed time: a record with no collected time gets
+                the *TMF* flag ``H``.
             impute: Imputation strategy for missing date components:
                 ``"first"`` (default), ``"mid"``, ``"last"``, ``"none"``.
                 ``"mid"`` gives day 15 when only the day is missing and
@@ -1405,7 +1407,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         # source= path: one engine for both namespaces; time= first, then imputation
         assert source is not None
         _refuse_impute(f"date('{target}')", impute, hint="; impute_time= can name a column")
-        from fleet.adam.utils import bound_day, dtm_source_text, source_text
+        from fleet.adam.utils import bound_day, dtm_source_text, literal_time_rows, source_text
 
         schema = self._lazy.collect_schema()
         if time is not None:
@@ -1422,5 +1424,6 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
             max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
             flag=flag,
+            stamped=literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')"),
         )
         return self._chain(*exprs, verb="date")

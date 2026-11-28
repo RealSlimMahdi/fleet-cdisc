@@ -207,6 +207,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 with *source*.
             output: Explicit output type: ``"dtc"``, ``"dt"``, or ``"dtm"``.
             time: Time column or literal to combine with date (DTM/DTC).
+                On a DTM target, a literal is an imputed time: a record
+                with no collected time gets the *TMF* flag ``H``.
             impute: Imputation strategy (DT/DTM only).
             impute_time: Time-part imputation override (DTM only):
                 ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal,
@@ -254,6 +256,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             bound_day,
             dtm_source_text,
             impute_and_flag,
+            literal_time_rows,
             source_text,
         )
 
@@ -302,6 +305,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
             max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
             flag=flag,
+            stamped=literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')"),
         )
         return self._chain(*exprs, verb="date")
 

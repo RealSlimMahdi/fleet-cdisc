@@ -69,3 +69,31 @@ def test_mid_imputation_of_a_missing_month_gives_30_june() -> None:
         dt.date(2024, 3, 20),
     ]
     assert out["ASTDTF"].to_list() == ["M", "M", "D", None]
+
+
+# ── DATE-F09 ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+def test_a_literal_time_is_an_imputed_time(namespace: str) -> None:
+    """DATE-F09: time="23:59:59" on a date with no time gives TMF H, not null."""
+    ae = pl.from_repr("""
+┌──────────────────┐
+│ AEENDTC          │
+│ ---              │
+│ str              │
+╞══════════════════╡
+│ 2024-03-15       │
+│ 2024-03-16T10:30 │
+│ null             │
+└──────────────────┘
+""")
+    ns = getattr(ae, namespace)
+    out = ns.date("AENDTM", source="AEENDTC", time="23:59:59").to_frame()
+
+    assert out["AENDTM"].to_list() == [
+        dt.datetime(2024, 3, 15, 23, 59, 59),
+        dt.datetime(2024, 3, 16, 10, 30),
+        None,
+    ]
+    assert out["AENTMF"].to_list() == ["H", "S", None]
