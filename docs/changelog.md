@@ -33,6 +33,9 @@ All notable changes to Fleet are documented here.
   QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
   notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
   of a `pl.Datetime` source too (ADR 0060).
+- SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
+  impossible bound, or with no `start`, `end` or `epoch`, and names an absent
+  `date_col`. Before, a partial bound gave a null EPOCH on each row.
 - SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
   `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
   as SAS does. Before, `"2024-03-15 "` gave a null study day.

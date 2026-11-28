@@ -222,3 +222,47 @@ def test_export_supp_keeps_the_values_as_text() -> None:
         "-0.000000025",
         "0.3",
     ]
+
+
+# ── epoch_assign ──────────────────────────────────────────────────────────────
+
+_AE_EPOCH = """
+┌─────────┬────────────┐
+│ USUBJID ┆ AESTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-02-01 │
+│ S1      ┆ 2024-02-20 │
+└─────────┴────────────┘
+"""
+
+
+@pytest.mark.parametrize(
+    ("bad_range", "message"),
+    [
+        ({"start": "2024-01", "end": "2024-03-31", "epoch": "TREATMENT"}, "start '2024-01'"),
+        ({"start": "2024-01-01", "end": "2024-02-30", "epoch": "TREATMENT"}, "end '2024-02-30'"),
+        ({"start": "2024-01-01", "epoch": "TREATMENT"}, "no 'end'"),
+    ],
+)
+def test_epoch_assign_refuses_a_range_that_cannot_match(bad_range: dict, message: str) -> None:
+    """SDTM-F17: a partial bound or an absent key stops the verb; it is not a null EPOCH."""
+    with pytest.raises(DerivationError, match=message):
+        pl.from_repr(_AE_EPOCH).sdtm.epoch_assign(
+            "EPOCH", date_col="AESTDTC", epoch_ranges=[bad_range]
+        )
+
+
+def test_epoch_assign_with_complete_bounds_assigns_the_epoch() -> None:
+    """SDTM-F17: complete bounds give the epoch on each row in the range."""
+    out = (
+        pl.from_repr(_AE_EPOCH)
+        .sdtm.epoch_assign(
+            "EPOCH",
+            date_col="AESTDTC",
+            epoch_ranges=[{"start": "2024-01-01", "end": "2024-03-31", "epoch": "TREATMENT"}],
+        )
+        .to_frame()
+    )
+    assert out["EPOCH"].to_list() == ["TREATMENT", "TREATMENT"]

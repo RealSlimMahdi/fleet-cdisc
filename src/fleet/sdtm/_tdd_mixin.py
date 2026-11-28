@@ -191,6 +191,22 @@ def _check_tolerance(verb: str, tolerance: object) -> None:
         )
 
 
+def _check_epoch_range(target: str, r: dict[str, Any]) -> None:
+    """Stop on an epoch range that cannot match a row (SDTM-F17)."""
+    absent = [k for k in ("start", "end", "epoch") if k not in r]
+    if absent:
+        raise DerivationError(
+            f"epoch_assign({target}): a range has no {', '.join(repr(k) for k in absent)}: {r}. "
+            "Each range is {'start': 'YYYY-MM-DD', 'end': 'YYYY-MM-DD', 'epoch': ...}."
+        )
+    for k in ("start", "end"):
+        if pl.select(date_part(pl.lit(str(r[k])))).item() is None:
+            raise DerivationError(
+                f"epoch_assign({target}): {k} '{r[k]}' is not a complete date (YYYY-MM-DD), so "
+                "no row can match. Give the first or the last day of the range."
+            )
+
+
 def _unscheduled_visits(
     df: pl.DataFrame,
     crossed: pl.DataFrame,
@@ -967,6 +983,8 @@ class TrialDesignMixin:
             date_col: Column containing the date to classify.
             epoch_ranges: A list of ``{"start": date, "end": date,
                 "epoch": str}`` dicts, or a DataFrame with those columns.
+                Each bound is a complete date (``YYYY-MM-DD``), both
+                inclusive.
             se: An SE domain frame with ``USUBJID``, ``SESTDTC``,
                 ``SEENDTC``, and ``EPOCH`` columns.  Mutually exclusive
                 with *epoch_ranges*.  EPOCH is Permissible in SE: an SE
@@ -985,6 +1003,14 @@ class TrialDesignMixin:
             DerivationError: When ``same_day="by_class"`` and *date_col*
                 is neither a ``--DTC`` nor a ``--STDTC`` name, or when *se*
                 has no ``EPOCH``.
+            DerivationError: When *date_col* is not a column, or a range
+                has no ``start``, ``end`` or ``epoch``, or a bound is not a
+                complete date (SDTM-F17): a partial bound matches no row.
+
+        References:
+            SDTMIG 3.4, EPOCH: the epoch of the start or collection
+            date/time; SDTMIG 3.4 section 4.4 (a partial date has no day
+            to compare); QC report of 9 November 2026, SDTM-F17.
 
         Examples:
             Stamp EPOCH onto any domain from the subject's SE intervals::
@@ -999,6 +1025,7 @@ class TrialDesignMixin:
         """
         if (epoch_ranges is None) == (se is None):
             raise ValueError("epoch_assign() takes exactly one of epoch_ranges= or se=")
+        self._require_columns(f"epoch_assign({target})", [date_col])  # type: ignore[attr-defined]
 
         if se is not None:
             rule = _same_day_rule(date_col, same_day)
@@ -1022,6 +1049,7 @@ class TrialDesignMixin:
         day = to_day(pl.col(date_col), self._lazy.collect_schema().get(date_col))  # type: ignore[attr-defined]
         expr = pl.when(pl.lit(False)).then(pl.lit(None, dtype=pl.String))
         for r in ranges:
+            _check_epoch_range(target, r)
             start = date_part(pl.lit(str(r["start"])))
             end = date_part(pl.lit(str(r["end"])))
             expr = expr.when((day >= start) & (day <= end)).then(pl.lit(r["epoch"]))
