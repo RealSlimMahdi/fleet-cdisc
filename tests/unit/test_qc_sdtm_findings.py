@@ -379,3 +379,42 @@ def test_null_columns_keep_a_type() -> None:
     assert (b["SESTDTC"], b["SEENDTC"]) == (pl.String, pl.String)
     c = pl.from_repr(_AE_EPOCH).sdtm.epoch_assign("EPOCH", date_col="AESTDTC", epoch_ranges=[])
     assert c.to_frame().schema["EPOCH"] == pl.String
+
+
+# ── trial design models ───────────────────────────────────────────────────────
+
+
+def test_add_arms_refuses_an_element_name_that_is_not_the_te_name() -> None:
+    """SDTM-F16: TA.ELEMENT is the TE name of its ETCD (SDTMIG 3.4 section 7.2)."""
+    from fleet.sdtm.tdd import TrialArm, TrialArms, TrialElement, TrialElements
+
+    te = TrialElements(elements=[TrialElement(etcd="SCRN", element="Screening", epoch="SCREENING")])
+    arms = TrialArms(
+        arms=[
+            TrialArm(
+                armcd="A", arm="Drug A", taetord=1, etcd="SCRN", element="Run-in", epoch="TREATMENT"
+            )
+        ]
+    )
+    ns = pl.DataFrame().sdtm.fetch_structure("TA").study_header("ST1", "TA")
+    with pytest.raises(ValueError, match="TA.ELEMENT 'Run-in' of ETCD SCRN is not the TE name"):
+        ns.add_arms(arms, te=te)
+
+
+def test_trial_design_models_refuse_values_that_sdtmig_does_not_allow() -> None:
+    """SDTM-F16: no Day 0, TSVAL or TSVALNF, and one ARM name for one ARMCD."""
+    from pydantic import ValidationError
+
+    from fleet.sdtm.tdd import TrialArm, TrialArms, TrialParameter, TrialVisit
+
+    with pytest.raises(ValidationError, match="VISITDY 0"):
+        TrialVisit(visitnum=1, visit="BASELINE", visitdy=0)
+    with pytest.raises(ValidationError, match="give tsval=, or tsvalnf="):
+        TrialParameter(tsparmcd="AGEMAX", tsparm="Planned Maximum Age of Subjects")
+    assert TrialParameter(tsparmcd="AGEMAX", tsparm="Max age", tsvalnf="PINF").tsval == ""
+    rows = [
+        TrialArm(armcd="A", arm=arm, taetord=n, etcd="SCRN", element="Screening", epoch="SCREENING")
+        for n, arm in ((1, "Drug A"), (2, "Drug B"))
+    ]
+    with pytest.raises(ValidationError, match="ARMCD A has two ARM names"):
+        TrialArms(arms=rows)

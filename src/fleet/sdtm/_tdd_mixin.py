@@ -516,10 +516,20 @@ class TrialDesignMixin:
 
         Args:
             arms: A ``TrialArms`` collection.
-            te: Optional ``TrialElements`` for FK validation (ETCD ∈ TE.ETCD).
+            te: Optional ``TrialElements`` for FK validation (ETCD ∈ TE.ETCD,
+                and ELEMENT is the TE name of that ETCD).
 
         Returns:
             Self: The namespace at stage 3 with TA rows loaded.
+
+        Raises:
+            ValueError: When an ETCD is not in *te*, or its ELEMENT is not
+                the TE name.  EPOCH may differ from the TE design epoch
+                (ADR-0036).
+
+        References:
+            SDTMIG 3.4 section 7.2 (TA: ELEMENT is the name of the element
+            in TE); ``docs/adr/0063-trial-design-models-check-the-sdtmig-rules.md``.
 
         Examples:
             Add trial arms with FK validation::
@@ -534,11 +544,15 @@ class TrialDesignMixin:
         """
         self._check_stage("add_arms", required=2)
         if te is not None:
-            valid_etcds = {e.etcd for e in te.elements}
+            names = {e.etcd: e.element for e in te.elements}
             for a in arms.arms:
-                if a.etcd not in valid_etcds:
+                if a.etcd not in names:
+                    raise ValueError(f"TA.ETCD '{a.etcd}' not found in TE. Valid: {sorted(names)}")
+                # EPOCH may differ from the TE design epoch on purpose (ADR-0036); ELEMENT not.
+                if a.element != names[a.etcd]:
                     raise ValueError(
-                        f"TA.ETCD '{a.etcd}' not found in TE. Valid: {sorted(valid_etcds)}"
+                        f"TA.ELEMENT '{a.element}' of ETCD {a.etcd} is not the TE name "
+                        f"'{names[a.etcd]}' (SDTMIG 3.4 section 7.2)."
                     )
         return self._materialise_collection(arms.to_polars(), "add_arms")
 

@@ -40,6 +40,9 @@ All notable changes to Fleet are documented here.
 - SDTM-F15: `duration` in seconds, minutes and hours keeps the fraction of a
   second. 1.5 seconds gives `1.5` and `PT1.5S`. `unit="seconds"` gives
   `Float64`, not `Int64` (ADR 0062).
+- SDTM-F16: the trial design models stop on a TA.ELEMENT that is not the TE
+  name (`add_arms(te=)`), an ARMCD with two ARM names, `VISITDY` 0, and a TS
+  row with no TSVAL and no TSVALNF (ADR 0063).
 - SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
   impossible bound, or with no `start`, `end` or `epoch`, and names an absent
   `date_col`. Before, a partial bound gave a null EPOCH on each row.

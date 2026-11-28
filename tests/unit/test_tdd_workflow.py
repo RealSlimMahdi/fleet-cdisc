@@ -265,7 +265,7 @@ class TestTrialVisitValidation:
 
 class TestTrialParameterValidation:
     def test_valid_param(self):
-        p = TrialParameter(tsparmcd="ADDON", tsparm="Added on to Existing Treatments")
+        p = TrialParameter(tsparmcd="ADDON", tsparm="Added on to Existing Treatments", tsval="N")
         assert p.tsparmcd == "ADDON"
 
     def test_reject_lowercase_tsparmcd(self):
@@ -380,8 +380,8 @@ class TestTrialParametersCollection:
         with pytest.raises(ValueError, match=r"Duplicate \(TSPARMCD, TSSEQ\)"):
             TrialParameters(
                 parameters=[
-                    TrialParameter(tsparmcd="ADDON", tsparm="Test 1"),
-                    TrialParameter(tsparmcd="ADDON", tsparm="Test 2"),
+                    TrialParameter(tsparmcd="ADDON", tsparm="Test 1", tsval="N"),
+                    TrialParameter(tsparmcd="ADDON", tsparm="Test 2", tsval="Y"),
                 ]
             )
 
