@@ -82,6 +82,21 @@ def _check_supp_meta(meta: list[NSVMeta]) -> None:
             )
 
 
+def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> None:
+    """Raise when the SUPPQUAL key repeats (SDTMIG 3.4 section 8.4)."""
+    from fleet.core.joins import repeated_keys
+
+    keys = ["STUDYID", "USUBJID", "IDVARVAL", "QNAM"]
+    labels = repeated_keys(supp, keys)
+    if labels:
+        parent = f"USUBJID and {idvar}" if idvar else "USUBJID"
+        raise DerivationError(
+            f"export_supp(): {len(labels)} SUPPQUAL key(s) have more than one record "
+            f"({'; '.join(labels[:5])}). The key STUDYID, RDOMAIN, USUBJID, IDVAR, IDVARVAL, "
+            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}."
+        )
+
+
 @pl.api.register_dataframe_namespace("sdtm")
 @pl.api.register_lazyframe_namespace("sdtm")
 class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignMixin):
@@ -163,7 +178,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         A number raises, as for DT and DTM targets: a SAS date 5000 is not
         the year 5000.  A ``pl.Date`` source writes ``YYYY-MM-DD`` and a
         ``pl.Datetime`` source writes ``YYYY-MM-DDThh:mm:ss``, as SAS
-        ``E8601DA.`` and ``E8601DT.`` do (ADR-0059).
+        ``E8601DA.`` and ``E8601DT.`` do (ADR-0059), with a fraction of a
+        second only when it is not zero (ADR-0060).
         A valid ISO 8601 value stays as it is, partial dates included
         (SDTMIG 3.4 section 4.4).  ``YYYYMMDD``, ``DD-MON-YYYY``,
         ``DD MON YYYY`` and ``DDMONYYYY`` convert with no *format*.  A slash
@@ -1079,13 +1095,18 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 STUDYID or USUBJID is not a column, a QNAM is not 1 to 8
                 upper-case letters, digits or underscores with no digit
                 first, a QLABEL is not 1 to 40 characters, or the *spec*
-                dataset is not found.  A QVAL over 200 characters gives a
-                warning.
+                dataset is not found.  Also when a qualifier is Boolean, a
+                SUPP record comes from a parent record with a null *idvar*,
+                or the SUPPQUAL key repeats.  A QVAL over 200 characters
+                gives a warning.
 
         References:
             SDTMIG 3.4 section 8.4 (SUPPQUAL: STUDYID, RDOMAIN and
-            USUBJID are Req; QNAM and QLABEL limits) and section 4.5.3.2
-            (text over 200 characters).
+            USUBJID are Req; QNAM and QLABEL limits; IDVARVAL is the value
+            of IDVAR in the parent record; the key STUDYID, RDOMAIN,
+            USUBJID, IDVAR, IDVARVAL, QNAM is unique) and section 4.5.3.2
+            (text over 200 characters);
+            ``docs/adr/0060-export-supp-writes-only-records-that-suppqual-can-hold.md``.
 
         Examples:
             Export from pipeline metadata (Pattern A)::
@@ -1176,6 +1197,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 f"export_supp(): give idvar= (for example {rdomain}SEQ) for RDOMAIN "
                 f"{rdomain}. Only DM may have no IDVAR (SDTMIG 3.4 section 8.4)."
             )
+        booleans = [m.target for m in meta if df.schema[m.target] == pl.Boolean]
+        if booleans:
+            raise DerivationError(
+                f"export_supp(): qualifier(s) {booleans} are Boolean. SAS has no Boolean, and "
+                "a SUPP-- flag is text: map it to 'Y'/'N' first (codelist NY)."
+            )
         if df.height == 0:
             return pl.DataFrame(schema=dict.fromkeys(_SUPP_COLUMNS, pl.String))
 
@@ -1230,12 +1257,20 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
             if id_cols:
                 supp = supp.drop(idvar)
+            no_id = supp.filter(pl.col("IDVARVAL").is_null()).height
+            if no_id:
+                raise DerivationError(
+                    f"export_supp(): {no_id} SUPP record(s) come from a parent record with no {idvar}. "
+                    "IDVARVAL is the value of IDVAR in the parent record (SDTMIG 3.4 "
+                    "section 8.4), so a record with none cannot be merged back."
+                )
         else:
             supp = supp.with_columns(
                 pl.lit(None, dtype=pl.String).alias("IDVAR"),
                 pl.lit(None, dtype=pl.String).alias("IDVARVAL"),
             )
 
+        _check_supp_keys(supp, idvar)
         return supp.select(_SUPP_COLUMNS)
 
     def _resolve_supp_meta(

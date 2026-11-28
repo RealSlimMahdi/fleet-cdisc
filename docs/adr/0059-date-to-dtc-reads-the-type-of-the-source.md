@@ -14,7 +14,8 @@ microseconds.
   verbs do (ADR 0022). The error gives the SAS conversion.
 - **A temporal source is written as SAS writes it.** A `pl.Date` source gives
   `YYYY-MM-DD` (SAS `E8601DA.`). A `pl.Datetime` source gives
-  `YYYY-MM-DDThh:mm:ss` (SAS `E8601DT.`), 19 characters. The helper is
+  `YYYY-MM-DDThh:mm:ss` (SAS `E8601DT.`), 19 characters, when the value has
+  no fraction of a second. The helper is
   `fleet.sdtm.utils.to_char`, which `export_supp` uses for `IDVARVAL`.
 
 ## Considered options
@@ -28,6 +29,8 @@ microseconds.
 
 - A raw column that holds a date as the integer `20240315` now stops. Cast it
   to text first (`pl.col("X").cast(pl.String)`).
-- A real fraction of a second in a `pl.Datetime` source is cut.
+- A real fraction of a second in a `pl.Datetime` source is kept, with no
+  trailing zero (`10:30:15.5`), as SDTMIG 3.4 section 4.4.1 allows. ADR 0060
+  changed this, so that a SUPP-- QVAL keeps the fraction too.
 - The offset of a time-zone-aware column is not written.
 - A date-only value stored as a date-time shows `T00:00:00`.

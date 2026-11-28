@@ -158,3 +158,67 @@ def test_export_supp_of_a_domain_with_no_record_is_an_empty_supp() -> None:
     assert supp.columns[:3] == ["STUDYID", "RDOMAIN", "USUBJID"]
     with pytest.raises(DerivationError, match="idvar 'AESEQX'"):
         ns.export_supp(idvar="AESEQX")
+
+
+_AE_SUPP = """
+┌─────────┬────────┬─────────┬───────┬─────────┬──────┐
+│ STUDYID ┆ DOMAIN ┆ USUBJID ┆ AESEQ ┆ AETOXGR ┆ AESI │
+│ ---     ┆ ---    ┆ ---     ┆ ---   ┆ ---     ┆ ---  │
+│ str     ┆ str    ┆ str     ┆ i64   ┆ str     ┆ str  │
+╞═════════╪════════╪═════════╪═══════╪═════════╪══════╡
+│ X       ┆ AE     ┆ S1      ┆ 1     ┆ 2       ┆ Y    │
+│ X       ┆ AE     ┆ S1      ┆ 2     ┆ 3       ┆ N    │
+│ X       ┆ AE     ┆ S2      ┆ 1     ┆ 1       ┆ Y    │
+└─────────┴────────┴─────────┴───────┴─────────┴──────┘
+"""
+_QUALS = {"AETOXGR": {"label": "Toxicity Grade"}, "AESI": {"label": "AE of Special Interest"}}
+
+
+def test_export_supp_refuses_a_qualifier_with_no_idvarval() -> None:
+    """SDTM-F10: a record with a qualifier and a null AESEQ cannot be merged back."""
+    ae = pl.from_repr(_AE_SUPP).with_columns(
+        pl.when(pl.col("USUBJID") == "S2").then(None).otherwise(pl.col("AESEQ")).alias("AESEQ")
+    )
+    with pytest.raises(DerivationError, match="2 SUPP record.*no AESEQ"):
+        ae.sdtm.export_supp(qualifiers=_QUALS, idvar="AESEQ")
+
+
+def test_export_supp_refuses_a_repeated_suppqual_key() -> None:
+    """SDTM-F10: two parent records with one USUBJID and AESEQ give a repeated SUPP key."""
+    ae = pl.from_repr(_AE_SUPP).with_columns(pl.lit(1, dtype=pl.Int64).alias("AESEQ"))
+    with pytest.raises(DerivationError, match="more than one record"):
+        ae.sdtm.export_supp(qualifiers=_QUALS, idvar="AESEQ")
+
+
+def test_export_supp_refuses_a_boolean_qualifier() -> None:
+    """SDTM-F10: a Boolean qualifier is not written as 'true'; SAS has no Boolean."""
+    ae = pl.from_repr(_AE_SUPP).with_columns(pl.col("AESI") == "Y")
+    with pytest.raises(DerivationError, match="Boolean"):
+        ae.sdtm.export_supp(qualifiers=_QUALS, idvar="AESEQ")
+
+
+def test_export_supp_keeps_the_values_as_text() -> None:
+    """SDTM-F10: a fraction of a second is kept; a large or small Float has no e-notation."""
+    ae = pl.from_repr("""
+┌─────────┬────────┬─────────┬───────┬─────────────────────────┬────────┐
+│ STUDYID ┆ DOMAIN ┆ USUBJID ┆ AESEQ ┆ AEDTM                   ┆ AENUM  │
+│ ---     ┆ ---    ┆ ---     ┆ ---   ┆ ---                     ┆ ---    │
+│ str     ┆ str    ┆ str     ┆ i64   ┆ datetime[μs]            ┆ f64    │
+╞═════════╪════════╪═════════╪═══════╪═════════════════════════╪════════╡
+│ X       ┆ AE     ┆ S1      ┆ 1     ┆ 2024-01-01 10:30:15.500 ┆ 1e16   │
+│ X       ┆ AE     ┆ S1      ┆ 2     ┆ 2024-01-01 10:30:15     ┆ 1e-7   │
+│ X       ┆ AE     ┆ S1      ┆ 3     ┆ null                    ┆ -2.5e-8│
+│ X       ┆ AE     ┆ S1      ┆ 4     ┆ null                    ┆ 0.3    │
+└─────────┴────────┴─────────┴───────┴─────────────────────────┴────────┘
+""")
+    supp = ae.sdtm.export_supp(
+        qualifiers={"AEDTM": {"label": "Date time"}, "AENUM": {"label": "Number"}}, idvar="AESEQ"
+    )
+    assert supp["QVAL"].to_list() == [
+        "2024-01-01T10:30:15.5",
+        "2024-01-01T10:30:15",
+        "10000000000000000",
+        "0.0000001",
+        "-0.000000025",
+        "0.3",
+    ]
