@@ -50,6 +50,11 @@ All notable changes to Fleet are documented here.
   domain, then the frame, as `study_day` does, and warns when the frame column
   differs from the pin. Before, the frame column came first (ADR 0061).
 - SDTM-F14: `baseline_flag` gives no Polars `DeprecationWarning` on each call.
+- SDTM-F18: `condition_add` stops when `then_value` is text for a numeric
+  target, or a number for a text target. `notsubmitted` keeps the type of an
+  existing column and gives text for a new one. `element_boundaries` with no
+  milestone and `epoch_assign` with no range give text columns. Before, the
+  type changed, or was `Null`, with no message.
 
 ### Study run
 

@@ -756,6 +756,16 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             SDTMNamespace: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
 
+        Raises:
+            DerivationError: When *target* exists and *then_value* is text
+                for a numeric *target*, or a number for a text *target*.
+                The type of a column does not change with no message.
+
+        References:
+            SAS ``if AGE > 89 then AGE = ">89";`` on a numeric AGE gives a
+            NOTE and a missing value; the type of AGE does not change. QC
+            report of 9 November 2026, SDTM-F18.
+
         Examples:
             Set ``AEOUT`` to ``"FATAL"`` where the death flag is set::
 
@@ -770,7 +780,15 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 )
         """
         cond_expr = condition if isinstance(condition, pl.Expr) else parse_expression(condition)
-        current = pl.col(target) if target in self._lazy.collect_schema() else pl.lit(None)
+        schema = self._lazy.collect_schema()
+        if target in schema and then_value is not None and not isinstance(then_value, pl.Expr):
+            old, new = schema[target], pl.select(pl.lit(then_value)).dtypes[0]
+            if old.is_numeric() != new.is_numeric():
+                raise DerivationError(
+                    f"condition_add('{target}'): {target} is {old} and then_value is "
+                    f"{type(then_value).__name__}. Use a new target, or cast {target} first."
+                )
+        current = pl.col(target) if target in schema else pl.lit(None)
         expr = pl.when(cond_expr).then(pl.lit(then_value)).otherwise(current).alias(target)
         return self._chain(expr, verb="condition_add")
 
@@ -985,6 +1003,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         Useful to explicitly null out eCRF fields that are not included in
         the SDTM submission.
 
+        An existing column keeps its type; a new column is text.  A column
+        of type ``Null`` has no SAS type, so it is never written.
+
         Args:
             *targets: One or more variable names to null out.
 
@@ -1002,7 +1023,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                     .to_frame()
                 )
         """
-        exprs = [pl.lit(None).alias(t) for t in targets]
+        schema = self._lazy.collect_schema()
+        # Keep the type of an existing column; a new column is text (SDTM-F18).
+        exprs = [pl.lit(None, dtype=schema.get(t, pl.String)).alias(t) for t in targets]
         return self._chain(*exprs, verb="notsubmitted")
 
     # ------------------------------------------------------------------ #

@@ -923,8 +923,8 @@ class TrialDesignMixin:
         cases: list[tuple[str, str]] = list(milestones.items())
         if not cases:
             return self._chain(  # type: ignore[attr-defined]
-                pl.lit(None).alias(target_start),
-                pl.lit(None).alias(target_end),
+                pl.lit(None, dtype=pl.String).alias(target_start),
+                pl.lit(None, dtype=pl.String).alias(target_end),
             )
 
         first_code, first_col = cases[0]
@@ -1044,7 +1044,7 @@ class TrialDesignMixin:
             ranges = epoch_ranges
 
         if not ranges:
-            return self._chain(pl.lit(None).alias(target))  # type: ignore[attr-defined]
+            return self._chain(pl.lit(None, dtype=pl.String).alias(target))  # type: ignore[attr-defined]
 
         day = to_day(pl.col(date_col), self._lazy.collect_schema().get(date_col))  # type: ignore[attr-defined]
         expr = pl.when(pl.lit(False)).then(pl.lit(None, dtype=pl.String))
@@ -1054,7 +1054,7 @@ class TrialDesignMixin:
             end = date_part(pl.lit(str(r["end"])))
             expr = expr.when((day >= start) & (day <= end)).then(pl.lit(r["epoch"]))
 
-        final_expr = expr.otherwise(pl.lit(None)).alias(target)
+        final_expr = expr.otherwise(pl.lit(None, dtype=pl.String)).alias(target)
         return self._chain(final_expr)  # type: ignore[attr-defined]
 
     # ------------------------------------------------------------------ #

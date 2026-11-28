@@ -344,3 +344,38 @@ def test_duration_keeps_the_fraction_of_a_second() -> None:
     assert out["SEC"].to_list() == [1.5, 5400.0, -0.25]
     assert out["MIN"].to_list() == [0.025, 90.0, -0.25 / 60]
     assert out["PCDUR"].to_list() == ["PT1.5S", "PT1H30M", "-PT0.25S"]
+
+
+# ── column types ──────────────────────────────────────────────────────────────
+
+_DM_TYPES = """
+┌─────────┬──────┬─────┬─────────┐
+│ USUBJID ┆ ETCD ┆ AGE ┆ RACEOTH │
+│ ---     ┆ ---  ┆ --- ┆ ---     │
+│ str     ┆ str  ┆ i64 ┆ str     │
+╞═════════╪══════╪═════╪═════════╡
+│ S1      ┆ SCRN ┆ 45  ┆ x       │
+│ S2      ┆ SCRN ┆ 91  ┆ y       │
+└─────────┴──────┴─────┴─────────┘
+"""
+
+
+def test_condition_add_refuses_text_on_a_numeric_target() -> None:
+    """SDTM-F18: '>89' on a numeric AGE stops; the type of AGE does not change silently."""
+    dm = pl.from_repr(_DM_TYPES)
+    with pytest.raises(DerivationError, match="AGE is Int64 and then_value is str"):
+        dm.sdtm.condition_add("AGE", condition="AGE > 89", then_value=">89")
+    out = dm.sdtm.condition_add("AGE", condition="AGE > 89", then_value=None).to_frame()
+    assert out.schema["AGE"] == pl.Int64
+    assert out["AGE"].to_list() == [45, None]
+
+
+def test_null_columns_keep_a_type() -> None:
+    """SDTM-F18: notsubmitted, element_boundaries and epoch_assign give no column of type Null."""
+    dm = pl.from_repr(_DM_TYPES)
+    a = dm.sdtm.notsubmitted("RACEOTH", "AGE", "RACEOTH2").to_frame().schema
+    assert (a["RACEOTH"], a["AGE"], a["RACEOTH2"]) == (pl.String, pl.Int64, pl.String)
+    b = dm.sdtm.element_boundaries("SESTDTC", "SEENDTC", milestones={}).to_frame().schema
+    assert (b["SESTDTC"], b["SEENDTC"]) == (pl.String, pl.String)
+    c = pl.from_repr(_AE_EPOCH).sdtm.epoch_assign("EPOCH", date_col="AESTDTC", epoch_ranges=[])
+    assert c.to_frame().schema["EPOCH"] == pl.String
