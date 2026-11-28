@@ -6,6 +6,7 @@ Each test names its finding ID (DATE-F02, DATE-F05, DATE-F07, DATE-F09).
 from __future__ import annotations
 
 import datetime as dt
+import warnings
 
 import polars as pl
 import pytest
@@ -69,6 +70,32 @@ def test_mid_imputation_of_a_missing_month_gives_30_june() -> None:
         dt.date(2024, 3, 20),
     ]
     assert out["ASTDTF"].to_list() == ["M", "M", "D", None]
+
+
+# ── DATE-F07 ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+def test_time_column_join_runs_once(namespace: str) -> None:
+    """DATE-F07: the joined text runs once, so one bad time gives one warning, not 81."""
+    ex = pl.from_repr("""
+┌────────────┬────────┐
+│ EXSTDTC    ┆ EXSTTM │
+│ ---        ┆ ---    │
+│ str        ┆ str    │
+╞════════════╪════════╡
+│ 2024-03-15 ┆ 08:15  │
+│ 2024-03-16 ┆ 0815   │
+└────────────┴────────┘
+""")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        out = getattr(ex, namespace).date("ASTDTM", source="EXSTDTC", time="EXSTTM").to_frame()
+
+    assert len(caught) == 1
+    assert "EXSTTM" in str(caught[0].message)
+    assert out.columns == ["EXSTDTC", "EXSTTM", "ASTDTM", "ASTDTF", "ASTTMF"]
+    assert out["ASTDTM"].to_list() == [dt.datetime(2024, 3, 15, 8, 15), dt.datetime(2024, 3, 16)]
 
 
 # ── DATE-F09 ──────────────────────────────────────────────────────────────────

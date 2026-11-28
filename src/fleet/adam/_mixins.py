@@ -1414,16 +1414,29 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             src = dtm_source_text(schema, source=source, target=target, time=time)
         else:
             src = source_text(source, schema.get(source), verb=f"date('{target}')")
-        exprs = impute_and_flag(
-            src,
-            target,
-            output_type=output_type,
-            impute=impute,
-            impute_time=impute_time,
-            highest=highest,
-            min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
-            max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
-            flag=flag,
-            stamped=literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')"),
+        stamped = literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')")
+
+        def engine(text: pl.Expr) -> list[pl.Expr]:
+            return impute_and_flag(
+                text,
+                target,
+                output_type=output_type,
+                impute=impute,
+                impute_time=impute_time,
+                highest=highest,
+                min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
+                max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
+                flag=flag,
+                stamped=stamped,
+            )
+
+        if time is None:
+            return self._chain(*engine(src), verb="date")
+        # The joined text holds a Python step: write it once, not once per engine read.
+        staged = f"__{target}_dtc__"
+        return self._chain_staged(
+            {staged: src},
+            engine(pl.col(staged).alias(source)),
+            lineage=engine(src),
+            verb="date",
         )
-        return self._chain(*exprs, verb="date")

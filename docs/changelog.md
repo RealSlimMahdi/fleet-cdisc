@@ -21,6 +21,10 @@ All notable changes to Fleet are documented here.
   still gives day 15. Before, 2024 gave 2024-06-15. This applies to
   `date`, `first_date` and `last_date`, on `*DT` and `*DTM` targets
   (ADR-0045).
+- DATE-F07: `date(time=<column>)` writes the joined date and time text
+  one time, then imputes. Before, Polars ran the Python step of the join
+  about 80 times: 200,000 records took 58 s (now 1.8 s), and one bad time
+  value gave one warning per run. The values do not change.
 - DATE-F08: `first_date` and `last_date` with a `*DTC` target (RFXSTDTC)
   no longer take the text of an arbitrary record of the first day. The
   earliest (latest) collected time wins, and a record with no time comes
