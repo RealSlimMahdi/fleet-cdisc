@@ -50,7 +50,8 @@ def date_part(dtc: pl.Expr) -> pl.Expr:
 
     ``2021-03-20T10:30`` gives 2021-03-20.  A partial date (``2021-03``),
     an impossible date (``2021-02-30``) and text that is not ISO 8601 give
-    null.
+    null.  Blanks at the two ends are ignored, as SAS ignores trailing
+    blanks.
 
     Args:
         dtc: An expression of ``--DTC`` text.
@@ -58,12 +59,16 @@ def date_part(dtc: pl.Expr) -> pl.Expr:
     Returns:
         pl.Expr: A ``pl.Date`` expression.
 
+    References:
+        SDTMIG 3.4 section 4.4.1 (ISO 8601 dates); QC report of
+        9 November 2026, finding SDTM-F11 (trailing blanks).
+
     Examples:
         Study day on the date part of a timed value::
 
             ae = raw.with_columns(date_part(pl.col("AESTDTC")).alias("ASTDT"))
     """
-    return dtc.str.extract(_DATE, 1).str.to_date("%Y-%m-%d", strict=False)
+    return dtc.str.strip_chars().str.extract(_DATE, 1).str.to_date("%Y-%m-%d", strict=False)
 
 
 def time_groups(dtc: pl.Expr) -> pl.Expr:
@@ -71,7 +76,8 @@ def time_groups(dtc: pl.Expr) -> pl.Expr:
 
     The struct has the fields ``hour``, ``minute``, ``second`` and ``zone``
     (text, null when absent).  Every field is null when the value has no
-    complete date or does not follow ISO 8601.
+    complete date or does not follow ISO 8601.  Blanks at the two ends are
+    ignored, as in :func:`date_part`.
 
     Args:
         dtc: An expression of ``--DTC`` text.
@@ -84,7 +90,8 @@ def time_groups(dtc: pl.Expr) -> pl.Expr:
 
             hours = raw.select(time_groups(pl.col("EXSTDTC")).struct.field("hour"))
     """
-    return dtc.str.extract_groups(_TIME).struct.rename_fields(["hour", "minute", "second", "zone"])
+    fields = ["hour", "minute", "second", "zone"]
+    return dtc.str.strip_chars().str.extract_groups(_TIME).struct.rename_fields(fields)
 
 
 def has_time(dtc: pl.Expr) -> pl.Expr:
