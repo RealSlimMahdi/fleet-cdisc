@@ -889,7 +889,10 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         a date-time, ``*DTC`` the text of the earliest record.  For a
         ``*DTM`` target, a complete date with no time takes 00:00:00 and the
         ``*TMF`` flag of the earliest record is written (``H``, ``M`` or
-        ``S``).  A partial or unreadable value is left out with a warning,
+        ``S``).  For a ``*DTC`` target, on the first day the earliest
+        collected time wins and a record with no time comes after the timed
+        records, so the row order never decides.  A partial or unreadable
+        value is left out with a warning,
         unless *impute* states the SAP rule (admiral ``derive_vars_dt``).
 
         Args:
@@ -908,7 +911,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         References:
             admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
             and ``derive_vars_merged`` (ADSL template, TRTSDTM); ADaMIG 1.3
-            section 3.3.3 (TMF); ADR-0011.
+            section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
+            last date/time of exposure); ADR-0011.
 
         Examples:
             Derive earliest serious AE start date::
@@ -950,7 +954,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         Useful for AENDTM, TRTEDT, DTHDT, etc.  Reads ``--DTC`` text as
         :meth:`first_date` does; a ``*DTM`` target gives a complete date with
-        no time 23:59:59 and the ``*TMF`` flag of the latest record.
+        no time 23:59:59 and the ``*TMF`` flag of the latest record, and a
+        ``*DTC`` target takes the latest collected time of the last day.
 
         Args:
             target: Name of the output date column.
@@ -967,7 +972,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         References:
             admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
             and ``derive_vars_merged`` (ADSL template, TRTEDTM); ADaMIG 1.3
-            section 3.3.3 (TMF); ADR-0011.
+            section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
+            last date/time of exposure); ADR-0011.
 
         Examples:
             Derive latest treatment end date::
@@ -1024,7 +1030,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             impute_dtc_to_date,
             impute_dtc_to_datetime,
         )
-        from fleet.core.dtc import date_part
+        from fleet.core.dtc import date_part, datetime_part
         from fleet.sdtm.utils import parse_expression
 
         verb = "first_date" if agg_fn == "min" else "last_date"
@@ -1097,13 +1103,20 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         if flag is not None:
             rows = rows.with_columns(flag_expr)
             picks.append(pl.col("__flag__").alias(flag))
+        order: list[str | pl.Expr] = [*grps, "__key__"]
+        descending = [False] * len(grps) + [agg_fn == "max"]
+        if flag:
+            order.append("__flag__")
+            descending.append(False)
+        if output == "dtc":
+            # Same day: the earliest (latest) collected time wins, a date-only record comes
+            # after the timed ones, and the text breaks a last tie, so the row order never decides.
+            time = datetime_part(raw)
+            order += [time.is_null(), time, raw]
+            descending += [False, agg_fn == "max", False]
         winners = (
             rows.filter(pl.col("__key__").is_not_null())
-            .sort(
-                [*grps, "__key__", *(["__flag__"] if flag else [])],
-                descending=[False] * len(grps) + [agg_fn == "max"] + ([False] if flag else []),
-                nulls_last=False,
-            )
+            .sort(order, descending=descending, nulls_last=False)
             .group_by(grps, maintain_order=True)
             .first()
             .select(*grps, *picks)

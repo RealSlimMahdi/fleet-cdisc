@@ -12,6 +12,11 @@ All notable changes to Fleet are documented here.
   written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
   TRTSDTM could be one week after TRTSDT, or null for a treated subject
   (ADR-0011).
+- DATE-F08: `first_date` and `last_date` with a `*DTC` target (RFXSTDTC)
+  no longer take the text of an arbitrary record of the first day. The
+  earliest (latest) collected time wins, and a record with no time comes
+  after the timed records. Before, another sort order of EX gave another
+  RFXSTDTC (ADR-0011).
 
 ### QC report of 9 November 2026: lineage and spec
 

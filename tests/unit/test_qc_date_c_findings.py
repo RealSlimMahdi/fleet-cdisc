@@ -58,3 +58,34 @@ def test_dtm_target_imputes_the_time_of_a_date_only_value() -> None:
 
     assert last["TRTEDTM"].to_list() == [dt.datetime(2024, 1, 12, 23, 59, 59), None]
     assert last["TRTETMF"].to_list() == ["H", None]
+
+
+# ── DATE-F08 ──────────────────────────────────────────────────────────────────
+
+_EX_F08 = pl.from_repr("""
+┌─────────┬───────┬──────────────────┐
+│ USUBJID ┆ EXSEQ ┆ EXSTDTC          │
+│ ---     ┆ ---   ┆ ---              │
+│ str     ┆ i64   ┆ str              │
+╞═════════╪═══════╪══════════════════╡
+│ S1      ┆ 1     ┆ 2024-01-03T10:00 │
+│ S1      ┆ 2     ┆ 2024-01-03       │
+│ S1      ┆ 3     ┆ 2024-01-03T08:00 │
+│ S1      ┆ 4     ┆ 2024-01-05       │
+│ S2      ┆ 1     ┆ 2024-02-07       │
+│ S2      ┆ 2     ┆ 2024-02-07T09:00 │
+│ S2      ┆ 3     ┆ 2024-02-07T21:00 │
+└─────────┴───────┴──────────────────┘
+""")
+
+
+@pytest.mark.parametrize("descending", [False, True])
+def test_dtc_target_takes_the_earliest_time_whatever_the_row_order(descending: bool) -> None:
+    """DATE-F08: the *DTC text does not depend on the order of the records of the first day."""
+    ex = _EX_F08.sort("EXSEQ", descending=descending)
+
+    first = _DM.adam.adsl.first_date("RFXSTDTC", from_dataset=ex, date_col="EXSTDTC").to_frame()
+    last = _DM.adam.adsl.last_date("RFXENDTC", from_dataset=ex, date_col="EXSTDTC").to_frame()
+
+    assert first["RFXSTDTC"].to_list() == ["2024-01-03T08:00", "2024-02-07T09:00"]
+    assert last["RFXENDTC"].to_list() == ["2024-01-05", "2024-02-07T21:00"]
