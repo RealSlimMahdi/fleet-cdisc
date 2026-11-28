@@ -208,7 +208,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             output: Explicit output type: ``"dtc"``, ``"dt"``, or ``"dtm"``.
             time: Time column or literal to combine with date (DTM/DTC).
             impute: Imputation strategy (DT/DTM only).
-            impute_time: Time-part imputation override (DTM only).
+            impute_time: Time-part imputation override (DTM only):
+                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal,
+                or the name of a ``pl.Time`` column.
             highest: Imputation ceiling, as admiral ``highest_imputation``:
                 ``"n"``, ``"D"`` or ``"M"``, and on a DTM target also
                 ``"h"``, ``"m"`` and ``"s"``.  ``"Y"`` raises.

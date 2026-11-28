@@ -676,6 +676,10 @@ def impute_dtc_to_date(
     with_day = build(month)
     if month_imputation == "none":
         with_month_day = pl.lit(None, dtype=pl.Date)
+    elif month_imputation == "mid" and day_imputation == "mid":
+        # admiral "mid": a missing month gives 30 June, not 15 June (DATE-F05).
+        mid_year = pl.concat_str(year, pl.lit("06-30"), separator="-")
+        with_month_day = mid_year.str.to_date("%Y-%m-%d", strict=False)
     else:
         with_month_day = build(_resolve_month(month_imputation))
 
@@ -827,9 +831,15 @@ def impute_dtc_to_datetime(
 
 
 def _whole_time(strategy: str) -> pl.Expr:
-    """``hh:mm:ss`` for a value with no hour, from a strategy, a literal or a column."""
+    """``hh:mm:ss`` for a value with no hour, from a strategy, a literal or a column.
+
+    ``_resolve_time`` returns a column name unchanged, so a column named
+    ``TIME`` is not read as the clock text ``IME``.
+    """
+    if re.fullmatch(r"\d{2}:\d{2}:\d{2}", strategy):
+        return pl.lit(strategy)
     suffix = _resolve_time(strategy)
-    if isinstance(suffix, str) and suffix.startswith("T"):
+    if suffix is not None and suffix != strategy:
         return pl.lit(suffix[1:])
     return pl.col(strategy).cast(pl.Time).dt.to_string("%H:%M:%S")
 

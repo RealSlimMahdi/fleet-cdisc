@@ -1304,9 +1304,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 with the date from *source* (DTM targets only).
             impute: Imputation strategy for missing date components:
                 ``"first"`` (default), ``"mid"``, ``"last"``, ``"none"``.
-                Another value raises.
+                ``"mid"`` gives day 15 when only the day is missing and
+                30 June when the month is missing, as admiral.  Another
+                value raises.
             impute_time: Override for time-part imputation, separate from
-                *impute*.  Only relevant for DTM targets.
+                *impute*: ``"first"``, ``"mid"``, ``"last"``, an
+                ``hh:mm:ss`` literal (admiral ``time_imputation``), or the
+                name of a ``pl.Time`` column.  Only relevant for DTM targets.
             highest: Maximum imputation ceiling (``"n"`` for none, ``"D"``,
                 ``"M"``, ``"h"``, ``"m"``, ``"s"``).  Rows that exceed the ceiling
                 are set to null.

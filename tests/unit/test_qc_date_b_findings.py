@@ -1,0 +1,71 @@
+"""date() imputation and time: findings of the QC report of 9 November 2026.
+
+Each test names its finding ID (DATE-F02, DATE-F05, DATE-F07, DATE-F09).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+import polars as pl
+import pytest
+
+import fleet  # noqa: F401  (registers the namespaces)
+
+# ── DATE-F02 ──────────────────────────────────────────────────────────────────
+
+_AE_F02 = pl.from_repr("""
+┌───────────────┬──────────┐
+│ AESTDTC       ┆ TIME     │
+│ ---           ┆ ---      │
+│ str           ┆ time     │
+╞═══════════════╪══════════╡
+│ 2024-03-15    ┆ 08:15:00 │
+│ 2024-03-15T10 ┆ 09:00:00 │
+└───────────────┴──────────┘
+""")
+
+
+@pytest.mark.parametrize(
+    ("impute_time", "first_time"),
+    [("TIME", dt.time(8, 15)), ("12:34:56", dt.time(12, 34, 56))],
+)
+def test_impute_time_reads_a_column_that_starts_with_t_and_a_clock_literal(
+    impute_time: str, first_time: dt.time
+) -> None:
+    """DATE-F02: a column named TIME is a column, not the clock text 'IME'."""
+    out = _AE_F02.adam.date("ASTDTM", source="AESTDTC", impute_time=impute_time).to_frame()
+
+    assert out["ASTDTM"].to_list() == [
+        dt.datetime.combine(dt.date(2024, 3, 15), first_time),
+        dt.datetime(2024, 3, 15, 10),
+    ]
+    assert out["ASTTMF"].to_list() == ["H", "M"]
+
+
+# ── DATE-F05 ──────────────────────────────────────────────────────────────────
+
+
+def test_mid_imputation_of_a_missing_month_gives_30_june() -> None:
+    """DATE-F05: admiral derive_vars_dt(date_imputation = "mid") gives 30 June, not 15 June."""
+    ae = pl.from_repr("""
+┌────────────┐
+│ AESTDTC    │
+│ ---        │
+│ str        │
+╞════════════╡
+│ 2024       │
+│ 2024---15  │
+│ 2024-03    │
+│ 2024-03-20 │
+└────────────┘
+""")
+    out = ae.adam.date("ASTDT", source="AESTDTC", impute="mid", highest="M").to_frame()
+
+    assert out["ASTDT"].to_list() == [
+        dt.date(2024, 6, 30),
+        dt.date(2024, 6, 30),
+        dt.date(2024, 3, 15),
+        dt.date(2024, 3, 20),
+    ]
+    assert out["ASTDTF"].to_list() == ["M", "M", "D", None]
