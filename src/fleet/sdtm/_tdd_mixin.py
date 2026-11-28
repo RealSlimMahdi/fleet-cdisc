@@ -174,6 +174,22 @@ def _epoch_from_se(
     )
 
 
+def _check_tolerance(verb: str, tolerance: object) -> None:
+    """Stop on a *tolerance* that is not ``{"before": n, "after": n}`` (SDTM-F03)."""
+    if tolerance is None:
+        return
+    ok = isinstance(tolerance, dict) and not set(tolerance) - {"before", "after"}
+    if ok:
+        ok = all(
+            isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in tolerance.values()
+        )
+    if not ok:
+        raise DerivationError(
+            f"{verb}: tolerance= is a dict with the keys 'before' and 'after' (study days, "
+            f"whole numbers of 0 or more), got {tolerance!r}."
+        )
+
+
 def _unscheduled_visits(
     df: pl.DataFrame,
     crossed: pl.DataFrame,
@@ -691,12 +707,17 @@ class TrialDesignMixin:
             tolerance: Optional ``{"before": n, "after": n}`` window in
                 study days, boundaries inclusive: the actual study day may
                 precede the planned ``VISITDY`` by up to *before* and
-                follow it by up to *after*.
+                follow it by up to *after*.  Each value is a whole number,
+                0 or more.  A key that is not given has no limit on that
+                side (``{"before": 3}`` is a one-sided window).
 
         Returns:
             Self: The namespace with *target_num* and *target_name* appended.
 
         Raises:
+            DerivationError: When *tolerance* is not a dict with the keys
+                ``before`` and ``after`` only, or a value is not a whole
+                number of 0 or more (SDTM-F03).
             DerivationError: When *date_col* or *ref_date* cannot be found,
                 when TV has arm-specific visits and the frame has no
                 ``ARMCD``, or when an unscheduled number would repeat a
@@ -708,6 +729,8 @@ class TrialDesignMixin:
             decimal number of an unscheduled visit is a sponsor convention
             (the CDISC pilot uses ``UNSCHEDULED 5.1``); see
             ``docs/adr/0035-visit-map-numbers-an-unscheduled-visit.md``.
+            A SAS step stops on an unknown option, so a wrong *tolerance*
+            key stops the verb (QC report of 9 November 2026, SDTM-F03).
 
         Examples:
             Map subject visits to planned visits::
@@ -732,6 +755,7 @@ class TrialDesignMixin:
             else planned_visits
         )
         verb = f"visit_map({target_num})"
+        _check_tolerance(verb, tolerance)
         df = self._lazy.collect().with_row_index("__row_idx__")  # type: ignore[attr-defined]
         df = df.drop([c for c in (target_num, target_name) if c in df.columns])
         actual = self._visit_map_study_day(df, verb, date_col, ref_date)

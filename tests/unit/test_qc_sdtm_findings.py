@@ -67,3 +67,40 @@ def test_study_day_reads_a_dtc_value_with_trailing_blanks() -> None:
     out = ae.sdtm.study_day("AESTDY", date_col="AESTDTC").to_frame()
     assert out["AESTDY"].to_list() == [1, 2]
     assert out["AESTDTC"].to_list() == ["2024-03-15 ", "2024-03-16T08:00 "]
+
+
+# ── visit_map ─────────────────────────────────────────────────────────────────
+
+_TV = """
+┌──────────┬──────────┬─────────┐
+│ VISITNUM ┆ VISIT    ┆ VISITDY │
+│ ---      ┆ ---      ┆ ---     │
+│ i64      ┆ str      ┆ i64     │
+╞══════════╪══════════╪═════════╡
+│ 1        ┆ BASELINE ┆ 1       │
+│ 2        ┆ WEEK 4   ┆ 29      │
+└──────────┴──────────┴─────────┘
+"""
+
+
+@pytest.mark.parametrize("tolerance", [{"before": 3, "afer": 3}, 3, {"before": -1}])
+def test_visit_map_refuses_a_wrong_tolerance(tolerance: object) -> None:
+    """SDTM-F03: a typo in a tolerance key stops the verb; it is not 'no limit'."""
+    sv = pl.from_repr("""
+┌─────────┬────────────┬────────────┐
+│ USUBJID ┆ SVSTDTC    ┆ RFSTDTC    │
+│ ---     ┆ ---        ┆ ---        │
+│ str     ┆ str        ┆ str        │
+╞═════════╪════════════╪════════════╡
+│ S1      ┆ 2024-01-10 ┆ 2024-01-01 │
+└─────────┴────────────┴────────────┘
+""")
+    with pytest.raises(DerivationError, match="tolerance="):
+        sv.sdtm.visit_map(
+            "VISITNUM",
+            "VISIT",
+            date_col="SVSTDTC",
+            planned_visits=pl.from_repr(_TV),
+            ref_date="RFSTDTC",
+            tolerance=tolerance,  # type: ignore[arg-type]
+        )

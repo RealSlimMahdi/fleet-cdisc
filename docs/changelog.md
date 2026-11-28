@@ -19,6 +19,9 @@ All notable changes to Fleet are documented here.
   Polars ran the check once for each use of the date text.
 - SDTM-F12: `date()` names an absent `source=` column with a hint, not a raw
   Polars error.
+- SDTM-F03: `visit_map(tolerance=)` stops on a key that is not `before` or
+  `after`, on a value that is not a whole number of 0 or more, and on a value
+  that is not a dict. Before, `{"afer": 3}` gave no upper limit.
 - SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
   `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
   as SAS does. Before, `"2024-03-15 "` gave a null study day.
