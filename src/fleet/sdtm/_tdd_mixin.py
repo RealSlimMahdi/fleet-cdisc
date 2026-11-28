@@ -790,6 +790,12 @@ class TrialDesignMixin:
         )
         verb = f"visit_map({target_num})"
         _check_tolerance(verb, tolerance)
+        absent = [c for c in ("VISITNUM", "VISIT", "VISITDY") if c not in tv_df.columns]
+        if absent:
+            raise DerivationError(
+                f"{verb}: planned_visits needs VISITNUM, VISIT and VISITDY; it has no "
+                f"{', '.join(absent)}. Available columns: {tv_df.columns}"
+            )
         df = self._lazy.collect().with_row_index("__row_idx__")  # type: ignore[attr-defined]
         df = df.drop([c for c in (target_num, target_name) if c in df.columns])
         actual = self._visit_map_study_day(df, verb, date_col, ref_date)
@@ -933,6 +939,10 @@ class TrialDesignMixin:
                     .to_frame()
                 )
         """
+        self._require_columns(  # type: ignore[attr-defined]
+            f"element_boundaries('{target_start}')",
+            [element_col, subject_col, *milestones.values()] if milestones else [],
+        )
         # Build a when/then chain mapping element codes to date columns
         cases: list[tuple[str, str]] = list(milestones.items())
         if not cases:

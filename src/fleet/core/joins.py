@@ -49,6 +49,33 @@ def require_columns(
         )
 
 
+def refuse_key_types(
+    verb: str,
+    left: dict[str, pl.DataType],
+    right: dict[str, pl.DataType],
+    keys: Sequence[str],
+    *,
+    where: tuple[str, str],
+) -> None:
+    """Raise when a join key is text on one side and numeric, or Float and Integer, on the other.
+
+    Polars cannot join a String key with a number, nor an integer key with
+    a float key. SAS stops on a BY variable that is character on one side
+    and numeric on the other.
+    """
+    for key in keys:
+        ltype, rtype = left[key], right[key]
+        if ltype == rtype or pl.Null in (ltype, rtype):
+            continue
+        if ltype.is_numeric() and rtype.is_numeric() and ltype.is_float() == rtype.is_float():
+            continue
+        raise DerivationError(
+            f"{verb}: key '{key}' is {ltype} in {where[0]} and {rtype} in {where[1]}. Cast one "
+            "side first, as SAS stops on a BY variable that is character on one side and "
+            "numeric on the other."
+        )
+
+
 def require_frames(verb: str, value: object, *, name: str = "from_dataset") -> None:
     """Raise ``VerbUsageError`` unless *value* is a DataFrame or a non-empty list of them."""
     items = value if isinstance(value, list) else [value]

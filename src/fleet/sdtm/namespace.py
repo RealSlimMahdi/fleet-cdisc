@@ -510,7 +510,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 ``.to_frame()`` to materialise.
 
         Raises:
-            DerivationError: When no result column is found or named.
+            DerivationError: When no result column is found or named, or
+                *date_col*, *testcd_col* or a *by* column is not in the
+                frame, or the pinned domain has no *ref_col*.
 
         References:
             SDTMIG 3.4, ``--LOBXFL``: the last non-missing value prior to
@@ -554,6 +556,10 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 "order_by": order_by,
             }
         )
+        self._require_columns(
+            f"baseline_flag('{target}')",
+            [date_col, *([testcd_col] if testcd_col else []), *(by or [])],
+        )
         df = self._lazy.collect()
 
         prefix = next(
@@ -575,10 +581,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         # Resolve reference date
         # The order of study_day (SDTM-F13): dm=, then the pin, then the frame column.
+        pinned_ref = self._pinned.get(ref_pin.upper())
+        pin_has_ref = pinned_ref is not None and ref_col in pinned_ref[0].columns
         if dm is not None:
             ref_df = dm
             join_key = ["USUBJID"]
-        elif ref_pin.upper() in self._pinned or ref_col not in df.columns:
+        elif pin_has_ref or ref_col not in df.columns:
             ref_df = self._require_pin(ref_pin.upper(), "baseline_flag", columns=[ref_col])
             join_key = self._pin_join_key(ref_pin.upper())
         else:

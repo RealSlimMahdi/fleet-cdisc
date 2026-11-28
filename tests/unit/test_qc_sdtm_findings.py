@@ -418,3 +418,119 @@ def test_trial_design_models_refuse_values_that_sdtmig_does_not_allow() -> None:
     ]
     with pytest.raises(ValidationError, match="ARMCD A has two ARM names"):
         TrialArms(arms=rows)
+
+
+# ── argument checks ───────────────────────────────────────────────────────────
+
+_AE_ARGS = """
+┌─────────┬────────────┬──────────┬────────────┬───────┬──────┐
+│ USUBJID ┆ AESTDAT    ┆ AETERM   ┆ RFDT       ┆ AESEQ ┆ ETCD │
+│ ---     ┆ ---        ┆ ---      ┆ ---        ┆ ---   ┆ ---  │
+│ str     ┆ str        ┆ str      ┆ str        ┆ i64   ┆ str  │
+╞═════════╪════════════╪══════════╪════════════╪═══════╪══════╡
+│ S1      ┆ 2024-03-20 ┆ HEADACHE ┆ 2024-03-15 ┆ 1     ┆ SCRN │
+└─────────┴────────────┴──────────┴────────────┴───────┴──────┘
+"""
+_DM_ARGS = """
+┌─────────┬────────────┬────────────┐
+│ USUBJID ┆ RFXSTDTC   ┆ RFSTDTC    │
+│ ---     ┆ ---        ┆ ---        │
+│ str     ┆ str        ┆ str        │
+╞═════════╪════════════╪════════════╡
+│ S1      ┆ 2024-03-15 ┆ 2024-03-15 │
+└─────────┴────────────┴────────────┘
+"""
+
+
+def _ae() -> pl.DataFrame:
+    return pl.from_repr(_AE_ARGS)
+
+
+def _dm() -> pl.DataFrame:
+    return pl.from_repr(_DM_ARGS)
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        (
+            lambda: _ae()
+            .sdtm.pin("DM", _dm().drop("RFSTDTC"))
+            .study_day("AESTDY", date_col="AESTDAT"),
+            r"'RFSTDTC'.* not found in the pinned DM",
+        ),
+        (
+            lambda: _ae().sdtm.pin("DM", _dm()).study_day("AESTDY", date_col="ZZ"),
+            r"study_day\('AESTDY'\): column\(s\) 'ZZ'.* not found in the frame",
+        ),
+        (
+            lambda: _ae()
+            .with_columns(pl.col("AESTDAT").cast(pl.Categorical))
+            .sdtm.pin("DM", _dm())
+            .study_day("AESTDY", date_col="AESTDAT"),
+            r"study_day: AESTDAT is Categorical",
+        ),
+        (
+            lambda: _ae()
+            .with_columns(pl.lit(1).alias("USUBJID"))
+            .sdtm.pin("DM", _dm())
+            .study_day("AESTDY", date_col="AESTDAT"),
+            r"key 'USUBJID' is Int32 in the frame and String in the pinned DM",
+        ),
+        (
+            lambda: _ae().sdtm.baseline_flag(
+                "AEBLFL", date_col="AESTDTC_", testcd_col=None, ref_col="RFDT", result_col="AETERM"
+            ),
+            r"baseline_flag\('AEBLFL'\): column\(s\) 'AESTDTC_'",
+        ),
+        (
+            lambda: _ae().sdtm.baseline_flag(
+                "AEBLFL", date_col="AESTDAT", testcd_col="ZZ", ref_col="RFDT", result_col="AETERM"
+            ),
+            r"baseline_flag\('AEBLFL'\): column\(s\) 'ZZ'",
+        ),
+        (
+            lambda: _ae().sdtm.flag_exists("FL", from_dataset=_dm(), on=["ZZ"]),
+            r"'ZZ'.* not found in from_dataset",
+        ),
+        (
+            lambda: _ae().sdtm.element_boundaries(
+                "SESTDTC", "SEENDTC", milestones={"SCRN": "zz"}
+            ),
+            r"element_boundaries\('SESTDTC'\): column\(s\) 'zz'",
+        ),
+        (
+            lambda: _ae().sdtm.visit_map(
+                "VISITNUM",
+                "VISIT",
+                date_col="AESTDAT",
+                planned_visits=pl.from_repr(_TV).drop("VISITDY"),
+                ref_date="RFDT",
+                tolerance={"before": 1, "after": 1},
+            ),
+            r"planned_visits needs VISITNUM, VISIT and VISITDY",
+        ),
+        (
+            lambda: _ae().sdtm.nodup(
+                subset="USUBJID", order_by=["AESEQ", "ETCD"], descending=[True], keep="first"
+            ),
+            r"one descending flag for each order_by column",
+        ),
+        (
+            lambda: _ae().sdtm.merge(_dm(), on="USUBJID", how="cross"),
+            r"how='cross'",
+        ),
+        (
+            lambda: _ae().sdtm.merge(
+                pl.from_repr(_DM_ARGS).select(pl.lit(1.0).alias("AESEQ"), "RFSTDTC"), on="AESEQ"
+            ),
+            r"key 'AESEQ' is Int64 in the pipeline and Float64",
+        ),
+    ],
+)
+def test_a_wrong_argument_gives_a_fleet_error(call, message: str) -> None:
+    """SDTM-F12: a wrong argument gives a Fleet error that names the verb and the column."""
+    from fleet.core.exceptions import FleetError
+
+    with pytest.raises(FleetError, match=message):
+        call().to_frame()

@@ -59,6 +59,7 @@ from fleet.core.exceptions import (
 from fleet.core.joins import (
     JoinCheck,
     name_hints,
+    refuse_key_types,
     refuse_repeated_keys,
     refuse_shared_columns,
     require_columns,
@@ -134,6 +135,7 @@ def _settle_on_fail(on_fail: str, summary: str, error: type[Exception]) -> None:
 
 _CLOCK_UNITS = {"seconds": (1, "S"), "minutes": (60, "M"), "hours": (3600, "H")}
 _MICROS = 1_000_000
+_MERGE_HOWS = ("left", "inner", "full", "right", "semi", "anti")
 
 
 def _source_text(source: str, dtype: pl.DataType | None) -> pl.Expr:
@@ -1423,7 +1425,8 @@ class SharedVerbsMixin:
         Args:
             dataset: The ``pl.DataFrame`` / ``pl.LazyFrame`` to merge in.
             on: Key column name(s) for the join.
-            how: Join strategy (default ``"left"``).
+            how: Join strategy (default ``"left"``): ``"left"``,
+                ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
             keep: Optional columns of *dataset* to bring in, besides the
                 *on* key(s).  When ``None``, every column of *dataset* is
                 brought in.
@@ -1438,7 +1441,10 @@ class SharedVerbsMixin:
             Self: The namespace continuing from the joined plan.
 
         Raises:
-            VerbUsageError: When *dataset* or *on* is missing.
+            VerbUsageError: When *dataset* or *on* is missing, or *how* is
+                not one of the six joins.
+            DerivationError: When a key is text on one side and numeric, or
+                Float on one side and Integer, on the other.
             DerivationError: When a *keep* entry is absent from *dataset*
                 (with a did-you-mean suggestion), or a non-key column is on
                 both sides.  At ``to_frame()``, when *validate* fails; the
@@ -1493,19 +1499,21 @@ class SharedVerbsMixin:
             )
         if on is None:
             raise VerbUsageError(f"{verb}() requires on= (join key column(s)).")
+        if how not in _MERGE_HOWS:
+            raise VerbUsageError(
+                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. A cross join "
+                "has no key; SAS MERGE has none either."
+            )
         on_list = [on] if isinstance(on, str) else list(on)
         self._require_columns(f"{verb}(on=...)", on_list, where="the pipeline")
         self._require_columns(f"{verb}(on=...)", on_list, frame=right, where="the right dataset")
-        left_schema, right_schema = self._lazy.collect_schema(), right.collect_schema()
-        for key in on_list:
-            ltype, rtype = left_schema[key], right_schema[key]
-            if ltype != rtype and pl.Null not in (ltype, rtype):
-                if not (ltype.is_numeric() and rtype.is_numeric()):
-                    raise DerivationError(
-                        f"{verb}(on=...): key '{key}' is {ltype} in the pipeline and {rtype} "
-                        "in the right dataset. Cast one side first, as SAS stops on a BY "
-                        "variable that is character on one side and numeric on the other."
-                    )
+        refuse_key_types(
+            f"{verb}(on=...)",
+            dict(self._lazy.collect_schema()),
+            dict(right.collect_schema()),
+            on_list,
+            where=("the pipeline", "the right dataset"),
+        )
         if where is not None:
             where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
             self._require_expr_columns(
@@ -2094,6 +2102,9 @@ class SharedVerbsMixin:
                 is given.
             DerivationError: If the reference frame has two different
                 reference dates for one subject (ADR-0032).
+            DerivationError: If *date_col* or a key is not in the frame,
+                *ref_col* is not in the reference frame, a key has another
+                type on each side, or *date_col* is Categorical.
 
         Examples:
             Derive study day from pinned reference::
@@ -2137,6 +2148,8 @@ class SharedVerbsMixin:
         _ref_pin = ref_pin if ref_pin is not None else self._STUDY_DAY_REF_PIN
 
         schema = self._lazy.collect_schema()
+        verb = f"study_day('{target}')"
+        self._require_columns(verb, [date_col])
 
         # Resolve reference date source: explicit frame, then pin, then frame column.
         if ref_df is not None:
@@ -2161,6 +2174,23 @@ class SharedVerbsMixin:
             source_df = self._require_pin(_ref_pin.upper(), "study_day", columns=[_ref_col])
             join_key = self._pin_join_key(_ref_pin.upper())
 
+        self._require_columns(verb, join_key)
+        require_columns(
+            verb,
+            [*join_key, _ref_col],
+            source_df.columns,
+            where=f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+        )
+        refuse_key_types(
+            verb,
+            dict(schema),
+            dict(source_df.schema),
+            join_key,
+            where=(
+                "the frame",
+                f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+            ),
+        )
         df = self._lazy.collect()
 
         # Join, compute, drop temp column
@@ -3511,6 +3541,11 @@ class SharedVerbsMixin:
         self._require_columns("nodup(subset=...)", subset)
         if order_by:
             self._require_columns("nodup(order_by=...)", order_by)
+            if isinstance(descending, list) and len(descending) != len(order_by):
+                raise DerivationError(
+                    f"nodup(): give one descending flag for each order_by column: order_by has "
+                    f"{len(order_by)} column(s) and descending has {len(descending)} flag(s)."
+                )
 
         fleet_log.ensure_default_handler()
         df = self._collect_checked()

@@ -21,8 +21,13 @@ All notable changes to Fleet are documented here.
   as SAS `E8601DT.` does. Before, the value had six fraction digits (ADR 0059).
 - SDTM-F08: `date(time=)` gives one warning for one unreadable date. Before,
   Polars ran the check once for each use of the date text.
-- SDTM-F12: `date()` names an absent `source=` column with a hint, not a raw
-  Polars error.
+- SDTM-F12: `date()`, `study_day`, `baseline_flag`, `flag_exists`,
+  `element_boundaries`, `visit_map`, `nodup`, `epoch_assign` and `merge` give a
+  Fleet error that names the verb and the wrong argument, not a raw Polars or
+  Python error: an absent column (in the frame, the pin or `from_dataset`), a
+  Categorical date column, a key that is text on one side and numeric (or
+  Float and Integer) on the other, a TV with no VISITDY, a `descending=` list
+  of the wrong length, and `merge(how="cross")`.
 - SDTM-F03: `visit_map(tolerance=)` stops on a key that is not `before` or
   `after`, on a value that is not a whole number of 0 or more, and on a value
   that is not a dict. Before, `{"afer": 3}` gave no upper limit.

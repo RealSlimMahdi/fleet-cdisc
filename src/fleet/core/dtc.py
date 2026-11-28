@@ -279,7 +279,7 @@ def to_day(expr: pl.Expr, dtype: pl.DataType | None, *, verb: str | None = None)
         pl.Expr: A ``pl.Date`` expression for the three temporal sources.
 
     Raises:
-        DerivationError: When *dtype* is numeric.
+        DerivationError: When *dtype* is numeric, Categorical or Enum.
 
     Examples:
         Day difference between a timed text and a date::
@@ -290,6 +290,12 @@ def to_day(expr: pl.Expr, dtype: pl.DataType | None, *, verb: str | None = None)
         return date_part(expr)
     if isinstance(dtype, pl.Datetime):
         return expr.cast(pl.Date)
+    if isinstance(dtype, pl.Categorical | pl.Enum):
+        name = expr.meta.output_name(raise_if_undetermined=False) or "the column"
+        raise DerivationError(
+            f"{verb + ': ' if verb else ''}{name} is {dtype.__class__.__name__}. Cast it to "
+            f'text first: pl.col("{name}").cast(pl.String).'
+        )
     refuse_number(
         expr.meta.output_name(raise_if_undetermined=False) or "the column", dtype, verb=verb
     )

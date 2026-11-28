@@ -19,7 +19,7 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.core.exceptions import DerivationError, VerbUsageError
-from fleet.core.joins import require_frames
+from fleet.core.joins import require_columns, require_frames
 
 #: Built-in shortcut keywords accepted by ``flag(criteria=...)``.
 _FLAG_CRITERIA_KEYWORDS: frozenset[str] = frozenset(
@@ -753,6 +753,10 @@ class FlagCriterionMixin:
         datasets = from_dataset if isinstance(from_dataset, list) else [from_dataset]
         key_frames: list[pl.DataFrame] = []
         for ds in datasets:
+            keys = [on] if isinstance(on, str) else list(on)
+            require_columns(
+                f"flag('{target}', criteria='exists')", keys, ds.columns, where="from_dataset"
+            )
             filtered = ds
             if source_filter is not None:
                 filtered = ds.filter(source_filter)
