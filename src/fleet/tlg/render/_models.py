@@ -210,6 +210,24 @@ def _sub_threshold(pct_str: str) -> str:
     return f"<{10**-decimals:.{decimals}f}" if decimals else "<1"
 
 
+def _super_threshold(pct_str: str) -> str:
+    """``">99.9"``-style display for a percentage below 100 that rounds to 100.
+
+    The threshold matches the display precision: ``"100.0"`` → ``">99.9"``,
+    ``"100.00"`` → ``">99.99"``, ``"100"`` → ``">99"``.
+    """
+    decimals = len(pct_str.split(".")[1]) if "." in pct_str else 0
+    return f">{100 - 10**-decimals:.{decimals}f}"
+
+
+def _rounds_up_to_all(pct_str: str, pct_raw: float | None) -> bool:
+    """Whether a percentage below 100 displays as 100 (not all subjects)."""
+    try:
+        return pct_raw is not None and pct_raw < 100 and float(pct_str) == 100.0
+    except ValueError:
+        return False
+
+
 def _formats_to_zero(pct_str: str) -> bool:
     """Whether a formatted percentage string displays as zero."""
     try:
@@ -218,18 +236,21 @@ def _formats_to_zero(pct_str: str) -> bool:
         return False
 
 
-def _merge_n_pct(n_val: str, pct_val: str) -> str:
+def _merge_n_pct(n_val: str, pct_val: str, pct_raw: float | None = None) -> str:
     """Merge n and pct formatted values into ``"n (xx.x%)"`` string.
 
     A missing percentage (no denominator) shows the count alone — never
     a fabricated ``0%``.  A zero count shows no percentage, as a SAS
     PROC REPORT shell.  A nonzero count whose percentage displays as
-    zero renders the sub-threshold form ``"n (<0.1%)"``.  A ``%`` that
-    the pct format already carries (``"xx.x%"``) is not doubled.
+    zero renders the sub-threshold form ``"n (<0.1%)"``.  A percentage
+    below 100 that displays as 100 renders ``"n (>99.9%)"``, so that
+    ``100.0%`` means all subjects.  A ``%`` that the pct format already
+    carries (``"xx.x%"``) is not doubled.
 
     Args:
         n_val: Formatted n count string.
         pct_val: Formatted percentage string.
+        pct_raw: The unrounded percentage, when known.
 
     Returns:
         str: Merged display string.
@@ -247,6 +268,8 @@ def _merge_n_pct(n_val: str, pct_val: str) -> str:
         # n > 0 with a computed denominator ⇒ the true pct is > 0; it
         # merely rounds below the display precision.
         return f"{n_str} ({_sub_threshold(pct_str)}%)"
+    if _rounds_up_to_all(pct_str, pct_raw):
+        return f"{n_str} ({_super_threshold(pct_str)}%)"
     return f"{n_str} ({pct_str}%)"
 
 
@@ -257,6 +280,8 @@ def _pct_display(pct_str: str, pct_raw: float | None) -> str:
         return ""
     if pct_raw is not None and pct_raw > 0 and _formats_to_zero(pct_str):
         return f"{_sub_threshold(pct_str)}%"
+    if _rounds_up_to_all(pct_str, pct_raw):
+        return f"{_super_threshold(pct_str)}%"
     return f"{pct_str}%"
 
 
@@ -303,15 +328,15 @@ def _collect_cell_stats(
 def _count_cell(stats: dict[str, tuple[str, float | None]]) -> str:
     """One count cell: ``n (%)``, ``n/N (%)``, plus the event count."""
     n_str = stats.get("n", ("", None))[0].strip()
-    pct_str = stats.get("pct", ("", None))[0]
+    pct_str, pct_raw = stats.get("pct", ("", None))
     if "N" in stats:
         # Per-cell denominator (LBT04): the reader must see N.
         den_str = stats["N"][0].strip()
         if not n_str or _formats_to_zero(n_str) or not den_str or _formats_to_zero(den_str):
             return f"{n_str or '0'}/{den_str or '0'}"
-        merged = _merge_n_pct(den_str, pct_str)
+        merged = _merge_n_pct(den_str, pct_str, pct_raw)
         return f"{n_str}/{merged}"
-    cell = _merge_n_pct(n_str, pct_str) if "pct" in stats else n_str
+    cell = _merge_n_pct(n_str, pct_str, pct_raw) if "pct" in stats else n_str
     events = stats.get("n_events", ("", None))[0].strip()
     if events and cell and not _formats_to_zero(cell):
         cell = f"{cell} {events}"
@@ -362,7 +387,7 @@ def _stat_rows(
             cells = {
                 arm: _merge_n_pct(
                     per_arm.get(arm, {}).get("n", ("", None))[0],
-                    per_arm.get(arm, {}).get("pct", ("", None))[0],
+                    *per_arm.get(arm, {}).get("pct", ("", None)),
                 )
                 for arm in arm_order
             }

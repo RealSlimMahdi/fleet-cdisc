@@ -4,6 +4,13 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: tables, listings and graphs
+
+- TLG-F16: a count cell whose percentage is below 100 but rounds to 100
+  prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
+  matches the `<0.1%` rule at the other end, so `100.0%` means all
+  subjects. The ARD value does not change.
+
 ### QC report of 9 November 2026: dates, ADSL and OCCDS
 
 - DATE-F03: `first_date` and `last_date` with a `*DTM` target no longer leave
