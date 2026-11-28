@@ -37,6 +37,9 @@ All notable changes to Fleet are documented here.
   QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
   notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
   of a `pl.Datetime` source too (ADR 0060).
+- SDTM-F15: `duration` in seconds, minutes and hours keeps the fraction of a
+  second. 1.5 seconds gives `1.5` and `PT1.5S`. `unit="seconds"` gives
+  `Float64`, not `Int64` (ADR 0062).
 - SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
   impossible bound, or with no `start`, `end` or `epoch`, and names an absent
   `date_col`. Before, a partial bound gave a null EPOCH on each row.

@@ -316,3 +316,31 @@ def test_epoch_assign_with_complete_bounds_assigns_the_epoch() -> None:
         .to_frame()
     )
     assert out["EPOCH"].to_list() == ["TREATMENT", "TREATMENT"]
+
+
+# ── duration ──────────────────────────────────────────────────────────────────
+
+
+def test_duration_keeps_the_fraction_of_a_second() -> None:
+    """SDTM-F15: 1.5 seconds is 1.5 and PT1.5S, as SAS gives for two datetime values."""
+    pc = pl.from_repr("""
+┌─────────────────────┬───────────────────────┐
+│ PCSTDTC             ┆ PCENDTC               │
+│ ---                 ┆ ---                   │
+│ str                 ┆ str                   │
+╞═════════════════════╪═══════════════════════╡
+│ 2024-01-01T08:00:30 ┆ 2024-01-01T08:00:31.5 │
+│ 2024-01-01T08:00:00 ┆ 2024-01-01T09:30:00   │
+│ 2024-01-01T08:00:31 ┆ 2024-01-01T08:00:30.75│
+└─────────────────────┴───────────────────────┘
+""")
+    out = (
+        pc.sdtm.duration("SEC", start="PCSTDTC", end="PCENDTC", unit="seconds")
+        .duration("MIN", start="PCSTDTC", end="PCENDTC", unit="minutes")
+        .duration("PCDUR", start="PCSTDTC", end="PCENDTC", unit="seconds", out="iso8601")
+        .to_frame()
+    )
+    assert out.schema["SEC"] == pl.Float64
+    assert out["SEC"].to_list() == [1.5, 5400.0, -0.25]
+    assert out["MIN"].to_list() == [0.025, 90.0, -0.25 / 60]
+    assert out["PCDUR"].to_list() == ["PT1.5S", "PT1H30M", "-PT0.25S"]

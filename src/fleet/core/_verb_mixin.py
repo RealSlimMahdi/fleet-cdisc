@@ -133,6 +133,7 @@ def _settle_on_fail(on_fail: str, summary: str, error: type[Exception]) -> None:
 
 
 _CLOCK_UNITS = {"seconds": (1, "S"), "minutes": (60, "M"), "hours": (3600, "H")}
+_MICROS = 1_000_000
 
 
 def _source_text(source: str, dtype: pl.DataType | None) -> pl.Expr:
@@ -156,21 +157,35 @@ def _iso_sign(value: pl.Expr) -> pl.Expr:
     return pl.when(value < 0).then(pl.lit("-")).otherwise(pl.lit(""))
 
 
-def _iso_clock(seconds: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
-    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of seconds (PT1H30M, -PT15M)."""
+def _iso_clock(micros: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
+    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of microseconds (PT1H30M, -PT0.25S).
+
+    The seconds keep a fraction that is not zero, as ISO 8601 allows in the
+    smallest component (``PT1.5S``).
+    """
     size, letter = _CLOCK_UNITS[unit]
+    size *= _MICROS
     if add_one:
-        seconds = pl.when(seconds >= 0).then(seconds + size).otherwise(seconds)
-    total = seconds.abs()
+        micros = pl.when(micros >= 0).then(micros + size).otherwise(micros)
+    total = micros.abs()
 
-    def part(value: pl.Expr, mark: str) -> pl.Expr:
-        return pl.when(value > 0).then(value.cast(pl.String) + pl.lit(mark)).otherwise(pl.lit(""))
+    def part(value: pl.Expr, text: pl.Expr, mark: str) -> pl.Expr:
+        return pl.when(value > 0).then(text + pl.lit(mark)).otherwise(pl.lit(""))
 
+    hours = total // (3600 * _MICROS)
+    minutes = total % (3600 * _MICROS) // (60 * _MICROS)
+    sec_micros = total % (60 * _MICROS)
+    fraction = (sec_micros % _MICROS).cast(pl.String).str.zfill(6).str.strip_chars_end("0")
+    sec_text = (sec_micros // _MICROS).cast(pl.String) + pl.when(fraction != "").then(
+        pl.lit(".") + fraction
+    ).otherwise(pl.lit(""))
     body = pl.concat_str(
-        part(total // 3600, "H"), part(total % 3600 // 60, "M"), part(total % 60, "S")
+        part(hours, hours.cast(pl.String), "H"),
+        part(minutes, minutes.cast(pl.String), "M"),
+        part(sec_micros, sec_text, "S"),
     )
     body = pl.when(total == 0).then(pl.lit(f"0{letter}")).otherwise(body)
-    return pl.when(seconds.is_null()).then(None).otherwise(_iso_sign(seconds) + "PT" + body)
+    return pl.when(micros.is_null()).then(None).otherwise(_iso_sign(micros) + "PT" + body)
 
 
 def _iso_days(days: pl.Expr, unit: str, *, add_one: bool, call: str, target: str) -> pl.Expr:
@@ -1837,7 +1852,9 @@ class SharedVerbsMixin:
         admiral ``compute_duration`` does: an end one day before the start
         gives -1, never 0.  Weeks, months and years divide the day count
         by 7, 30.4375 and 365.25, so this verb does not give a completed
-        age in years.
+        age in years.  Hours, minutes and seconds keep the fraction of a
+        second: 1.5 seconds gives ``1.5`` (``Float64``) and ``PT1.5S``, as
+        SAS gives for the difference of two datetime values.
 
         Args:
             target: Name of the output column.
@@ -1869,8 +1886,9 @@ class SharedVerbsMixin:
                 guessed).
 
         References:
-            ISO 8601 durations and SDTMIG 3.4 ``--ELTM``; admiral
-            ``compute_duration``; ADR-0011 and ADR-0022.
+            ISO 8601 durations (a decimal fraction in the smallest
+            component) and SDTMIG 3.4 ``--ELTM``; admiral
+            ``compute_duration``; ADR-0011, ADR-0022 and ADR-0062.
 
         Examples:
             ISO 8601 duration::
@@ -1970,10 +1988,11 @@ class SharedVerbsMixin:
         if sub_day:
             s_dtm = s_expr.cast(pl.Datetime("us"))
             e_dtm = e_expr.cast(pl.Datetime("us"))
-            seconds = (e_dtm - s_dtm).dt.total_seconds()
-            diff_s = seconds.cast(pl.Float64)
+            # Microseconds keep the fraction of a second (SDTM-F15).
+            micros = (e_dtm - s_dtm).dt.total_microseconds()
+            diff_s = micros.cast(pl.Float64) / _MICROS
             if unit == "seconds":
-                diff = diff_s.cast(pl.Int64)
+                diff = diff_s
             elif unit == "minutes":
                 diff = diff_s / 60.0
             else:  # hours
@@ -1990,7 +2009,7 @@ class SharedVerbsMixin:
                     f"{unit}, because a month or a year has no fixed length. Use unit='days'."
                 )
             if sub_day:
-                iso_expr = _iso_clock(seconds, unit, add_one=add_one is True)
+                iso_expr = _iso_clock(micros, unit, add_one=add_one is True)
             else:
                 iso_expr = _iso_days(
                     diff_days, unit, add_one=add_one is True, call=call, target=target
