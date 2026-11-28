@@ -104,3 +104,36 @@ def test_visit_map_refuses_a_wrong_tolerance(tolerance: object) -> None:
             ref_date="RFSTDTC",
             tolerance=tolerance,  # type: ignore[arg-type]
         )
+
+
+def test_visit_map_refuses_two_dm_rows_for_one_subject() -> None:
+    """SDTM-F07: two RFSTDTC values for one subject stop visit_map, as they stop study_day."""
+    dm = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ RFSTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-01-10 │
+│ S1      ┆ 2024-02-01 │
+└─────────┴────────────┘
+""")
+    sv = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ SVSTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-01-10 │
+│ S1      ┆ 2024-02-07 │
+└─────────┴────────────┘
+""")
+    with pytest.raises(DerivationError, match="DM has more than one row for 1 value"):
+        sv.sdtm.pin("DM", dm).visit_map(
+            "VISITNUM",
+            "VISIT",
+            date_col="SVSTDTC",
+            planned_visits=pl.from_repr(_TV),
+            ref_date="RFSTDTC",
+            tolerance={"before": 3, "after": 3},
+        )

@@ -25,6 +25,7 @@ import yaml
 from fleet.core.define_spec import load_spec_yaml
 from fleet.core.dtc import cdisc_day, date_part, datetime_part, to_day
 from fleet.core.exceptions import CTError, DerivationError
+from fleet.core.joins import refuse_repeated_keys
 from fleet.sdtm.tdd import (
     Epoch,
     TrialArms,
@@ -718,6 +719,9 @@ class TrialDesignMixin:
             DerivationError: When *tolerance* is not a dict with the keys
                 ``before`` and ``after`` only, or a value is not a whole
                 number of 0 or more (SDTM-F03).
+            DerivationError: When the pinned DM has two rows with different
+                *ref_date* values for one subject, as ``study_day`` (ADR
+                0032, SDTM-F07).
             DerivationError: When *date_col* or *ref_date* cannot be found,
                 when TV has arm-specific visits and the frame has no
                 ``ARMCD``, or when an unscheduled number would repeat a
@@ -845,8 +849,11 @@ class TrialDesignMixin:
                 )
             key = self._pin_join_key(pin)  # type: ignore[attr-defined]
             source = self._require_pin(pin, "visit_map", columns=[ref_date])  # type: ignore[attr-defined]
+            slim = refuse_repeated_keys(
+                "visit_map()", source.select(*key, ref_date), key, source=pin
+            )
             ref = df.join(
-                source.select(*key, ref_date).unique(subset=key, keep="first"),
+                slim,
                 on=key,
                 how="left",
                 nulls_equal=True,
