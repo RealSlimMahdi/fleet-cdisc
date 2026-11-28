@@ -17,6 +17,10 @@ All notable changes to Fleet are documented here.
   earliest (latest) collected time wins, and a record with no time comes
   after the timed records. Before, another sort order of EX gave another
   RFXSTDTC (ADR-0011).
+- DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
+  numeric date column (a SAS date), as the other date verbs do (ADR-0022).
+  A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
+  verb wrote the minimum number, or a `pl.Date` named `*DTM`.
 
 ### QC report of 9 November 2026: lineage and spec
 

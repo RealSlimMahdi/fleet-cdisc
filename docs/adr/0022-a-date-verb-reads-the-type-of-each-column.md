@@ -4,7 +4,7 @@ The alpha audit of 4 November 2026 (findings c1-4, c1-5, c1-7, c1-78, c1-117, c1
 
 ## The decision
 
-- **A number raises.** Every verb that reads a date (`.date()`, `duration`, `study_day`, `on_treatment`, `treatment_emergent`, `onset_recovery`, `age_from_dates`, the `peds` ages, `aval`) checks the dtype in the lazy schema. A numeric column raises `DerivationError` with the column name and the conversion: `pl.date(1960, 1, 1) + pl.duration(days=pl.col(...))` for a SAS date, `pl.datetime(1960, 1, 1) + pl.duration(seconds=...)` for a SAS date-time. Fleet does not guess the origin. The check lives in `fleet.core.dtc.to_day`, so each date verb gets it.
+- **A number raises.** Every verb that reads a date (`.date()`, `duration`, `study_day`, `on_treatment`, `treatment_emergent`, `onset_recovery`, `age_from_dates`, the `peds` ages, `aval`, `first_date`, `last_date`) checks the dtype in the lazy schema. A numeric column raises `DerivationError` with the column name and the conversion: `pl.date(1960, 1, 1) + pl.duration(days=pl.col(...))` for a SAS date, `pl.datetime(1960, 1, 1) + pl.duration(seconds=...)` for a SAS date-time. Fleet does not guess the origin. The check lives in `fleet.core.dtc.to_day`, so each date verb gets it. `first_date` and `last_date` call `refuse_number` directly, and a `pl.Date` source for a `*DTM` target is cast to `pl.Datetime` (DATE-F11).
 - **A date or a date-time converts.** `.date()` reads a `pl.Date` or `pl.Datetime` source as its ISO 8601 text and sends it through the one engine, so the flags follow the same rules.
 - **`--DTC` text is read by its date portion** in every day count (ADR-0011). A partial value gives null.
 - **A `pl.Expr` input is read by its type**, as a column name is.

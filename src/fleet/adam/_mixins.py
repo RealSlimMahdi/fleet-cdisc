@@ -892,8 +892,10 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         ``S``).  For a ``*DTC`` target, on the first day the earliest
         collected time wins and a record with no time comes after the timed
         records, so the row order never decides.  A partial or unreadable
-        value is left out with a warning,
-        unless *impute* states the SAP rule (admiral ``derive_vars_dt``).
+        value is left out with a warning, unless *impute* states the SAP
+        rule (admiral ``derive_vars_dt``).
+        A numeric column raises, because the origin of a SAS date is a
+        guess; a ``pl.Date`` column gives a date-time for a ``*DTM`` target.
 
         Args:
             target: Name of the output date column.
@@ -912,7 +914,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
             and ``derive_vars_merged`` (ADSL template, TRTSDTM); ADaMIG 1.3
             section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
-            last date/time of exposure); ADR-0011.
+            last date/time of exposure); ADR-0011; ADR-0022 (a number is
+            not a date).
 
         Examples:
             Derive earliest serious AE start date::
@@ -973,7 +976,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             admiral 1.4.1 ``derive_vars_dtm`` (``highest_imputation = "h"``)
             and ``derive_vars_merged`` (ADSL template, TRTEDTM); ADaMIG 1.3
             section 3.3.3 (TMF); SDTMIG 3.4 DM (RFXSTDTC, RFXENDTC: first and
-            last date/time of exposure); ADR-0011.
+            last date/time of exposure); ADR-0011; ADR-0022 (a number is
+            not a date).
 
         Examples:
             Derive latest treatment end date::
@@ -1030,7 +1034,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             impute_dtc_to_date,
             impute_dtc_to_datetime,
         )
-        from fleet.core.dtc import date_part, datetime_part
+        from fleet.core.dtc import date_part, datetime_part, refuse_number
         from fleet.sdtm.utils import parse_expression
 
         verb = "first_date" if agg_fn == "min" else "last_date"
@@ -1045,11 +1049,14 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             src = src.filter(where_expr)
         output = _infer_output_type(target) or "dt"
         if src.schema[date_col] != pl.String:
+            refuse_number(date_col, src.schema[date_col], verb=f"{verb}('{target}')")
             if impute is not None:
                 raise DerivationError(f"{verb}('{target}'): impute= reads --DTC text only.")
             col = pl.col(date_col)
             if output == "dt" and isinstance(src.schema[date_col], pl.Datetime):
                 col = col.cast(pl.Date)
+            elif output == "dtm" and src.schema[date_col] == pl.Date:
+                col = col.cast(pl.Datetime("us"))
             agg_df = src.group_by(grps).agg(
                 (col.min() if agg_fn == "min" else col.max()).alias(target)
             )

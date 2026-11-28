@@ -11,6 +11,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
+from fleet.core.exceptions import DerivationError
 
 _DM = pl.from_repr("""
 ┌─────────┐
@@ -89,3 +90,42 @@ def test_dtc_target_takes_the_earliest_time_whatever_the_row_order(descending: b
 
     assert first["RFXSTDTC"].to_list() == ["2024-01-03T08:00", "2024-02-07T09:00"]
     assert last["RFXENDTC"].to_list() == ["2024-01-05", "2024-02-07T21:00"]
+
+
+# ── DATE-F11 ──────────────────────────────────────────────────────────────────
+
+
+def test_numeric_date_column_raises() -> None:
+    """DATE-F11: a SAS date number is not taken as a date (ADR-0022)."""
+    ex = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ EXSTDT │
+│ ---     ┆ ---    │
+│ str     ┆ i64    │
+╞═════════╪════════╡
+│ S1      ┆ 23385  │
+│ S1      ┆ 23392  │
+└─────────┴────────┘
+""")
+
+    with pytest.raises(DerivationError, match=r"first_date\('TRTSDT'\).*EXSTDT.*number"):
+        _DM.adam.adsl.first_date("TRTSDT", from_dataset=ex, date_col="EXSTDT")
+
+
+def test_date_column_to_a_dtm_target_gives_a_datetime() -> None:
+    """DATE-F11: a pl.Date source gives a pl.Datetime for a *DTM target."""
+    ex = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ EXSTDT     │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-01-03 │
+│ S1      ┆ 2024-01-10 │
+└─────────┴────────────┘
+""")
+
+    out = _DM.adam.adsl.first_date("TRTSDTM", from_dataset=ex, date_col="EXSTDT").to_frame()
+
+    assert out.schema["TRTSDTM"] == pl.Datetime("us")
+    assert out["TRTSDTM"].to_list() == [dt.datetime(2024, 1, 3), None]
