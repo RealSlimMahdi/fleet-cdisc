@@ -644,7 +644,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
 
         df = df.with_columns(
-            pl.when(pl.col("__bl_row__").is_in(last_day["__bl_win__"]))
+            pl.when(pl.col("__bl_row__").is_in(last_day["__bl_win__"].implode()))
             .then(pl.lit("Y"))
             .otherwise(pl.lit(None, dtype=pl.String))
             .alias(target)

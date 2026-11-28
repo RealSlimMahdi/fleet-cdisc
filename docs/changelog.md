@@ -19,6 +19,7 @@ All notable changes to Fleet are documented here.
   Polars ran the check once for each use of the date text.
 - SDTM-F12: `date()` names an absent `source=` column with a hint, not a raw
   Polars error.
+- SDTM-F14: `baseline_flag` gives no Polars `DeprecationWarning` on each call.
 
 ### Study run
 
