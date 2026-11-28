@@ -21,6 +21,17 @@ All notable changes to Fleet are documented here.
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
   verb wrote the minimum number, or a `pl.Date` named `*DTM`.
+- DATE-F14: a wrong argument gives a Fleet error that names the verb and
+  the argument, not a raw Polars or Python error (ADR-0032).
+  `first_date` and `last_date` refuse an `impute` value that is not
+  `first`, `mid`, `last` or `none` (before, `impute="lst"` was read as a
+  column name). `first_date`, `last_date` and `count_events` stack a list
+  of frames in `from_dataset`, and name a wrong `by=` or `where=` column.
+  `first_date`, `last_date`, `count_events`, `merge_adsl`, `join_adsl` and
+  `study_day` name a key that is text on one side and numeric on the
+  other. `merge_adsl` and `study_day` accept an ADSL `pl.LazyFrame`.
+  `date()` gives null for a column with no value, and reads a
+  `min_date=`/`max_date=` text column that holds a time.
 
 ### QC report of 9 November 2026: lineage and spec
 

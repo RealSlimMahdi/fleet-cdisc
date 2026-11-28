@@ -2119,9 +2119,9 @@ class SharedVerbsMixin:
         date_col: str,
         ref_col: str | None = None,
         ref_pin: str | None = None,
-        ref_df: pl.DataFrame | None = None,
-        dm: pl.DataFrame | None = None,
-        adsl: pl.DataFrame | None = None,
+        ref_df: pl.DataFrame | pl.LazyFrame | None = None,
+        dm: pl.DataFrame | pl.LazyFrame | None = None,
+        adsl: pl.DataFrame | pl.LazyFrame | None = None,
     ) -> Self:
         """Derive a CDISC study day variable from a date column and reference date.
 
@@ -2150,6 +2150,7 @@ class SharedVerbsMixin:
                 ``_STUDY_DAY_REF_PIN`` class constant (``DM`` on SDTM,
                 ``ADSL`` on ADaM).
             ref_df: Optional explicit DataFrame override — bypasses pinning.
+                A ``pl.LazyFrame`` is collected.
                 Lineage records no pinned domain for it, unless *ref_pin*
                 names one.
             dm: Alias of *ref_df* (SDTM vocabulary); lineage records DM.
@@ -2197,6 +2198,8 @@ class SharedVerbsMixin:
                 f"study_day() accepts only one of ref_df= / dm= / adsl= — got {len(provided)}."
             )
         ref_df = provided[0] if provided else None
+        if isinstance(ref_df, pl.LazyFrame):
+            ref_df = ref_df.collect()
         # The domain a reference frame stands for: dm= is DM, adsl= is ADSL on both
         # namespaces; an anonymous ref_df= is no pinned domain unless ref_pin= names one.
         ref_domain: str | None = None
