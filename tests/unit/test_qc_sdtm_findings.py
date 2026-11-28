@@ -51,6 +51,30 @@ def test_baseline_flag_gives_no_polars_deprecation_warning() -> None:
     assert not [w for w in caught if issubclass(w.category, DeprecationWarning)]
 
 
+
+def test_baseline_flag_takes_the_pinned_reference_before_the_frame_column() -> None:
+    """SDTM-F13: baseline_flag reads RFXSTDTC from the pinned DM first, as study_day does."""
+    vs = pl.from_repr("""
+┌─────────┬──────────┬────────────┬─────────┬────────────┐
+│ USUBJID ┆ VSTESTCD ┆ VSDTC      ┆ VSORRES ┆ RFXSTDTC   │
+│ ---     ┆ ---      ┆ ---        ┆ ---     ┆ ---        │
+│ str     ┆ str      ┆ str        ┆ str     ┆ str        │
+╞═════════╪══════════╪════════════╪═════════╪════════════╡
+│ S1      ┆ SYSBP    ┆ 2024-03-01 ┆ 120     ┆ 2024-04-01 │
+│ S1      ┆ SYSBP    ┆ 2024-03-20 ┆ 125     ┆ 2024-04-01 │
+└─────────┴──────────┴────────────┴─────────┴────────────┘
+""")
+    with pytest.warns(UserWarning, match="pinned DM"):
+        out = (
+            vs.sdtm.pin("DM", pl.from_repr(_DM))
+            .study_day("VSDY", date_col="VSDTC", ref_col="RFXSTDTC")
+            .baseline_flag("VSLOBXFL", date_col="VSDTC", testcd_col="VSTESTCD", ref_col="RFXSTDTC")
+            .to_frame()
+        )
+    assert out["VSDY"].to_list() == [-14, 6]
+    assert out["VSLOBXFL"].to_list() == ["Y", None]
+    assert out["RFXSTDTC"].to_list() == ["2024-04-01", "2024-04-01"]
+
 # ── --DTC reader ──────────────────────────────────────────────────────────────
 
 

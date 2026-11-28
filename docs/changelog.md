@@ -39,6 +39,9 @@ All notable changes to Fleet are documented here.
 - SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
   `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
   as SAS does. Before, `"2024-03-15 "` gave a null study day.
+- SDTM-F13: `baseline_flag` reads `ref_col` from `dm=`, then the pinned
+  domain, then the frame, as `study_day` does, and warns when the frame column
+  differs from the pin. Before, the frame column came first (ADR 0061).
 - SDTM-F14: `baseline_flag` gives no Polars `DeprecationWarning` on each call.
 
 ### Study run

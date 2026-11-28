@@ -487,7 +487,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             ref_col: Reference date column, in the frame or in the pinned
                 DM.  Required, so the call shows the reference: SDTMIG 3.4
                 ``--LOBXFL`` uses ``"RFXSTDTC"``; a sponsor ``--BLFL``
-                often uses ``"RFSTDTC"``.
+                often uses ``"RFSTDTC"``.  The column is read in the order
+                of ``study_day``: *dm*, then the pin, then the frame.  A
+                frame column that differs from the pin gives a warning.
             ref_pin: Pinned domain for the reference date
                 (default ``"DM"``).
             dm: Optional explicit DataFrame override.
@@ -511,7 +513,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             RFXSTDTC; CDISC CORE FB2603/FB2604 (one flag per group);
             admiral ``ad_advs.R`` order (ADT, VISITNUM, VSSEQ); sdtm.oak
             ``derive_blfl`` (no default for ``ref_var``);
-            ``docs/adr/0051-baseline-flag-names-its-reference-and-test-code.md``.
+            ``docs/adr/0051-baseline-flag-names-its-reference-and-test-code.md``;
+            ``docs/adr/0061-baseline-flag-reads-the-reference-and-the-time-as-sas.md``.
 
         Examples:
             Flag the last value before first exposure::
@@ -567,15 +570,16 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
 
         # Resolve reference date
+        # The order of study_day (SDTM-F13): dm=, then the pin, then the frame column.
         if dm is not None:
             ref_df = dm
             join_key = ["USUBJID"]
-        elif ref_col in df.columns:
-            ref_df = None
-            join_key = []
-        else:
+        elif ref_pin.upper() in self._pinned or ref_col not in df.columns:
             ref_df = self._require_pin(ref_pin.upper(), "baseline_flag", columns=[ref_col])
             join_key = self._pin_join_key(ref_pin.upper())
+        else:
+            ref_df = None
+            join_key = []
 
         # Join reference if needed
         _ref_tmp = f"__pin_{ref_col}__"
@@ -595,6 +599,16 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             ref_slim = ref_slim.rename({ref_col: _ref_tmp})
             df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True)
             ref_col_name = _ref_tmp
+            if ref_col in df.columns:
+                n_diff = df.filter(pl.col(ref_col).ne_missing(pl.col(_ref_tmp))).height
+                if n_diff:
+                    source = "dm=" if dm is not None else f"the pinned {ref_pin.upper()}"
+                    warnings.warn(
+                        f"baseline_flag('{target}'): {n_diff} row(s) hold a {ref_col} in the "
+                        f"frame that differs from {source}. The flag uses {source}, as "
+                        "study_day does; drop the frame column to remove this warning.",
+                        stacklevel=2,
+                    )
         else:
             ref_col_name = ref_col
 
