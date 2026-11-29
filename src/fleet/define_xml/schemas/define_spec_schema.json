@@ -1566,7 +1566,7 @@
             }
           ],
           "default": null,
-          "description": "Override for time-part imputation, separate from *impute*: ``\"first\"``, ``\"mid\"``, ``\"last\"``, an ``hh:mm:ss`` literal (admiral ``time_imputation``), or the name of a ``pl.Time`` column.",
+          "description": "Override for time-part imputation, separate from *impute*: ``\"first\"``, ``\"mid\"``, ``\"last\"``, an ``hh:mm:ss`` literal (admiral ``time_imputation``; ``hh:mm`` and a ``T`` in front, ``T12:00:00``, are accepted), or the name of a ``pl.Time`` column.",
           "title": "Impute Time"
         },
         "highest": {
@@ -2966,7 +2966,7 @@
             }
           ],
           "default": null,
-          "description": "Time-part imputation override (DTM only): ``\"first\"``, ``\"mid\"``, ``\"last\"``, an ``hh:mm:ss`` literal, or the name of a ``pl.Time`` column.",
+          "description": "Time-part imputation override (DTM only): ``\"first\"``, ``\"mid\"``, ``\"last\"``, an ``hh:mm:ss`` literal (``hh:mm`` and a ``T`` in front, ``T12:00:00``, are accepted), or the name of a ``pl.Time`` column.",
           "title": "Impute Time"
         },
         "highest": {
