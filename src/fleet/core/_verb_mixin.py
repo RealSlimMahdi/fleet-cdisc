@@ -3446,16 +3446,16 @@ class SharedVerbsMixin:
                 given as ``predecessor=("DM", dm)``.  A column that the
                 predecessor does not hold (one added in native Polars
                 after ``to_frame()``) gets a TODO stub.  With no pin and
-                no frame, Fleet cannot check, so no column is written as
-                a Predecessor: each carried column gets a TODO stub, a
-                pure copy keeps its ``assign`` block, and a warning says
-                why (LIN-F04, ADR-0077).  ADaM pipelines only.
+                no frame, Fleet cannot check, so the call raises
+                (LIN-F04, ADR-0077).  ADaM pipelines only.
 
         Returns:
             str: The define.yaml document.
 
         Raises:
-            VerbUsageError: When *dataset* is not a valid dataset name.
+            VerbUsageError: When *dataset* is not a valid dataset name, or
+                when *predecessor* names a dataset that is not pinned and
+                no frame is given.
 
         Examples:
             Freeze an inline DM prototype to a spec::
@@ -3490,8 +3490,6 @@ class SharedVerbsMixin:
             predecessor, pred_frame = predecessor
         pred_ds = predecessor.upper() if predecessor else None
         pred_cols: set[str] | None = None
-        # True when a predecessor is named and Fleet has no frame to check it against.
-        unchecked = False
         if pred_ds:
             if standard != "adam":
                 raise DerivationError(
@@ -3510,13 +3508,11 @@ class SharedVerbsMixin:
             elif pred_ds in pinned:
                 pred_cols = set(pinned[pred_ds][0].columns)
             else:
-                unchecked = True
-                warnings.warn(
-                    f"to_spec_yaml: no column is written as a Predecessor of {pred_ds}, "
-                    f"because {pred_ds} is not pinned and Fleet cannot check its columns. "
-                    f"Pin it (.pin({pred_ds!r}, ...)) or pass "
-                    f"predecessor=({pred_ds!r}, frame). Each carried column is a TODO stub.",
-                    stacklevel=2,
+                raise VerbUsageError(
+                    f"to_spec_yaml(predecessor={pred_ds!r}): {pred_ds} is not pinned, so "
+                    f"Fleet cannot check that {pred_ds} holds each column it would name "
+                    f"as a Predecessor. Pin it (.pin({pred_ds!r}, frame)) or pass "
+                    f"predecessor=({pred_ds!r}, frame)."
                 )
 
         try:
@@ -3605,7 +3601,6 @@ class SharedVerbsMixin:
                         and not block.get("ct")
                         and name_pattern.match(source)
                         and (root_cols is None or source in root_cols)
-                        and not unchecked
                         and (pred_cols is None or source in pred_cols)
                     ):
                         entry["origin"] = "Predecessor"
@@ -3646,13 +3641,6 @@ class SharedVerbsMixin:
                         "callable": f"TODO_{col}",
                     }
                 # status == "byproduct": metadata-only (auto-generated column).
-            elif pred_ds and unchecked:
-                comment = (
-                    f"TODO: {col} was not checked against {pred_ds}, which is not pinned. "
-                    f"Pin {pred_ds} or pass predecessor=({pred_ds!r}, frame), "
-                    "or give its derivation."
-                )
-                entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
             elif pred_ds and (pred_cols is None or col in pred_cols):
                 # Metadata-only carry-through — flowed in untouched.
                 entry["origin"] = "Predecessor"

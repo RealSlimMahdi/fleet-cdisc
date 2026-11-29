@@ -965,23 +965,17 @@ class TestPredecessorColumnsAreChecked:
             text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         assert "predecessor" not in self._entries(text)["BMIBL"]
 
-    def test_a_predecessor_that_cannot_be_checked_gives_stubs(self, custom):
-        """ADR-0077: with no pin and no frame, no column is written as a Predecessor."""
-        with pytest.warns(UserWarning, match="no column is written as a Predecessor of DM"):
-            text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")
-        entries = self._entries(text)
-        for name in ("USUBJID", "WEIGHT", "BMIBL", "CUSTFL"):
-            assert "predecessor" not in entries[name]
-            assert entries[name].get("origin") != "Predecessor"
-            assert entries[name]["derivation"]["callable"] == f"TODO_{name}"
-        assert "# TODO: BMIBL was not checked against DM, which is not pinned" in text
+    def test_a_predecessor_that_cannot_be_checked_is_refused(self, custom):
+        """ADR-0077: with no pin and no frame, Fleet cannot check, so the call stops."""
+        from fleet.core.exceptions import VerbUsageError
 
-    def test_an_unchecked_pure_copy_keeps_its_assign_block(self, dm):
-        """ADR-0077: a copy has a derivation to show, so it is no stub and no Predecessor."""
-        ns = dm.adam.adsl.assign("WEIGHTBL", source="WEIGHT")
-        with pytest.warns(UserWarning, match="no column is written as a Predecessor of DM"):
-            text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
-        entry = self._entries(text)["WEIGHTBL"]
-        assert "predecessor" not in entry
-        assert entry["derivation"]["algorithm"] == "assign"
-        assert entry["derivation"]["source"] == "WEIGHT"
+        with pytest.raises(VerbUsageError, match=r"DM is not pinned.*predecessor=\('DM', frame\)"):
+            custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")
+
+    def test_the_refusal_writes_no_file(self, custom, tmp_path):
+        from fleet.core.exceptions import VerbUsageError
+
+        path = tmp_path / "adsl.yaml"
+        with pytest.raises(VerbUsageError):
+            custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM", path=path)
+        assert not path.exists()

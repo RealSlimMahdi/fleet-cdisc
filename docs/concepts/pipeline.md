@@ -49,8 +49,8 @@ the spec columns were derived. For a variable that the define must document,
 prefer a `callable:` block in the spec. When you freeze the second chain with
 `to_spec_yaml(predecessor=...)`, pin the predecessor or give its frame
 (`predecessor=("DM", dm)`), so Fleet checks that it holds each column it
-names (LIN-F04). With no pin and no frame, Fleet writes no Predecessor: each
-carried column gets a TODO stub (ADR-0077).
+names (LIN-F04). With no pin and no frame, Fleet cannot check, and the call
+stops with a `VerbUsageError` (ADR-0077).
 
 ---
 

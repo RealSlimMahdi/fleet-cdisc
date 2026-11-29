@@ -1,4 +1,4 @@
-# A predecessor that cannot be checked is a TODO stub
+# A predecessor that cannot be checked is refused
 
 `to_spec_yaml(predecessor="DM")` writes a carried column as
 `origin: Predecessor`, `predecessor: DM.<name>`. Since LIN-F04 it checks that
@@ -18,28 +18,26 @@ traceability statement in the define.xml.
 
 Decided by Mahdi on 30 November 2026 (domain).
 
-- **With no pin and no frame, Fleet writes no Predecessor.** Each carried
-  column gets a TODO stub (`callable: TODO_<name>`) with a comment that says
-  it was not checked.
-- **A pure copy keeps its `assign` block.** `assign("TRT01P", source="ARM")`
-  has a derivation to show, so it is written as that block, with no
-  `origin: Predecessor`.
-- **One warning names the cause and the two ways out:** pin the dataset, or
-  pass `predecessor=("DM", frame)`.
+- **With no pin and no frame, the call raises `VerbUsageError`.** The message
+  names the dataset and the two ways out: pin it, or pass
+  `predecessor=("DM", frame)`.
+- **No YAML text and no file are written.**
 - The checked forms do not change.
 
 ## Considered options
 
 - **Keep the Predecessor with a warning.** Rejected: a wrong origin in a
-  submission document is worse than a stub that stops `from_spec`.
-- **Raise an error.** Rejected: the other blocks of the spec are still
-  useful, and a TODO stub is the form that `to_spec_yaml` already uses for a
-  variable it cannot document.
+  submission document is worse than a call that stops.
+- **Write a TODO stub for each carried column.** Chosen first, then
+  rejected on the same day. Every carried column, STUDYID and USUBJID
+  included, became a stub, and `from_spec` refused the spec. Nobody replaces
+  20 stubs by hand: the programmer adds the frame and runs again. So the
+  stubs acted as an error, but late, and they left a file that looks like a
+  result. A second run with the frame gives the same derivation blocks and
+  the correct Predecessor entries.
 
 ## Consequences
 
-- `to_spec_yaml(dataset="ADSL", predecessor="DM")` with no pin now gives a
-  spec that `from_spec` refuses until the stubs are replaced. A program that
-  used this form must pin DM or pass the frame.
-- The key variables (STUDYID, USUBJID) are stubs too in the unchecked form.
+- A program that used `to_spec_yaml(predecessor="DM")` with no pin now stops.
+  The fix is one argument.
 - #218 stays open: the lineage must still follow a frame across `to_frame()`.

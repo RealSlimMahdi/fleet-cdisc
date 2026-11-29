@@ -847,7 +847,7 @@ How the Origin **description** renders, per origin type:
   column present at the start of the chain. A column a verb added with no
   lineage (`merge`) gets a TODO stub, never a Predecessor. Fleet checks each
   column against the frame given, or against the pin of that name. With the
-  name only and no pin, it writes no Predecessor (ADR-0077). The emitted YAML
+  name only and no pin, the call stops with a `VerbUsageError` (ADR-0077). The emitted YAML
   stays the explicit, reviewable source of truth.
 - **`Derived`** describes the derivation in its `MethodDef`.
 - **`Assigned` / `Protocol`** show the `comment:` — e.g.
