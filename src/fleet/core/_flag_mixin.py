@@ -683,12 +683,18 @@ class FlagCriterionMixin:
         parts.append(f"Valid keywords: {sorted(_FLAG_CRITERIA_KEYWORDS)}.")
         raise DerivationError(" ".join(parts))
 
-    def _refuse_nan(self, label: str, condition: pl.Expr) -> None:
-        """Stop when a float column that *condition* reads holds NaN (ADR-0064).
+    def _refuse_nan(self, label: str, condition: pl.Expr, *, or_false: bool = False) -> None:
+        """Stop when *condition* is true on a record with NaN in a column it reads (ADR-0064).
 
         Polars orders NaN above each number, so ``AVAL > 100`` is true for
         NaN; SAS and R read the value as missing.  The verb cannot rewrite the
-        condition, so it reads the columns and stops.
+        condition, so it reads the columns and stops.  A condition that
+        handles NaN itself (``is_not_nan()``, ``fill_nan(None)``) is not true
+        on these records and runs.
+
+        With *or_false* a false result stops too: ``criterion`` writes "N"
+        for false, and a criterion on a missing value is missing (ADR-0033),
+        so only a null result (``fill_nan(None)``) is right there.
         """
         schema = self._lazy.collect_schema()
         cols = [
@@ -698,13 +704,20 @@ class FlagCriterionMixin:
         ]
         if not cols:
             return
-        counts = self._lazy.select(pl.col(cols).is_nan().sum()).collect().row(0, named=True)
+        result = condition.cast(pl.Boolean)
+        hit = result.is_not_null() if or_false else result.fill_null(False)
+        counts = (
+            self._lazy.select([(pl.col(c).is_nan() & hit).sum().alias(c) for c in cols])
+            .collect()
+            .row(0, named=True)
+        )
         bad = {c: n for c, n in counts.items() if n}
         if bad:
+            gives = "gives true or false" if or_false else "is true"
             raise DerivationError(
-                f"{label}: the condition reads NaN values {bad}. Polars orders NaN above each "
-                "number, so 'AVAL > 100' is true for NaN. Make them missing first: "
-                "derivation('AVAL', expression=pl.col('AVAL').fill_nan(None))."
+                f"{label}: the condition {gives} on records with a NaN value {bad}. Polars "
+                "orders NaN above each number, so 'AVAL > 100' is true for NaN. Make them "
+                "missing first: derivation('AVAL', expression=pl.col('AVAL').fill_nan(None))."
             )
 
     def _flag_ranked(
@@ -1115,7 +1128,7 @@ class FlagCriterionMixin:
                 f"criterion({number}): condition= gives {kind}, not true or false. Write a "
                 "comparison, for example pl.col('AVAL') >= 10."
             )
-        self._refuse_nan(f"criterion({number})", condition)
+        self._refuse_nan(f"criterion({number})", condition, or_false=True)
         col_crit = f"CRIT{number}"
         col_fl = f"CRIT{number}FL"
         col_fn = f"CRIT{number}FN"

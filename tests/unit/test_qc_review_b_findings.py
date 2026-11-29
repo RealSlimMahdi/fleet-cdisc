@@ -66,3 +66,42 @@ def test_bds_f07_flag_relative_condition_stops_on_nan():
             order_by=["ADY"],
             condition=pl.col("AVAL") > 100,
         )
+
+
+def test_bds_f07_a_condition_that_handles_nan_runs():
+    """BDS-F07: the NaN guard stops only a condition that is true on a NaN record."""
+    adlb = _adlb_with_nan()
+    guarded = pl.col("AVAL").is_not_nan() & (pl.col("AVAL") > 100)
+    filled = pl.col("AVAL").fill_nan(None) > 100
+
+    last = adlb.adam.flag(
+        "LASTFL", criteria="last", by=["USUBJID"], order_by=["ADY"], where=guarded
+    ).to_frame()
+    assert last["LASTFL"].to_list() == [None, None, "Y", None]
+
+    direct = adlb.adam.flag("HIFL", criteria=filled).to_frame()
+    assert direct["HIFL"].to_list() == [None, None, "Y", None]
+
+    after = adlb.adam.flag(
+        "POSTFL", criteria="after", by=["USUBJID"], order_by=["ADY"], condition=filled
+    ).to_frame()
+    assert after["POSTFL"].to_list() == [None, None, "Y", "Y"]
+
+    crit = adlb.adam.criterion(1, condition=filled, description="AVAL > 100").to_frame()
+    assert crit["CRIT1FL"].to_list() == ["N", None, "Y", "N"]
+
+    # The condition with no guard still stops: Polars reads NaN > 100 as true.
+    with pytest.raises(DerivationError, match=r"is true on records with a NaN value"):
+        adlb.adam.flag(
+            "LASTFL",
+            criteria="last",
+            by=["USUBJID"],
+            order_by=["ADY"],
+            where=pl.col("AVAL") > 100,
+        )
+
+
+def test_bds_f07_criterion_stops_when_a_nan_record_would_get_n():
+    """BDS-F07: criterion stops when the condition is false on a NaN record (it would give "N")."""
+    with pytest.raises(DerivationError, match=r"gives true or false on records with a NaN"):
+        _adlb_with_nan().adam.criterion(1, condition=pl.col("AVAL") < 100, description="AVAL < 100")

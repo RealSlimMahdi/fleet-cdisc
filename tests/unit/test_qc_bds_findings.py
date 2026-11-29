@@ -437,7 +437,7 @@ NAN_LAST = """\
 )
 def test_a_condition_on_nan_values_stops(call) -> None:
     """BDS-F07 sub-case B: Polars reads NaN > 100 as true, so a condition on NaN stops."""
-    with pytest.raises(DerivationError, match=r"reads NaN values \{'AVAL': 1\}"):
+    with pytest.raises(DerivationError, match=r"NaN value \{'AVAL': 1\}"):
         call(pl.from_repr(NAN_LAST)).to_frame()
 
 
