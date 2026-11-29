@@ -5,6 +5,8 @@ Each test names its finding ID (TLG-F16 to TLG-F21).
 
 from __future__ import annotations
 
+import re
+
 import polars as pl
 import pytest
 
@@ -19,7 +21,7 @@ from fleet.tlg import (
     Row,
     Statistic,
 )
-from fleet.tlg.render import ard_to_table_model
+from fleet.tlg.render import ard_to_table_model, render_html, render_rtf
 
 _ADSL = pl.from_repr("""
 ┌─────────┬────────┬───────┐
@@ -138,6 +140,37 @@ def test_soc_and_pt_rows_sort_by_name_by_default() -> None:
         "  DIZZINESS",
         "  HEADACHE",
     ]
+
+
+# ── TLG-F18 ───────────────────────────────────────────────────────────────────
+
+
+def test_rtf_and_html_count_cells_of_a_column_have_one_width() -> None:
+    """TLG-F18: 113 (94.2%), 8 (6.7%) and 105 (87.5%) are padded so the numbers align."""
+    ids = [f"S{i:03d}" for i in range(120)]
+    adsl = pl.DataFrame({"USUBJID": ids, "TRT01A": ["A"] * 120})
+    adae = pl.DataFrame(
+        {
+            "USUBJID": ids[:113],
+            "TRTA": ["A"] * 113,
+            "AEBODSYS": ["NERVOUS"] * 113,
+            "AEDECOD": ["HEADACHE"] * 105 + ["DIZZINESS"] * 8,
+        }
+    )
+    ard = adae.tlg.ae.t_soc_pt(adsl=adsl, spec=AESocPtSpec(adsl_group_col="TRT01A"))
+    model = ard_to_table_model(ard)
+    expected = ["113 (94.2%)", "\u00a0\u00a08 (\u00a06.7%)", "105 (87.5%)"]
+
+    html = render_html(model)
+    html_cells = re.findall(r'<td class="stat-cell">(.*?)</td>', html)
+    assert [c.replace("&#160;", "\u00a0") for c in html_cells] == expected
+
+    rtf = render_rtf(model).replace("\\u160?", "\u00a0")
+    rtf_cells = re.findall(r"\\qc (?:\\b )?([^\\]*\([^\\]*\))(?:\\b0)?\\cell", rtf)
+    assert rtf_cells == expected
+
+    # The padding is in the rendered text only.
+    assert [r.cells["A"] for r in model.rows] == ["113 (94.2%)", "8 (6.7%)", "105 (87.5%)"]
 
 
 # ── TLG-F19 ───────────────────────────────────────────────────────────────────

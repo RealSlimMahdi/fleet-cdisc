@@ -15,6 +15,12 @@ All notable changes to Fleet are documented here.
   shell does for SOC and PT rows. The count is over all columns of the
   table, and a tie sorts by name. The default order stays by name
   (ADR-0049).
+- TLG-F18: `render_rtf` and `render_html` (and the PDF made from the
+  HTML) pad the count cells of a column to one width with non-breaking
+  spaces: `113 (94.2%)` above `  8 ( 6.7%)`. The counts and the decimal
+  points are then in one vertical line in the Courier font. Before, each
+  cell was centred on its own width. The table model and the ARD do not
+  change.
 - TLG-F19: a `dataset_filter`, an `adsl_filter` or a header-row `filter`
   that names a column that is not in its frame raises `SchemaError`. The
   message names the spec field, the absent column and the columns that

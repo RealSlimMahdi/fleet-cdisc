@@ -81,6 +81,7 @@ Display contract (derived from NEST AET01 / pharma conventions)
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
@@ -1027,3 +1028,66 @@ def _cell_text(value: object) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return ""
     return level_text(value)
+
+
+# ------------------------------------------------------------------ #
+# Count cell alignment (fixed-width renderers)                         #
+# ------------------------------------------------------------------ #
+
+#: ``n``, ``n (xx.x%)``, ``n/N (xx.x%)``, each with an optional event count.
+_COUNT_CELL_RE = re.compile(r"(\d+)(?:/(\d+))?(?: \(([<>]?\d+(?:\.\d+)?)%\))?(?: (\d+))?")
+
+#: Padding character: a non-breaking space, which HTML and Word keep.
+_PAD = "\u00a0"
+
+
+def count_cell_aligner(model: TableModel) -> Callable[[str, str], str]:
+    """Return a function that pads the count cells of a column to one width.
+
+    A renderer with a fixed-width font centres each cell.  When all the
+    count cells of a column have the same width, the counts and the
+    decimal points are in one vertical line, as a SAS fixed-width format
+    (``put(n, 3.) || ' (' || put(pct, 5.1) || '%)'``).  The count, the
+    denominator, the percentage and the event count are each padded on
+    the left to the largest width in the column.  A cell that is not a
+    count cell (a mean, a range, an empty cell) is not changed, and the
+    model is not changed.
+
+    Args:
+        model: The full table model (all pages), so that each page has
+            the same widths.
+
+    Returns:
+        Callable[[str, str], str]: ``pad(column_label, cell_text)``
+            gives the padded text.
+
+    Examples:
+        ``pad = count_cell_aligner(model)`` then ``pad("A", "8 (6.7%)")``
+        gives ``"  8 ( 6.7%)"`` when the column also holds
+        ``"113 (94.2%)"`` (the padding is a non-breaking space).
+    """
+    widths: dict[str, list[int]] = {}
+    for col in model.columns:
+        col_widths = [0, 0, 0, 0]
+        for row in model.rows:
+            match = _COUNT_CELL_RE.fullmatch(row.cells.get(col.label, ""))
+            if match:
+                col_widths = [max(w, len(g or "")) for w, g in zip(col_widths, match.groups())]
+        widths[col.label] = col_widths
+
+    def pad(column_label: str, text: str) -> str:
+        match = _COUNT_CELL_RE.fullmatch(text)
+        if not match or column_label not in widths:
+            return text
+        n, den, pct, events = match.groups()
+        wn, wd, wp, we = widths[column_label]
+        out = n.rjust(wn, _PAD)
+        if wd:
+            out += f"/{den.rjust(wd, _PAD)}" if den else _PAD * (wd + 1)
+        if wp:
+            out += f" ({pct.rjust(wp, _PAD)}%)" if pct else _PAD * (wp + 4)
+        if we:
+            out += f" {events.rjust(we, _PAD)}" if events else _PAD * (we + 1)
+        return out
+
+    return pad
