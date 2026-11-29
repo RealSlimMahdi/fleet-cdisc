@@ -284,6 +284,10 @@ class TLGBuilder:
         template's spec class.  Listing templates (e.g. ``ael01``)
         materialise via :meth:`to_listing`.
 
+        The id must be a template of this namespace.  ``dmt01`` on
+        ``df.tlg.ds`` raises, although both namespaces have a method
+        ``t_summary``.
+
         **Ordering**: call ``template()`` *before* row/stat/format verbs.
         It swaps the builder's spec class, so state accumulated earlier
         is re-validated against — and interpreted by — the new target's
@@ -328,8 +332,15 @@ class TLGBuilder:
             new._template_fn = meta.func
             new._spec_cls = meta.spec_cls or SummarySpecBase
         else:
+            # Inside the function: _runner imports the namespace modules,
+            # and these import _builder.
+            from ._runner import NAMESPACE_CLASSES
+
             spec_classes = getattr(self._namespace_cls, "_builder_specs", {})
-            if meta.method not in spec_classes:
+            # Nine namespaces have a t_summary, so the method name alone
+            # does not prove that the template belongs here.
+            owner = NAMESPACE_CLASSES.get(meta.namespace)
+            if owner is not self._namespace_cls or meta.method not in spec_classes:
                 raise SchemaError(
                     f"Template {template_id!r} ({meta.namespace}.{meta.method}) does "
                     f"not belong to this namespace ({self._context})."

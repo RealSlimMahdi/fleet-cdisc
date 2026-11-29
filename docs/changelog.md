@@ -63,6 +63,12 @@ All notable changes to Fleet are documented here.
   cause with no death. The ARD has one `N` row (label `N deaths`) for each
   arm and cause. Before, a cell printed `1 (50.0%)` below a column header
   `N=4`, and the ARD did not hold the denominator (ADR-0039).
+- TLG-F03: `.template()` raises `SchemaError` for a template id of an
+  other namespace: `adsl.tlg.ds.template("dmt01")` names `dm.t_summary`
+  and stops. Before, the check compared only the method name, so an id
+  whose method is `t_summary` passed on each namespace that has this
+  method: `dmt01` on `df.tlg.ds` made the disposition table, and the saved
+  spec carried `template: dmt01`.
 
 ### QC report of 9 November 2026: lineage and spec
 

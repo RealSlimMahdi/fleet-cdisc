@@ -11,6 +11,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
+from fleet.core.exceptions import SchemaError
 from fleet.tlg import AESocPtSpec, GroupPool, LBAbnormalSpec
 from fleet.tlg.render import ard_to_table_model
 
@@ -151,3 +152,39 @@ def test_the_cause_of_death_cells_show_the_deaths_denominator() -> None:
     assert cells["Total Number of Deaths"] == {"A": "1 (25.0%)", "B": "2 (50.0%)"}
     assert cells["ADVERSE EVENT"] == {"A": "1/1 (100.0%)", "B": "1/2 (50.0%)"}
     assert cells["PROGRESSIVE DISEASE"] == {"A": "0/1", "B": "1/2 (50.0%)"}
+
+
+# ── TLG-F03 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F03 = pl.from_repr("""
+┌─────────┬────────┬─────┬─────┬──────────────┬───────────────┐
+│ USUBJID ┆ TRT01A ┆ SEX ┆ AGE ┆ EOSSTT       ┆ DCSREAS       │
+│ ---     ┆ ---    ┆ --- ┆ --- ┆ ---          ┆ ---           │
+│ str     ┆ str    ┆ str ┆ i64 ┆ str          ┆ str           │
+╞═════════╪════════╪═════╪═════╪══════════════╪═══════════════╡
+│ S01     ┆ A      ┆ F   ┆ 34  ┆ COMPLETED    ┆ null          │
+│ S02     ┆ A      ┆ M   ┆ 51  ┆ DISCONTINUED ┆ ADVERSE EVENT │
+│ S03     ┆ B      ┆ F   ┆ 47  ┆ COMPLETED    ┆ null          │
+└─────────┴────────┴─────┴─────┴──────────────┴───────────────┘
+""")
+
+
+@pytest.mark.parametrize(
+    ("namespace", "template_id", "owner"),
+    [("ds", "dmt01", "dm.t_summary"), ("ae", "mht01", "mh.t_summary")],
+)
+def test_a_template_id_of_another_namespace_raises(
+    namespace: str, template_id: str, owner: str
+) -> None:
+    """TLG-F03: a shared method name (t_summary) does not make the id valid."""
+    builder = getattr(_ADSL_F03.tlg, namespace)
+
+    with pytest.raises(SchemaError, match=rf"{template_id}.*{owner}.*does\s+not belong"):
+        builder.template(template_id)
+
+
+def test_a_template_id_of_the_same_namespace_is_accepted() -> None:
+    """TLG-F03: the id of the namespace still gives its table."""
+    ard = _ADSL_F03.tlg.ds.template("dst01").to_ard()
+
+    assert ard["context"].unique().to_list() == ["t_ds_disposition"]
