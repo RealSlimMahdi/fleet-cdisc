@@ -81,6 +81,7 @@ Display contract (derived from NEST AET01 / pharma conventions)
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
@@ -210,6 +211,24 @@ def _sub_threshold(pct_str: str) -> str:
     return f"<{10**-decimals:.{decimals}f}" if decimals else "<1"
 
 
+def _super_threshold(pct_str: str) -> str:
+    """``">99.9"``-style display for a percentage below 100 that rounds to 100.
+
+    The threshold matches the display precision: ``"100.0"`` → ``">99.9"``,
+    ``"100.00"`` → ``">99.99"``, ``"100"`` → ``">99"``.
+    """
+    decimals = len(pct_str.split(".")[1]) if "." in pct_str else 0
+    return f">{100 - 10**-decimals:.{decimals}f}"
+
+
+def _rounds_up_to_all(pct_str: str, pct_raw: float | None) -> bool:
+    """Whether a percentage below 100 displays as 100 (not all subjects)."""
+    try:
+        return pct_raw is not None and pct_raw < 100 and float(pct_str) == 100.0
+    except ValueError:
+        return False
+
+
 def _formats_to_zero(pct_str: str) -> bool:
     """Whether a formatted percentage string displays as zero."""
     try:
@@ -218,18 +237,21 @@ def _formats_to_zero(pct_str: str) -> bool:
         return False
 
 
-def _merge_n_pct(n_val: str, pct_val: str) -> str:
+def _merge_n_pct(n_val: str, pct_val: str, pct_raw: float | None = None) -> str:
     """Merge n and pct formatted values into ``"n (xx.x%)"`` string.
 
     A missing percentage (no denominator) shows the count alone — never
     a fabricated ``0%``.  A zero count shows no percentage, as a SAS
     PROC REPORT shell.  A nonzero count whose percentage displays as
-    zero renders the sub-threshold form ``"n (<0.1%)"``.  A ``%`` that
-    the pct format already carries (``"xx.x%"``) is not doubled.
+    zero renders the sub-threshold form ``"n (<0.1%)"``.  A percentage
+    below 100 that displays as 100 renders ``"n (>99.9%)"``, so that
+    ``100.0%`` means all subjects.  A ``%`` that the pct format already
+    carries (``"xx.x%"``) is not doubled.
 
     Args:
         n_val: Formatted n count string.
         pct_val: Formatted percentage string.
+        pct_raw: The unrounded percentage, when known.
 
     Returns:
         str: Merged display string.
@@ -247,6 +269,8 @@ def _merge_n_pct(n_val: str, pct_val: str) -> str:
         # n > 0 with a computed denominator ⇒ the true pct is > 0; it
         # merely rounds below the display precision.
         return f"{n_str} ({_sub_threshold(pct_str)}%)"
+    if _rounds_up_to_all(pct_str, pct_raw):
+        return f"{n_str} ({_super_threshold(pct_str)}%)"
     return f"{n_str} ({pct_str}%)"
 
 
@@ -257,6 +281,8 @@ def _pct_display(pct_str: str, pct_raw: float | None) -> str:
         return ""
     if pct_raw is not None and pct_raw > 0 and _formats_to_zero(pct_str):
         return f"{_sub_threshold(pct_str)}%"
+    if _rounds_up_to_all(pct_str, pct_raw):
+        return f"{_super_threshold(pct_str)}%"
     return f"{pct_str}%"
 
 
@@ -303,15 +329,15 @@ def _collect_cell_stats(
 def _count_cell(stats: dict[str, tuple[str, float | None]]) -> str:
     """One count cell: ``n (%)``, ``n/N (%)``, plus the event count."""
     n_str = stats.get("n", ("", None))[0].strip()
-    pct_str = stats.get("pct", ("", None))[0]
+    pct_str, pct_raw = stats.get("pct", ("", None))
     if "N" in stats:
         # Per-cell denominator (LBT04): the reader must see N.
         den_str = stats["N"][0].strip()
         if not n_str or _formats_to_zero(n_str) or not den_str or _formats_to_zero(den_str):
             return f"{n_str or '0'}/{den_str or '0'}"
-        merged = _merge_n_pct(den_str, pct_str)
+        merged = _merge_n_pct(den_str, pct_str, pct_raw)
         return f"{n_str}/{merged}"
-    cell = _merge_n_pct(n_str, pct_str) if "pct" in stats else n_str
+    cell = _merge_n_pct(n_str, pct_str, pct_raw) if "pct" in stats else n_str
     events = stats.get("n_events", ("", None))[0].strip()
     if events and cell and not _formats_to_zero(cell):
         cell = f"{cell} {events}"
@@ -362,7 +388,7 @@ def _stat_rows(
             cells = {
                 arm: _merge_n_pct(
                     per_arm.get(arm, {}).get("n", ("", None))[0],
-                    per_arm.get(arm, {}).get("pct", ("", None))[0],
+                    *per_arm.get(arm, {}).get("pct", ("", None)),
                 )
                 for arm in arm_order
             }
@@ -1002,3 +1028,66 @@ def _cell_text(value: object) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return ""
     return level_text(value)
+
+
+# ------------------------------------------------------------------ #
+# Count cell alignment (fixed-width renderers)                         #
+# ------------------------------------------------------------------ #
+
+#: ``n``, ``n (xx.x%)``, ``n/N (xx.x%)``, each with an optional event count.
+_COUNT_CELL_RE = re.compile(r"(\d+)(?:/(\d+))?(?: \(([<>]?\d+(?:\.\d+)?)%\))?(?: (\d+))?")
+
+#: Padding character: a non-breaking space, which HTML and Word keep.
+_PAD = "\u00a0"
+
+
+def count_cell_aligner(model: TableModel) -> Callable[[str, str], str]:
+    """Return a function that pads the count cells of a column to one width.
+
+    A renderer with a fixed-width font centres each cell.  When all the
+    count cells of a column have the same width, the counts and the
+    decimal points are in one vertical line, as a SAS fixed-width format
+    (``put(n, 3.) || ' (' || put(pct, 5.1) || '%)'``).  The count, the
+    denominator, the percentage and the event count are each padded on
+    the left to the largest width in the column.  A cell that is not a
+    count cell (a mean, a range, an empty cell) is not changed, and the
+    model is not changed.
+
+    Args:
+        model: The full table model (all pages), so that each page has
+            the same widths.
+
+    Returns:
+        Callable[[str, str], str]: ``pad(column_label, cell_text)``
+            gives the padded text.
+
+    Examples:
+        ``pad = count_cell_aligner(model)`` then ``pad("A", "8 (6.7%)")``
+        gives ``"  8 ( 6.7%)"`` when the column also holds
+        ``"113 (94.2%)"`` (the padding is a non-breaking space).
+    """
+    widths: dict[str, list[int]] = {}
+    for col in model.columns:
+        col_widths = [0, 0, 0, 0]
+        for row in model.rows:
+            match = _COUNT_CELL_RE.fullmatch(row.cells.get(col.label, ""))
+            if match:
+                col_widths = [max(w, len(g or "")) for w, g in zip(col_widths, match.groups())]
+        widths[col.label] = col_widths
+
+    def pad(column_label: str, text: str) -> str:
+        match = _COUNT_CELL_RE.fullmatch(text)
+        if not match or column_label not in widths:
+            return text
+        n, den, pct, events = match.groups()
+        wn, wd, wp, we = widths[column_label]
+        out = n.rjust(wn, _PAD)
+        if wd:
+            out += f"/{den.rjust(wd, _PAD)}" if den else _PAD * (wd + 1)
+        if wp:
+            out += f" ({pct.rjust(wp, _PAD)}%)" if pct else _PAD * (wp + 4)
+        if we:
+            out += f" {events.rjust(we, _PAD)}" if events else _PAD * (we + 1)
+        return out
+
+    return pad

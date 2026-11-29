@@ -1538,7 +1538,7 @@
           "then": "2"
         },
         {
-          "when": {"op":"gt","args":[{"op":"signif","args":[{"var":"AVAL"}]},1.71]},
+          "when": {"op":"ge","args":[{"op":"signif","args":[{"var":"AVAL"}]},1.71]},
           "then": "1"
         },
         {

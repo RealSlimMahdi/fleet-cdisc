@@ -277,3 +277,19 @@ def test_c1_231_no_bare_example_section_in_the_source() -> None:
     src = Path(fleet.__file__).parent
     bare = [str(f.relative_to(src)) for f in src.rglob("*.py") if "Example::" in f.read_text()]
     assert bare == []
+
+
+def test_sdtm_f01_a_float_code_maps_by_its_sas_text() -> None:
+    """SDTM-F01: a SAS numeric 1.0 matches the key "1", as SAS PUT does."""
+    ae = pl.from_repr("""
+┌─────┐
+│ r   │
+│ --- │
+│ f64 │
+╞═════╡
+│ 1.0 │
+│ 2.0 │
+└─────┘
+""")
+    out = ae.sdtm.ae_aerel(source="r", aerel_map={"1": "Y", "2": "N"}).to_frame()
+    assert out["AEREL"].to_list() == ["Y", "N"]

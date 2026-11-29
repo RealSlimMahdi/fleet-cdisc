@@ -31,5 +31,5 @@ fleet tlg run aet01.yaml --data ADAE=adae.parquet --adsl adsl.parquet --adsl-gro
 
 - A table on ADSL now shows `TRT01A` as `group1`, not `TRTA`. The golden ARDs of `dmt01`, `dst01`, `dtht01` and `ent01` changed in that column only.
 - Code that passed `groupby="TRTA"` on an ADSL with a `TRTA` alias still runs. The alias is no longer needed.
-- In a crossover, `adsl_group_col: TRT01A` gives the period 1 N. The SAP must support it; for a by-period N, derive a period-level denominator.
+- In a crossover, `adsl_group_col: TRT01A` gives the period 1 N. The SAP must support it; for a by-period N, derive a period-level denominator. A table gives one `UserWarning` with the count of subjects whose analysis arm is not their ADSL arm, because n can then be larger than N; it does not stop, so a crossover table runs and a parallel study shows the data error (Mahdi, TLG-F08). The message says that the counts and the percentages of these arms are probably wrong.
 - References: CDISC ADaMIG 1.3, section 3.1.4 (ADSL treatment variables `TRTxxP`, `TRTxxA`) and section 3.3.2 (BDS `TRTP`, `TRTA`); CDISC ADaM OCCDS 1.1 (`TRTA` on OCCDS).

@@ -69,15 +69,14 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         tracer: str | None = None,
         pipeline: str | None = None,
         ref_region: str = "Whole Cerebellum",
-        round_digits: int | None = 2,
+        round_digits: int | None = None,
     ) -> Self:
         """Convert amyloid PET SUVR to the Centiloid scale.
 
         ``Centiloid = slope * SUVR + intercept``.  Provide either *slope* and
         *intercept* directly or *tracer* + *pipeline* for a built-in lookup.
         A SUVR of zero or below gives a null value (admiralneuro
-        ``compute_centiloid`` stops on it). The value is rounded half away
-        from zero (SAS ``ROUND``, ADR-0025).
+        ``compute_centiloid`` stops on it).
 
         Args:
             target: Name of the output column.
@@ -87,7 +86,10 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             tracer: Tracer name for built-in lookup.
             pipeline: Pipeline name for built-in lookup.
             ref_region: Reference region (default ``"Whole Cerebellum"``).
-            round_digits: Decimal places to round to (default ``2``).
+            round_digits: Decimal places to round to, half away from zero
+                (SAS ``ROUND``). The default ``None`` keeps full precision
+                (ADR-0025). A QC program that rounds compares with
+                ``fleet compare --abs-tol`` (PROC COMPARE ``METHOD=ABSOLUTE CRITERION=``).
 
         Returns:
             Self: The namespace with *target* appended.
@@ -162,6 +164,9 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         Returns:
             Self: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When the cut-offs do not strictly descend.
+
         Examples:
             Derive MMSE category::
 
@@ -188,6 +193,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             9 and below severe). Other schemes are in use, for example mild 21-26
             and moderate 10-20; take the cut-offs from the SAP.
         """
+        if not normal_threshold > mild_threshold > moderate_threshold > 0:
+            raise DerivationError(
+                f"mmse_category(): the cut-offs {normal_threshold}, {mild_threshold}, "
+                f"{moderate_threshold} do not strictly descend. Give normal > mild > moderate > 0."
+            )
         score = pl.col(score_col).cast(pl.Float64).fill_nan(None)
         return self._chain(
             pl.when(score > 30)
@@ -281,6 +291,9 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         Returns:
             Self: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When the cut-offs do not strictly descend.
+
         Examples:
             Derive MoCA category::
 
@@ -295,6 +308,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
             Soc. 2005;53:695-699: a total of 26 or more is normal. The MCI lower
             bound of 18 is not fixed by the instrument; check the SAP.
         """
+        if not normal_threshold > mci_threshold > 0:
+            raise DerivationError(
+                f"moca_category(): the cut-offs {normal_threshold}, {mci_threshold} do not "
+                "strictly descend. Give normal > mci > 0."
+            )
         score = pl.col(score_col).cast(pl.Float64).fill_nan(None)
         return self._chain(
             pl.when(score > 30)
@@ -346,6 +364,12 @@ class NeuroNamespace(SharedADaMVerbsMixin):
                                  general_col="PANSSGEN")
                     .to_frame()
                 )
+
+        References:
+            Kay SR, Fiszbein A, Opler LA. The positive and negative syndrome scale
+            (PANSS) for schizophrenia. Schizophr Bull. 1987;13(2):261-276: the total is
+            the sum of the positive, negative and general psychopathology scales
+            (ADR-0009 keeps the verb as grandfathered).
         """
         schema = self._lazy.collect_schema()
         for col in (positive_col, negative_col, general_col):

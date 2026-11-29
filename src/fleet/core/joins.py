@@ -49,6 +49,39 @@ def require_columns(
         )
 
 
+def refuse_key_types(
+    verb: str,
+    left: dict[str, pl.DataType],
+    right: dict[str, pl.DataType],
+    keys: Sequence[str],
+    *,
+    where: tuple[str, str],
+) -> None:
+    """Raise when a join key is text on one side and numeric, or Float and Integer, on the other.
+
+    Polars cannot join a String key with a number, nor an integer key with
+    a float key. SAS stops on a BY variable that is character on one side
+    and numeric on the other.
+    """
+    for key in keys:
+        ltype, rtype = left[key], right[key]
+        if ltype == rtype or pl.Null in (ltype, rtype):
+            continue
+        if ltype.is_numeric() and rtype.is_numeric() and ltype.is_float() == rtype.is_float():
+            continue
+        if ltype.is_numeric() and rtype.is_numeric():
+            raise DerivationError(
+                f"{verb}: key '{key}' is {ltype} in {where[0]} and {rtype} in {where[1]}. "
+                "SAS has one numeric type, but Polars does not join a whole number with a "
+                f"decimal number. Cast one side first: pl.col('{key}').cast(pl.Float64)."
+            )
+        raise DerivationError(
+            f"{verb}: key '{key}' is {ltype} in {where[0]} and {rtype} in {where[1]}. Cast one "
+            "side first, as SAS stops on a BY variable that is character on one side and "
+            "numeric on the other."
+        )
+
+
 def require_frames(verb: str, value: object, *, name: str = "from_dataset") -> None:
     """Raise ``VerbUsageError`` unless *value* is a DataFrame or a non-empty list of them."""
     items = value if isinstance(value, list) else [value]
@@ -130,6 +163,8 @@ class JoinCheck:
     left: pl.LazyFrame
     right: pl.LazyFrame
     validate: str | None
+    #: A sentence added to the ``validate=`` error, for a namespace with its own key rule.
+    note: str = ""
 
     def explain_validation(self) -> str | None:
         """The repeated keys that broke ``validate=``, or ``None`` when this join did not."""
@@ -142,7 +177,7 @@ class JoinCheck:
                 return (
                     f"{self.verb}(validate={self.validate!r}): the {side} frame has more than "
                     f"one row for {len(labels)} value(s) of {', '.join(self.keys)} "
-                    f"({_shown(labels)})."
+                    f"({_shown(labels)})." + (f" {self.note}" if self.note else "")
                 )
         return None
 

@@ -332,6 +332,81 @@ def test_date_with_a_time_it_cannot_read_keeps_the_date_and_warns() -> None:
     assert out["EXSTDTC"].to_list() == ["2021-03-15", "2021-03-16"]
 
 
+def test_date_refuses_a_number_for_a_dtc_target() -> None:
+    """SDTM-F02: a SAS date 5000 is not the year 5000; date() asks for the origin."""
+    raw = pl.from_repr("""
+┌────────┬────────┐
+│ SUBJID ┆ BRTHDT │
+│ ---    ┆ ---    │
+│ str    ┆ i64    │
+╞════════╪════════╡
+│ 001    ┆ 5000   │
+│ 003    ┆ 12000  │
+└────────┴────────┘
+""")
+    with pytest.raises(DerivationError, match=r"date\('BRTHDTC'\): BRTHDT is a number"):
+        raw.sdtm.date("BRTHDTC", source="BRTHDT")
+
+
+def test_date_writes_a_datetime_source_with_no_fraction() -> None:
+    """SDTM-F06: a Datetime source gives 19 characters, as SAS E8601DT. does."""
+    raw = pl.from_repr("""
+┌─────────┬─────────────────────┬────────────┐
+│ USUBJID ┆ EXSTDTM             ┆ EXSTDT     │
+│ ---     ┆ ---                 ┆ ---        │
+│ str     ┆ datetime[μs]        ┆ date       │
+╞═════════╪═════════════════════╪════════════╡
+│ S1      ┆ 2024-03-15 10:30:05 ┆ 2024-03-15 │
+│ S2      ┆ 2024-03-15 00:00:00 ┆ null       │
+└─────────┴─────────────────────┴────────────┘
+""")
+    out = (
+        raw.sdtm.date("EXSTDTC", source="EXSTDTM")
+        .date("EXENDTC", source="EXSTDT", time="10:00")
+        .to_frame()
+    )
+    assert out["EXSTDTC"].to_list() == ["2024-03-15T10:30:05", "2024-03-15T00:00:00"]
+    assert out["EXENDTC"].to_list() == ["2024-03-15T10:00", "-----T10:00"]
+
+
+def test_date_with_time_warns_once_for_one_unreadable_date() -> None:
+    """SDTM-F08: one bad value gives one warning, not one for each use of the date text."""
+    import warnings
+
+    raw = pl.from_repr("""
+┌─────────┬────────────┬─────────┐
+│ USUBJID ┆ EXSTDAT    ┆ EXSTTIM │
+│ ---     ┆ ---        ┆ ---     │
+│ str     ┆ str        ┆ str     │
+╞═════════╪════════════╪═════════╡
+│ S1      ┆ UNK        ┆ 08:00   │
+│ S2      ┆ 2024-01-01 ┆ 09:00   │
+└─────────┴────────────┴─────────┘
+""")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        out = raw.sdtm.date("EXSTDTC", source="EXSTDAT", time="EXSTTIM").to_frame()
+
+    assert out["EXSTDTC"].to_list() == [None, "2024-01-01T09:00"]
+    assert len([w for w in caught if "not ISO 8601" in str(w.message)]) == 1
+
+
+def test_date_names_an_absent_source_column() -> None:
+    """SDTM-F12: a typo in source= gives a Fleet error with a hint."""
+    raw = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ AESTDAT    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-03-20 │
+└─────────┴────────────┘
+""")
+    for target in ("AESTDTC", "AESTDT"):
+        with pytest.raises(DerivationError, match=rf"date\('{target}'\).*AESTDAT_.*AESTDAT"):
+            raw.sdtm.date(target, source="AESTDAT_")
+
+
 # ── .adam.date() to a date-time (c1-65) and bounds (c1-66) ────────────────────
 
 

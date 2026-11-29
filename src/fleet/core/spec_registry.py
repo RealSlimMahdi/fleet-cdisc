@@ -208,13 +208,16 @@ class SpecVariableBase(BaseModel):
         An explicit ``null`` on an optional key is refused: it reads as the
         key left out, so ``assign`` with ``value: null`` would copy the
         column, while the verb refuses ``assign(value=None)`` (ADR-0007).
-        A required key that takes ``None`` (``end_date: null``) keeps it.
+        A required key that takes ``None`` (``end_date: null``) keeps it, and
+        so does a key with a default that is not ``None``: there ``null`` is
+        a value of its own (``shift`` with ``missing_value: null``).
         """
         algo = type(self)._algo
         nulls = sorted(
             f.name
             for f in algo.params
             if not f.required
+            and f.default is None
             and f.kwarg in self.model_fields_set
             and getattr(self, f.kwarg, None) is None
         )
@@ -841,6 +844,14 @@ def _spec_block(var: SpecVariableBase) -> dict[str, Any]:
     the variable level of a define.yaml.
     """
     data = var.model_dump(by_alias=True, exclude_none=True, exclude_unset=True)
+    # An explicit null on a key with another default is a value: keep it.
+    for f in type(var)._algo.params:
+        if (
+            f.default is not None
+            and f.kwarg in var.model_fields_set
+            and getattr(var, f.kwarg, None) is None
+        ):
+            data[f.name] = None
     data.pop("target", None)
     for meta in _META_FIELDS:
         data.pop(meta, None)
@@ -1186,7 +1197,8 @@ def render_formal_expression(
         args.append(repr(target))
     for f in algo.params:
         value = params.get(f.name)
-        if value is not None:
+        # An explicit null on a key with another default is part of the call.
+        if value is not None or (f.name in params and f.default is not None):
             args.append(f"{f.kwarg}={value!r}")
     return f"{dotted}({', '.join(args)})"
 
@@ -1196,8 +1208,54 @@ def render_formal_expression(
 # --------------------------------------------------------------------- #
 
 
+def is_frame_callable(ref: str) -> bool:
+    """Whether a ``callable:`` reference is a frame ``@derivation`` (it may write several columns)."""
+    from fleet.core._resolve_callable import resolve_callable
+
+    try:
+        return getattr(resolve_callable(ref), "kind", None) == "frame"
+    except Exception:
+        return False
+
+
+def _dispatch_from_callable(ns: Any, var: SpecVariableBase) -> Any:
+    """``from_callable:``: the callable of an earlier variable wrote this target.
+
+    The function does not run again (ADR-0054).  The target must be in the
+    frame, and the named variable must come from a ``callable:`` block.
+    ``from_spec`` holds back a block that names a later ``callable:`` block
+    (a column the function changed that is earlier in the frame) and checks
+    it after that block ran.
+    """
+    from fleet.core.exceptions import SpecError
+
+    first = str(var.from_callable)
+    node = next(
+        (
+            n
+            for n in reversed(getattr(ns, "_lineage", []))
+            if n.name == first and n.spec and n.spec.get("callable")
+        ),
+        None,
+    )
+    if node is None:
+        raise SpecError(
+            f"from_callable: {first!r} names no variable derived earlier by a callable: "
+            f"block. Put the callable: block of {first} before {var.target}."
+        )
+    if var.target not in ns._lazy.collect_schema().names():
+        raise SpecError(
+            f"from_callable: the callable {node.spec['callable']!r} of {first} does not "
+            f"write {var.target}. Add {var.target} to its targets, or give "
+            f"{var.target} its own derivation."
+        )
+    return ns
+
+
 def _dispatch_derivation(ns: Any, var: SpecVariableBase) -> Any:
     """``callable:`` resolves a registered Derivation or dotted path; else the expression."""
+    if var.from_callable:
+        return _dispatch_from_callable(ns, var)
     if var.callable:
         from fleet.core._resolve_callable import resolve_callable
 
@@ -1264,7 +1322,9 @@ _DURATION_TEXT = ((set(), "Duration from {start} to {end}, in {unit}."),)
 #: ``duration`` on a ``*DY`` target in days is a study day (no day 0), not a span.
 _STUDY_DAY_TEXT = "Study day of {end} relative to {start}."
 _DERIVATION_TEXT = (({"expression"}, "Derived as: {expression}."),)
-_CALLABLE_FIELD = (("callable", str | None, None),)
+#: ``from_callable: <first target>`` names the variable whose ``callable:`` writes
+#: this target too: the frame function runs one time (ADR-0054, LIN-F02).
+_CALLABLE_FIELD = (("callable", str | None, None), ("from_callable", str | None, None))
 
 
 # --------------------------------------------------------------------- #
@@ -1360,7 +1420,7 @@ spec_verb(
 spec_verb(
     "derivation",
     standard="sdtm",
-    one_of=("expression", "callable"),
+    one_of=("expression", "callable", "from_callable"),
     extra=_CALLABLE_FIELD,
     dispatch=_dispatch_derivation,
     description=(
@@ -1388,7 +1448,7 @@ spec_verb(
 spec_verb(
     "derivation",
     standard="adam",
-    one_of=("expression", "callable"),
+    one_of=("expression", "callable", "from_callable"),
     extra=_CALLABLE_FIELD,
     dispatch=_dispatch_derivation,
     description=(
@@ -1628,7 +1688,7 @@ spec_verb(
 #: inline only, except the dotted verbs registered above (issues #89, #90).
 SPEC_UNSUPPORTED: dict[str, set[str]] = {
     "sdtm": {
-        "study_day",  # pin-based reference join; no spec form yet (duration gives a day 0)
+        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
         "export_supp",  # terminal exporter; fleet run calls it for qualifier variables
         "baseline_flag",  # inline flag sugar; no per-variable spec semantics yet
         "epoch_assign",  # trial-design lookup (TrialDesignMixin)
@@ -1654,7 +1714,7 @@ SPEC_UNSUPPORTED: dict[str, set[str]] = {
         "verbs",  # discoverability helper, not a derivation
     },
     "adam": {
-        "study_day",  # pin-based reference join; no spec form yet (duration gives a day 0)
+        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
         "source",  # variadic carry-through sugar; to_spec_yaml writes it as assign
         "join_adsl",  # variadic pin sugar; a define.yaml uses merge
         "merge_adsl",  # pin sugar; a define.yaml uses merge

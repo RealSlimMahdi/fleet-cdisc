@@ -295,6 +295,8 @@ class PinMixin:
             PinError: If the domain is not pinned, with an actionable
                 message telling the user what to add.  Also catchable as
                 ``LookupError``.
+            DerivationError: If a name of *columns* is not in the pinned
+                frame.
         """
         pinned: dict[str, tuple[pl.DataFrame, list[str]]] = getattr(self, "_pinned", {})
         key = domain.upper()
@@ -305,6 +307,9 @@ class PinMixin:
             )
         df, join_key = pinned[key]
         if columns is not None:
+            from fleet.core.joins import require_columns
+
+            require_columns(f"{verb}()", columns, df.columns, where=f"the pinned {key}")
             needed = list(dict.fromkeys(join_key + columns))
             df = df.select([c for c in needed if c in df.columns])
         return df

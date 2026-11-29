@@ -98,6 +98,9 @@ class VariableNode:
         spec: Ready-made define.yaml ``derivation:`` block when the
             variable was produced by ``from_spec()`` (the validated spec
             fields round-trip verbatim).  Takes precedence over *params*.
+        sources_declared: ``False`` when the sources are unknown: a frame
+            ``@derivation`` with no ``sources=``.  ``trail()`` then shows
+            ``(not declared)``, not ``(literal)``.
     """
 
     name: str
@@ -108,6 +111,7 @@ class VariableNode:
     pin_sources: list[PinDependency] = field(default_factory=list)
     params: dict[str, Any] | None = None
     spec: dict[str, Any] | None = None
+    sources_declared: bool = True
 
     @property
     def cdisc_ref(self) -> str:

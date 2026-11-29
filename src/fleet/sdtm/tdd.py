@@ -166,6 +166,13 @@ class TrialVisit(BaseModel):
     tvstrl: RuleExpression = ""
     tvenrl: RuleExpression = ""
 
+    @model_validator(mode="after")
+    def no_day_zero(self) -> TrialVisit:
+        # SDTMIG 3.4 section 4.4.4: a study day has no Day 0 (SDTM-F16).
+        if self.visitdy == 0:
+            raise ValueError("VISITDY 0: a study day has no Day 0 (SDTMIG 3.4 section 4.4.4).")
+        return self
+
 
 class TrialParameter(BaseModel):
     """One row in the TS (Trial Summary) domain."""
@@ -193,6 +200,16 @@ class TrialParameter(BaseModel):
     tsvalcd: str = ""
     tsvcdref: str = ""
     tsvcdver: str = ""
+
+    @model_validator(mode="after")
+    def value_or_null_flavor(self) -> TrialParameter:
+        # SDTMIG 3.4 section 7.4 (TS): TSVALNF holds the null flavor when TSVAL is null.
+        if not self.tsval.strip() and not self.tsvalnf.strip():
+            raise ValueError(
+                f"TS {self.tsparmcd}: give tsval=, or tsvalnf= (for example NA, UNK, PINF) "
+                "when there is no value (SDTMIG 3.4 section 7.4)."
+            )
+        return self
 
 
 class TrialCriterion(BaseModel):
@@ -353,6 +370,17 @@ class TrialArms(BaseModel):
         for armcd, orders in by_arm.items():
             if len(orders) != len(set(orders)):
                 raise ValueError(f"TAETORD for {armcd} must be unique, got {sorted(orders)}")
+        return self
+
+    @model_validator(mode="after")
+    def check_one_arm_name(self) -> TrialArms:
+        # SDTMIG 3.4 section 7.2 (TA): ARM is the name of ARMCD, one name for one code.
+        names: dict[str, set[str]] = {}
+        for a in self.arms:
+            names.setdefault(a.armcd, set()).add(a.arm)
+        for armcd, arm_names in names.items():
+            if len(arm_names) > 1:
+                raise ValueError(f"ARMCD {armcd} has two ARM names: {sorted(arm_names)}.")
         return self
 
     def to_polars(self) -> pl.DataFrame:

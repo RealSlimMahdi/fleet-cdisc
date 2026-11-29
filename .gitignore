@@ -40,6 +40,9 @@ outputs/**/*.json
 # Ruff cache
 .ruff_cache/
 
+# Mypy cache
+.mypy_cache/
+
 # Ignore parquet files and HTML files in the outputs directory and its subdirectories
 outputs/**/*.csv
 outputs/**/*.parquet

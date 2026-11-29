@@ -54,6 +54,7 @@ null gives null, and a filter or a `when` treats null as false.
 | `AGE < 65`                      | true                   | null                                                       |
 | `.flag("YNGFL", criteria=...)`  | Y                      | null (`false_value="N"` gives N)                           |
 | `case_when` with `else_=">=65"` | `<65` (first branch)   | `>=65` (no branch matches, so the `else_` value)           |
+| `pl.when(AGE < 65)` and an `otherwise` branch | `<65` (first branch) | the `otherwise` value; give a second `when` instead |
 | `AGE = .` / `AGE IS MISSING`    | `missing(AGE)`         | `pl.col("AGE").is_null()`                                  |
 | `PROC SORT` (ascending)         | missing sorts first    | `sort()` puts nulls first; `nulls_last=True` puts them last |
 

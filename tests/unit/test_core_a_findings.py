@@ -1115,7 +1115,7 @@ def test_c1_43_a_frame_derivation_that_drops_rows_is_noted(caplog):
 
     from fleet.core.derivation import derivation
 
-    @derivation(targets=["FLG"])
+    @derivation(targets=["FLG"], changes_rows=True)  # LIN-F03: a row change is declared
     def ml_core_a_drop_rows(df: pl.DataFrame) -> pl.DataFrame:
         return df.filter(pl.col("AGE") > 60).with_columns(pl.lit("Y").alias("FLG"))
 

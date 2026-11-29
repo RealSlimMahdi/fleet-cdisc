@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self
 import polars as pl
 
 from fleet.core.exceptions import DerivationError, VerbUsageError
+from fleet.core.joins import require_frames
 
 from ._mixins import SharedADaMVerbsMixin
 from .utils import (
@@ -88,6 +89,50 @@ if TYPE_CHECKING:
 
 #: The grades that ``combine_grades`` accepts (admiral ``derive_var_atoxgr``).
 _GRADES = frozenset({"0", "1", "2", "3", "4"})
+
+
+def _constant(name: str, value: Any, schema: pl.Schema, verb: str) -> pl.Expr:
+    """A ``set_values_to`` constant, in the dtype of the existing column (BDS-F13).
+
+    A column of dtype Null (made with ``pl.lit(None)``) has no type yet, so
+    the constant keeps its own.  A value that the column type cannot hold (a
+    code that an Enum does not list, 300 for Int8) gives a ``DerivationError``.
+    """
+    dtype = schema.get(name)
+    if dtype is None or dtype == pl.Null or value is None:
+        return pl.lit(value).alias(name)
+    is_text = dtype in (pl.String, pl.Categorical) or isinstance(dtype, pl.Enum)
+    is_number = dtype.is_numeric()
+    fits = (
+        isinstance(value, str)
+        if is_text
+        else not isinstance(value, str)
+        and (not is_number or isinstance(value, int | float))
+        and not (dtype.is_integer() and isinstance(value, float) and not value.is_integer())
+    )
+    if not fits:
+        raise DerivationError(
+            f"{verb}(): set_values_to gives {value!r} ({type(value).__name__}) for {name}, "
+            f"which is {dtype} in the dataset. Give a value of that type."
+        )
+    try:
+        pl.select(pl.lit(value).cast(dtype))
+    except (pl.exceptions.InvalidOperationError, pl.exceptions.ComputeError) as err:
+        raise DerivationError(
+            f"{verb}(): set_values_to gives {value!r} for {name}, which is {dtype} in the "
+            "dataset, and this type cannot hold the value. Give a value that the type can "
+            f"hold, or change the type of {name} first."
+        ) from err
+    return pl.lit(value).cast(dtype).alias(name)
+
+
+def _require_round_digits(label: str, round_digits: object) -> None:
+    """Refuse a *round_digits* that is not a whole number or None."""
+    if round_digits is None or (
+        isinstance(round_digits, int) and not isinstance(round_digits, bool)
+    ):
+        return
+    raise VerbUsageError(f"{label}: round_digits= is a whole number or None, got {round_digits!r}.")
 
 
 def _post_baseline_only(
@@ -164,7 +209,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
             target: Name of the output column (e.g. ``"BASE"``).
             aval: Analysis value column (default ``"AVAL"``).
             baseline_flag: Flag column indicating the baseline record.
-            by: Partition columns (default ``["USUBJID", "PARAMCD"]``).
+            by: Partition columns (default ``["USUBJID", "PARAMCD"]``, and
+                ``BASETYPE`` when the column is in the dataset).
             strict: Raise when a group has multiple baseline-flagged
                 records (default ``True``).
 
@@ -174,6 +220,12 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Raises:
             DerivationError: When ``strict=True`` and at least one group
                 carries more than one baseline-flagged record.
+
+        References:
+            ADaMIG 1.3, section 3.3.4: BASE is the baseline value of the
+            record within its BASETYPE.  admiral template ``ad_advs.R``:
+            ``derive_var_base(by_vars = exprs(STUDYID, USUBJID, PARAMCD,
+            BASETYPE))``.
 
         Examples:
             Propagate baseline AVAL to all records::
@@ -187,14 +239,29 @@ class AdamNamespace(SharedADaMVerbsMixin):
         """
         import warnings
 
-        grps = [by] if isinstance(by, str) else list(by or ["USUBJID", "PARAMCD"])
+        if not (by is None or isinstance(by, str | list | tuple)):
+            raise VerbUsageError(
+                f"baseline('{target}'): by= is a column name or a list of names, got "
+                f"{type(by).__name__} {by!r}."
+            )
         schema_names = self._lazy.collect_schema().names()
+        if by is None:
+            grps = ["USUBJID", "PARAMCD"]
+            if "BASETYPE" in schema_names:
+                grps.append("BASETYPE")
+        else:
+            grps = [by] if isinstance(by, str) else list(by)
+        nan_as_null = bool(aval in schema_names and self._lazy.collect_schema()[aval].is_float())
+        base_expr = baseline(
+            aval=aval,
+            baseline_flag_col=baseline_flag,
+            group_by=grps,
+            target=target,
+            nan_as_null=nan_as_null,
+        )
         if baseline_flag not in schema_names or any(g not in schema_names for g in grps):
             # Missing columns — defer to _chain's verb-attributed error.
-            return self._chain(
-                baseline(aval=aval, baseline_flag_col=baseline_flag, group_by=grps, target=target),
-                verb="baseline",
-            )
+            return self._chain(base_expr, verb="baseline")
         dup_groups = (
             self._lazy.filter(pl.col(baseline_flag) == "Y")
             .group_by(grps)
@@ -221,10 +288,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 f"{detail} Taking the maximum flagged value per group (strict=False).",
                 stacklevel=2,
             )
-        return self._chain(
-            baseline(aval=aval, baseline_flag_col=baseline_flag, group_by=grps, target=target),
-            verb="baseline",
-        )
+        return self._chain(base_expr, verb="baseline")
 
     # ------------------------------------------------------------------ #
     # 10. chg — change from baseline                                      #
@@ -348,8 +412,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive Body Mass Index: ``weight_kg / (height_cm / 100) ** 2``.
 
-        The value keeps full precision.  A height of 0 gives null, as SAS
-        gives a missing value for a division by zero.
+        The value keeps full precision.  A weight or a height that is not
+        above 0 gives null (SAS gives a missing value for a division by
+        zero).  Text columns are read as numbers.
 
         Args:
             target: Name of the output column.
@@ -361,9 +426,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When a height is above 0 and under 3: it
+                cannot be in cm (a height in metres).
+
         References:
             admiral ``compute_bmi`` (pharmaverse): full precision, NA for height 0.
             ADR-0025: a derived value is rounded only when the call says so.
+            ADR-0013: the verb stops when a value cannot be in its unit.
 
         Examples:
             Compute BMI from weight and height::
@@ -374,10 +444,24 @@ class AdamNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        _require_round_digits(f"bmi('{target}')", round_digits)
+        self._refuse_height_in_metres(f"bmi('{target}')", height)
         return self._chain(
             _bmi_expr(weight=weight, height=height, target=target, round_digits=round_digits),
             verb="bmi",
         )
+
+    def _refuse_height_in_metres(self, label: str, height: str) -> None:
+        """Stop when a height is above 0 and under 3: no person is under 3 cm (ADR-0013)."""
+        if height not in self._lazy.collect_schema().names():
+            return
+        h = pl.col(height).cast(pl.Float64, strict=False)
+        n_small = self._lazy.select(((h > 0) & (h < 3)).sum()).collect().item()
+        if n_small:
+            raise DerivationError(
+                f"{label}: {n_small} {height} value(s) are under 3. Height must be in cm; "
+                f"a value in metres needs pl.col('{height}') * 100 first."
+            )
 
     # ------------------------------------------------------------------ #
     # 14. nrind — normal range indicator                                   #
@@ -440,6 +524,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         trtsdt: str,
         trtedt: str,
         open_ended: bool = True,
+        missing_adt: Literal["Y", "null"] = "Y",
     ) -> Self:
         """Set *target* to ``"Y"`` when *adt* is within [trtsdt, trtedt].
 
@@ -457,13 +542,18 @@ class AdamNamespace(SharedADaMVerbsMixin):
             trtsdt: Treatment start date column.
             trtedt: Treatment end date column.
             open_ended: Treat null *trtedt* as open-ended (default ``True``).
+            missing_adt: ``"Y"`` (default): a null *adt* with a non-null
+                *trtsdt* gives ``"Y"``, as admiral (a record with no date
+                cannot be shown to be off treatment).  ``"null"``: such a
+                record gets null.  A partial ``--DTC`` reads as a null date.
 
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
         References:
             admiral ``derive_var_ontrtfl`` (start compared with time when
-            both are date-times); ADR-0011 and ADR-0022.
+            both are date-times; a missing start date with a treatment start
+            gives "Y"); ADR-0011, ADR-0022 and ADR-0065.
 
         Examples:
             Derive on-treatment flag::
@@ -482,6 +572,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 trtedt=trtedt,
                 target=target,
                 open_ended=open_ended,
+                missing_adt=missing_adt,
                 dtypes=self._lazy.collect_schema(),
             ),
             verb="on_treatment",
@@ -498,17 +589,29 @@ class AdamNamespace(SharedADaMVerbsMixin):
         baseline_cat: str,
         post_cat: str,
         sep: str = " to ",
+        missing_value: str | None = "NULL",
     ) -> Self:
         """Derive a categorical shift label: ``"<baseline><sep><post>"``.
+
+        A missing category reads as *missing_value*, so the record stays in
+        the shift table: a null BNRIND and ANRIND ``"LOW"`` give
+        ``"NULL to LOW"``.
 
         Args:
             target: Name of the output column (e.g. ``"SHIFT1"``).
             baseline_cat: Column with baseline category (e.g. ``"BNRIND"``).
             post_cat: Column with post-baseline category (e.g. ``"NRIND"``).
             sep: Separator string (default ``" to "``).
+            missing_value: Text for a missing category (default ``"NULL"``,
+                as admiral).  ``None`` gives a null shift when a category
+                is missing.
 
         Returns:
             AdamNamespace: The namespace with *target* appended.
+
+        References:
+            admiral ``derive_var_shift(missing_value = "NULL")`` (pharmaverse).
+            ADR-0065.
 
         Examples:
             Create a shift variable from baseline and post normal range::
@@ -521,7 +624,13 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 )
         """
         return self._chain(
-            _shift_expr(baseline_cat=baseline_cat, post_cat=post_cat, target=target, sep=sep),
+            _shift_expr(
+                baseline_cat=baseline_cat,
+                post_cat=post_cat,
+                target=target,
+                sep=sep,
+                missing_value=missing_value,
+            ),
             verb="shift",
         )
 
@@ -540,6 +649,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Derive Body Surface Area in m², at full precision.
 
+        A weight or a height that is not above 0 gives null.
+
         Args:
             target: Name of the output column.
             weight: Column containing weight in kg.
@@ -553,9 +664,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Returns:
             AdamNamespace: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When *method* is unknown, or a height is above
+                0 and under 3: it cannot be in cm (a height in metres).
+
         References:
             admiral ``compute_bsa`` (pharmaverse): full precision.
             ADR-0025: a derived value is rounded only when the call says so.
+            ADR-0013: the verb stops when a value cannot be in its unit.
 
         Examples:
             Compute BSA using the Mosteller formula::
@@ -566,6 +682,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        _require_round_digits(f"bsa('{target}')", round_digits)
+        self._refuse_height_in_metres(f"bsa('{target}')", height)
         return self._chain(
             _bsa_expr(
                 weight=weight,
@@ -735,7 +853,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
         Args:
             by: Group columns of the summary.
             analysis_var: Column to summarise (default ``"AVAL"``).
-            set_values_to: Constant columns on each new record.
+            set_values_to: Constant columns on each new record.  A constant
+                for an existing column must have its type (ADR-0066).
             stat: Summary statistic.
             where: Filter on the source records of the summary.
 
@@ -760,16 +879,21 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 )
         """
         stat_lower = stat.lower()
+        value = pl.col(analysis_var)
+        value_dtype = self._lazy.collect_schema().get(analysis_var)
+        if value_dtype is not None and value_dtype.is_float():
+            value = value.fill_nan(None)  # NaN is missing, as SAS and R (ADR-0064)
         agg_map = {
-            "mean": pl.col(analysis_var).mean(),
-            "sum": pl.when(pl.col(analysis_var).count() > 0).then(pl.col(analysis_var).sum()),
-            "min": pl.col(analysis_var).min(),
-            "max": pl.col(analysis_var).max(),
-            "median": pl.col(analysis_var).median(),
-            "count": pl.col(analysis_var).count().cast(pl.Float64),
+            "mean": value.mean(),
+            "sum": pl.when(value.count() > 0).then(value.sum()),
+            "min": value.min(),
+            "max": value.max(),
+            "median": value.median(),
+            "count": value.count().cast(pl.Float64),
         }
         if stat_lower not in agg_map:
             raise DerivationError(f"Unknown stat '{stat}'. Supported: {', '.join(agg_map)}.")
+        self._require_columns("derive_summary_records(by=...)", [*by, analysis_var])
 
         df = self.to_frame()
         source = df
@@ -793,7 +917,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
         # Apply constant values to the summary rows
         for col_name, col_val in set_values_to.items():
             if not isinstance(col_val, pl.Expr):
-                summary = summary.with_columns(pl.lit(col_val).alias(col_name))
+                summary = summary.with_columns(
+                    _constant(col_name, col_val, df.schema, "derive_summary_records")
+                )
 
         # Align schemas before concat: add missing columns as null in both directions
         for c in df.columns:
@@ -881,6 +1007,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
             admiral ``derive_locf_records`` (pharmaverse) defines the three
             imputation modes. ADR-0029.
         """
+        if not isinstance(dataset_ref, pl.DataFrame):
+            raise VerbUsageError(
+                "derive_locf_records(): dataset_ref must be a DataFrame of the expected visits, "
+                f"got {type(dataset_ref).__name__}. Build it with pl.from_repr or pl.DataFrame."
+            )
         by = [by] if isinstance(by, str) else list(by)
         order = [order_by] if isinstance(order_by, str) else list(order_by)
         keep = list(keep_vars or [])
@@ -904,6 +1035,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
         if missing:
             raise DerivationError(f"derive_locf_records(): column(s) {missing} not in the dataset.")
 
+        if df.schema[analysis_var].is_float():
+            # NaN is missing, as SAS and R (ADR-0064): the record is imputed.
+            df = df.with_columns(pl.col(analysis_var).fill_nan(None))
         ref = dataset_ref.cast({c: df.schema[c] for c in ref_cols})
         ids = df.select([c for c in by if c not in ref_cols]).unique(maintain_order=True)
         expected = ids.join(ref, how="cross") if ids.width else ref
@@ -1003,7 +1137,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
 
         Args:
             by: Group columns that identify one new record.
-            set_values_to: Constant columns on the new records.
+            set_values_to: Constant columns on the new records.  Must hold
+                PARAMCD, as admiral; a constant for an existing column must
+                have its type (ADR-0066).
             parameter_filter: ``{alias: PARAMCD}`` pairs of the source
                 records.
             analysis_value: Expression of the aliases that gives AVAL.
@@ -1087,6 +1223,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 f"derive_param(): set_values_to holds an expression for {exprs}. Give a "
                 "constant for each column; compute AVAL with analysis_value=."
             )
+        if "PARAMCD" not in set_values_to:
+            raise DerivationError(
+                "derive_param(): set_values_to needs PARAMCD, the code of the new parameter, "
+                "for example set_values_to={'PARAMCD': 'BMI', 'PARAM': 'Body Mass Index'}."
+            )
 
         grps = [by] if isinstance(by, str) else list(by or ["USUBJID"])
         const_grps = [constant_by] if isinstance(constant_by, str) else list(constant_by or [])
@@ -1104,6 +1245,19 @@ class AdamNamespace(SharedADaMVerbsMixin):
             raise DerivationError(
                 f"derive_param(): alias(es) {shared} are in parameter_filter and in "
                 "constant_parameters. Give each alias once."
+            )
+        in_by = sorted((set(parameter_filter) | set(constants)) & set(grps))
+        if in_by:
+            raise DerivationError(
+                f"derive_param(): alias(es) {in_by} of parameter_filter or "
+                f"constant_parameters are names of by columns {grps}. Give another alias."
+            )
+        if from_dataset is None:
+            self._require_columns("derive_param(by=...)", grps)
+        else:
+            require_frames("derive_param()", from_dataset)
+            self._require_columns(
+                "derive_param(by=...)", grps, frame=from_dataset.lazy(), where="from_dataset"
             )
         df = self.to_frame()
 
@@ -1194,7 +1348,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
 
         # Apply set_values_to constants
         for col_name, col_val in set_values_to.items():
-            new_rows = new_rows.with_columns(pl.lit(col_val).alias(col_name))
+            new_rows = new_rows.with_columns(
+                _constant(col_name, col_val, df.schema, "derive_param")
+            )
 
         # Align schemas both ways: new set_values_to columns (e.g. DTYPE)
         # are added to the base frame instead of being silently dropped.
@@ -1229,6 +1385,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         unit_var: str,
         signif_dig: int = 15,
         indicators: dict[str, list[str]] | None = None,
+        missing_base: Literal["null", "uln"] = "null",
     ) -> Self:
         """Derive a toxicity grade, as admiral ``derive_var_atoxgr_dir``.
 
@@ -1238,10 +1395,17 @@ class AdamNamespace(SharedADaMVerbsMixin):
         follows the admiral ``case_when``: for example, a null ``BNRIND``
         counts as not abnormal and the ULN criteria apply, and CTCAE v5 INR
         takes the worse of the absolute and the baseline cut-offs (admiral
-        COMMENT: worst case, assume on anticoagulation).  The term and the
-        unit match without case.  A row with another unit, a null unit, no
-        criteria or a population no criteria cover gets a null grade.  Every
-        row stays, in its order.
+        COMMENT: worst case, assume on anticoagulation).  The term, the
+        unit and the indicator values (BNRIND) match without case.  A row
+        with another unit, a null unit, no criteria or a population no
+        criteria cover gets a null grade.  Every row stays, in its order.
+
+        Fleet follows the CTCAE text where admiral differs (ADR-0014):
+        triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1, GGT at
+        exactly 2.0 x an abnormal baseline is grade 1 (CTCAE v5), and a
+        liver term (ALT, AST, ALP, GGT, blood bilirubin; CTCAE v5 and v6)
+        with an abnormal BNRIND and no BASE gets a null grade, with a
+        warning (*missing_base*).
 
         The ``ctcae_*``, ``daids`` systems hold SI cut-offs (hemoglobin in
         g/L); the ``*_uscv`` systems hold US conventional units (g/dL).  A
@@ -1262,6 +1426,11 @@ class AdamNamespace(SharedADaMVerbsMixin):
             indicators: Values of the indicator params of the criteria
                 (default ``{"high_indicator": ["HIGH", "H"],
                 "low_indicator": ["LOW", "L"]}``).
+            missing_base: ``"null"`` (default): a liver term with an
+                abnormal BNRIND and no BASE gets a null grade, because CTCAE
+                grades it against the baseline value.  ``"uln"``: such a row
+                is graded against ULN, as a normal baseline, for a study
+                whose SAP states it.
 
         Returns:
             AdamNamespace: A fresh namespace wrapping the graded frame.
@@ -1270,16 +1439,21 @@ class AdamNamespace(SharedADaMVerbsMixin):
             DerivationError: When *direction* is not ``"L"`` or ``"H"``,
                 *signif_dig* is not a positive integer, or a needed column
                 is missing.
+            VerbUsageError: When *missing_base* is not ``"null"`` or ``"uln"``.
 
         Warns:
             UserWarning: Once, with the *term_var* values that have no
-                criteria in any direction (their grade is null).
+                criteria in any direction (their grade is null).  Once, with
+                the count of rows with an abnormal BNRIND and no BASE, when
+                *missing_base* is ``"null"``.
 
         References:
             admiral ``derive_var_atoxgr_dir`` and the metadata tables
             ``atoxgr_criteria_ctcv4/5/6`` and ``atoxgr_criteria_daids``
             (SI and USCV), admiral 1.4.1, where ``get_unit_expr`` is required;
             NCI CTCAE v4.03, v5.0, v6.0; DAIDS grading table v2.1. ADR-0028.
+            ADR-0014: the CTCAE text where admiral differs (BDS-F03, BDS-F08,
+            BDS-F10, BDS-F11).
 
         Examples:
             Grade low-direction anemia using CTCAE v5::
@@ -1296,6 +1470,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
         from .grading._registry import load_criteria
 
         criteria = load_criteria(system)
+        self._require_columns("atoxgr(term_var=...)", [term_var])
         df = self.to_frame()
         # Provide standard BNRIND defaults when no indicators are given.
         if indicators is None:
@@ -1312,6 +1487,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
             unit_var=unit_var,
             signif_dig=signif_dig,
             indicators=indicators,
+            missing_base=missing_base,
         )
         return self._materialise_then(graded)
 
@@ -1448,7 +1624,8 @@ class AdamNamespace(SharedADaMVerbsMixin):
                 def add_agegr1(df):
                     return df.with_columns(
                         pl.when(pl.col("AGE") < 65).then(pl.lit("<65"))
-                          .otherwise(pl.lit(">=65")).alias("AGEGR1")
+                          .when(pl.col("AGE") >= 65).then(pl.lit(">=65"))
+                          .alias("AGEGR1")  # a missing AGE stays missing
                     )
 
                 adsl = (

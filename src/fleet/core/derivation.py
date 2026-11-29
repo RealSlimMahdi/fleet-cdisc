@@ -24,7 +24,8 @@ Examples:
             return (
                 pl.when(pl.col("AGE") < 65)
                 .then(pl.lit("<65 yrs"))
-                .otherwise(pl.lit(">=65 yrs"))
+                .when(pl.col("AGE") >= 65)
+                .then(pl.lit(">=65 yrs"))  # a missing AGE stays missing
                 .alias("AGEGR1")
             )
 
@@ -82,6 +83,8 @@ class Derivation:
                        for ``kind="column"``).
         dotted_path:   Fully qualified import path for Define-XML MethodDef
                        (e.g. ``"examples.cdiscpilot01.adam.derivations.AGEGR1"``).
+        changes_rows:  ``True`` when a frame derivation may add or remove
+                       rows; Fleet refuses a row change that is not declared.
     """
 
     fn: Callable
@@ -90,6 +93,7 @@ class Derivation:
     targets: list[str]
     sources: list[str]
     dotted_path: str
+    changes_rows: bool = False
 
     def __call__(self, df: pl.DataFrame | None = None) -> pl.Expr | pl.DataFrame:
         """Invoke the wrapped function.
@@ -155,6 +159,7 @@ def _build_derivation(
     *,
     targets: list[str] | None = None,
     sources: list[str] | None = None,
+    changes_rows: bool = False,
 ) -> Derivation:
     """Wrap *fn* in a :class:`Derivation` and register it in the transform registry.
 
@@ -162,6 +167,7 @@ def _build_derivation(
         fn:            Function to wrap.
         targets:       Explicit output column list (inferred for column kind).
         sources:       Explicit input column list (inferred for column kind).
+        changes_rows:  The frame derivation may add or remove rows.
 
     Returns:
         The constructed :class:`Derivation` instance (also auto-registered).
@@ -207,6 +213,7 @@ def _build_derivation(
         targets=_targets,
         sources=_sources,
         dotted_path=dotted_path,
+        changes_rows=changes_rows,
     )
 
     register_transform(name, drv)
@@ -218,6 +225,7 @@ def derivation(
     *,
     targets: list[str] | None = None,
     sources: list[str] | None = None,
+    changes_rows: bool = False,
     **removed: Any,
 ) -> Derivation | Callable[[Callable], Derivation]:
     """Decorator that wraps a function as a typed :class:`Derivation` object.
@@ -228,7 +236,12 @@ def derivation(
 
         @derivation
         def AGEGR1() -> pl.Expr:
-            return pl.when(pl.col("AGE") < 65).then(pl.lit("<65 yrs")).otherwise(pl.lit(">=65 yrs"))
+            return (
+                pl.when(pl.col("AGE") < 65)
+                .then(pl.lit("<65 yrs"))
+                .when(pl.col("AGE") >= 65)
+                .then(pl.lit(">=65 yrs"))  # a missing AGE stays missing
+            )
 
     A column derivation writes to the column named as the function
     (``AGEGR1`` above).  An explicit ``.alias()`` on the expression wins.
@@ -255,6 +268,15 @@ def derivation(
     A new parameter row (``PARAMCD = "BMI"``) is not a derivation: use
     ``.adam.derive_param()``.
 
+    A frame derivation gets the full frame, so Fleet compares the frame
+    before and after the call.  A column that the function changes and
+    that is not in ``targets`` gets a lineage node and a warning, so
+    ``to_spec_yaml(predecessor=)`` does not write it as a Predecessor.  A
+    change in the number of rows is refused unless ``changes_rows=True``;
+    then each column that is not a target is recorded as written by the
+    derivation, because its values cannot be compared row by row
+    (ADR-0055).
+
     After decoration the function name is **auto-registered** in the Fleet
     transform registry, making it referenceable by name in YAML specs.
 
@@ -265,6 +287,8 @@ def derivation(
                        automatically for ``kind="column"`` derivations.
         sources:       Explicit list of input column names.  Inferred
                        automatically for ``kind="column"`` derivations.
+        changes_rows:  ``True`` when a frame derivation may add or remove
+                       rows (ADR-0055).
         **removed:     ``by=`` and ``set_values_to=`` are refused.
 
     Returns:
@@ -289,10 +313,10 @@ def derivation(
 
     if fn is not None:
         # Bare form: @derivation applied directly to the function.
-        return _build_derivation(fn, targets=targets, sources=sources)
+        return _build_derivation(fn, targets=targets, sources=sources, changes_rows=changes_rows)
 
     # Parameterised form: @derivation(...) — return a decorator.
     def _decorator(func: Callable) -> Derivation:
-        return _build_derivation(func, targets=targets, sources=sources)
+        return _build_derivation(func, targets=targets, sources=sources, changes_rows=changes_rows)
 
     return _decorator

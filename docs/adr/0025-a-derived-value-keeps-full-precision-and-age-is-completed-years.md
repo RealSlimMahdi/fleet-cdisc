@@ -19,3 +19,12 @@ The alpha audit (c1-76, c1-138, c1-77) found that `bmi`, `bsa`, `map`, `qtc` and
 - A SAP that says "round to one decimal, then classify" needs `round_digits=1` in the call.
 - A SAP that defines a decimal age (a PK covariate) needs `unit="decimal"`.
 - Outputs of existing pipelines change: BMI, BSA, MAP, QTc and AAGE gain decimals, and AAGE from dates becomes an integer that can be one year lower.
+
+## Amendment of 27 November 2026 (QC report of 9 November 2026, TA-F02 and TA-F05)
+
+- **Six more verbs keep full precision by default** (Mahdi, QC question Q4): `ophtha.logmar_to_etdrs`, `ophtha.etdrs_to_logmar`, `neuro.centiloid`, `metabolic.body_fat_pct`, `metabolic.waist_hip_ratio` and `metabolic.waist_height_ratio`. The default of `round_digits` is `None`, as admiralneuro `compute_centiloid` and admiralophtha, which do not round. Before, they rounded to 1, 4, 2, 1, 3 and 3 decimals, so logMAR 0.301 (69.95 letters) was stored as 70.0 and met "70 letters or more". A QC program that rounds compares with `fleet compare --abs-tol` (PROC COMPARE `METHOD=ABSOLUTE CRITERION=`).
+- **The 15-digit rule applies to each verb that compares a derived value with a bound.** `metabolic.bmi_category_adult` and `ophtha.bcva_criterion` compare at 15 significant digits, as `nrind`. 64 kg and 160 cm give a stored BMI of 24.999999999999996, which is now Overweight (WHO TRS 894), and logMAR 0.40 gives 64.99999999999999 letters, which now meets "65 or more". The stored value does not change. This differs from an admiral `derive_vars_cat` double program, which compares the raw value, on such subjects only.
+
+## Amendment of 29 November 2026 (QC report of 9 November 2026, DATE-F12)
+
+- **A reference date before the birth date follows admiral.** admiral `derive_vars_aage` and SAS `FLOOR(YRDIF(b, r, 'AGE'))` agree for each correct record. They differ for a reference date before birth, which is a data error: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1 in admiral and -2 in SAS. `age_between` counts the completed years of the span and keeps the sign (-1), and `adsl.age_from_dates` and `peds.age_years` give one warning at `to_frame()` with the count of such records. Before, the result was -2 with no warning.

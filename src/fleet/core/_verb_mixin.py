@@ -59,6 +59,7 @@ from fleet.core.exceptions import (
 from fleet.core.joins import (
     JoinCheck,
     name_hints,
+    refuse_key_types,
     refuse_repeated_keys,
     refuse_shared_columns,
     require_columns,
@@ -133,6 +134,24 @@ def _settle_on_fail(on_fail: str, summary: str, error: type[Exception]) -> None:
 
 
 _CLOCK_UNITS = {"seconds": (1, "S"), "minutes": (60, "M"), "hours": (3600, "H")}
+_MICROS = 1_000_000
+_MERGE_HOWS = ("left", "inner", "full", "right", "semi", "anti")
+
+
+def _source_text(source: str, dtype: pl.DataType | None) -> pl.Expr:
+    """Text form of a ``ct_map`` source: a Float writes as SAS ``BEST.``, so 1.0 gives "1"."""
+    from fleet.sdtm.utils import to_char
+
+    if dtype is None:
+        return pl.col(source).cast(pl.String)
+    return to_char(pl.col(source), dtype)
+
+
+def _key_text(key: object) -> str:
+    """Text form of a ``ct_map`` key, by the rule of :func:`_source_text`: 1.0 gives "1"."""
+    if isinstance(key, float) and key.is_integer():
+        return str(int(key))
+    return str(key)
 
 
 def _iso_sign(value: pl.Expr) -> pl.Expr:
@@ -140,21 +159,35 @@ def _iso_sign(value: pl.Expr) -> pl.Expr:
     return pl.when(value < 0).then(pl.lit("-")).otherwise(pl.lit(""))
 
 
-def _iso_clock(seconds: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
-    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of seconds (PT1H30M, -PT15M)."""
+def _iso_clock(micros: pl.Expr, unit: str, *, add_one: bool) -> pl.Expr:
+    """ISO 8601 duration ``[-]PTnHnMnS`` of a signed count of microseconds (PT1H30M, -PT0.25S).
+
+    The seconds keep a fraction that is not zero, as ISO 8601 allows in the
+    smallest component (``PT1.5S``).
+    """
     size, letter = _CLOCK_UNITS[unit]
+    size *= _MICROS
     if add_one:
-        seconds = pl.when(seconds >= 0).then(seconds + size).otherwise(seconds)
-    total = seconds.abs()
+        micros = pl.when(micros >= 0).then(micros + size).otherwise(micros)
+    total = micros.abs()
 
-    def part(value: pl.Expr, mark: str) -> pl.Expr:
-        return pl.when(value > 0).then(value.cast(pl.String) + pl.lit(mark)).otherwise(pl.lit(""))
+    def part(value: pl.Expr, text: pl.Expr, mark: str) -> pl.Expr:
+        return pl.when(value > 0).then(text + pl.lit(mark)).otherwise(pl.lit(""))
 
+    hours = total // (3600 * _MICROS)
+    minutes = total % (3600 * _MICROS) // (60 * _MICROS)
+    sec_micros = total % (60 * _MICROS)
+    fraction = (sec_micros % _MICROS).cast(pl.String).str.zfill(6).str.strip_chars_end("0")
+    sec_text = (sec_micros // _MICROS).cast(pl.String) + pl.when(fraction != "").then(
+        pl.lit(".") + fraction
+    ).otherwise(pl.lit(""))
     body = pl.concat_str(
-        part(total // 3600, "H"), part(total % 3600 // 60, "M"), part(total % 60, "S")
+        part(hours, hours.cast(pl.String), "H"),
+        part(minutes, minutes.cast(pl.String), "M"),
+        part(sec_micros, sec_text, "S"),
     )
     body = pl.when(total == 0).then(pl.lit(f"0{letter}")).otherwise(body)
-    return pl.when(seconds.is_null()).then(None).otherwise(_iso_sign(seconds) + "PT" + body)
+    return pl.when(micros.is_null()).then(None).otherwise(_iso_sign(micros) + "PT" + body)
 
 
 def _iso_days(days: pl.Expr, unit: str, *, add_one: bool, call: str, target: str) -> pl.Expr:
@@ -224,6 +257,39 @@ def _import_derivations_module(spec: DefineSpec, *, source: str, path: Path | No
 #: Variable-level metadata keys merged into the derivation dict so that
 #: algorithms like ``nsv`` can consume them.
 _SPEC_META_KEYS = ("label", "origin", "role", "evaluator")
+
+
+def _join_adsl_predecessors(
+    ns: Any, variables: list[Any], only: list[str] | None, omit: list[str] | None, context: str
+) -> Any:
+    """Join the declared ``predecessor: ADSL.<name>`` columns from the pinned ADSL.
+
+    A variable is joined only when it has no derivation, its ``predecessor:``
+    is ``ADSL.<its own name>``, the frame does not hold it and ADSL is
+    pinned.  The join is ``join_adsl``, so its checks apply (one record per
+    subject, key types).
+    """
+    if "ADSL" not in getattr(ns, "_pinned", {}):
+        return ns
+    columns = ns._lazy.collect_schema().names()
+    names = [
+        v.name
+        for v in variables
+        if not v.derivation
+        and str(v.predecessor or "").strip().upper() == f"ADSL.{v.name}".upper()
+        and v.name not in columns
+        and (only is None or v.name in only)
+        and v.name not in (omit or [])
+    ]
+    if not names:
+        return ns
+    try:
+        return ns.join_adsl(*names)
+    except Exception as err:
+        raise SpecError(
+            f"{context}: cannot join {names} from the pinned ADSL (predecessor: ADSL.<name>): "
+            f"{type(err).__name__}: {err}"
+        ) from err
 
 
 def _extract_spec_variables(
@@ -325,34 +391,122 @@ def _check_row_steps(steps: list[dict[str, Any]], names: list[str], context: str
             )
 
 
-def _spec_order_hazards(nodes: list[Any]) -> dict[str, str]:
+def _row_step_reads(ns: Any) -> list[tuple[int, str, set[str]]]:
+    """The columns each row step of the chain reads, with the place of the step.
+
+    One entry per step: the count of lineage nodes before it, the verb, and
+    the columns that its ``where`` (``whereclauses``) or its ``subset`` and
+    ``order_by`` (``nodup``) name.  A TODO step gives no column: ``from_spec``
+    refuses it.
+    """
+    from fleet.core.lineage import _expr_sources
+    from fleet.sdtm.utils import parse_expression
+
+    out: list[tuple[int, str, set[str]]] = []
+    steps = getattr(ns, "_row_steps", [])
+    for at, step in zip(getattr(ns, "_row_step_at", []), steps, strict=False):
+        cols: set[str] = set()
+        if step.get("algorithm") == "whereclauses":
+            try:
+                cols.update(_expr_sources(parse_expression(str(step.get("where")))))
+            except Exception:
+                pass
+        elif step.get("algorithm") == "nodup":
+            for key in ("subset", "order_by"):
+                value = step.get(key)
+                cols.update([value] if isinstance(value, str) else value or [])
+        out.append((at, str(step.get("algorithm")), cols))
+    return out
+
+
+def _spec_order_hazards(
+    nodes: list[Any],
+    root_cols: frozenset[str] | set[str] = frozenset(),
+    row_reads: list[tuple[int, str, set[str]]] | None = None,
+) -> dict[str, str]:
     """Targets whose frozen block cannot give the inline value, with the reason.
 
     ``to_spec_yaml`` writes the last step of each target, in frame order.
     That loses the inline value when a target is changed after another
     step read it, or when its last step reads the target itself after an
     earlier step wrote it (``AVAL`` from ``LBSTRESN``, then
-    ``AVAL.round(2)``).
+    ``AVAL.round(2)``).  A column of the input frame (*root_cols*) counts
+    as a write before the first step, so an input ``AVAL`` that a step
+    reads and a later step rounds is a hazard too (LIN-F01).  A row step
+    (*row_reads*, from ``_row_step_reads``) is a reader of the columns it
+    names: the frozen step runs on the last value of the column.  A frame
+    ``@derivation`` with no ``sources=`` is a reader of every column.
     """
     writes: dict[str, list[int]] = {}
+    # One call of a frame derivation gives one node per column it wrote: these
+    # nodes are one step, so none of them reads before another one writes.
+    call: list[int] = []
     for i, node in enumerate(nodes):
         writes.setdefault(node.name, []).append(i)
+        fn = (node.spec or {}).get("callable")
+        same = (
+            i > 0
+            and fn is not None
+            and fn == (nodes[i - 1].spec or {}).get("callable")
+            and node.name not in {nodes[j].name for j in range(i) if call[j] == call[i - 1]}
+        )
+        call.append(call[i - 1] if same else i)
+
+    def _reads(j: int, name: str) -> bool:
+        # A frame derivation with no sources= can read any column (LIN-F03).
+        return name in nodes[j].sources or not nodes[j].sources_declared
+
     hazards: dict[str, str] = {}
-    for name, idx in writes.items():
+    for name, verb_idx in writes.items():
+        idx = [-1, *verb_idx] if name in root_cols else verb_idx
         if len(idx) < 2:
             continue
         readers = sorted(
             {
                 nodes[j].name
                 for j in range(idx[0] + 1, idx[-1])
-                if name in nodes[j].sources and nodes[j].name != name
+                if _reads(j, name) and nodes[j].name != name and call[j] != call[idx[-1]]
+            }
+        )
+        # A row step at place `at` runs after node at - 1 and before node at.
+        readers += sorted(
+            {
+                f"the row step {verb}"
+                for at, verb, cols in row_reads or []
+                if name in cols and idx[0] < at <= idx[-1]
             }
         )
         if readers:
             hazards[name] = f"{name} is changed after {', '.join(readers)} read it"
-        elif name in nodes[idx[-1]].sources:
+        elif len(verb_idx) > 1 and _reads(idx[-1], name):
             hazards[name] = f"the last step of {name} reads {name}, which an earlier step wrote"
     return hazards
+
+
+def _study_day_block(node: Any, columns: list[str]) -> tuple[dict | None, str | None]:
+    """The ``duration`` block of a ``study_day`` node, or the reason it has none.
+
+    ``duration`` on a ``*DY`` target in days follows the same study-day
+    rule (no day 0, ADR-0008), so the block gives the inline value when the
+    reference date is a column of the frame (LIN-F07).
+
+    References:
+        SDTMIG 3.4, section 4.4.4 (Use of the Study Day Variables).
+    """
+    params = node.params or {}
+    date_col, ref_col = params.get("date_col"), params.get("ref_col")
+    if "ref_df" in params or not isinstance(date_col, str) or not isinstance(ref_col, str):
+        return None, None
+    if not node.name.endswith("DY"):
+        return None, None
+    if ref_col not in columns:
+        pin = str(params.get("ref_pin") or "the pin")
+        step = f"join_adsl({ref_col!r})" if pin == "ADSL" else f"a merge of {ref_col}"
+        return None, (
+            f"TODO: {node.name} reads {ref_col} from {pin}, which a block cannot "
+            f"name — add {step} first, or replace this stub."
+        )
+    return {"algorithm": "duration", "start": ref_col, "end": date_col}, None
 
 
 def _dtype_to_spec_type(dtype: pl.DataType | None) -> str:
@@ -516,7 +670,32 @@ class SharedVerbsMixin:
         self._validate_chain_exprs(exprs, verb)
         new = copy.copy(self)
         new._lazy = self._lazy.with_columns(list(exprs))
-        record_lineage(new, exprs, verb=verb, params=params)
+        record_lineage(new, exprs, verb=verb, params=params, before=self._lazy)
+        return new
+
+    def _chain_staged(
+        self,
+        staged: dict[str, pl.Expr],
+        exprs: list[pl.Expr],
+        *,
+        lineage: list[pl.Expr],
+        verb: str,
+    ) -> Self:
+        """Like ``_chain``, but *staged* temporary columns are written first, then dropped.
+
+        Polars cannot share a Python step (``map_batches``) between the
+        expressions of one ``with_columns``, so an expression that many
+        others read runs once per reader.  Written to a temporary column,
+        it runs once.  *lineage* holds the same expressions written on the
+        real source columns: validation and lineage use them, so no
+        temporary name leaks into an error or the lineage graph.
+        """
+        from fleet.core.lineage import record_lineage
+
+        self._validate_chain_exprs(tuple(lineage), verb)
+        new = copy.copy(self)
+        new._lazy = self._lazy.with_columns(**staged).with_columns(list(exprs)).drop(list(staged))
+        record_lineage(new, tuple(lineage), verb=verb, params=None, before=self._lazy)
         return new
 
     def _validate_chain_exprs(self, exprs: tuple[pl.Expr, ...], verb: str) -> None:
@@ -837,7 +1016,9 @@ class SharedVerbsMixin:
         Only *derived* variables appear; columns that pass through untouched
         from the source frame are not listed. When a variable is derived more
         than once, each derivation is shown in pipeline order. Variables with
-        no source column (e.g. hardcoded constants) are marked ``(literal)``.
+        no source column (e.g. hardcoded constants) are marked ``(literal)``;
+        a frame ``@derivation`` with no ``sources=`` is marked
+        ``(not declared)``, because Fleet cannot know what it read.
 
         Returns:
             Self: The same namespace instance (unchanged); call further
@@ -880,6 +1061,8 @@ class SharedVerbsMixin:
             covered = {col for dep in node.pin_sources for col in dep.source_cols}
             local = [src for src in node.sources if src not in covered]
             labels = [_label(dep) for dep in node.pin_sources]
+            if not node.sources_declared and not local and not labels:
+                labels = ["(not declared)"]
             entries.append((node.name, node.verb, [*local, *labels], node.domain))
         for dep in nodeless:
             entries.append((dep.target_col, dep.verb, [_label(dep)], dep.target_domain))
@@ -981,8 +1164,12 @@ class SharedVerbsMixin:
                 *source* (raw codes that need remapping).  Requires
                 *source*.  Keys match the text form of the value, so
                 ``{"1": "M"}`` and ``{1: "M"}`` both map a numeric 1; the
-                result is text.  A raw value outside the map is kept as
-                text, as SAS PUT with no OTHER= keeps it.
+                result is text.  A Float source is written as SAS
+                ``BEST.`` writes it, so a SAS numeric ``1.0`` matches the
+                key ``"1"``; a key ``"1.0"`` matches nothing, write
+                ``"1"``.  A raw value outside the map is kept as
+                text, as SAS PUT with no OTHER= keeps it (``9.0``
+                gives ``"9"``).
             ct_validator: Optional pre-built validator instance.
             validate_values: Controls the codelist check of the values the
                 column will hold (after *ct_map*).  ``None`` (default):
@@ -999,6 +1186,11 @@ class SharedVerbsMixin:
             DerivationError: When neither or both of *source* / *value*
                 are given.
             VerbUsageError: When *ct_map* is combined with *value*.
+
+        References:
+            SAS ``PUT(var, fmt.)``: a numeric 1 maps by the text ``1``
+            (``BEST.``), not ``1.0``.  SDTMIG 3.4 section 4.3: a variable
+            with controlled terminology holds the submission value.
 
         Examples:
             Copy, hardcode, and CT-map in one vocabulary::
@@ -1102,9 +1294,9 @@ class SharedVerbsMixin:
         # ── source path ──
         assert source is not None
         if ct_map:
-            text = pl.col(source).cast(pl.String)
+            text = _source_text(source, self._lazy.collect_schema().get(source))
             mapped = text.replace_strict(
-                {str(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
+                {_key_text(k): v for k, v in ct_map.items()}, default=text, return_dtype=pl.String
             )
             ns = self._chain(mapped.alias(target), verb=verb, params=lineage_params)
             ns = self._record_codelist(ns, ct_id, ct_cls, ct_validator)
@@ -1182,18 +1374,18 @@ class SharedVerbsMixin:
         if not valid_values:
             return False
 
+        values = pl.col(source)
+        if value_map:
+            values = _source_text(source, self._lazy.collect_schema().get(source))
         try:
             unique_vals = (
-                self._lazy.select(pl.col(source).drop_nulls().unique())
-                .collect()
-                .to_series()
-                .to_list()
+                self._lazy.select(values.drop_nulls().unique()).collect().to_series().to_list()
             )
         except pl.exceptions.PolarsError:
             # Source values not retrievable — validation did not happen.
             return False
         if value_map:
-            text_map = {str(k): v for k, v in value_map.items()}
+            text_map = {_key_text(k): v for k, v in value_map.items()}
             unique_vals = list(dict.fromkeys(text_map.get(str(v), str(v)) for v in unique_vals))
         # Null and blank are missing values, not CT findings.
         invalid = sorted(
@@ -1383,10 +1575,12 @@ class SharedVerbsMixin:
         Args:
             dataset: The ``pl.DataFrame`` / ``pl.LazyFrame`` to merge in.
             on: Key column name(s) for the join.
-            how: Join strategy (default ``"left"``).
+            how: Join strategy (default ``"left"``): ``"left"``,
+                ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
             keep: Optional columns of *dataset* to bring in, besides the
                 *on* key(s).  When ``None``, every column of *dataset* is
-                brought in.
+                brought in.  An empty list brings in no column, as in
+                ``merge_adsl``.
             where: Optional filter expression applied to *dataset*
                 before the join; it may use a column that *keep* leaves
                 out.
@@ -1398,7 +1592,11 @@ class SharedVerbsMixin:
             Self: The namespace continuing from the joined plan.
 
         Raises:
-            VerbUsageError: When *dataset* or *on* is missing.
+            VerbUsageError: When *dataset* or *on* is missing, or *how* is
+                not one of the six joins (for ``"outer"`` the message names
+                ``"full"``).
+            DerivationError: When a key is text on one side and numeric, or
+                Float on one side and Integer, on the other.
             DerivationError: When a *keep* entry is absent from *dataset*
                 (with a did-you-mean suggestion), or a non-key column is on
                 both sides.  At ``to_frame()``, when *validate* fails; the
@@ -1438,8 +1636,9 @@ class SharedVerbsMixin:
         where: str | pl.Expr | None = None,
         validate: Literal["m:1", "1:m", "1:1"] | None = None,
         verb: str = "merge",
+        note: str = "",
     ) -> Self:
-        """Implementation behind ``merge``."""
+        """Implementation behind ``merge``; *note* is added to the ``validate=`` error."""
         from fleet.sdtm.utils import parse_expression
 
         if isinstance(dataset, pl.LazyFrame):
@@ -1453,26 +1652,32 @@ class SharedVerbsMixin:
             )
         if on is None:
             raise VerbUsageError(f"{verb}() requires on= (join key column(s)).")
+        if how not in _MERGE_HOWS:
+            hint = (
+                "Use how='full': it gives one key column, as SAS MERGE."
+                if how == "outer"
+                else "A cross join has no key; SAS MERGE has none either."
+            )
+            raise VerbUsageError(
+                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. {hint}"
+            )
         on_list = [on] if isinstance(on, str) else list(on)
         self._require_columns(f"{verb}(on=...)", on_list, where="the pipeline")
         self._require_columns(f"{verb}(on=...)", on_list, frame=right, where="the right dataset")
-        left_schema, right_schema = self._lazy.collect_schema(), right.collect_schema()
-        for key in on_list:
-            ltype, rtype = left_schema[key], right_schema[key]
-            if ltype != rtype and pl.Null not in (ltype, rtype):
-                if not (ltype.is_numeric() and rtype.is_numeric()):
-                    raise DerivationError(
-                        f"{verb}(on=...): key '{key}' is {ltype} in the pipeline and {rtype} "
-                        "in the right dataset. Cast one side first, as SAS stops on a BY "
-                        "variable that is character on one side and numeric on the other."
-                    )
+        refuse_key_types(
+            f"{verb}(on=...)",
+            dict(self._lazy.collect_schema()),
+            dict(right.collect_schema()),
+            on_list,
+            where=("the pipeline", "the right dataset"),
+        )
         if where is not None:
             where_expr = where if isinstance(where, pl.Expr) else parse_expression(str(where))
             self._require_expr_columns(
                 f"{verb}(where=...)", where_expr, frame=right, where="the right dataset"
             )
             right = right.filter(where_expr)
-        if keep:
+        if keep is not None:
             right_names = right.collect_schema().names()
             require_columns(f"{verb}(keep=...)", keep, right_names, where="the right dataset")
             right = right.select(list(dict.fromkeys(on_list + list(keep))))
@@ -1498,7 +1703,7 @@ class SharedVerbsMixin:
         )
         new = self._with_lazy(joined)
         if adds_columns:
-            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate)
+            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate, note)
             new._pending_join_checks = [*getattr(self, "_pending_join_checks", []), check]
         return new
 
@@ -1750,6 +1955,14 @@ class SharedVerbsMixin:
                 f"Derivation '{drv.name}' is kind={drv.kind!r} but fn() returned "
                 f"{type(result).__name__!r} — expected pl.DataFrame."
             )
+        same_rows = result.height == df.height
+        if not same_rows and not drv.changes_rows:
+            raise VerbUsageError(
+                f"derivation '{drv.name}' changed the number of rows "
+                f"({df.height} -> {result.height}). Declare it: "
+                "@derivation(targets=[...], changes_rows=True), or filter with "
+                ".whereclauses()."
+            )
         self._note_row_change(f"derivation {drv.name}", df, result)
         missing = [t for t in drv.targets if t not in result.columns]
         if missing:
@@ -1758,15 +1971,37 @@ class SharedVerbsMixin:
                 "frame it returned; lineage records only the columns it holds.",
                 stacklevel=3,
             )
-        # Lineage names the columns the frame holds: the declared targets that are
-        # there, or the new columns when the derivation declares none.
+        # Lineage names the columns the frame holds, in frame order: the declared
+        # targets that are there, or the new columns when the derivation declares none.
         targets = (
-            [t for t in drv.targets if t in result.columns]
+            [c for c in result.columns if c in drv.targets]
             if drv.targets
             else [c for c in result.columns if c not in df.columns]
         )
+        # A column the function changed is written by it, declared or not (LIN-F03).
+        # After a row change no column can be compared, so each one counts.
+        # Series.equals does not compare the type, so a cast is checked apart.
+        changed = [
+            c
+            for c in df.columns
+            if c in result.columns
+            and c not in targets
+            and not (same_rows and result[c].dtype == df[c].dtype and result[c].equals(df[c]))
+        ]
+        dropped = [c for c in df.columns if c not in result.columns]
+        if same_rows and (changed or dropped):
+            what = ", ".join(
+                f"{verb} {cols}"
+                for verb, cols in (("changed", changed), ("dropped", dropped))
+                if cols
+            )
+            warnings.warn(
+                f"derivation '{drv.name}': {what}, not declared in targets=. Lineage "
+                "records the changed columns as written by this derivation.",
+                stacklevel=3,
+            )
         ns = self._materialise_then(result)
-        return _append_lineage_nodes(ns, drv, targets=targets)
+        return _append_lineage_nodes(ns, drv, targets=[*targets, *changed])
 
     @staticmethod
     def _note_row_change(step: str, before: pl.DataFrame, after: pl.DataFrame) -> None:
@@ -1797,6 +2032,9 @@ class SharedVerbsMixin:
         day-based units and by its date-time for hours, minutes and
         seconds; a partial value gives null, and for hours, minutes and
         seconds a warning gives the count of text values with no time.
+        A ``pl.Date`` column has no time either: for hours, minutes and
+        seconds it gives null and a warning at the call, and is not read
+        as midnight.  Derive a ``*DTM`` variable with ``.date()`` first.
 
         The ``add_one`` parameter controls inclusive counting:
 
@@ -1812,7 +2050,9 @@ class SharedVerbsMixin:
         admiral ``compute_duration`` does: an end one day before the start
         gives -1, never 0.  Weeks, months and years divide the day count
         by 7, 30.4375 and 365.25, so this verb does not give a completed
-        age in years.
+        age in years.  Hours, minutes and seconds keep the fraction of a
+        second: 1.5 seconds gives ``1.5`` (``Float64``) and ``PT1.5S``, as
+        SAS gives for the difference of two datetime values.
 
         Args:
             target: Name of the output column.
@@ -1844,8 +2084,9 @@ class SharedVerbsMixin:
                 guessed).
 
         References:
-            ISO 8601 durations and SDTMIG 3.4 ``--ELTM``; admiral
-            ``compute_duration``; ADR-0011 and ADR-0022.
+            ISO 8601 durations (a decimal fraction in the smallest
+            component) and SDTMIG 3.4 ``--ELTM``; admiral
+            ``compute_duration``; ADR-0011, ADR-0022 and ADR-0062.
 
         Examples:
             ISO 8601 duration::
@@ -1909,6 +2150,17 @@ class SharedVerbsMixin:
             refuse_number(
                 col.meta.output_name(raise_if_undetermined=False) or "the column", dtype, verb=call
             )
+            if dtype == pl.Date:
+                # A date has no time: nothing is invented (ADR-0011, ADR-0022).
+                name = col.meta.output_name(raise_if_undetermined=False) or "the column"
+                warnings.warn(
+                    f"{call}: {name} is a date with no time, so {target} is null. A date "
+                    f"read as midnight can be wrong by up to 24 hours. To impute a time with "
+                    f"a flag, derive a *DTM variable with .date() first.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                return pl.lit(None, dtype=pl.Datetime("us"))
             if dtype != pl.String:
                 return col
             name = col.meta.output_name(raise_if_undetermined=False) or "the text"
@@ -1945,10 +2197,11 @@ class SharedVerbsMixin:
         if sub_day:
             s_dtm = s_expr.cast(pl.Datetime("us"))
             e_dtm = e_expr.cast(pl.Datetime("us"))
-            seconds = (e_dtm - s_dtm).dt.total_seconds()
-            diff_s = seconds.cast(pl.Float64)
+            # Microseconds keep the fraction of a second (SDTM-F15).
+            micros = (e_dtm - s_dtm).dt.total_microseconds()
+            diff_s = micros.cast(pl.Float64) / _MICROS
             if unit == "seconds":
-                diff = diff_s.cast(pl.Int64)
+                diff = diff_s
             elif unit == "minutes":
                 diff = diff_s / 60.0
             else:  # hours
@@ -1965,7 +2218,7 @@ class SharedVerbsMixin:
                     f"{unit}, because a month or a year has no fixed length. Use unit='days'."
                 )
             if sub_day:
-                iso_expr = _iso_clock(seconds, unit, add_one=add_one is True)
+                iso_expr = _iso_clock(micros, unit, add_one=add_one is True)
             else:
                 iso_expr = _iso_days(
                     diff_days, unit, add_one=add_one is True, call=call, target=target
@@ -2003,9 +2256,9 @@ class SharedVerbsMixin:
         date_col: str,
         ref_col: str | None = None,
         ref_pin: str | None = None,
-        ref_df: pl.DataFrame | None = None,
-        dm: pl.DataFrame | None = None,
-        adsl: pl.DataFrame | None = None,
+        ref_df: pl.DataFrame | pl.LazyFrame | None = None,
+        dm: pl.DataFrame | pl.LazyFrame | None = None,
+        adsl: pl.DataFrame | pl.LazyFrame | None = None,
     ) -> Self:
         """Derive a CDISC study day variable from a date column and reference date.
 
@@ -2034,6 +2287,7 @@ class SharedVerbsMixin:
                 ``_STUDY_DAY_REF_PIN`` class constant (``DM`` on SDTM,
                 ``ADSL`` on ADaM).
             ref_df: Optional explicit DataFrame override — bypasses pinning.
+                A ``pl.LazyFrame`` is collected.
                 Lineage records no pinned domain for it, unless *ref_pin*
                 names one.
             dm: Alias of *ref_df* (SDTM vocabulary); lineage records DM.
@@ -2050,6 +2304,9 @@ class SharedVerbsMixin:
                 is given.
             DerivationError: If the reference frame has two different
                 reference dates for one subject (ADR-0032).
+            DerivationError: If *date_col* or a key is not in the frame,
+                *ref_col* is not in the reference frame, a key has another
+                type on each side, or *date_col* is Categorical.
 
         Examples:
             Derive study day from pinned reference::
@@ -2078,6 +2335,8 @@ class SharedVerbsMixin:
                 f"study_day() accepts only one of ref_df= / dm= / adsl= — got {len(provided)}."
             )
         ref_df = provided[0] if provided else None
+        if isinstance(ref_df, pl.LazyFrame):
+            ref_df = ref_df.collect()
         # The domain a reference frame stands for: dm= is DM, adsl= is ADSL on both
         # namespaces; an anonymous ref_df= is no pinned domain unless ref_pin= names one.
         ref_domain: str | None = None
@@ -2093,6 +2352,8 @@ class SharedVerbsMixin:
         _ref_pin = ref_pin if ref_pin is not None else self._STUDY_DAY_REF_PIN
 
         schema = self._lazy.collect_schema()
+        verb = f"study_day('{target}')"
+        self._require_columns(verb, [date_col])
 
         # Resolve reference date source: explicit frame, then pin, then frame column.
         if ref_df is not None:
@@ -2117,6 +2378,23 @@ class SharedVerbsMixin:
             source_df = self._require_pin(_ref_pin.upper(), "study_day", columns=[_ref_col])
             join_key = self._pin_join_key(_ref_pin.upper())
 
+        self._require_columns(verb, join_key)
+        require_columns(
+            verb,
+            [*join_key, _ref_col],
+            source_df.columns,
+            where=f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+        )
+        refuse_key_types(
+            verb,
+            dict(schema),
+            dict(source_df.schema),
+            join_key,
+            where=(
+                "the frame",
+                f"the pinned {ref_domain}" if ref_domain else "the reference frame",
+            ),
+        )
         df = self._lazy.collect()
 
         # Join, compute, drop temp column
@@ -2817,6 +3095,11 @@ class SharedVerbsMixin:
         ``validate_values=True``: out-of-codelist values emit the
         standard warning naming dataset, variable, and codelist.
 
+        On an ADaM namespace with a pinned ADSL, a variable with no
+        derivation and ``predecessor: ADSL.<its name>`` is joined from that
+        ADSL first, when the frame does not hold it (``join_adsl``; ADR-0006).
+        Without the pin, or with another predecessor, nothing is joined.
+
         A derivation block is the verb call: ``algorithm:`` is the verb
         name and the keys are its keyword arguments (ADR-0008).  An
         ``assign`` without ``ct:`` on a variable with ``codelist:`` checks
@@ -2961,11 +3244,27 @@ class SharedVerbsMixin:
             _check_row_steps(row_steps, all_names, f"{path} → dataset {ds_name}")
         position = {n: i for i, n in enumerate(all_names)}
 
+        # A variable with no derivation and `predecessor: ADSL.<its name>` comes from the
+        # pinned ADSL, as the study run carries it (ADR-0006, LIN-F07).
+        if spec.datasets is not None and hasattr(ns, "join_adsl"):
+            ns = _join_adsl_predecessors(
+                ns, spec.select(dataset).variables, only, omit, f"{path} → dataset {ds_name}"
+            )
+
         def _flush(ns: Any, before: int) -> Any:
             while row_steps and position.get(row_steps[0].get("after"), -1) < before:
                 ns = _run_row_step(ns, row_steps.pop(0), f"{path} → dataset {ds_name}")
             return ns
 
+        # A frame callable runs one time per from_spec: a later block with the same
+        # callable reads the columns it wrote (ADR-0054, LIN-F02).
+        frame_callables: dict[str, str] = {}
+        # A from_callable: block can come before the callable: block it names: the
+        # function also changed a column that is earlier in the frame.  The check
+        # waits until the callable ran.
+        callable_blocks = {name for name, block, _ in raw_vars if block.get("callable")}
+        ran_blocks: set[str] = set()
+        waiting: list[tuple[str, str, str]] = []
         for var_name, drv, codelist in raw_vars:
             ns = _flush(ns, position.get(var_name, len(all_names)))
             if only is not None and var_name not in only:
@@ -2974,6 +3273,10 @@ class SharedVerbsMixin:
                 continue
 
             context = f"{path} → dataset {ds_name} → variable {var_name}"
+            first = drv.get("from_callable")
+            if first in callable_blocks and first not in ran_blocks:
+                waiting.append((var_name, str(first), context))
+                continue
             alg = drv.get("algorithm")
             algo = spec_registry.get_algorithm(standard, str(alg)) if alg else None
             if algo is None:
@@ -3010,6 +3313,11 @@ class SharedVerbsMixin:
                     "derivation. Use row_steps: for a record filter (ADR-0034).",
                     stacklevel=2,
                 )
+            if algo.name == "derivation" and drv.get("callable") in frame_callables:
+                drv = {
+                    **{k: v for k, v in drv.items() if k != "callable"},
+                    "from_callable": frame_callables[drv["callable"]],
+                }
             try:
                 drv = spec_registry.with_codelist(standard, drv, codelist)
                 model = spec_registry.model_for(standard, algo.name)
@@ -3027,6 +3335,7 @@ class SharedVerbsMixin:
                 and not overwrite
                 and var.target in columns
                 and not spec_registry.is_identity_copy(var)
+                and not getattr(var, "from_callable", None)
             ):
                 raise SpecError(
                     f"{context}: would overwrite the existing column "
@@ -3042,12 +3351,29 @@ class SharedVerbsMixin:
                 raise
             except Exception as err:
                 raise SpecError(f"{context}: {type(err).__name__}: {err}") from err
+            ran_blocks.add(var_name)
+            if algo.name == "derivation" and getattr(var, "callable", None):
+                if spec_registry.is_frame_callable(var.callable):
+                    frame_callables[var.callable] = var_name
             if algo.name == "merge" and var_name not in ns._lazy.collect_schema().names():
                 raise SpecError(
                     f"{context}: the merge block does not give the column '{var_name}'. "
                     f"Add it to keep:, or check that dataset '{drv.get('dataset')}' has it."
                 )
 
+        columns = ns._lazy.collect_schema().names()
+        for var_name, first, context in waiting:
+            if first not in ran_blocks:
+                raise SpecError(
+                    f"{context}: from_callable: {first!r} names a callable: block that "
+                    f"did not run. Run {first} in the same from_spec."
+                )
+            if var_name not in columns:
+                raise SpecError(
+                    f"{context}: from_callable: the callable of {first} does not write "
+                    f"{var_name}. Add {var_name} to its targets, or give {var_name} its "
+                    "own derivation."
+                )
         ns = _flush(ns, len(all_names) + 1)
         if spec.datasets is not None:
             ns = copy.copy(ns)
@@ -3063,7 +3389,7 @@ class SharedVerbsMixin:
         *,
         dataset: str | None = None,
         path: str | Path | None = None,
-        predecessor: str | None = None,
+        predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None,
     ) -> str:
         """Serialise the pipeline's lineage into a define.yaml spec.
 
@@ -3079,7 +3405,12 @@ class SharedVerbsMixin:
         e.g. inline Polars expressions) emit an ``algorithm: derivation``
         stub with a ``callable:`` placeholder and a ``# TODO`` comment carrying the verb name and
         sources, and a warning names them.  A column that a verb added
-        with no lineage node (``merge``) also gets a stub.  Auto-generated
+        with no lineage node (``merge``) also gets a stub.  A column that
+        ``join_adsl`` carried from a pin is written with no derivation, as
+        ``origin: Predecessor`` of the pinned dataset, which goes to the
+        dataset ``inputs:`` (ADR-0006); a ``study_day`` on a ``*DY`` target
+        whose reference date is a column of the frame is written as
+        ``algorithm: duration`` (ADR-0008).  Auto-generated
         by-product columns (e.g. ``--DTF`` imputation flags) are listed
         without a derivation.
 
@@ -3110,7 +3441,13 @@ class SharedVerbsMixin:
                 Only a column present at the start of the chain can be a
                 Predecessor: a column a verb added with no lineage (for
                 example ``merge()``) gets a TODO stub and the warning.
-                ADaM pipelines only.
+                Fleet checks that the predecessor holds each column: it
+                reads the columns of the pin of that name, or of the frame
+                given as ``predecessor=("DM", dm)``.  A column that the
+                predecessor does not hold (one added in native Polars
+                after ``to_frame()``) gets a TODO stub.  With no pin and
+                no frame, a warning says the origins were not checked
+                (LIN-F04).  ADaM pipelines only.
 
         Returns:
             str: The define.yaml document.
@@ -3134,7 +3471,7 @@ class SharedVerbsMixin:
                 adsl_ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
         """
         from fleet.core import spec_registry
-        from fleet.core.lineage import latest_lineage_of, lineage_of
+        from fleet.core.lineage import latest_lineage_of, lineage_of, pin_lineage_of
         from fleet.validation.run_setup import DEFAULT_IG_VERSIONS
 
         standard = self._VALIDATE_STANDARD
@@ -3145,7 +3482,11 @@ class SharedVerbsMixin:
                 "(expected e.g. 'AE' or 'ADSL'). Give the file path as path=."
             )
 
+        pred_frame: pl.DataFrame | pl.LazyFrame | None = None
+        if isinstance(predecessor, tuple):
+            predecessor, pred_frame = predecessor
         pred_ds = predecessor.upper() if predecessor else None
+        pred_cols: set[str] | None = None
         if pred_ds:
             if standard != "adam":
                 raise DerivationError(
@@ -3158,23 +3499,54 @@ class SharedVerbsMixin:
                     f"to_spec_yaml(): predecessor {predecessor!r} is not a valid "
                     "dataset name (expected e.g. 'DM' or 'ADSL')."
                 )
+            pinned = getattr(self, "_pinned", {})
+            if pred_frame is not None:
+                pred_cols = set(pred_frame.collect_schema().names())
+            elif pred_ds in pinned:
+                pred_cols = set(pinned[pred_ds][0].columns)
+            else:
+                warnings.warn(
+                    f"to_spec_yaml: Predecessor origins were not checked: {pred_ds} is not "
+                    f"pinned. Pin it (.pin({pred_ds!r}, ...)) or pass "
+                    f"predecessor=({pred_ds!r}, frame), so a column that {pred_ds} does "
+                    "not hold is not written as a Predecessor.",
+                    stacklevel=2,
+                )
 
         try:
             schema = self._lazy.collect_schema()
         except _MISSING_COLUMN_ERRORS as err:
             raise self._enrich_collect_error(err) from err
         derived = {n.name: n for n in latest_lineage_of(self)}
-        hazards = _spec_order_hazards(lineage_of(self))
         name_pattern = re.compile(r"^[A-Z_][A-Z0-9_]{0,7}$")
         # The columns at the start of the chain: only they can be a carry-through
         # or a Predecessor; a column a verb added with no lineage node is a stub.
         root_lazy = getattr(self, "_root_lazy", None)
         root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
+        hazards = _spec_order_hazards(
+            lineage_of(self), root_cols or frozenset(), _row_step_reads(self)
+        )
 
+        # join_adsl() records a carry_forward pin read and no node: the column is
+        # a Predecessor of the pinned dataset, which becomes an input (LIN-F07).
+        carried = {
+            dep.target_col: dep
+            for dep in pin_lineage_of(self)
+            if dep.relationship == "carry_forward" and dep.source_cols
+        }
+        inputs: list[str] = []
         entries: list[tuple[dict[str, Any], str | None]] = []
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})
         codelists: dict[str, dict] = {}
         ct_todos: list[str] = []
+        # One frame function writes several columns: callable: goes on the first one
+        # it declares.  Lineage holds the declared targets before the other columns
+        # the function changed (ADR-0054, LIN-F02).
+        first_target: dict[str, str] = {}
+        for lin_node in lineage_of(self):
+            shared = (lin_node.spec or {}).get("callable")
+            if shared and derived.get(lin_node.name) is lin_node and lin_node.name not in hazards:
+                first_target.setdefault(shared, lin_node.name)
         for col in schema.names():
             node = derived.get(col)
             if node is None and not name_pattern.match(col):
@@ -3185,7 +3557,13 @@ class SharedVerbsMixin:
                 "type": _dtype_to_spec_type(schema.get(col)),
             }
             comment: str | None = None
-            if node is None and root_cols is not None and col not in root_cols:
+            if node is None and col in carried:
+                dep = carried[col]
+                entry["origin"] = "Predecessor"
+                entry["predecessor"] = f"{dep.source_domain}.{dep.source_cols[0]}"
+                if dep.source_domain not in inputs:
+                    inputs.append(dep.source_domain)
+            elif node is None and root_cols is not None and col not in root_cols:
                 comment = (
                     f"TODO: column {col} was added by a verb that records no lineage "
                     "(for example merge) — replace this stub with a registered "
@@ -3221,6 +3599,7 @@ class SharedVerbsMixin:
                         and not block.get("ct")
                         and name_pattern.match(source)
                         and (root_cols is None or source in root_cols)
+                        and (pred_cols is None or source in pred_cols)
                     ):
                         entry["origin"] = "Predecessor"
                         entry["predecessor"] = f"{pred_ds}.{source}"
@@ -3231,6 +3610,22 @@ class SharedVerbsMixin:
                         else:
                             entry["codelist"] = ct_ref
                             codelists[ct_ref] = frozen_codelists[ct_ref]
+                    shared = block.get("callable") if block else None
+                    if shared and first_target.get(shared, col) != col:
+                        # One frame function writes several targets: it runs one time
+                        # (ADR-0054, LIN-F02).
+                        block = {"algorithm": "derivation", "from_callable": first_target[shared]}
+                    entry["derivation"] = block
+                elif status == "stub" and node.verb == "study_day":
+                    block, comment = _study_day_block(node, schema.names())
+                    if block is None:
+                        srcs = ", ".join(node.sources) if node.sources else "none"
+                        comment = comment or (
+                            f"TODO: verb 'study_day' (sources: {srcs}) is not "
+                            "spec-expressible — replace this stub with a registered "
+                            "derivation (algorithm: derivation, callable: <name>)."
+                        )
+                        block = {"algorithm": "derivation", "callable": f"TODO_{col}"}
                     entry["derivation"] = block
                 elif status == "stub":
                     srcs = ", ".join(node.sources) if node.sources else "none"
@@ -3244,10 +3639,13 @@ class SharedVerbsMixin:
                         "callable": f"TODO_{col}",
                     }
                 # status == "byproduct": metadata-only (auto-generated column).
-            elif pred_ds:
+            elif pred_ds and (pred_cols is None or col in pred_cols):
                 # Metadata-only carry-through — flowed in untouched.
                 entry["origin"] = "Predecessor"
                 entry["predecessor"] = f"{pred_ds}.{col}"
+            elif pred_ds:
+                comment = f"TODO: {col} is not a column of {pred_ds}. Give its derivation."
+                entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
             entries.append((entry, comment))
 
         if not entries:
@@ -3266,6 +3664,11 @@ class SharedVerbsMixin:
         # from_spec runs the blocks in frame order: a block that reads a variable a
         # later block creates reads it before that block runs.
         position = {entry["name"]: i for i, (entry, _) in enumerate(entries)}
+        # A from_callable: column gets its value when the callable: block runs.
+        for entry, _ in entries:
+            first = (entry.get("derivation") or {}).get("from_callable")
+            if first in position:
+                position[entry["name"]] = max(position[entry["name"]], position[first])
         late = [
             f"{name} reads {src}"
             for name, node in derived.items()
@@ -3322,6 +3725,10 @@ class SharedVerbsMixin:
             "structure": "One record per observation (review)",
             "keys": keys,
         }
+        if inputs and pred_ds and pred_ds not in inputs:
+            inputs.insert(0, pred_ds)  # a study run reads its rows from the first input
+        if inputs:
+            ds_head["inputs"] = [{"name": name, "type": "dataset"} for name in inputs]
         if row_steps:
             ds_head["row_steps"] = row_steps
 
@@ -3333,6 +3740,11 @@ class SharedVerbsMixin:
             lines.append(
                 "# TODO: row_steps holds algorithm: TODO for "
                 f"{', '.join(todo_steps)} — write each step before from_spec runs."
+            )
+        if inputs and inputs[0] != pred_ds:
+            lines.append(
+                f"# TODO: inputs: names the pinned {', '.join(inputs)}; put the dataset of "
+                "the rows first (a study run reads its rows from the first input)."
             )
         if ct_todos:
             lines.append(
@@ -3467,6 +3879,12 @@ class SharedVerbsMixin:
         self._require_columns("nodup(subset=...)", subset)
         if order_by:
             self._require_columns("nodup(order_by=...)", order_by)
+        if keep is not None and isinstance(descending, list) and len(descending) != len(order_by):
+            raise DerivationError(
+                f"nodup(): descending needs one value for each order_by column: "
+                f"{len(order_by)} order_by column(s) {order_by}, {len(descending)} value(s) "
+                f"{descending}. Or give one bool for all."
+            )
 
         fleet_log.ensure_default_handler()
         df = self._collect_checked()

@@ -35,7 +35,15 @@ from fleet.core._flag_mixin import FlagCriterionMixin
 from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.define_spec import load_define_spec
-from fleet.core.dtc import date_part, datetime_part, warn_on_collect
+from fleet.core.dtc import (
+    clock_part,
+    date_part,
+    datetime_part,
+    refuse_number,
+    time_groups,
+    to_day,
+    warn_on_collect,
+)
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
@@ -80,6 +88,33 @@ def _check_supp_meta(meta: list[NSVMeta]) -> None:
                 f"export_supp(): QLABEL of {m.target} has {len(m.label)} characters. A QLABEL "
                 "has 1 to 40 characters (SDTMIG 3.4 section 8.4): give label=."
             )
+
+
+def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> pl.DataFrame:
+    """Return *supp* with one record for each key; raise when a key repeats.
+
+    An IDVAR other than ``--SEQ`` (``--GRPID``) names a group of parent
+    records, so the records of one group with the same QVAL are one SUPP
+    record.  Two values for one key, or a ``--SEQ`` that repeats, raise
+    (SDTMIG 3.4 section 8.4).
+    """
+    from fleet.core.joins import repeated_keys
+
+    keys = ["STUDYID", "USUBJID", "IDVARVAL", "QNAM"]
+    grouped = idvar is not None and not idvar.endswith("SEQ")
+    if grouped:
+        supp = supp.unique(subset=[*keys, "QVAL"], keep="first", maintain_order=True)
+    labels = repeated_keys(supp, keys)
+    if labels:
+        parent = f"USUBJID and {idvar}" if idvar else "USUBJID"
+        differ = ", with a different value" if grouped else ""
+        raise DerivationError(
+            f"export_supp(): {len(labels)} SUPPQUAL key(s) have more than one record "
+            f"({'; '.join(labels[:5])}). The key STUDYID, RDOMAIN, USUBJID, IDVAR, IDVARVAL, "
+            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}"
+            f"{differ}."
+        )
+    return supp
 
 
 @pl.api.register_dataframe_namespace("sdtm")
@@ -160,6 +195,11 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         DTM) or an explicit *output* override.
 
         For DTC targets: converts raw text to ISO 8601 and never guesses.
+        A number raises, as for DT and DTM targets: a SAS date 5000 is not
+        the year 5000.  A ``pl.Date`` source writes ``YYYY-MM-DD`` and a
+        ``pl.Datetime`` source writes ``YYYY-MM-DDThh:mm:ss``, as SAS
+        ``E8601DA.`` and ``E8601DT.`` do (ADR-0059), with a fraction of a
+        second only when it is not zero (ADR-0060).
         A valid ISO 8601 value stays as it is, partial dates included
         (SDTMIG 3.4 section 4.4).  ``YYYYMMDD``, ``DD-MON-YYYY``,
         ``DD MON YYYY`` and ``DDMONYYYY`` convert with no *format*.  A slash
@@ -187,15 +227,22 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 with *source*.
             output: Explicit output type: ``"dtc"``, ``"dt"``, or ``"dtm"``.
             time: Time column or literal to combine with date (DTM/DTC).
+                On a DTM target, a literal is an imputed time: a record
+                with no collected time gets the *TMF* flag ``H``.
             impute: Imputation strategy (DT/DTM only).
-            impute_time: Time-part imputation override (DTM only).
+            impute_time: Time-part imputation override (DTM only):
+                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal
+                (``hh:mm`` and a ``T`` in front, ``T12:00:00``, are
+                accepted), or the name of a ``pl.Time`` column.
             highest: Imputation ceiling, as admiral ``highest_imputation``:
                 ``"n"``, ``"D"`` or ``"M"``, and on a DTM target also
                 ``"h"``, ``"m"`` and ``"s"``.  ``"Y"`` raises.
             flag: DTF/TMF flag control.
             min_date: Lower bound for an imputed date.  Applies only when
                 the bound is inside the possible range of the partial value;
-                a complete date never changes.  DT targets only.
+                a complete date never changes.  DT targets only.  A value
+                of a bound column that is not a complete date (``2024-01``)
+                gives no bound for its record, and one warning at collect.
             max_date: Upper bound for an imputed date, with the same rule.
             format: ``strptime`` layout of the raw text (DTC only), e.g.
                 ``"%m/%d/%Y"``.  Use ``%y`` for a two-digit year: it reads
@@ -207,7 +254,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         References:
             SDTMIG 3.4 section 4.4; admiral 1.4.1 ``derive_vars_dt`` and
-            ``derive_vars_dtm``; ADR-0021; ADR-0045.
+            ``derive_vars_dtm``; ADR-0021; ADR-0022; ADR-0045; ADR-0059.
 
         Examples:
             Parse raw date to ISO 8601 DTC::
@@ -229,8 +276,10 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         from fleet.adam.utils import (
             _resolve_output_type,
+            bound_day,
             dtm_source_text,
             impute_and_flag,
+            literal_time_rows,
             source_text,
         )
 
@@ -251,6 +300,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         # source= path
         assert source is not None
+        self._require_columns(f"date('{target}')", [source])
 
         if output_type == "dtc":
             return self._dtc(target, source, time=time, format=format)
@@ -268,22 +318,40 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
         else:
             src = source_text(source, schema.get(source), verb=f"date('{target}')")
-        exprs = impute_and_flag(
-            src,
-            target,
-            output_type=output_type,
-            impute=impute,
-            impute_time=impute_time,
-            highest=highest,
-            min_date=min_date,
-            max_date=max_date,
-            flag=flag,
+        stamped = literal_time_rows(schema, source=source, time=time, verb=f"date('{target}')")
+
+        def engine(text: pl.Expr) -> list[pl.Expr]:
+            return impute_and_flag(
+                text,
+                target,
+                output_type=output_type,
+                impute=impute,
+                impute_time=impute_time,
+                highest=highest,
+                min_date=bound_day(min_date, schema, verb=f"date('{target}', min_date=)"),
+                max_date=bound_day(max_date, schema, verb=f"date('{target}', max_date=)"),
+                flag=flag,
+                stamped=stamped,
+            )
+
+        if time is None:
+            return self._chain(*engine(src), verb="date")
+        # The joined text holds a Python step: write it once, not once per engine read.
+        staged = f"__{target}_dtc__"
+        return self._chain_staged(
+            {staged: src},
+            engine(pl.col(staged).alias(source)),
+            lineage=engine(src),
+            verb="date",
         )
-        return self._chain(*exprs, verb="date")
 
     def _dtc(self, target: str, source: str, *, time: str | None, format: str | None) -> Self:
         """``--DTC`` text from raw text: ISO 8601 or null, never a guess, with warnings."""
+        dtype = self._lazy.collect_schema()[source]
+        refuse_number(source, dtype, verb=f"date('{target}')")
         raw = pl.col(source)
+        if dtype == pl.Date or isinstance(dtype, pl.Datetime):
+            raw = to_char(raw, dtype)
         guessed = guessed_values(raw, input_format=format).fill_null(False)
         sample = (
             self._lazy.select(raw.cast(pl.String).filter(guessed).unique(maintain_order=True))
@@ -308,8 +376,13 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
 
         text = dtc_text(raw, input_format=format)
         given = raw.cast(pl.String).str.strip_chars().fill_null("") != ""
+        raw_time = None
+        if time is not None:
+            raw_time = pl.lit(time) if TIME_LITERAL.match(time) else pl.col(time)
+        # The date check wraps the final value, so it runs once: the time
+        # step reads the date text at several places.
         value = warn_on_collect(
-            text,
+            text if raw_time is None else dtc_with_time(text, raw, raw_time),
             given & text.is_null(),
             lambda n, values: (
                 f"date('{target}'): {n} value(s) of {source} are not ISO 8601 and could not be "
@@ -319,10 +392,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             dtype=pl.String,
             shown=raw.cast(pl.String),
         )
-        if time is not None:
-            raw_time = pl.lit(time) if TIME_LITERAL.match(time) else pl.col(time)
+        if raw_time is not None:
             value = warn_on_collect(
-                dtc_with_time(value, raw, raw_time),
+                value,
                 bad_time(raw_time),
                 lambda n, values: (
                     f"date('{target}'): {n} time value(s) of {time} are not hh:mm[:ss], so "
@@ -437,7 +509,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         reference both have a time and the record time is earlier; a record
         on that date with no time is not eligible, because it may follow
         the dose (SDTMIG "prior to"; sdtm.oak ``derive_blfl``).  Among
-        eligible records the latest date, then the latest time, wins.
+        eligible records the latest date, then the latest time, wins.  The
+        time decides only when each record of that date has one; an
+        hour-only time (``T10``) is ordered as 10:00, with a warning that
+        gives the count of such records.  A record with the date
+        only ties with the timed records of its date: no midnight is
+        invented.
 
         A record has a result when *result_col* is not null or blank and
         ``--STAT`` (when present) is not ``"NOT DONE"``.  When ``--ORRES`` is
@@ -458,7 +535,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             ref_col: Reference date column, in the frame or in the pinned
                 DM.  Required, so the call shows the reference: SDTMIG 3.4
                 ``--LOBXFL`` uses ``"RFXSTDTC"``; a sponsor ``--BLFL``
-                often uses ``"RFSTDTC"``.
+                often uses ``"RFSTDTC"``.  The column is read in the order
+                of ``study_day``: *dm*, then the pin, then the frame.  A
+                frame column that differs from the pin gives a warning.
             ref_pin: Pinned domain for the reference date
                 (default ``"DM"``).
             dm: Optional explicit DataFrame override.
@@ -475,14 +554,17 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 ``.to_frame()`` to materialise.
 
         Raises:
-            DerivationError: When no result column is found or named.
+            DerivationError: When no result column is found or named, or
+                *date_col*, *testcd_col* or a *by* column is not in the
+                frame, or the pinned domain has no *ref_col*.
 
         References:
             SDTMIG 3.4, ``--LOBXFL``: the last non-missing value prior to
             RFXSTDTC; CDISC CORE FB2603/FB2604 (one flag per group);
             admiral ``ad_advs.R`` order (ADT, VISITNUM, VSSEQ); sdtm.oak
             ``derive_blfl`` (no default for ``ref_var``);
-            ``docs/adr/0051-baseline-flag-names-its-reference-and-test-code.md``.
+            ``docs/adr/0051-baseline-flag-names-its-reference-and-test-code.md``;
+            ``docs/adr/0061-baseline-flag-reads-the-reference-and-the-time-as-sas.md``.
 
         Examples:
             Flag the last value before first exposure::
@@ -518,6 +600,10 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 "order_by": order_by,
             }
         )
+        self._require_columns(
+            f"baseline_flag('{target}')",
+            [date_col, *([testcd_col] if testcd_col else []), *(by or [])],
+        )
         df = self._lazy.collect()
 
         prefix = next(
@@ -538,15 +624,18 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
 
         # Resolve reference date
+        # The order of study_day (SDTM-F13): dm=, then the pin, then the frame column.
+        pinned_ref = self._pinned.get(ref_pin.upper())
+        pin_has_ref = pinned_ref is not None and ref_col in pinned_ref[0].columns
         if dm is not None:
             ref_df = dm
             join_key = ["USUBJID"]
-        elif ref_col in df.columns:
-            ref_df = None
-            join_key = []
-        else:
+        elif pin_has_ref or ref_col not in df.columns:
             ref_df = self._require_pin(ref_pin.upper(), "baseline_flag", columns=[ref_col])
             join_key = self._pin_join_key(ref_pin.upper())
+        else:
+            ref_df = None
+            join_key = []
 
         # Join reference if needed
         _ref_tmp = f"__pin_{ref_col}__"
@@ -566,6 +655,21 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             ref_slim = ref_slim.rename({ref_col: _ref_tmp})
             df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True)
             ref_col_name = _ref_tmp
+            if ref_col in df.columns:
+                frame_ref, pin_ref = pl.col(ref_col), pl.col(_ref_tmp)
+                if df.schema[ref_col] != df.schema[_ref_tmp]:
+                    # A date against a text: the two agree when the day is the same.
+                    frame_ref = to_day(frame_ref, df.schema[ref_col], verb="baseline_flag()")
+                    pin_ref = to_day(pin_ref, df.schema[_ref_tmp], verb="baseline_flag()")
+                n_diff = df.filter(frame_ref.ne_missing(pin_ref)).height
+                if n_diff:
+                    source = "dm=" if dm is not None else f"the pinned {ref_pin.upper()}"
+                    warnings.warn(
+                        f"baseline_flag('{target}'): {n_diff} row(s) hold a {ref_col} in the "
+                        f"frame that differs from {source}. The flag uses {source}, as "
+                        "study_day does; drop the frame column to remove this warning.",
+                        stacklevel=2,
+                    )
         else:
             ref_col_name = ref_col
 
@@ -604,9 +708,24 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             has_result = has_result & orres_ok
 
         eligible = before_ref.fill_null(False) & has_result.fill_null(False)
-        key = pl.coalesce(time, day.cast(pl.Datetime("us")))
+        # The last date first, then the time. No time is invented (SDTM-F04): an hour-only
+        # time is ordered as hh:00, and a date with no time ties with each record of that date.
+        clock = clock_part(pl.col(date_col)) if df.schema[date_col] == pl.String else time
+        if df.schema[date_col] == pl.String:
+            parts = time_groups(pl.col(date_col)).struct
+            hour_only = parts.field("hour").is_not_null() & parts.field("minute").is_null()
+            n_hour_only = df.select((eligible & hour_only.fill_null(False)).sum()).item()
+            if n_hour_only:
+                warnings.warn(
+                    f"baseline_flag('{target}'): {n_hour_only} record(s) before the reference "
+                    f"have an hour-only time in {date_col} (for example T10). The minutes are "
+                    "imputed as 00 to order the records (T10 is read as 10:00). Complete the "
+                    "time before baseline_flag, or pass order_by= to state the SAP rule.",
+                    stacklevel=2,
+                )
         df = df.with_row_index("__bl_row__").with_columns(
-            pl.when(eligible).then(key).alias("__bl_key__"),
+            pl.when(eligible).then(day).alias("__bl_day__"),
+            pl.when(eligible).then(clock).alias("__bl_clock__"),
         )
 
         if order_by is not None:
@@ -614,9 +733,15 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         else:
             tie_cols = [c for c in (f"{prefix}SEQ",) if c in df.columns]
         last_day = (
-            df.filter(pl.col("__bl_key__").is_not_null())
-            .filter(pl.col("__bl_key__") == pl.col("__bl_key__").max().over(grp_keys))
-            .sort(["__bl_key__", *tie_cols, "__bl_row__"], descending=True, nulls_last=True)
+            df.filter(pl.col("__bl_day__").is_not_null())
+            .filter(pl.col("__bl_day__") == pl.col("__bl_day__").max().over(grp_keys))
+            .with_columns(
+                pl.when(pl.col("__bl_clock__").is_not_null().all().over(grp_keys))
+                .then(pl.col("__bl_clock__"))
+                .alias("__bl_clock__")
+            )
+            .filter(pl.col("__bl_clock__").eq_missing(pl.col("__bl_clock__").max().over(grp_keys)))
+            .sort([*tie_cols, "__bl_row__"], descending=True, nulls_last=True)
             .group_by(grp_keys, maintain_order=True)
             .agg(pl.col("__bl_row__").first().alias("__bl_win__"), pl.len().alias("__bl_n__"))
         )
@@ -631,14 +756,14 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
 
         df = df.with_columns(
-            pl.when(pl.col("__bl_row__").is_in(last_day["__bl_win__"]))
+            pl.when(pl.col("__bl_row__").is_in(last_day["__bl_win__"].implode()))
             .then(pl.lit("Y"))
             .otherwise(pl.lit(None, dtype=pl.String))
             .alias(target)
         )
 
         # Clean up temp columns
-        drop_cols = ["__bl_row__", "__bl_key__"]
+        drop_cols = ["__bl_row__", "__bl_day__", "__bl_clock__"]
         if ref_df is not None:
             drop_cols.append(_ref_tmp)
         df = df.drop([c for c in drop_cols if c in df.columns])
@@ -700,6 +825,20 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             SDTMNamespace: The namespace with *target* appended; call
                 ``.to_frame()`` to materialise.
 
+        Raises:
+            DerivationError: When *target* exists and its type cannot hold
+                *then_value*: text for a numeric or a date *target*, a
+                number for a text *target*, ``89.5`` for an integer
+                *target*.  The type of a column does not change with no
+                message.  A *target* of type ``Null`` (all null, made with
+                ``pl.lit(None)``) has no type yet and takes the type of
+                *then_value*.
+
+        References:
+            SAS ``if AGE > 89 then AGE = ">89";`` on a numeric AGE gives a
+            NOTE and a missing value; the type of AGE does not change. QC
+            report of 9 November 2026, SDTM-F18.
+
         Examples:
             Set ``AEOUT`` to ``"FATAL"`` where the death flag is set::
 
@@ -714,7 +853,29 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 )
         """
         cond_expr = condition if isinstance(condition, pl.Expr) else parse_expression(condition)
-        current = pl.col(target) if target in self._lazy.collect_schema() else pl.lit(None)
+        schema = self._lazy.collect_schema()
+        # A target of dtype Null (all null, no type yet) takes the type of the value.
+        typed = target in schema and schema[target] != pl.Null
+        if typed and then_value is not None and not isinstance(then_value, pl.Expr):
+            old = schema[target]
+            new = pl.select(pl.lit(then_value)).dtypes[0]
+            try:
+                # The type that the column gets: it must be the type that it has.
+                merged = (
+                    pl.LazyFrame(schema={target: old})
+                    .select(pl.when(False).then(pl.lit(then_value)).otherwise(pl.col(target)))
+                    .collect()
+                    .dtypes[0]
+                )
+            except pl.exceptions.PolarsError:
+                merged = None
+            if merged != old or old.is_numeric() != new.is_numeric():
+                raise DerivationError(
+                    f"condition_add('{target}'): {target} is {old} and then_value is "
+                    f"{type(then_value).__name__} ({then_value!r}), which {old} cannot hold. "
+                    f"Give a value of that type, use a new target, or cast {target} first."
+                )
+        current = pl.col(target) if target in schema else pl.lit(None)
         expr = pl.when(cond_expr).then(pl.lit(then_value)).otherwise(current).alias(target)
         return self._chain(expr, verb="condition_add")
 
@@ -780,7 +941,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         given = aerel_map if aerel_map is not None else self._DEFAULT_AEREL_MAP
         mapping = {k.strip().lower(): v for k, v in given.items()}
 
-        raw = pl.col(source).cast(pl.String)
+        self._require_columns(f"ae_aerel('{target}')", [source])
+        raw = to_char(pl.col(source), self._lazy.collect_schema()[source])
         normalised = raw.str.to_lowercase().str.strip_chars()
         unmapped = (
             self._lazy.select(raw.str.strip_chars().alias("v"))
@@ -928,6 +1090,10 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         Useful to explicitly null out eCRF fields that are not included in
         the SDTM submission.
 
+        An existing column keeps its type; a new column is text.  A column
+        of type ``Null`` has no SAS type, so it is never written: an
+        existing column of type ``Null`` becomes text.
+
         Args:
             *targets: One or more variable names to null out.
 
@@ -945,7 +1111,14 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                     .to_frame()
                 )
         """
-        exprs = [pl.lit(None).alias(t) for t in targets]
+        schema = self._lazy.collect_schema()
+        # Keep the type of an existing column; a new column is text (SDTM-F18).
+        exprs = [
+            pl.lit(None, dtype=pl.String if schema.get(t, pl.Null) == pl.Null else schema[t]).alias(
+                t
+            )
+            for t in targets
+        ]
         return self._chain(*exprs, verb="notsubmitted")
 
     # ------------------------------------------------------------------ #
@@ -1054,6 +1227,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 RDOMAIN, USUBJID, IDVAR, IDVARVAL, QNAM, QLABEL, QVAL,
                 QORIG, QEVAL.  A null or blank value gives no record.  A
                 float is written with no ``.0`` end and a date as ISO 8601.
+                A frame with no row gives an empty frame, after the column
+                checks; *idvar* is not asked for when the empty frame
+                gives no DOMAIN value and *domain* is not given.
 
         Raises:
             DerivationError: When no source gives qualifier metadata, a
@@ -1063,13 +1239,21 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 STUDYID or USUBJID is not a column, a QNAM is not 1 to 8
                 upper-case letters, digits or underscores with no digit
                 first, a QLABEL is not 1 to 40 characters, or the *spec*
-                dataset is not found.  A QVAL over 200 characters gives a
+                dataset is not found.  Also when a qualifier is Boolean, a
+                SUPP record comes from a parent record with a null *idvar*,
+                or the SUPPQUAL key repeats.  With an *idvar* that is not
+                ``--SEQ`` (``--GRPID``), the parent records of one group
+                with the same value give one SUPP record; two values for
+                one group raise.  A QVAL over 200 characters gives a
                 warning.
 
         References:
             SDTMIG 3.4 section 8.4 (SUPPQUAL: STUDYID, RDOMAIN and
-            USUBJID are Req; QNAM and QLABEL limits) and section 4.5.3.2
-            (text over 200 characters).
+            USUBJID are Req; QNAM and QLABEL limits; IDVARVAL is the value
+            of IDVAR in the parent record; the key STUDYID, RDOMAIN,
+            USUBJID, IDVAR, IDVARVAL, QNAM is unique) and section 4.5.3.2
+            (text over 200 characters);
+            ``docs/adr/0060-export-supp-writes-only-records-that-suppqual-can-hold.md``.
 
         Examples:
             Export from pipeline metadata (Pattern A)::
@@ -1132,6 +1316,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 f"export_supp(): DOMAIN holds {' and '.join(domains)}; export one domain or "
                 "pass domain=."
             )
+        elif df.height == 0 and "DOMAIN" in df.columns:
+            # No parent record, so no SUPP record and no RDOMAIN value to write (SDTM-F09).
+            rdomain = "--"
         else:
             raise DerivationError(
                 "export_supp(): RDOMAIN is unknown, because the frame has no DOMAIN value. "
@@ -1152,11 +1339,21 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         _check_supp_meta(meta)
         if idvar is not None and idvar not in df.columns:
             raise DerivationError(f"export_supp(): idvar '{idvar}' is not a column of the frame.")
-        if idvar is None and rdomain != "DM":
+        # With no row and no DOMAIN value the domain is not known (it can be DM), so
+        # a missing idvar is not an error: the result is the empty SUPP-- (SDTM-F09).
+        if idvar is None and rdomain not in ("DM", "--"):
             raise DerivationError(
                 f"export_supp(): give idvar= (for example {rdomain}SEQ) for RDOMAIN "
                 f"{rdomain}. Only DM may have no IDVAR (SDTMIG 3.4 section 8.4)."
             )
+        booleans = [m.target for m in meta if df.schema[m.target] == pl.Boolean]
+        if booleans:
+            raise DerivationError(
+                f"export_supp(): qualifier(s) {booleans} are Boolean. SAS has no Boolean, and "
+                "a SUPP-- flag is text: map it to 'Y'/'N' first (codelist NY)."
+            )
+        if df.height == 0:
+            return pl.DataFrame(schema=dict.fromkeys(_SUPP_COLUMNS, pl.String))
 
         qual_cols = [m.target for m in meta]
         label_map = {m.target: m.label for m in meta}
@@ -1209,12 +1406,20 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             )
             if id_cols:
                 supp = supp.drop(idvar)
+            no_id = supp.filter(pl.col("IDVARVAL").is_null()).height
+            if no_id:
+                raise DerivationError(
+                    f"export_supp(): {no_id} SUPP record(s) come from a parent record with no {idvar}. "
+                    "IDVARVAL is the value of IDVAR in the parent record (SDTMIG 3.4 "
+                    "section 8.4), so a record with none cannot be merged back."
+                )
         else:
             supp = supp.with_columns(
                 pl.lit(None, dtype=pl.String).alias("IDVAR"),
                 pl.lit(None, dtype=pl.String).alias("IDVARVAL"),
             )
 
+        supp = _check_supp_keys(supp, idvar)
         return supp.select(_SUPP_COLUMNS)
 
     def _resolve_supp_meta(

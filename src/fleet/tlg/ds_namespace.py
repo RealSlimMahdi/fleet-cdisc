@@ -56,7 +56,9 @@ class DSDispositionSpec(_ADSLArmSpec):
     """Spec for subject disposition (DST01: EOSSTT → DCSREAS).
 
     A null ``EOSSTT`` counts in a ``"Missing"`` row.  A null
-    ``DCSREAS`` (a completer) makes no row.  The default arm is
+    ``DCSREAS`` (a completer) makes no row.  Each default row has a
+    label, so the rendered table prints a heading above the status rows
+    and a heading above the reason rows.  The default arm is
     ``TRT01A``, else ``TRT01P`` (ADR-0046).
     """
 
@@ -65,7 +67,12 @@ class DSDispositionSpec(_ADSLArmSpec):
     missing: MissingLevel | None = Field(
         default_factory=lambda: MissingLevel(columns=["EOSSTT"]),
     )
-    rows: list[Row] = Field(default_factory=lambda: [Row(field="EOSSTT"), Row(field="DCSREAS")])
+    rows: list[Row] = Field(
+        default_factory=lambda: [
+            Row(field="EOSSTT", label="End of Study Status"),
+            Row(field="DCSREAS", label="Reason for Discontinuation"),
+        ]
+    )
     required_columns: list[str] = Field(
         default_factory=lambda: ["USUBJID", "TRT01A", "EOSSTT", "DCSREAS"]
     )
@@ -195,9 +202,14 @@ class DSTLGNamespace(BuilderVerbsMixin):
         field) appear as an explicit ``"Unknown"`` level instead of
         vanishing.
 
-        Every arm and pool keeps its column in the cause block: an arm
-        without any death shows 0, and a pool counts the deaths of its
-        arms.
+        Every arm and pool of the headline block keeps its column in
+        the cause block: an arm without any death shows 0, and a pool
+        counts the deaths of its arms.
+
+        A cause cell has its own denominator, the deaths of the arm.  The
+        ARD carries it as a per-cell ``N`` row (label ``"N deaths"``) next
+        to each cause percentage, and the table prints ``n/N (%)``
+        (ADR-0039).
 
         Args:
             groupby: Treatment arm column.  Overrides ``spec.columns[0]``.
@@ -251,8 +263,10 @@ class DSTLGNamespace(BuilderVerbsMixin):
 
         # Cause block: percentages among deaths, not the full population.
         # The deaths are the population of this block, so every arm and
-        # pool keeps its column: an arm with no death shows 0.
+        # pool keeps its column: an arm with no death shows 0.  The
+        # columns are the columns of the headline block, in its order.
         is_death = pl.col("USUBJID").is_in(death_ids)
+        headline_n = total.filter((pl.col("variable") == "") & (pl.col("stat_name") == "N"))
         population_filter = resolve_filter(spec.adsl_filter)
         cause_df = analysis
         cause_field = spec.rows[-1].field if spec.rows else None
@@ -265,7 +279,7 @@ class DSTLGNamespace(BuilderVerbsMixin):
             context=spec.context,
             group_col=group_col,
             pools=spec.pools,
-            column_order=spec.column_order,
+            column_order=headline_n["group1_level"].to_list(),
             adsl=population,
             adsl_filter=is_death if population_filter is None else is_death & population_filter,
             prefilter=deaths_filter,
@@ -275,10 +289,41 @@ class DSTLGNamespace(BuilderVerbsMixin):
             missing=spec.missing,
             adsl_group_col=spec.adsl_group_col,
         )
-        # The headline block already carries the population N rows; drop
-        # the cause block's deaths-denominator N rows to avoid two
-        # conflicting "N" definitions in one ARD.
-        causes = causes.filter(~((pl.col("variable") == "") & (pl.col("stat_name") == "N")))
+        # The headline block already carries the population N rows.  The
+        # deaths denominator of the cause block goes to each cause cell
+        # as a per-cell N row, so the table prints n/N (%) (ADR-0039).
+        is_big_n = (pl.col("variable") == "") & (pl.col("stat_name") == "N")
+        deaths_n = causes.filter(is_big_n).select(
+            "group1_level",
+            pl.col("stat").alias("__n"),
+            pl.col("fmt_fn").alias("__fmt_fn"),
+            pl.col("stat_fmt").alias("__stat_fmt"),
+        )
+        is_pct = pl.col("stat_name") == "pct"
+        body = causes.filter(~is_big_n).with_row_index("__row")
+        per_cell_n = (
+            body.filter(is_pct)
+            .join(deaths_n, on="group1_level", how="left")
+            .with_columns(
+                stat_name=pl.lit("N"),
+                stat_label=pl.lit("N deaths"),
+                stat=pl.col("__n"),
+                fmt_fn=pl.col("__fmt_fn"),
+                stat_fmt=pl.col("__stat_fmt"),
+            )
+            .select(body.columns)
+        )
+        body = body.with_columns(
+            stat_label=pl.when(is_pct).then(pl.lit("n / N (%)")).otherwise(pl.col("stat_label"))
+        )
+        causes = (
+            pl.concat(
+                [per_cell_n.with_columns(__o=pl.lit(0)), body.with_columns(__o=pl.lit(1))],
+                how="vertical_relaxed",
+            )
+            .sort("__row", "__o")
+            .drop("__row", "__o")
+        )
         return pl.concat([total, causes], how="vertical_relaxed")
 
     # ------------------------------------------------------------------ #

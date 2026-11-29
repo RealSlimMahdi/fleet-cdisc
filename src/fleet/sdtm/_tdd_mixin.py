@@ -25,6 +25,7 @@ import yaml
 from fleet.core.define_spec import load_spec_yaml
 from fleet.core.dtc import cdisc_day, date_part, datetime_part, to_day
 from fleet.core.exceptions import CTError, DerivationError
+from fleet.core.joins import refuse_repeated_keys
 from fleet.sdtm.tdd import (
     Epoch,
     TrialArms,
@@ -172,6 +173,38 @@ def _epoch_from_se(
         "__row_idx__",
         pl.when(pl.col("__n__") == 1).then(pl.col("__first__")).otherwise(choice).alias(target),
     )
+
+
+def _check_tolerance(verb: str, tolerance: object) -> None:
+    """Stop on a *tolerance* that is not ``{"before": n, "after": n}`` (SDTM-F03)."""
+    if tolerance is None:
+        return
+    ok = isinstance(tolerance, dict) and not set(tolerance) - {"before", "after"}
+    if ok:
+        ok = all(
+            isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in tolerance.values()
+        )
+    if not ok:
+        raise DerivationError(
+            f"{verb}: tolerance= is a dict with the keys 'before' and 'after' (study days, "
+            f"whole numbers of 0 or more), got {tolerance!r}."
+        )
+
+
+def _check_epoch_range(target: str, r: dict[str, Any]) -> None:
+    """Stop on an epoch range that cannot match a row (SDTM-F17)."""
+    absent = [k for k in ("start", "end", "epoch") if k not in r]
+    if absent:
+        raise DerivationError(
+            f"epoch_assign({target}): a range has no {', '.join(repr(k) for k in absent)}: {r}. "
+            "Each range is {'start': 'YYYY-MM-DD', 'end': 'YYYY-MM-DD', 'epoch': ...}."
+        )
+    for k in ("start", "end"):
+        if pl.select(date_part(pl.lit(str(r[k])))).item() is None:
+            raise DerivationError(
+                f"epoch_assign({target}): {k} '{r[k]}' is not a complete date (YYYY-MM-DD), so "
+                "no row can match. Give the first or the last day of the range."
+            )
 
 
 def _unscheduled_visits(
@@ -483,10 +516,20 @@ class TrialDesignMixin:
 
         Args:
             arms: A ``TrialArms`` collection.
-            te: Optional ``TrialElements`` for FK validation (ETCD ∈ TE.ETCD).
+            te: Optional ``TrialElements`` for FK validation (ETCD ∈ TE.ETCD,
+                and ELEMENT is the TE name of that ETCD).
 
         Returns:
             Self: The namespace at stage 3 with TA rows loaded.
+
+        Raises:
+            ValueError: When an ETCD is not in *te*, or its ELEMENT is not
+                the TE name.  EPOCH may differ from the TE design epoch
+                (ADR-0036).
+
+        References:
+            SDTMIG 3.4 section 7.2 (TA: ELEMENT is the name of the element
+            in TE); ``docs/adr/0063-trial-design-models-check-the-sdtmig-rules.md``.
 
         Examples:
             Add trial arms with FK validation::
@@ -501,11 +544,15 @@ class TrialDesignMixin:
         """
         self._check_stage("add_arms", required=2)
         if te is not None:
-            valid_etcds = {e.etcd for e in te.elements}
+            names = {e.etcd: e.element for e in te.elements}
             for a in arms.arms:
-                if a.etcd not in valid_etcds:
+                if a.etcd not in names:
+                    raise ValueError(f"TA.ETCD '{a.etcd}' not found in TE. Valid: {sorted(names)}")
+                # EPOCH may differ from the TE design epoch on purpose (ADR-0036); ELEMENT not.
+                if a.element != names[a.etcd]:
                     raise ValueError(
-                        f"TA.ETCD '{a.etcd}' not found in TE. Valid: {sorted(valid_etcds)}"
+                        f"TA.ELEMENT '{a.element}' of ETCD {a.etcd} is not the TE name "
+                        f"'{names[a.etcd]}' (SDTMIG 3.4 section 7.2)."
                     )
         return self._materialise_collection(arms.to_polars(), "add_arms")
 
@@ -691,12 +738,20 @@ class TrialDesignMixin:
             tolerance: Optional ``{"before": n, "after": n}`` window in
                 study days, boundaries inclusive: the actual study day may
                 precede the planned ``VISITDY`` by up to *before* and
-                follow it by up to *after*.
+                follow it by up to *after*.  Each value is a whole number,
+                0 or more.  A key that is not given has no limit on that
+                side (``{"before": 3}`` is a one-sided window).
 
         Returns:
             Self: The namespace with *target_num* and *target_name* appended.
 
         Raises:
+            DerivationError: When *tolerance* is not a dict with the keys
+                ``before`` and ``after`` only, or a value is not a whole
+                number of 0 or more (SDTM-F03).
+            DerivationError: When the pinned DM has two rows with different
+                *ref_date* values for one subject, as ``study_day`` (ADR
+                0032, SDTM-F07).
             DerivationError: When *date_col* or *ref_date* cannot be found,
                 when TV has arm-specific visits and the frame has no
                 ``ARMCD``, or when an unscheduled number would repeat a
@@ -708,6 +763,8 @@ class TrialDesignMixin:
             decimal number of an unscheduled visit is a sponsor convention
             (the CDISC pilot uses ``UNSCHEDULED 5.1``); see
             ``docs/adr/0035-visit-map-numbers-an-unscheduled-visit.md``.
+            A SAS step stops on an unknown option, so a wrong *tolerance*
+            key stops the verb (QC report of 9 November 2026, SDTM-F03).
 
         Examples:
             Map subject visits to planned visits::
@@ -732,6 +789,13 @@ class TrialDesignMixin:
             else planned_visits
         )
         verb = f"visit_map({target_num})"
+        _check_tolerance(verb, tolerance)
+        absent = [c for c in ("VISITNUM", "VISIT", "VISITDY") if c not in tv_df.columns]
+        if absent:
+            raise DerivationError(
+                f"{verb}: planned_visits needs VISITNUM, VISIT and VISITDY; it has no "
+                f"{', '.join(absent)}. Available columns: {tv_df.columns}"
+            )
         df = self._lazy.collect().with_row_index("__row_idx__")  # type: ignore[attr-defined]
         df = df.drop([c for c in (target_num, target_name) if c in df.columns])
         actual = self._visit_map_study_day(df, verb, date_col, ref_date)
@@ -821,8 +885,11 @@ class TrialDesignMixin:
                 )
             key = self._pin_join_key(pin)  # type: ignore[attr-defined]
             source = self._require_pin(pin, "visit_map", columns=[ref_date])  # type: ignore[attr-defined]
+            slim = refuse_repeated_keys(
+                "visit_map()", source.select(*key, ref_date), key, source=pin
+            )
             ref = df.join(
-                source.select(*key, ref_date).unique(subset=key, keep="first"),
+                slim,
                 on=key,
                 how="left",
                 nulls_equal=True,
@@ -872,12 +939,16 @@ class TrialDesignMixin:
                     .to_frame()
                 )
         """
+        self._require_columns(  # type: ignore[attr-defined]
+            f"element_boundaries('{target_start}')",
+            [element_col, subject_col, *milestones.values()] if milestones else [],
+        )
         # Build a when/then chain mapping element codes to date columns
         cases: list[tuple[str, str]] = list(milestones.items())
         if not cases:
             return self._chain(  # type: ignore[attr-defined]
-                pl.lit(None).alias(target_start),
-                pl.lit(None).alias(target_end),
+                pl.lit(None, dtype=pl.String).alias(target_start),
+                pl.lit(None, dtype=pl.String).alias(target_end),
             )
 
         first_code, first_col = cases[0]
@@ -936,6 +1007,8 @@ class TrialDesignMixin:
             date_col: Column containing the date to classify.
             epoch_ranges: A list of ``{"start": date, "end": date,
                 "epoch": str}`` dicts, or a DataFrame with those columns.
+                Each bound is a complete date (``YYYY-MM-DD``), both
+                inclusive.
             se: An SE domain frame with ``USUBJID``, ``SESTDTC``,
                 ``SEENDTC``, and ``EPOCH`` columns.  Mutually exclusive
                 with *epoch_ranges*.  EPOCH is Permissible in SE: an SE
@@ -954,6 +1027,14 @@ class TrialDesignMixin:
             DerivationError: When ``same_day="by_class"`` and *date_col*
                 is neither a ``--DTC`` nor a ``--STDTC`` name, or when *se*
                 has no ``EPOCH``.
+            DerivationError: When *date_col* is not a column, or a range
+                has no ``start``, ``end`` or ``epoch``, or a bound is not a
+                complete date (SDTM-F17): a partial bound matches no row.
+
+        References:
+            SDTMIG 3.4, EPOCH: the epoch of the start or collection
+            date/time; SDTMIG 3.4 section 4.4 (a partial date has no day
+            to compare); QC report of 9 November 2026, SDTM-F17.
 
         Examples:
             Stamp EPOCH onto any domain from the subject's SE intervals::
@@ -968,6 +1049,7 @@ class TrialDesignMixin:
         """
         if (epoch_ranges is None) == (se is None):
             raise ValueError("epoch_assign() takes exactly one of epoch_ranges= or se=")
+        self._require_columns(f"epoch_assign({target})", [date_col])  # type: ignore[attr-defined]
 
         if se is not None:
             rule = _same_day_rule(date_col, same_day)
@@ -986,16 +1068,17 @@ class TrialDesignMixin:
             ranges = epoch_ranges
 
         if not ranges:
-            return self._chain(pl.lit(None).alias(target))  # type: ignore[attr-defined]
+            return self._chain(pl.lit(None, dtype=pl.String).alias(target))  # type: ignore[attr-defined]
 
         day = to_day(pl.col(date_col), self._lazy.collect_schema().get(date_col))  # type: ignore[attr-defined]
         expr = pl.when(pl.lit(False)).then(pl.lit(None, dtype=pl.String))
         for r in ranges:
+            _check_epoch_range(target, r)
             start = date_part(pl.lit(str(r["start"])))
             end = date_part(pl.lit(str(r["end"])))
             expr = expr.when((day >= start) & (day <= end)).then(pl.lit(r["epoch"]))
 
-        final_expr = expr.otherwise(pl.lit(None)).alias(target)
+        final_expr = expr.otherwise(pl.lit(None, dtype=pl.String)).alias(target)
         return self._chain(final_expr)  # type: ignore[attr-defined]
 
     # ------------------------------------------------------------------ #
