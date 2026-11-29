@@ -37,7 +37,8 @@ adsl = dm.adam.adsl.derivation(
         .then(pl.lit("<18"))
         .when(pl.col("AGE") <= 65)
         .then(pl.lit("18-65"))
-        .otherwise(pl.lit(">65"))
+        .when(pl.col("AGE") > 65)
+        .then(pl.lit(">65"))  # a missing AGE stays missing
     ),
 ).to_frame()
 ```

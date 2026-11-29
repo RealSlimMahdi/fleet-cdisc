@@ -273,3 +273,24 @@ def test_lin_f03_a_frame_derivation_that_only_casts_a_column_records_it():
     with pytest.warns(UserWarning, match=r"changed \['AGE'\], not declared in targets="):
         ns = dm.adam.adsl.derivation(revc_cast_age)
     assert [n.name for n in latest_lineage_of(ns)] == ["SAFFL", "AGE"]
+
+
+# ── Defect 7: LIN-F08, the last age-group example with an upper otherwise() ───────────
+
+
+def test_lin_f08_no_example_ends_an_age_group_with_an_upper_otherwise():
+    """LIN-F08: ``.otherwise(pl.lit(">65"))`` in *Advanced* put a missing AGE in ">65"."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).parents[2]
+    trap = re.compile(r"""otherwise\(\s*(pl\.lit\(\s*)?["']\s*>""")
+    hits = [
+        f"{path.relative_to(root)}:{nr}"
+        for folder in ("src", "docs", "examples")
+        for path in sorted((root / folder).rglob("*"))
+        if path.suffix in (".py", ".md") and path.name != "changelog.md"
+        for nr, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if trap.search(line)
+    ]
+    assert hits == []
