@@ -50,8 +50,11 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import null_unless_plausible, sas_round
 from fleet.core.exceptions import DerivationError
+
+#: A body temperature in °C outside these limits is in another unit (ADR-0076).
+_TEMP_MIN_C, _TEMP_MAX_C = 25.0, 45.0
 
 
 class VaccineNamespace(SharedADaMVerbsMixin):
@@ -85,7 +88,9 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         Args:
             target: Name of the output flag column.
-            temp_col: Column with the body temperature in °C.
+            temp_col: Column with the body temperature in °C.  A value
+                outside 25 to 45 is not in °C: it gets no flag, and the verb
+                warns (ADR-0076).
             threshold: Fever limit in °C (default ``38.0``).
             inclusive: ``True`` flags at or above *threshold*, ``False``
                 strictly above.
@@ -110,9 +115,15 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             (2007): grade 1 fever starts at 38.0 °C; grade 4 is > 40 °C. Brighton
             Collaboration fever case definition (Marcy SM et al. Vaccine.
             2004;22:551-556): >= 38.0 °C. admiralvaccine ``derive_fever_records``:
-            VSSTRESN >= 38. ADR-0027.
+            VSSTRESN >= 38. ADR-0027. ADR-0076: plausible range of the unit.
         """
-        temp = pl.col(temp_col)
+        raw = pl.col(temp_col).cast(pl.Float64).fill_nan(None)
+        temp = null_unless_plausible(
+            raw,
+            raw.is_between(_TEMP_MIN_C, _TEMP_MAX_C),
+            f"fever_flag(): {{n}} value(s) of {temp_col} are not a body temperature in °C, "
+            "for example {shown}. Convert the column to °C first.",
+        )
         return self._chain(
             pl.when(temp >= threshold if inclusive else temp > threshold)
             .then(pl.lit(flag_value))
@@ -274,11 +285,17 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         Rules (based on ``admiralvaccine::derive_var_aval_adis``):
 
-        1. If *stresn_col* is missing:
-           - If *orres_col* starts with ``">"`` and *uloq_col* is present →
-             use *uloq_col* value.
-           - If *orres_col* starts with ``"<"`` → use *lloq_col* × factor
+        1. If *stresn_col* is missing, *orres_col* is read for a sign at any
+           place in the text (``" <10"`` and ``"1:<10"`` count):
+           - If it holds ``"<"`` → use *lloq_col* × factor
              (``"half"`` = ÷2, ``"lloq"`` = *lloq_col* itself).
+           - Else if it holds ``">"`` → use the *uloq_col* value, or the
+             number after ``">"`` when there is no *uloq_col*
+             (``">1280"`` gives 1280, ``">1.28E3"`` gives 1280).  All the
+             text after the first ``">"`` must be one number: ``">1:1280"``
+             and ``">1,280"`` give null.  ``">=1280"`` gives 1280: the two
+             signs say that the titre is at or above the last dilution
+             tested (admiralvaccine gives NA here; ADR-0027).
            - Otherwise → null.
         2. If *stresn_col* < *lloq_col* → use *lloq_col* × factor.
         3. If *uloq_col* present and *stresn_col* > *uloq_col* → use *uloq_col*.
@@ -316,8 +333,11 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         References:
             admiralvaccine ``derive_var_aval_adis`` (pharmaverse): the rule set this
-            verb is based on. No CDISC standard fixes the LLOQ/2 imputation; it is an
-            analysis convention. Check the SAP for the rule in force.
+            verb is based on: ``str_detect(ISORRES, "<")`` for the lower rule, and
+            ``as.numeric(gsub("^.*?>", "", ISORRES))`` when there is no upper rule.
+            Override: ``">=1280"`` gives 1280, where admiralvaccine gives NA (ADR-0027).
+            No CDISC standard fixes the LLOQ/2 imputation; it is an analysis
+            convention. Check the SAP for the rule in force.
         """
         if lloq_rule not in ("half", "lloq"):
             raise DerivationError(
@@ -329,7 +349,6 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         if uloq_col:
             uloq = pl.col(uloq_col)
-            # When STRESN is present: apply LLOQ/ULOQ capping
             stresn_rule = (
                 pl.when(stresn < lloq)
                 .then(lloq_val)
@@ -337,33 +356,33 @@ class VaccineNamespace(SharedADaMVerbsMixin):
                 .then(uloq)
                 .otherwise(stresn)
             )
-            # When STRESN is missing: use ORRES string to infer direction
-            if orres_col:
-                orres_str = pl.col(orres_col).cast(pl.Utf8)
-                missing_rule = (
-                    pl.when(orres_str.str.starts_with(">"))
-                    .then(uloq)
-                    .when(orres_str.str.starts_with("<"))
-                    .then(lloq_val)
-                    .otherwise(pl.lit(None))
-                )
-            else:
-                missing_rule = pl.lit(None)
-
-            expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
         else:
-            # No ULOQ column
             stresn_rule = pl.when(stresn < lloq).then(lloq_val).otherwise(stresn)
-            if orres_col:
-                orres_str = pl.col(orres_col).cast(pl.Utf8)
-                missing_rule = (
-                    pl.when(orres_str.str.starts_with("<")).then(lloq_val).otherwise(pl.lit(None))
-                )
-            else:
-                missing_rule = pl.lit(None)
 
-            expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
+        # STRESN missing: the sign may be anywhere in ORRES (" <10", "1:<10"), as
+        # admiralvaccine str_detect(); "<" wins over ">", and with no ULOQ column
+        # all the text after the first ">" must be one number, as as.numeric():
+        # ">1:1280" and ">1,280" give null, not the first digits.  ">=1280" gives
+        # 1280 (Mahdi, 29 November 2026): admiralvaccine gives NA only because
+        # as.numeric("=1280") fails, and a null drops the highest titres from the GMT.
+        missing_rule = pl.lit(None, dtype=pl.Float64)
+        if orres_col:
+            orres_str = pl.col(orres_col).cast(pl.Utf8)
+            upper = (
+                pl.col(uloq_col)
+                if uloq_col
+                else orres_str.str.extract(r"(?s)^.*?>=?(.*)$")
+                .str.strip_chars()
+                .cast(pl.Float64, strict=False)
+            )
+            missing_rule = (
+                pl.when(orres_str.str.contains("<", literal=True))
+                .then(lloq_val)
+                .when(orres_str.str.contains(">", literal=True))
+                .then(upper)
+            )
 
+        expr = pl.when(stresn.is_not_null()).then(stresn_rule).otherwise(missing_rule)
         return self._chain(sas_round(expr, round_digits).alias(target))
 
     # ------------------------------------------------------------------ #

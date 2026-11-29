@@ -564,7 +564,7 @@ def test_c1_717_centiloid_suvr_zero_or_below_is_null():
         .adam.neuro.centiloid("CL", suvr_col="SUVR", slope=183.07, intercept=-177.26)
         .to_frame()
     )
-    assert out["CL"].to_list() == [None, None, 42.42, None]
+    assert out["CL"].to_list() == [None, None, pytest.approx(42.424), None]
 
 
 def test_c1_717_centiloid_half_pair_raises():
@@ -677,14 +677,20 @@ def test_c1_707_ta_verbs_round_ties_half_away_from_zero():
 └──────┴─────┴─────┴────────┴────────┴──────┘
 """)
     out = (
-        advs.adam.metabolic.body_fat_pct("BFPCT", bmi_col="BMI", age_col="AGE", sex_col="SEX")
-        .waist_hip_ratio("WHR", waist_col="WSTCIR", hip_col="HIPCIR")
+        advs.adam.metabolic.body_fat_pct(
+            "BFPCT", bmi_col="BMI", age_col="AGE", sex_col="SEX", round_digits=1
+        )
+        .waist_hip_ratio("WHR", waist_col="WSTCIR", hip_col="HIPCIR", round_digits=3)
         .to_frame()
     )
     assert out["BFPCT"].to_list() == [7.6, 27.8]
     assert out["WHR"].to_list() == [0.813, 0.8]
     cl = advs.adam.neuro.centiloid(
-        "CL", suvr_col="SUVR", tracer="18F-Florbetaben", pipeline="AVID FBB SUVR PIPELINE"
+        "CL",
+        suvr_col="SUVR",
+        tracer="18F-Florbetaben",
+        pipeline="AVID FBB SUVR PIPELINE",
+        round_digits=2,
     ).to_frame()
     assert cl["CL"].to_list() == [46.95, 85.96]
 

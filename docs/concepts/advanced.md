@@ -17,7 +17,11 @@ A string may use Polars expression constructors (`pl.col`, `pl.lit`, `pl.when`, 
 ```python
 adsl = dm.adam.adsl.derivation(
     "AGEGR1",
-    expression="pl.when(pl.col('AGE') < 65).then(pl.lit('<65 yrs')).otherwise(pl.lit('>=65 yrs'))",
+    # Two branches: a missing AGE stays missing (an otherwise() branch would take it).
+    expression=(
+        "pl.when(pl.col('AGE') < 65).then(pl.lit('<65 yrs'))"
+        ".when(pl.col('AGE') >= 65).then(pl.lit('>=65 yrs'))"
+    ),
 ).to_frame()
 ```
 
@@ -33,7 +37,8 @@ adsl = dm.adam.adsl.derivation(
         .then(pl.lit("<18"))
         .when(pl.col("AGE") <= 65)
         .then(pl.lit("18-65"))
-        .otherwise(pl.lit(">65"))
+        .when(pl.col("AGE") > 65)
+        .then(pl.lit(">65"))  # a missing AGE stays missing
     ),
 ).to_frame()
 ```
@@ -126,6 +131,12 @@ def add_pop_flags(df: pl.DataFrame) -> pl.DataFrame:
     )
 ```
 
+Fleet compares the frame before and after the call. A column that the
+function changes and that is not in `targets=` gets a warning, and lineage
+records it as written by the derivation. A change in the number of rows is
+refused unless the function is declared `changes_rows=True`; filter records
+with `.whereclauses()` instead (ADR-0055).
+
 ### A new parameter row: `derive_param`
 
 ```python
@@ -201,6 +212,15 @@ final_adsl = merged_adsl.adam.adsl.derivation(
 ```
 
 This pattern ensures you are never bottlenecked by the package API: if you can write it in Polars, you can execute it in Fleet.
+
+The escape has a limit. `to_frame()` returns a plain Polars frame, and the
+lineage stays on the old namespace. The new `.adam` namespace sees CUSTFL as
+a column of its input. When the study freezes this chain with
+`to_spec_yaml(predecessor="DM")`, pin DM (`.pin("DM", dm)`) or pass
+`predecessor=("DM", dm)`: a column that DM does not hold then gets a TODO
+stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). The first choice for
+logic that must go into the define is a `@derivation` function, which the
+spec names with `callable:`.
 
 ## Subclassing Namespaces
 

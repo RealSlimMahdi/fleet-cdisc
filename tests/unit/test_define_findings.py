@@ -476,6 +476,30 @@ def test_c1_565_a_callable_has_method_text_without_the_import(tmp_path):
     assert methods["MT.ADSL.X"].find(f"{ODM}FormalExpression").text == "study.derive.x"
 
 
+def test_lin_f02_from_callable_gets_the_method_of_the_first_target(tmp_path):
+    """LIN-F02: each target of one frame function has a MethodDef with its expression."""
+    path = _write(
+        tmp_path,
+        [
+            _dataset(
+                "ADSL",
+                [
+                    _var("USUBJID", origin="Assigned"),
+                    _var("SAFFL", origin="Derived", derivation={"callable": "study.pop_flags"}),
+                    _var(
+                        "ITTFL",
+                        origin="Derived",
+                        derivation={"algorithm": "derivation", "from_callable": "SAFFL"},
+                    ),
+                ],
+            )
+        ],
+    )
+    methods = _by_oid(_root(path, strict=True, import_study_code=False), f"{ODM}MethodDef")
+    for oid in ("MT.ADSL.SAFFL", "MT.ADSL.ITTFL"):
+        assert methods[oid].find(f"{ODM}FormalExpression").text == "study.pop_flags"
+
+
 # --------------------------------------------------------------------- #
 # c1-766: fleet check compares define.yaml CT versions with the pins      #
 # --------------------------------------------------------------------- #

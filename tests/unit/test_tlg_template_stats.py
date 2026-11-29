@@ -494,7 +494,7 @@ class TestReviewRoundTwo:
         cause = ard.filter(
             (pl.col("variable_level") == "ADVERSE EVENT") & (pl.col("group1_level") == "Both")
         )
-        assert dict(zip(cause["stat_name"], cause["stat"])) == {"n": 1.0, "pct": 100.0}
+        assert dict(zip(cause["stat_name"], cause["stat"])) == {"n": 1.0, "N": 1.0, "pct": 100.0}
 
     def test_abnormal_missing_group_column_raises_schema_error(self) -> None:
         adlb = TestLabAbnormal.ADLB

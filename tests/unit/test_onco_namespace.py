@@ -4,6 +4,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401 — triggers namespace registration
+from fleet.core.exceptions import DerivationError
 
 # ---------------------------------------------------------------------------
 # Reference RECIST mapping: follows the rule of admiralonco aval_resp(); values hand-written
@@ -16,7 +17,8 @@ _RECIST_MAPPING = [
     ("PD", 5.0),
     ("NE", 6.0),
     ("MISSING", 7.0),
-    ("UNKNOWN", None),
+    ("UNK", None),
+    ("ND", None),
 ]
 
 # The rank tests have no dates: min_sd_days=0 does not read the date columns.
@@ -514,8 +516,8 @@ class TestOncoProgressionAmbiguity:
         bor_vals = result["BOR"].unique().to_list()
         assert "CR" in bor_vals
 
-    def test_aval_resp_unknown_maps_to_none(self):
-        """UNKNOWN response should map to None in AVAL."""
+    def test_aval_resp_unknown_raises(self):
+        """TA-F06: an unknown response text raises, as best_overall_response does."""
         df = pl.from_repr("""\
 ┌─────────┬──────────┐
 │ USUBJID ┆ RSSTRESC │
@@ -525,8 +527,8 @@ class TestOncoProgressionAmbiguity:
 │ S01     ┆ UNKNOWN  │
 └─────────┴──────────┘
 """)
-        result = df.adam.onco.aval_resp("AVAL", source="RSSTRESC").to_frame()
-        assert result["AVAL"][0] is None
+        with pytest.raises(DerivationError, match=r"aval_resp\(\): unknown response values"):
+            df.adam.onco.aval_resp("AVAL", source="RSSTRESC").to_frame()
 
     def test_tumor_response_flag_with_nulls(self):
         """Null responses should not be flagged as responders."""
@@ -543,3 +545,112 @@ class TestOncoProgressionAmbiguity:
 """)
         result = df.adam.onco.tumor_response_flag("RSPFL", source="RSSTRESC").to_frame()
         assert result["RSPFL"][1] is None or result["RSPFL"][1] != "Y"
+
+
+def test_aval_resp_and_tumor_response_flag_refuse_an_unknown_response():
+    """TA-F06: "PR ", "pr" and "iCPD" raise instead of a silent null."""
+    # pl.DataFrame: from_repr removes the trailing blank of "PR ".
+    adrs = pl.DataFrame(
+        {"USUBJID": ["S001", "S002", "S003", "S004"], "AVALC": ["PR", "PR ", "pr", "iCPD"]}
+    )
+    with pytest.raises(
+        DerivationError, match=r"aval_resp\(\): unknown response values \['PR ', 'iCPD', 'pr'\]"
+    ):
+        adrs.adam.onco.aval_resp("AVAL", source="AVALC")
+    with pytest.raises(DerivationError, match=r"tumor_response_flag\(\): unknown response values"):
+        adrs.adam.onco.tumor_response_flag("RSPFL", source="AVALC")
+
+
+def test_tumor_response_flag_accepts_the_values_of_responses():
+    """TA-F06: a value given in responses= is a known value."""
+    rs = pl.from_repr("""
+┌─────────┬───────┐
+│ USUBJID ┆ AVALC │
+│ ---     ┆ ---   │
+│ str     ┆ str   │
+╞═════════╪═══════╡
+│ S001    ┆ HIGH  │
+│ S002    ┆ LOW   │
+└─────────┴───────┘
+""")
+    with pytest.raises(DerivationError, match="unknown response values"):
+        rs.adam.onco.tumor_response_flag("FL", source="AVALC", responses=["HIGH"])
+    out = rs.adam.onco.tumor_response_flag(
+        "FL", source="AVALC", responses=["HIGH", "LOW"]
+    ).to_frame()
+    assert out["FL"].to_list() == ["Y", "Y"]
+
+
+ADRS_NO_DATE = """
+┌─────────┬────────────┬───────┐
+│ USUBJID ┆ ADT        ┆ AVALC │
+│ ---     ┆ ---        ┆ ---   │
+│ str     ┆ date       ┆ str   │
+╞═════════╪════════════╪═══════╡
+│ T4      ┆ 2024-01-01 ┆ PR    │
+│ T4      ┆ null       ┆ PD    │
+│ T4      ┆ 2024-01-29 ┆ PR    │
+└─────────┴────────────┴───────┘
+"""
+
+
+def test_confirmed_response_flag_warns_on_an_assessment_with_no_date():
+    """TA-F09: a record with no date is not read, and the verb says so."""
+    adrs = pl.from_repr(ADRS_NO_DATE)
+    with pytest.warns(
+        UserWarning,
+        match=r"confirmed_response_flag\(\): \['USUBJID'\] T4 have an assessment with no date",
+    ):
+        adrs.adam.onco.confirmed_response_flag("CRSPFL", source="AVALC", date_col="ADT")
+    with pytest.warns(
+        UserWarning, match=r"filter_pd\(\): \['USUBJID'\] T4 have an assessment with no date"
+    ):
+        adrs.adam.onco.filter_pd(response_col="AVALC", date_col="ADT")
+
+
+def test_confirmed_response_flag_refuses_a_negative_window():
+    """TA-F12: confirmation_days=-5 raises; RECIST 1.1 asks for no less than 4 weeks."""
+    adrs = pl.from_repr("""
+┌─────────┬────────────┬───────┐
+│ USUBJID ┆ ADT        ┆ AVALC │
+│ ---     ┆ ---        ┆ ---   │
+│ str     ┆ date       ┆ str   │
+╞═════════╪════════════╪═══════╡
+│ S001    ┆ 2024-01-01 ┆ CR    │
+│ S001    ┆ 2024-01-02 ┆ CR    │
+└─────────┴────────────┴───────┘
+""")
+    with pytest.raises(DerivationError, match=r"confirmation_days=-5\. Give 0 or more"):
+        adrs.adam.onco.confirmed_response_flag(
+            "CRSPFL", source="AVALC", date_col="ADT", confirmation_days=-5
+        )
+    with pytest.raises(DerivationError, match=r"Available: \['USUBJID', 'ADT', 'AVALC'\]$"):
+        adrs.adam.onco.confirmed_response_flag("CRSPFL", source="AVALCX", date_col="ADT")
+
+
+def test_best_overall_response_reads_text_dates_with_no_deprecation_warning():
+    """TA-F15: text ADT and RANDDT are read with str.to_date, not a String-to-Date cast."""
+    import warnings
+
+    adrs = pl.from_repr("""
+┌─────────┬────────────┬───────┬────────────┐
+│ USUBJID ┆ ADT        ┆ AVALC ┆ RANDDT     │
+│ ---     ┆ ---        ┆ ---   ┆ ---        │
+│ str     ┆ str        ┆ str   ┆ str        │
+╞═════════╪════════════╪═══════╪════════════╡
+│ S001    ┆ 2024-03-01 ┆ SD    ┆ 2024-01-01 │
+│ S002    ┆ 2024-01-10 ┆ SD    ┆ 2024-01-01 │
+└─────────┴────────────┴───────┴────────────┘
+""")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        out = adrs.adam.onco.best_overall_response(
+            "BOR",
+            source="AVALC",
+            date_col="ADT",
+            reference_date="RANDDT",
+            min_sd_days=42,
+            by=["USUBJID"],
+        ).to_frame()
+    assert not [w for w in caught if "Casting from String" in str(w.message)]
+    assert out["BOR"].to_list() == ["SD", "NE"]

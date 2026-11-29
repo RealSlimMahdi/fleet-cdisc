@@ -8,6 +8,7 @@ PARAM/AVISIT) and LBL01 (laboratory abnormalities listing) templates.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, ClassVar
 
 import polars as pl
@@ -25,10 +26,12 @@ from ._ard import (
     summarize_ard,
     summarize_spec,
     validate_ard,
+    warn_null_arm,
     worst_case,
 )
 from ._builder import BuilderVerbsMixin
 from ._specs import (
+    MISSING_LABEL,
     Column,
     Row,
     SchemaError,
@@ -37,6 +40,7 @@ from ._specs import (
     TLGSpec,
     _check_filter_field,
     change_from_baseline_prefilter,
+    check_filter_columns,
     resolve_filter,
 )
 
@@ -146,8 +150,11 @@ class LBListingSpec(TLGSpec):
         description="Ordered list of columns to include in the listing.",
     )
     sort_by: list[str] = Field(
-        default_factory=lambda: ["USUBJID", "PARAM", "AVISIT"],
-        description="Sort order applied before rendering.",
+        default_factory=lambda: ["USUBJID", "PARAM", "AVISITN"],
+        description=(
+            "Sort order applied before rendering. The default sorts the visits "
+            "by AVISITN, or by AVISIT as text when the dataset has no AVISITN."
+        ),
     )
     required_columns: list[str] = Field(
         default_factory=lambda: ["USUBJID", "TRTA", "PARAMCD", "AVAL", "ANRIND"],
@@ -247,17 +254,24 @@ class LBAbnormalSpec(SummarySpecBase):
 _NORMAL_CODES = frozenset({"", "NORMAL", "N"})
 
 
-def _check_anrind_codes(post: pl.DataFrame, spec: LBAbnormalSpec) -> None:
-    """Raise when ANRIND has abnormal codes that no direction names."""
-    present = set(post["__anrind"].drop_nulls().str.strip_chars().unique().to_list())
-    present -= _NORMAL_CODES
+def _check_anrind_codes(frame: pl.DataFrame, spec: LBAbnormalSpec, column: str = "ANRIND") -> None:
+    """Raise when ANRIND (or BNRIND) has a code that no direction names.
+
+    One unknown code is enough.  On ANRIND, a record with that code would
+    count as not abnormal, and the count of its direction would be too low.
+    On BNRIND, the subject would count as normal at baseline: it would stay
+    in the denominator, and its abnormal value would count as a new one.
+    """
+    codes = frame[f"__{column.lower()}"].drop_nulls().str.strip_chars().unique().to_list()
     levels = {v.upper() for v in [*spec.low_values, *spec.high_values]}
-    if present and not present & levels:
+    unknown = sorted(set(codes) - _NORMAL_CODES - levels)
+    if unknown:
         raise SchemaError(
-            f"ANRIND has codes {sorted(present)} and none is in low_values "
-            f"{spec.low_values} or high_values {spec.high_values}. Set them in the "
-            "spec: LBAbnormalSpec(low_values=['L'], high_values=['H']), or the "
-            "low_values and high_values keys of the YAML spec."
+            f"{column} has codes {unknown} that are not in low_values {spec.low_values}, "
+            f"high_values {spec.high_values} or the normal codes {sorted(_NORMAL_CODES)}. "
+            "Add each code to low_values or high_values in the spec: "
+            "LBAbnormalSpec(low_values=['L'], high_values=['H']), or the low_values and "
+            "high_values keys of the YAML spec."
         )
 
 
@@ -388,8 +402,17 @@ class LBTLGNamespace(BuilderVerbsMixin):
         LOW LOW < HIGH HIGH — deterministic clinical rank, HIGH breaking
         the LOW/HIGH tie).  Only post-baseline records count: the
         spec's ``prefilter`` states the rule (default ``ONTRTFL`` = Y
-        and not the ``ABLFL`` record); subjects without a baseline
-        indicator are excluded.
+        and not the ``ABLFL`` record).  A subject with a null or blank
+        baseline indicator counts in a ``"Missing to <ANRIND>"`` cell, so
+        the cells add up to the subjects with a post-baseline result
+        (ADR-0038).  To leave these subjects out, set a dataset filter
+        (``BNRIND`` is not null).
+
+        A subject with a low and a high post-baseline value counts once,
+        at the higher rank, so the other direction is in no cell.  The
+        call gives one ``UserWarning`` with the number of such
+        subject-parameter pairs.  The direction is read from the text of
+        the code (``LOW``, ``HIGH``); other codes give no warning.
 
         Percentages are intentionally not emitted: the correct
         denominator is subjects with both a baseline and a post-baseline
@@ -437,6 +460,24 @@ class LBTLGNamespace(BuilderVerbsMixin):
         # The dataset filter must bite before the worst-case reduction:
         # a filtered-out record must not decide a subject's worst level.
         post = prepare_frame(self._df, spec).filter(pl.col("ANRIND").is_not_null())
+        # Low and high are two directions: say when one of them is hidden.
+        low = [v for v in spec.anrind_order if "LOW" in v.upper()]
+        high = [v for v in spec.anrind_order if "HIGH" in v.upper()]
+        both = (
+            post.group_by("USUBJID", group_col, "PARAMCD")
+            .agg(
+                pl.col("ANRIND").cast(pl.Utf8).is_in(low).any().alias("__low"),
+                pl.col("ANRIND").cast(pl.Utf8).is_in(high).any().alias("__high"),
+            )
+            .filter(pl.col("__low") & pl.col("__high"))
+        )
+        if both.height:
+            warnings.warn(
+                f"{both.height} subject-parameter pair(s) have a low and a high "
+                "post-baseline value; each counts once, at the higher rank of anrind_order.",
+                UserWarning,
+                stacklevel=2,
+            )
         worst = worst_case(
             post,
             by=["USUBJID", group_col, "PARAMCD"],
@@ -444,8 +485,12 @@ class LBTLGNamespace(BuilderVerbsMixin):
             order=spec.anrind_order,
             order_field="anrind_order",
         )
-        shift = worst.filter(pl.col("BNRIND").is_not_null()).with_columns(
-            (pl.col("BNRIND").cast(pl.Utf8) + " to " + pl.col("ANRIND").cast(pl.Utf8)).alias(
+        # A null or blank baseline indicator is a "Missing" baseline, not a
+        # dropped subject: the shift counts add up (ADR-0038).
+        bnrind = pl.col("BNRIND").cast(pl.Utf8)
+        baseline = pl.when(bnrind.str.strip_chars() == "").then(None).otherwise(bnrind)
+        shift = worst.with_columns(
+            (baseline.fill_null(MISSING_LABEL) + " to " + pl.col("ANRIND").cast(pl.Utf8)).alias(
                 "SHIFT"
             )
         )
@@ -496,8 +541,9 @@ class LBTLGNamespace(BuilderVerbsMixin):
         The directions read ``spec.low_values`` and ``spec.high_values``
         (default ``LOW``/``LOW LOW`` and ``HIGH``/``HIGH HIGH``), in any
         case.  When ANRIND holds other codes, such as ``H`` and ``L``,
-        set them in the spec; the table stops when no code of the data
-        is in either list.  An arm with no analysis record keeps its
+        set them in the spec; the table stops when a code of the data
+        is in no list and is not a normal code (``NORMAL``, ``N`` or
+        blank).  An arm with no analysis record keeps its
         column with N=0, as in ``t_summary``.
 
         Args:
@@ -509,8 +555,8 @@ class LBTLGNamespace(BuilderVerbsMixin):
             pl.DataFrame: ARD in the {cards} long layout.
 
         Raises:
-            SchemaError: If ANRIND holds abnormal codes and none of them
-                is in ``low_values`` or ``high_values``.
+            SchemaError: If ANRIND holds a code that is not a normal code
+                and is not in ``low_values`` or ``high_values``.
 
         Examples:
             ADSL arm in TRT01A::
@@ -560,6 +606,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         post = post.with_columns(pl.col("ANRIND").str.to_uppercase().alias("__anrind"))
         _check_anrind_codes(post, spec)
 
+        warn_null_arm(post, group_col, adsl, adsl_col)
         context = spec.context
         arms, big_n = resolve_arms(
             set(post[group_col].drop_nulls().unique().to_list()),
@@ -590,6 +637,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         baseline = source.with_columns(
             pl.col("BNRIND").cast(pl.Utf8).str.to_uppercase().alias("__bnrind")
         )
+        _check_anrind_codes(baseline, spec, "BNRIND")
         for param in sorted(post["PARAMCD"].drop_nulls().unique().to_list()):
             p_post = post.filter(pl.col("PARAMCD") == param)
             for direction, levels in directions.items():
@@ -671,6 +719,11 @@ class LBTLGNamespace(BuilderVerbsMixin):
         each column with its ``Column.format`` and keeps the requested
         columns.
 
+        The default sort is ``USUBJID``, ``PARAM``, ``AVISITN``, so
+        Week 2 is before Week 12 (SAS ``BY USUBJID PARAM AVISITN``).  A
+        dataset with no ``AVISITN`` sorts by ``AVISIT`` as text.  Two
+        records of one visit keep the input order.
+
         Args:
             spec: Optional ``LBListingSpec`` override.  If ``None``, the
                 default spec is used.
@@ -710,12 +763,15 @@ class LBTLGNamespace(BuilderVerbsMixin):
 
         df = self._df
         dataset_filter = resolve_filter(spec.dataset_filter)
+        check_filter_columns(
+            dataset_filter, df.columns, field="dataset_filter", frame="the analysis dataset"
+        )
         if dataset_filter is not None:
             df = df.filter(dataset_filter)
         prefilter = resolve_filter(spec.prefilter)
         if prefilter is not None:
             df = df.filter(prefilter)
-        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD"})
+        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD", "AVISITN": "AVISIT"})
 
     # ------------------------------------------------------------------ #
     # Pre-validation diagnostic                                            #

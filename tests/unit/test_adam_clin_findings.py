@@ -94,10 +94,13 @@ def test_age_from_dates_gives_completed_years():
 │ 01-010  ┆ null       ┆ 2021-01-01 │
 └─────────┴────────────┴────────────┘
 """)
-    out = adsl.adam.adsl.age_from_dates("AAGE").to_frame()
+    # 01-009: the reference date is one day before birth. No year is completed, so the
+    # age is 0 with a warning, as admiral derive_vars_aage (DATE-F12, ADR-0025).
+    with pytest.warns(UserWarning, match=r"1 record\(s\) have a reference date before"):
+        out = adsl.adam.adsl.age_from_dates("AAGE").to_frame()
 
     assert out["AAGE"].dtype == pl.Int64
-    assert out["AAGE"].to_list() == [17, 64, 23, 64, 21, 1, 70, 71, -1, None]
+    assert out["AAGE"].to_list() == [17, 64, 23, 64, 21, 1, 70, 71, 0, None]
 
 
 def test_age_from_dates_decimal_is_unrounded_and_rounds_on_request():

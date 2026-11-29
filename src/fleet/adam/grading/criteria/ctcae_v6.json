@@ -190,6 +190,10 @@
           "then": null
         },
         {
+          "when": {"op":"and","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]},{"op":"is_na","args":[{"var":"BASE"}]}]},
+          "then": null
+        },
+        {
           "when": {"op":"and","args":[{"op":"not","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]}]},{"op":"gt","args":[{"op":"signif","args":[{"var":"AVAL"}]},{"op":"signif","args":[{"op":"mul","args":[20,{"var":"ANRHI"}]}]}]}]},
           "then": "4"
         },
@@ -284,6 +288,10 @@
           "then": null
         },
         {
+          "when": {"op":"and","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]},{"op":"is_na","args":[{"var":"BASE"}]}]},
+          "then": null
+        },
+        {
           "when": {"op":"and","args":[{"op":"not","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]}]},{"op":"gt","args":[{"op":"signif","args":[{"var":"AVAL"}]},{"op":"signif","args":[{"op":"mul","args":[20,{"var":"ANRHI"}]}]}]}]},
           "then": "4"
         },
@@ -342,6 +350,10 @@
       "arms": [
         {
           "when": {"op":"or","args":[{"op":"is_na","args":[{"var":"AVAL"}]},{"op":"is_na","args":[{"var":"ANRHI"}]}]},
+          "then": null
+        },
+        {
+          "when": {"op":"and","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]},{"op":"is_na","args":[{"var":"BASE"}]}]},
           "then": null
         },
         {
@@ -697,6 +709,10 @@
       "arms": [
         {
           "when": {"op":"or","args":[{"op":"is_na","args":[{"var":"AVAL"}]},{"op":"is_na","args":[{"var":"ANRHI"}]}]},
+          "then": null
+        },
+        {
+          "when": {"op":"and","args":[{"op":"in","args":[{"var":"BNRIND"},{"param":"high_indicator"}]},{"op":"is_na","args":[{"var":"BASE"}]}]},
           "then": null
         },
         {
@@ -1600,7 +1616,7 @@
           "then": "2"
         },
         {
-          "when": {"op":"gt","args":[{"op":"signif","args":[{"var":"AVAL"}]},1.71]},
+          "when": {"op":"ge","args":[{"op":"signif","args":[{"var":"AVAL"}]},1.71]},
           "then": "1"
         },
         {

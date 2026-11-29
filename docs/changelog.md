@@ -4,6 +4,457 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: decisions of 29 November 2026
+
+- BDS-F03: `atoxgr` gives a warning with the count of records that have no
+  BASE and a null grade for a term that reads the baseline value only
+  (CTCAE v6.0 Alkaline phosphatase increased: ">Baseline and ULN").
+  `missing_base="uln"` does not apply to such a term, and the message says
+  so. Before, the null grade came with no message (ADR-0014).
+- LIN-F07: `from_spec` on an ADaM namespace with a pinned ADSL joins each
+  variable that has no derivation and `predecessor: ADSL.<its name>`, when
+  the frame does not hold it. So a define frozen from
+  `.pin("ADSL", adsl).join_adsl("TRTSDT")` replays with
+  `.pin("ADSL", adsl).from_spec(...)`, as in a study run. With no pin
+  nothing is joined (ADR-0006).
+- SDTM-F04: `baseline_flag` gives a warning with the count of records before
+  the reference that have an hour-only time (`T10`). The time is still read
+  as `hh:00` to order the records (ADR 0061).
+- TA-F01: a date stop and a date-time stop of `tte.param` on the same day:
+  the date stop wins and covers the full day. This was the behaviour; it is
+  now a stated rule with a test (ADR-0043).
+- TA-F04: `vaccine.aval_adis` with no ULOQ column gives AVAL 1280 for
+  `>=1280`, the same as for `>1280`. Before, the result was null, as in
+  admiralvaccine, and the highest titres left the geometric mean titre.
+  This is a recorded difference from admiralvaccine (ADR-0027).
+- TLG-F08: the warning for a subject in an arm that is not its ADSL arm
+  says that the counts and the percentages of these arms are probably wrong.
+- TLG-F21: `df.tlg.lb.t_abnormal` makes the same check on BNRIND as on
+  ANRIND. A baseline code that is in no list (`H` when `high_values` has
+  `HIGH`) raises `SchemaError`. Before, that subject counted as normal at
+  baseline, stayed in the denominator, and its abnormal value counted as a
+  new abnormality.
+
+### QC report of 9 November 2026: tables, listings and graphs
+
+- TLG-F01: a summary table gives one `UserWarning` when analysis records
+  have a null arm (a null `TRTA` on ADAE). The warning names the column,
+  the count of records and subjects, and up to five USUBJIDs. Before, the
+  records were left out of every column and of a `"*"` pool with no
+  message, and a `TRTA` that was null on every record gave a table of
+  zeros with a clean log. The cells do not change (ADR-0038).
+- TLG-F02: the cause rows of the deaths table (`dtht01`, `t_deaths`) show
+  their denominator, the deaths of the arm: `1/2 (50.0%)`, and `0/1` for a
+  cause with no death. The ARD has one `N` row (label `N deaths`) for each
+  arm and cause. Before, a cell printed `1 (50.0%)` below a column header
+  `N=4`, and the ARD did not hold the denominator (ADR-0039).
+- TLG-F03: `.template()` raises `SchemaError` for a template id of an
+  other namespace: `adsl.tlg.ds.template("dmt01")` names `dm.t_summary`
+  and stops. Before, the check compared only the method name, so an id
+  whose method is `t_summary` passed on each namespace that has this
+  method: `dmt01` on `df.tlg.ds` made the disposition table, and the saved
+  spec carried `template: dmt01`.
+- TLG-F04: `label_col` raises `SchemaError` when two codes have one label
+  (`DIABP` and `SYSBP` with the `PARAM` "Blood Pressure (mmHg)"). The
+  message names the label and the codes. Before, the ARD had two rows with
+  one key, and the rendered table showed the block of the last code only.
+- TLG-F05: `n_pct` together with a continuous statistic (`mean`, `sd`)
+  raises `SchemaError`. On such rows n is the count of non-missing values
+  (PROC MEANS N), not a count of subjects. Before, the percentage divided
+  this n by N: 5 ECG values of 2 subjects in an arm of 4 printed
+  `5 (125.0%)`. A header row with its own `statistics` is checked alone
+  (ADR-0016).
+- TLG-F06: the lab shift table (`lbt03`, `t_shift`) counts a subject with a
+  null or blank `BNRIND` in a `Missing to <ANRIND>` cell. Before, the
+  subject was left out with no row and no message, and the cells did not
+  add up to the subjects with a post-baseline result. A SAP that leaves
+  these subjects out sets a dataset filter (`BNRIND` is not null)
+  (ADR-0038).
+- TLG-F07: a listing column with a fixed-decimal format
+  (`Column(field="AVAL", format="{:.2f}")`) rounds a tie half away from
+  zero, as the table cells and the SAS format `8.2` do: 0.125 prints
+  `0.13` and 2.675 prints `2.68`. Before, the Python rule printed `0.12`
+  and `2.67`. A format with a width or a sign (`{:8.2f}`, `{:+.1f}`) keeps
+  the Python rule (ADR-0037).
+- TLG-F08: a summary table with an ADSL gives one `UserWarning` when a
+  subject counts in an analysis arm that is not its ADSL arm (`TRTA = A`
+  on ADAE, `TRT01A = B` on ADSL). The warning gives the count of subjects
+  and up to five USUBJIDs. Before, the subject counted in n of one arm and
+  in N of the other with no message, and a cell could print `3 (150.0%)`.
+  The table does not stop and the cells do not change: a crossover SAP can
+  accept the period 1 N (ADR-0046).
+- TLG-F09: a worst-case table (`t_severity`, `t_grade`, `t_relationship`)
+  prints the levels of the ranked field in the order of the spec
+  (`severity_order=["Mild", "Moderate", "Severe", "Life-threatening"]`).
+  Before, the levels printed as text, so `Life-threatening` was above
+  `Mild`. An order column (`AESEVN` or `Row.order_by`) still wins. The
+  counts do not change (ADR-0049).
+- TLG-F10: `t_shift` gives one `UserWarning` when a subject has a low and
+  a high post-baseline value of one parameter. The warning gives the number
+  of subject-parameter pairs. Such a subject counts once, at the higher
+  rank of `anrind_order` (`NORMAL to HIGH`), so the low value is in no
+  cell. Before, the table gave no sign of this. The cells do not change.
+- TLG-F11: the default disposition table (`adsl.tlg.ds.t_summary()`)
+  prints the heading `End of Study Status` above the EOSSTT rows and the
+  heading `Reason for Discontinuation` above the DCSREAS rows. Before, the
+  two blocks printed as one list, with `Missing` directly above
+  `ADVERSE EVENT`. The counts do not change; the `variable_label` column of
+  the ARD now holds the two labels.
+- TLG-F12: the default lab listing (`adlb.tlg.lb.l_listing()`) sorts by
+  `USUBJID`, `PARAM`, `AVISITN`, as SAS `BY USUBJID PARAM AVISITN`. Before,
+  it sorted by the `AVISIT` text, so Week 12 was before Week 2. A dataset
+  with no `AVISITN` sorts by `AVISIT` as before (ADR-0049).
+- TLG-F13: the uncoded rule of the AE, CM and MH tables reads a blank
+  coding term (AEBODSYS and AEDECOD equal to `""`, as in a CSV file) as a
+  null term. The event counts in the row `No Coding Available`. Before, it
+  made a row with an empty label. An Enum coding column with a null term
+  gets `No Coding Available` as its last category; before, the event was
+  in no row (ADR-0038).
+- TLG-F14: a pool whose label is equal to an arm name
+  (`GroupPool(label="B", arms=["A", "B"])`) raises `SchemaError` with the
+  label and the arm column. Before, the pool replaced the column of arm B,
+  so the header `B (N=4)` did not agree with ADSL (2 subjects in arm B). A
+  label that two pools use raises also.
+- TLG-F15: an arm that the population filter empties has no column. With
+  `adsl_filter='pl.col("SAFFL") == "Y"'`, a table no longer prints
+  `Screen Failure (N=0)`, as SAS `where saffl = 'Y'` gives. An INFO note
+  on the `fleet` logger names the arm. The arm keeps its column with N=0
+  when the arm column is an Enum or when `column_order` names it
+  (ADR-0016, ADR-0049).
+- TLG-F16: a count cell whose percentage is below 100 but rounds to 100
+  prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
+  matches the `<0.1%` rule at the other end, so `100.0%` means all
+  subjects. The ARD value does not change.
+- TLG-F17: `Row(field="AEBODSYS", order_by="frequency")` sorts the levels of
+  a row field by the count of subjects, largest first, as the common AE
+  shell does for SOC and PT rows. The count is over all columns of the
+  table, and a tie sorts by name. The default order stays by name
+  (ADR-0049).
+- TLG-F18: `render_rtf` and `render_html` (and the PDF made from the
+  HTML) pad the count cells of a column to one width with non-breaking
+  spaces: `113 (94.2%)` above `  8 ( 6.7%)`. The counts and the decimal
+  points are then in one vertical line in the Courier font. Before, each
+  cell was centred on its own width. The table model and the ARD do not
+  change.
+- TLG-F19: a `dataset_filter`, an `adsl_filter` or a header-row `filter`
+  that names a column that is not in its frame raises `SchemaError`. The
+  message names the spec field, the absent column and the columns that
+  are there. Before, it was a raw Polars `ColumnNotFoundError`.
+- TLG-F20: a row order column (`AVISITN`, or `Row.order_by`) that is text
+  raises `SchemaError` and shows the cast. Before, a text AVISITN sorted
+  Week 12 before Week 2 with no message (ADR-0049).
+- TLG-F21: `df.tlg.lb.t_abnormal` raises `SchemaError` when ANRIND has a
+  code that is not in `low_values`, not in `high_values` and not a normal
+  code (`NORMAL`, `N`, blank). Before, it stopped only when no code was in
+  a list: with `HIGH` and `H` in the data, the subjects with `H` were not
+  counted and there was no message.
+- TLG-F22: `examples/tlg_ae_example.py` makes the folder
+  `outputs/cdiscpilot01` before it writes, so it runs in a new clone and
+  from any working folder.
+
+### QC report of 9 November 2026: dates, ADSL and OCCDS
+
+- DATE-F01: `treatment_emergent` raises `DerivationError` when a text
+  date column (`start_date`, `end_date`, `trtsdt`, `trtedt`) holds a value
+  with no complete date (`2023-06`, `10JAN2024`). The error gives the
+  count and the first values, and names the `.date()` step: impute ASTDT
+  to the first day but not before TRTSDT (`min_date="TRTSDT"`), and AENDT
+  to the last day (`impute="last"`). Before, such a value was read as a
+  missing start, so an AE of the year before treatment got TRTEMFL = Y
+  with no message. The error comes at the verb call (ADR-0012).
+- DATE-F02: `date(impute_time=...)` reads a column whose name starts with
+  T (`TIME`, `TRTSTM`) as a column. Before, `TIME` was read as the clock
+  text `IME` and ASTDTM was null with no message. An `hh:mm:ss` literal
+  (`impute_time="12:34:56"`) is accepted, as admiral `time_imputation`.
+- DATE-F03: `first_date` and `last_date` with a `*DTM` target no longer leave
+  out a complete date with no time. It takes 00:00:00 (`first_date`) or
+  23:59:59 (`last_date`), and the `*TMF` flag of the winning record is
+  written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
+  TRTSDTM could be one week after TRTSDT, or null for a treated subject
+  (ADR-0011).
+- DATE-F04: `treatment_emergent` compares the times when `start_date`
+  and `trtsdt` are both date-times (`ASTDTM`, `TRTSDTM`), as admiral
+  `derive_var_trtemfl`. An AE at 07:00 on the first dose day, with the
+  dose at 08:00, gets a null TRTEMFL. Before, the time was dropped and
+  the flag was Y. A date or a text on one side keeps the comparison of
+  days (ADR-0022).
+- DATE-F05: `impute="mid"` on a value with no month gives 30 June, as
+  admiral `derive_vars_dt(date_imputation = "mid")`. A value with no day
+  still gives day 15. Before, 2024 gave 2024-06-15. This applies to
+  `date`, `first_date` and `last_date`, on `*DT` and `*DTM` targets
+  (ADR-0045).
+- DATE-F06: `onset_recovery` reads a blank text end date (`""` or
+  spaces) as missing, as SAS does. Before, an ongoing AE with a blank
+  AEENDTC got the recovery flag Y.
+- DATE-F07: `date(time=<column>)` writes the joined date and time text
+  one time, then imputes. Before, Polars ran the Python step of the join
+  about 80 times: 200,000 records took 58 s (now 1.8 s), and one bad time
+  value gave one warning per run. The values do not change.
+- DATE-F08: `first_date` and `last_date` with a `*DTC` target (RFXSTDTC)
+  no longer take the text of an arbitrary record of the first day. The
+  earliest (latest) collected time wins, and a record with no time comes
+  after the timed records. Before, another sort order of EX gave another
+  RFXSTDTC (ADR-0011).
+- DATE-F09: `date(time="23:59:59")` on a `*DTM` target gives the TMF flag
+  `H` to a record with no collected time, as the literal is an imputed
+  time (ADaMIG 1.3 section 3.3.3). Before, the flag was null, so the data
+  said that the time was collected (ADR-0045).
+- DATE-F10: `merge(how="outer")` names the fix in its error: use
+  `how="full"`, which gives one key column as SAS MERGE. A whole-number key
+  (Int64) against a decimal key (Float64) stops at the `merge` call and the
+  message gives the cast to write. It no longer cites the SAS rule for a
+  character key. The stop itself came with SDTM-F12.
+- DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
+  numeric date column (a SAS date), as the other date verbs do (ADR-0022).
+  A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
+  verb wrote the minimum number, or a `pl.Date` named `*DTM`.
+- DATE-F12: `adsl.age_from_dates` and `peds.age_years` give a warning with
+  the count of records whose reference date is before the birth date. Such a
+  record counts the completed years and keeps the sign, as admiral
+  `derive_vars_aage`: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1.
+  Before, the result was -2 (SAS `FLOOR(YRDIF(...))`) with no warning, and
+  one day before birth gave -1 (now 0) (ADR-0025).
+- DATE-F13: `adsl.derive_period` checks each period entry at the call. A
+  key with a typing error (`treatmnt`) raises with a did-you-mean. Before,
+  TRT01P was left out with no message. A missing `number`, `start` or `end`
+  key, a `number` that is not a whole number from 1 to 99 or is given two
+  times, a `start` or `end` column that is absent or not a `pl.Date`, and
+  a `periods` value that is not a list of dictionaries raise a Fleet error
+  that names `derive_period`.
+- DATE-F14: a wrong argument gives a Fleet error that names the verb and
+  the argument, not a raw Polars or Python error (ADR-0032).
+  `first_date` and `last_date` refuse an `impute` value that is not
+  `first`, `mid`, `last` or `none` (before, `impute="lst"` was read as a
+  column name). `first_date`, `last_date` and `count_events` stack a list
+  of frames in `from_dataset`, and name a wrong `by=` or `where=` column.
+  `first_date`, `last_date`, `count_events`, `merge_adsl`, `join_adsl` and
+  `study_day` name a key that is text on one side and numeric on the
+  other. `merge_adsl` and `study_day` accept an ADSL `pl.LazyFrame`.
+  `date()` gives null for a column with no value, and reads a
+  `min_date=`/`max_date=` text column that holds a time.
+- DATE-F15: small differences between verbs and in messages are removed.
+  `merge(keep=[])` brings no column of the right dataset, as
+  `merge_adsl(keep=[])`; before, it brought each column (ADR-0032).
+  `date(..., flag="MYF")` on a `*DTM` target raises: the name must hold
+  `DTF`, and the time flag takes `TMF`. Before, no TMF column was written.
+  A `min_date` or `max_date` literal that is not a real date (`2024-02-30`)
+  raises; before, the bound was dropped with no message. On a `*DT` target
+  a good date with a bad time (`2024-03-15T24:00`) keeps its date, and the
+  warning says so. On a `*DTM` target second 60 gives null, as the warning
+  says; before, `10:30:60` gave 10:31:00. `date(time=<column>)` warns with
+  the count of records whose source already holds another time; the time
+  of the source is kept. `first_date` and `last_date` with `impute=` no
+  longer say "Pass impute=" for a value that is not a real date.
+  `adsl.age_years` counts an age with no AGEU in its warning (ADR-0045).
+- DATE-F16: `merge` on `df.adam.adsl` raises at `to_frame()` when a key
+  occurs more than one time in the right dataset, and names the keys, as
+  `merge_adsl` does (ADaMIG 1.3 section 3.2: one record per subject).
+  Before, a DS frame with two records for one subject gave two ADSL records
+  with no message. Filter the right dataset with `where=` first. The
+  generic `merge` on the other namespaces does not change (ADR-0032).
+- DATE-F17: `duration` in hours, minutes or seconds on a `pl.Date` column
+  gives null and a warning at the call. Before, the date was read as
+  00:00:00, so a 23:00 dose and a sample date of the next day gave 1.0 hour
+  with no imputation flag. Derive a `*DTM` variable with `.date()` first
+  (ADR-0011, ADR-0022).
+
+### QC report of 9 November 2026: lineage and spec
+
+- LIN-F01: `to_spec_yaml` counts a column of the input frame as the first
+  write. An input AVAL that BASE and CHG read and a later step rounds is now
+  a TODO stub with a warning. Before, the spec froze with no warning and
+  `from_spec` gave other BASE and CHG values.
+- LIN-F02: a frame `@derivation` with several targets runs one time per
+  `from_spec`. `to_spec_yaml` writes `callable:` on the first target and
+  `from_callable: <first target>` on the others. An older file with the same
+  `callable:` on each target also runs the function one time. Before, the
+  second target stopped `from_spec`, and `overwrite=True` ran the function two
+  times (ADR-0054).
+- LIN-F03: a frame `@derivation` that changes a column that is not in
+  `targets=` gives a warning, and lineage records the column as written by
+  the derivation. `to_spec_yaml(predecessor=)` no longer writes it as a
+  Predecessor. A change in the number of rows raises `VerbUsageError` unless
+  the function is declared `@derivation(..., changes_rows=True)`. `trail()`
+  shows `(not declared)` for a frame derivation with no `sources=`
+  (ADR-0055).
+- LIN-F04: `to_spec_yaml(predecessor=)` checks the columns of the
+  predecessor: it reads the pin of that name, or a frame given as
+  `predecessor=("DM", dm)`. A column that the predecessor does not hold gets
+  a TODO stub, not `origin: Predecessor`. With no pin and no frame, a warning
+  says the origins were not checked. The escape pages of the documentation
+  say this limit. Lineage does not yet follow a frame across `to_frame()`.
+- LIN-F05: lineage expands a selector (`cs.numeric()`), a regex or
+  `pl.all()` against the schema of the frame, so `trail()`, the DAG and the
+  order check of `to_spec_yaml` name the columns it reads. Before, the trail
+  showed `(literal)`, as for a constant.
+- LIN-F06: a test pins that `fleet run --check` exits 1 when a variable
+  of the define (CUSTFL, `origin: Derived`, no derivation) is in no input.
+  The stop itself came with ADR-0053.
+- LIN-F07: `to_spec_yaml` writes a column that `join_adsl` carried as
+  `origin: Predecessor` of the pinned dataset, with no derivation, and adds
+  the dataset to `inputs:` (ADR-0006). A `study_day` on a `*DY` target whose
+  reference date is a column of the frame is written as `algorithm:
+  duration` (ADR-0008). Before, both were TODO stubs.
+- LIN-F08: the age-group examples in the `@derivation` docstrings,
+  `transform`, *Advanced* and `examples/tlg_vs_example.py` use two `when`
+  branches, so a missing AGE stays missing. Before, `.otherwise(">=65")` put
+  it in the upper group. *Coming from SAS* names the `otherwise` trap.
+
+### QC report of 9 November 2026: therapeutic areas
+
+- TA-F01: `tte.param(create_datetime=True)` keeps an event that has a time
+  on the day of a date stop (`stop_at=` on an ADSL date column). Before, a
+  death at 15:00 on EOSDT was dropped and the subject was censored. A date
+  stop covers the full day (ADR-0043).
+- TA-F02: `metabolic.bmi_category_adult` and `ophtha.bcva_criterion` compare
+  the value with the bounds at 15 significant digits (ADR-0025). A BMI of
+  exactly 25.0 or 30.0 that is stored just under it gets the upper WHO class,
+  and logMAR 0.40 (65 letters) meets "65 or more".
+- TA-F03: `peds.age_months` gives completed calendar months, as SAS
+  `INTCK('MONTH', ..., 'C')`. A child is 24 months old on the second
+  birthday, not 23 (ADR-0074).
+- TA-F04: `vaccine.aval_adis` finds `<` and `>` at any place in ISORRES,
+  as admiralvaccine `derive_var_aval_adis`. With no ULOQ column, `>1280`
+  gives AVAL 1280, not null; ` <10` and `1:<10` give the LLOQ rule.
+- TA-F05: `ophtha.logmar_to_etdrs`, `ophtha.etdrs_to_logmar`,
+  `neuro.centiloid`, `metabolic.body_fat_pct`, `metabolic.waist_hip_ratio`
+  and `metabolic.waist_height_ratio` keep full precision by default
+  (`round_digits=None`, ADR-0025). Pass `round_digits=` to round, or compare
+  a rounded QC program with `fleet compare --abs-tol`.
+- TA-F06: `onco.aval_resp` and `onco.tumor_response_flag` raise on an
+  unknown response text (`"PR "`, `"pr"`, `"iCPD"`), as the three other onco
+  verbs. Before, AVAL and the flag were null with no message. The values of
+  `responses=` are known values for `tumor_response_flag`.
+- TA-F07: `metabolic.body_fat_pct` uses the child equation of Deurenberg
+  1991 for an age of 15 years or less (ADR-0075). A girl of 10 years with
+  BMI 18.5 gets 22.335 %, not 19.1 %.
+- TA-F08: `vaccine.fever_flag`, `metabolic.visceral_fat_flag`,
+  `metabolic.waist_height_ratio`, `metabolic.waist_hip_ratio`,
+  `peds.corrected_age` and `peds.prematurity_flag` give null and one warning
+  for a value outside the range of the unit (ADR-0076). A temperature of 98.6
+  (Fahrenheit) no longer gets FEVFL "Y".
+- TA-F09: `onco.confirmed_response_flag` and `onco.filter_pd` warn, with the
+  group values, on an assessment with no date. The record is not read.
+- TA-F10: `pk.avalcat` states that a half rounds away from zero, as SAS
+  `ROUND` (ADR-0025), not as R `signif`. `digits=0` raises a Fleet message.
+- TA-F11: the PK verbs read a NaN concentration as missing: `blq_flag`,
+  `blqfn`, `blq_impute`, `mdv`, `log_conc` and `avalcat`. `blq_impute` warns
+  when a BLQ record has no LLOQ and the method needs it.
+- TA-F12: a wrong argument now stops with a `DerivationError`:
+  `neuro.mmse_category` and `neuro.moca_category` with cut-offs that do not
+  strictly descend, `onco.confirmed_response_flag` with a negative
+  `confirmation_days`, and `tte.aval()` on a frame with no ADT or STARTDT.
+  A partial text date in `tte.aval`, `peds.age_days`, `peds.age_months` and
+  `peds.age_years` gives null and a warning. The column message of
+  `confirmed_response_flag` no longer lists the internal `__row`.
+- TA-F13: `peds.bmi_percentile_category` gives null for a BMI of zero or
+  below. Before, it gave "Underweight" (CDC 2000) or "Obesity" (WHO 2007).
+- TA-F14: `peds.corrected_age` takes `max_age_years=` (default 3, AAP 2004).
+  Above it the age is not corrected; `None` corrects at all ages (ADR-0074).
+- TA-F15: `onco.best_overall_response` reads text ADT and reference dates
+  with `str.to_date`, so Polars gives no deprecation warning.
+- TA-F16: the 20 therapeutic-area verbs with no `References:` section now
+  cite their rule (admiral templates, NONMEM, ADaM, Kay 1987 for PANSS,
+  admiralmetabolic for the waist ratios). A unit test fails when a verb of
+  the eight TA namespaces has no `References:` section (ADR-0009).
+
+### QC report of 9 November 2026: ADaM BDS
+
+#### Added
+
+- `atoxgr(missing_base=)`: `"null"` (default) or `"uln"`, for a liver term with an abnormal BNRIND and no BASE (BDS-F03, ADR-0014).
+- `flag_extreme(order_by=)` and `flag(criteria="max"/"min", order_by=)`: the records at the extreme value compete on `order_by`, and one record per group gets the flag, as admiral `derive_var_extreme_flag`. With a tie and no `order_by`, each tied record keeps the flag and a warning gives the count of tied groups (BDS-F05, ADR-0013).
+- `on_treatment(missing_adt=)`: `"Y"` (default) gives Y to a record with no ADT and a treatment start, as admiral `derive_var_ontrtfl`; `"null"` keeps a null flag (BDS-F06, ADR-0065).
+- `shift(missing_value=)`: a missing category reads as `"NULL"` (default), as admiral `derive_var_shift`; `None` keeps a null shift (BDS-F14, ADR-0065).
+
+#### Changed
+
+- `atoxgr`: the CTCAE criteria follow the CTCAE text where admiral differs (ADR-0014). An abnormal BNRIND with no BASE gives a null grade for ALT, AST, ALP, GGT and blood bilirubin in CTCAE v5 and v6, with one warning that gives the count; `missing_base="uln"` grades these rows against ULN (BDS-F03). Triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1 in CTCAE v4, v5 and v6 (BDS-F08). GGT at exactly 2.0 x an abnormal baseline is grade 1 in CTCAE v5 (BDS-F10). admiral gives grade 0 in the three cases.
+- `atoxgr`: the indicator values (BNRIND) match without case, as the term and the unit; before, "High" was read as a normal baseline (BDS-F11, ADR-0014).
+- `baseline`: with no `by=`, the group is USUBJID, PARAMCD and BASETYPE when the dataset has BASETYPE; before, a record of a BASETYPE with no baseline record took the baseline of another BASETYPE (BDS-F04, ADR-0065).
+- `on_treatment`: a record with no ADT (or a partial `--DTC`) and a treatment start gets Y; before, it got null (BDS-F06, ADR-0065).
+- `shift`: a missing category gives `"NULL to LOW"`; before, the shift was null (BDS-F14, ADR-0065).
+
+#### Fixed
+
+- `atoxgr`: a frame with 0 records, or with no record whose term has criteria in the direction, gives a null grade on each record; before, it stopped with a Polars error (BDS-F01).
+- `flag_relative` and `flag(criteria="before"/"after")`: a missing `order_by` value sorts last, as `flag_first`, `flag_last` and admiral; before, it sorted first, so a record with no AVISITN was before the first PD (BDS-F02, SDTM-F05, ADR-0020).
+- `flag_relative`: a warning gives the count of records that tie on `by` and `order_by`, because the flag of a tied record follows the input order (BDS-F09, ADR-0020).
+- `bmi`, `bsa`: a height above 0 and under 3 (a height in metres) stops the verb; a weight or a height that is not above 0 gives null, where `bsa` gave NaN or 0 and `bmi` a negative value; `bmi` reads text columns as `bsa` does (BDS-F16, ADR-0013).
+- `bmi`, `bsa`: `round_digits=` that is not a whole number gives a `VerbUsageError` (BDS-F15).
+- `baseline`, `chg`, `pchg`, `derive_summary_records`, `derive_locf_records`: a NaN value is read as missing, as SAS and R; before, a NaN baseline gave NaN in BASE, CHG and PCHG, the mean of a group with a NaN was NaN, and LOCF did not impute a NaN record (BDS-F07, ADR-0064).
+- `flag(where=)`, an expression `flag(criteria=)`, the landmark `flag(condition=)` and `criterion`: a condition that is true on a record with a NaN value stops with a `DerivationError` that gives the count (`criterion` stops for false too, because false gives "N"). A condition that handles NaN itself, for example `pl.col("AVAL").fill_nan(None) > 100`, runs; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
+- `criterion`: a condition that is not true or false (for example `pl.col("AVAL")`) gives a `VerbUsageError`; before, Polars stopped with a `PanicException` (BDS-F15).
+- `recode`: with no `default=`, a warning lists the values of the source that are not in the map and become null (BDS-F12, ADR-0066).
+- `derive_param`, `derive_summary_records`: a `set_values_to` constant of the wrong kind for its column (text for PARAMN, a number for AVISIT) stops with a `DerivationError`; before, the column type changed on each record. A Categorical PARAMCD stays Categorical (BDS-F13, ADR-0066).
+- `derive_param`: `set_values_to` with no PARAMCD stops, as admiral `derive_param_computed`; before, the new record had a null PARAMCD (BDS-F13, ADR-0066).
+- `derive_summary_records`, `derive_param`, `atoxgr`, `flag_exists`, `nodup`, `derive_locf_records`, `qtc`, `bsa`, `baseline`: a wrong argument (a column name with a typing error, an alias equal to a `by` column, a `descending` list of the wrong length, a `dataset_ref` that is not a DataFrame, `method=None`, `by=123`) gives a `DerivationError` or `VerbUsageError` that names the verb; before, it gave a raw Polars or Python error (BDS-F15).
+- `flag`, `flag_first`, `flag_last`, `flag_extreme`, `flag_relative`: `by="USUBJID"` is read as one column; before, each letter was read as a column name (BDS-F15).
+
+### QC report of 9 November 2026: SDTM
+
+- SDTM-F01: `assign(ct_map=)` and `ae_aerel` write a Float source as SAS
+  `BEST.` does before the lookup, so a SAS numeric `1.0` matches the key `"1"`.
+  Before, no row was mapped and `SEX` held `"1.0"`. An unmapped Float is now
+  kept as `"9"`, not `"9.0"`, and the codelist check reads the same text.
+- SDTM-F02: `date()` to a `--DTC` target raises on a numeric source, as the
+  DT and DTM targets do. Before, a SAS date 5000 became the year `"5000"`
+  (ADR 0059).
+- SDTM-F03: `visit_map(tolerance=)` stops on a key that is not `before` or
+  `after`, on a value that is not a whole number of 0 or more, and on a value
+  that is not a dict. Before, `{"afer": 3}` gave no upper limit.
+- SDTM-F04: `baseline_flag` takes the last date first, then the time, only
+  when each record of that date has a time. A date-only record ties with the
+  timed records of its date (`--SEQ` rule, with a warning), and an hour-only
+  time is ordered as `hh:00`. Before, both were read as 00:00 (ADR 0061).
+- SDTM-F06: `date()` writes a `pl.Datetime` source as `YYYY-MM-DDThh:mm:ss`,
+  as SAS `E8601DT.` does. Before, the value had six fraction digits (ADR 0059).
+- SDTM-F07: `visit_map` stops when the pinned DM has two rows with different
+  `ref_date` values for one subject, as `study_day` does (ADR 0032). Before,
+  the first DM row was used with no message.
+- SDTM-F08: `date(time=)` gives one warning for one unreadable date. Before,
+  Polars ran the check once for each use of the date text.
+- SDTM-F09: `export_supp` on a frame with a `DOMAIN` column and no row gives
+  an empty SUPP-- frame, after the column checks. Before, it stopped with
+  "RDOMAIN is unknown" (ADR 0060).
+- SDTM-F10: `export_supp` stops on a Boolean qualifier, on a SUPP record from
+  a parent record with a null `idvar`, and on a SUPPQUAL key that repeats.
+  With an `idvar` that is not `--SEQ` (for example `AEGRPID`), the parent
+  records of one group with the same value give one SUPP record.
+  QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
+  notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
+  of a `pl.Datetime` source too (ADR 0060).
+- SDTM-F11: the `--DTC` reader of `study_day`, `duration`, `baseline_flag`,
+  `epoch_assign` and `visit_map` ignores blanks at the two ends of the text,
+  as SAS does. Before, `"2024-03-15 "` gave a null study day.
+- SDTM-F12: `date()`, `study_day`, `baseline_flag`, `flag_exists`,
+  `element_boundaries`, `visit_map`, `nodup`, `epoch_assign` and `merge` give a
+  Fleet error that names the verb and the wrong argument, not a raw Polars or
+  Python error: an absent column (in the frame, the pin or `from_dataset`), a
+  Categorical date column, a key that is text on one side and numeric (or
+  Float and Integer) on the other, a TV with no VISITDY, a `descending=` list
+  of the wrong length, and `merge(how="cross")`.
+- SDTM-F13: `baseline_flag` reads `ref_col` from `dm=`, then the pinned
+  domain, then the frame, as `study_day` does, and warns when the frame column
+  differs from the pin. Before, the frame column came first (ADR 0061).
+- SDTM-F14: `baseline_flag` gives no Polars `DeprecationWarning` on each call.
+- SDTM-F15: `duration` in seconds, minutes and hours keeps the fraction of a
+  second. 1.5 seconds gives `1.5` and `PT1.5S`. `unit="seconds"` gives
+  `Float64`, not `Int64` (ADR 0062).
+- SDTM-F16: the trial design models stop on a TA.ELEMENT that is not the TE
+  name (`add_arms(te=)`), an ARMCD with two ARM names, `VISITDY` 0, and a TS
+  row with no TSVAL and no TSVALNF (ADR 0063).
+- SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
+  impossible bound, or with no `start`, `end` or `epoch`, and names an absent
+  `date_col`. Before, a partial bound gave a null EPOCH on each row.
+- SDTM-F18: `condition_add` stops when the type of the target cannot hold
+  `then_value`: text for a numeric or a date target, a number for a text
+  target, `89.5` for an integer target. A target of type `Null` takes the type
+  of the value. `notsubmitted` keeps the type of an existing column and gives
+  text for a new one or for one of type `Null`. `element_boundaries` with no
+  milestone and `epoch_assign` with no range give text columns. Before, the
+  type changed, or was `Null`, with no message.
+
 ### Study run
 
 #### Added

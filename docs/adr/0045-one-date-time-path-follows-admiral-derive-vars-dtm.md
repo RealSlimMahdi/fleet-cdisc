@@ -24,5 +24,7 @@ We checked admiral 1.4.1 `derive_vars_dtm` on a grid of 15 `--DTC` forms, six `h
 - `.sdtm.date("ASTDTM", ...)` on a partial date now gives an imputed value with its flags, not null.
 - With `time=`, a partial date now gives an imputed value; the collected time is not kept. An `hh:mm` time takes seconds 00, or 59 with `impute_time="last"`, and TMF `S`.
 - A null time with `time=` takes `impute_time`, else `impute` (it took `"first"` before).
-- `impute="mid"` on a missing month gives June 15, and admiral gives June 30. That is a separate defect and is out of the grid.
+- A `time=` literal (`time="23:59:59"`) is an imputed time: a record with no collected time gets TMF `H` (ADaMIG 1.3 section 3.3.3). A record whose source holds a time keeps it and its flag (DATE-F09).
+- `impute="mid"` on a missing month gives June 30, as admiral; a missing day only gives day 15 (DATE-F05).
+- A custom `flag=` name on a `*DTM` target must hold `DTF`, so the time flag gets the name with `TMF`; another name raises. Second 60 gives null, as the range of ISO 8601 text is 00 to 59. A source that already holds a time keeps it, and one warning counts the records where the `time=` column holds another time (DATE-F15).
 - An `hh:mm` time (`2021-03-15T10:30`) gives TMF `S`. admiral `derive_vars_dtm` gives NA by default, because `ignore_seconds_flag = TRUE`. The `date` docstring says so; a SAP that follows admiral drops or nulls the TMF column (c1-73).

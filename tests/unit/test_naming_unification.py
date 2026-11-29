@@ -460,9 +460,12 @@ class TestFlagFamily:
         with pytest.raises(VerbUsageError, match="value_col"):
             advs.adam.flag("F", criteria="first", order_by="AVISITN", value_col="AVAL")
 
-    def test_irrelevant_order_by_for_max_raises(self, advs):
+    def test_irrelevant_order_by_for_exists_raises(self, advs):
+        # max/min take order_by since BDS-F05, so exists is the mode that rejects it.
         with pytest.raises(VerbUsageError, match="order_by"):
-            advs.adam.flag("F", criteria="max", value_col="AVAL", order_by="AVISITN")
+            advs.adam.flag(
+                "F", criteria="exists", from_dataset=advs, on=["USUBJID"], order_by="AVISITN"
+            )
 
     def test_expression_criteria_allows_where(self, advs):
         out = advs.adam.flag(
@@ -644,6 +647,17 @@ class TestVerbsListing:
         assert origins == {"core", "adam", "adam.metabolic"}
         assert v.filter(pl.col("verb") == "derivation")["origin"][0] == "core"
         assert v.filter(pl.col("verb") == "join_adsl")["origin"][0] == "adam"
+
+    @pytest.mark.parametrize(
+        "namespace", ["onco", "tte", "pk", "vaccine", "peds", "neuro", "ophtha", "metabolic"]
+    )
+    def test_each_therapeutic_area_verb_cites_its_rule(self, namespace):
+        """TA-F16: each own verb of a TA namespace has a References: section (ADR-0009)."""
+        ns = getattr(pl.DataFrame({"USUBJID": ["S001"]}).adam, namespace)
+        own = [v for v in vars(type(ns)) if not v.startswith("_") and callable(getattr(ns, v))]
+        missing = [v for v in own if "References:" not in (getattr(ns, v).__doc__ or "")]
+        assert own
+        assert missing == []
 
     def test_origin_on_a_top_level_namespace(self):
         df = pl.from_repr("""\

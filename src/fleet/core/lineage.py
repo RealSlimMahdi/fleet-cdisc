@@ -72,12 +72,49 @@ def _expr_output_name(expr: pl.Expr) -> str | None:
         return None
 
 
-def _expr_sources(expr: pl.Expr) -> list[str]:
-    """Return the deduplicated list of source columns referenced by *expr*."""
+def _may_hold_selector(expr: pl.Expr) -> bool:
+    """Whether a leaf of *expr* is not a named column and not a literal.
+
+    Such a leaf (``cs.numeric()``, a regex, ``pl.all()``) names its columns
+    only against a schema.  The walk costs microseconds; the expansion of
+    ``_expr_sources`` costs a plan, so it runs only when this is true.
+    """
     try:
-        return list(dict.fromkeys(expr.meta.root_names()))
+        stack = [expr]
+        while stack:
+            node = stack.pop()
+            inputs = node.meta.pop()
+            if not inputs and not (node.meta.is_column() or node.meta.is_literal()):
+                return True
+            stack.extend(inputs)
+        return False
+    except Exception:
+        return True
+
+
+def _expr_sources(expr: pl.Expr, before: pl.LazyFrame | None = None) -> list[str]:
+    """Return the deduplicated list of source columns referenced by *expr*.
+
+    A selector (``cs.numeric()``), a regex or ``pl.all()`` has no root
+    names: Polars expands it only against a schema.  With *before* (the
+    frame the expression runs on), the expression is expanded against its
+    schema and the columns are read from the plan text (LIN-F05).  The
+    result is the root names, then the other columns of the plan, so an
+    expression that mixes a named column and a selector gives both.  The
+    plan text is not a stable Polars interface; a test pins it.
+    """
+    try:
+        names = list(dict.fromkeys(expr.meta.root_names()))
     except Exception:
         return []
+    if before is None or not _may_hold_selector(expr):
+        return names
+    try:
+        schema = before.collect_schema()
+        plan = pl.LazyFrame(schema=schema).select(expr).explain(optimized=False)
+        return names + [c for c in schema.names() if c not in names and f'col("{c}")' in plan]
+    except Exception:
+        return names
 
 
 def sub_namespace_class(cls: type, part: str) -> type | None:
@@ -181,7 +218,9 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
     either directly or through private helpers).  When found, the
     frame's locals are filtered to the verb's *signature* parameters
     whose current value differs from the declared default, then
-    sanitised via :func:`sanitise_params`.
+    sanitised via :func:`sanitise_params`.  An explicit ``None`` for a
+    parameter with another default is kept, so the call can be written
+    to a spec as given.
 
     This mirrors the existing stack-based verb-name fallback: it keeps
     every namespace verb untouched while still giving ``to_spec_yaml()``
@@ -213,6 +252,7 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
             return None
 
         captured: dict[str, Any] = {}
+        explicit_none: list[str] = []
         for name, param in signature.parameters.items():
             if name == "self" or param.kind in (
                 inspect.Parameter.VAR_POSITIONAL,
@@ -227,6 +267,10 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 # A Polars frame or expression == None warns: test None by identity.
                 if value is default:
                     continue
+                if value is None and default is not inspect.Parameter.empty:
+                    # None in place of another default is a value of its own
+                    # (shift(missing_value=None)): the spec writes it as null.
+                    explicit_none.append(name)
             elif default is not inspect.Parameter.empty and not isinstance(value, _POLARS_OBJECTS):
                 try:
                     if bool(value == default):
@@ -234,7 +278,7 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 except Exception:
                     pass  # rich objects — keep and sanitise
             captured[name] = value
-        return sanitise_params(captured)
+        return {**sanitise_params(captured), **dict.fromkeys(explicit_none)}
     except Exception:
         return None
     finally:
@@ -246,6 +290,7 @@ def record_lineage(
     exprs: tuple[pl.Expr, ...],
     verb: str | None = None,
     params: dict[str, Any] | None = None,
+    before: pl.LazyFrame | None = None,
 ) -> None:
     """Append one ``VariableNode`` per expression to ``owner._lineage``.
 
@@ -262,6 +307,8 @@ def record_lineage(
         params: Verb keyword arguments to record (already keyed by the
             verb's kwarg names).  When omitted, a best-effort stack
             capture of the verb frame's non-default kwargs is attempted.
+        before: The frame the expressions run on; it expands a selector
+            or ``pl.all()`` to the columns it reads.
     """
     # Lazy import to avoid circulars at module import time.
     from fleet.core.dag import VariableNode
@@ -292,7 +339,7 @@ def record_lineage(
             VariableNode(
                 name=name,
                 verb=verb,
-                sources=_expr_sources(expr),
+                sources=_expr_sources(expr, before),
                 method=method_path,
                 domain=domain,
                 params=params,
@@ -422,6 +469,7 @@ def _append_lineage_nodes(ns: Any, drv: Any, targets: list[str] | None = None) -
                 method=drv.dotted_path,
                 domain=domain,
                 spec=dict(spec_block),
+                sources_declared=drv.kind != "frame" or bool(drv.sources),
             )
         )
     ns._lineage = lineage
@@ -494,4 +542,7 @@ def record_row_step(ns: Any, verb: str, params: dict[str, Any]) -> Any:
         step = {"algorithm": "TODO", "verb": verb}
     step["after"] = lineage[-1].name if lineage else None
     ns._row_steps = [*getattr(ns, "_row_steps", []), step]
+    # The count of lineage nodes before the step: the order check of
+    # to_spec_yaml() needs the place of the step, and a name can be derived twice.
+    ns._row_step_at = [*getattr(ns, "_row_step_at", []), len(lineage)]
     return ns

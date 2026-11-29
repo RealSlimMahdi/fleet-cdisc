@@ -140,7 +140,9 @@ def compile_node(
                 raise DerivationError(
                     f"The criteria need {name}=; pass it in indicators={{'{name}': [...]}}."
                 )
-            return go(args[0]).cast(pl.String).is_in(indicators[name]).fill_null(False)
+            # The indicator values match without case, as the term and the unit (BDS-F11).
+            values = [str(v).upper() for v in indicators[name]]
+            return go(args[0]).cast(pl.String).str.to_uppercase().is_in(values).fill_null(False)
         if op == "age":
             return _calendar_age(go(args[0]), go(args[1]), n["unit"])
         parts = [go(a) for a in args]

@@ -185,6 +185,8 @@ def program_from_spec(spec_path: str | Path, dataset: str) -> str:
         derivation = variable.get("derivation")
         if not isinstance(derivation, dict):
             continue
+        if derivation.get("from_callable"):
+            continue  # the callable of the first target writes it (ADR-0054)
         if derivation.get("callable"):
             chain.append(_callable_call(str(derivation["callable"]), module, imports))
             continue

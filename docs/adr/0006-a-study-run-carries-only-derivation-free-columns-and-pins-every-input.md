@@ -12,3 +12,4 @@
 - "No derivation" has one meaning in a define: carried from an input, unchanged. The glossary entry is "carry-through column".
 - A define that declares a column with no derivation and expects Python code to compute it later gets the input's value instead. The column must be left out of the define or given a derivation.
 - The join on USUBJID runs only when a step has carry-through columns to bring, so a step with none needs no USUBJID.
+- `from_spec` alone follows the same rule for ADSL (Mahdi, 29 November 2026; QC LIN-F07): on an ADaM namespace with a pinned ADSL, a variable with no derivation and `predecessor: ADSL.<its name>` is joined with `join_adsl` when the frame does not hold it. With no pin, or with another predecessor, `from_spec` joins nothing.

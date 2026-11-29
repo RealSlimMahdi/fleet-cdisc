@@ -42,8 +42,11 @@ def to_char(expr: pl.Expr, dtype: pl.DataType) -> pl.Expr:
     """Write a value as SDTM character text, with no float noise.
 
     A float keeps 15 significant digits and loses a ``.0`` end, so ``1.0``
-    gives ``"1"`` and ``0.1 + 0.2`` gives ``"0.3"``.  A Date or Datetime
-    gives ISO 8601 text.  Any other type is cast to ``pl.String``.
+    gives ``"1"`` and ``0.1 + 0.2`` gives ``"0.3"``.  A float is in fixed
+    notation, never e-notation: ``1e16`` gives ``"10000000000000000"``.  A
+    Date or Datetime gives ISO 8601 text; a Datetime keeps a fraction of a
+    second that is not zero, with no trailing zero (``10:30:15.5``).  Any
+    other type is cast to ``pl.String``.
 
     Args:
         expr: The value expression.
@@ -58,12 +61,39 @@ def to_char(expr: pl.Expr, dtype: pl.DataType) -> pl.Expr:
             supp = ae.with_columns(to_char(pl.col("AESEQ"), pl.Float64).alias("IDVARVAL"))
     """
     if dtype.is_float():
-        return expr.round_sig_figs(15).cast(pl.String).str.replace(r"\.0$", "")
+        return _fixed_notation(expr.round_sig_figs(15).cast(pl.String).str.replace(r"\.0$", ""))
     if dtype == pl.Date:
         return expr.dt.strftime("%Y-%m-%d")
     if isinstance(dtype, pl.Datetime):
-        return expr.dt.strftime("%Y-%m-%dT%H:%M:%S")
+        whole = expr.dt.strftime("%Y-%m-%dT%H:%M:%S")
+        fraction = expr.dt.strftime("%Y-%m-%dT%H:%M:%S%.f").str.replace(r"0+$", "")
+        return pl.when(expr.dt.nanosecond() != 0).then(fraction).otherwise(whole)
     return expr.cast(pl.String)
+
+
+#: Enough zeros for the exponent of any Float64 (1e-308 to 1e308).
+_ZEROS = pl.lit("0" * 330)
+
+
+def _fixed_notation(text: pl.Expr) -> pl.Expr:
+    """Write Polars e-notation (``1e+16``, ``-2.5e-8``) in fixed notation, as SDTM text."""
+    parts = text.str.extract_groups(r"^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$")
+    sign = parts.struct.field("1")
+    digits = parts.struct.field("2") + parts.struct.field("3").fill_null("")
+    exp = parts.struct.field("4").cast(pl.Int64)
+    n_digits = digits.str.len_chars().cast(pl.Int64)
+    small = sign + pl.lit("0.") + _ZEROS.str.slice(0, -exp - 1) + digits
+    large = sign + digits + _ZEROS.str.slice(0, (exp + 1 - n_digits).clip(lower_bound=0))
+    large_fraction = sign + digits.str.slice(0, exp + 1) + pl.lit(".") + digits.str.slice(exp + 1)
+    return (
+        pl.when(exp.is_null())
+        .then(text)
+        .when(exp < 0)
+        .then(small)
+        .when(n_digits <= exp + 1)
+        .then(large)
+        .otherwise(large_fraction)
+    )
 
 
 def dtc_text(raw: pl.Expr, *, input_format: str | None = None) -> pl.Expr:

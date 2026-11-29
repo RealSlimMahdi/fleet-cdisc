@@ -1804,7 +1804,7 @@
           "then": "2"
         },
         {
-          "when": {"op":"gt","args":[{"op":"signif","args":[{"var":"AVAL"}]},150]},
+          "when": {"op":"ge","args":[{"op":"signif","args":[{"var":"AVAL"}]},150]},
           "then": "1"
         },
         {

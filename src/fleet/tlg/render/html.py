@@ -19,7 +19,9 @@ Usage::
 
 from __future__ import annotations
 
-from ._models import ListingModel, TableModel, paginate, paginate_listing
+from collections.abc import Callable
+
+from ._models import ListingModel, TableModel, count_cell_aligner, paginate, paginate_listing
 
 # ------------------------------------------------------------------ #
 # CSS — pharma submission style                                        #
@@ -251,8 +253,17 @@ def html_document(fragment: str, title: str = "") -> str:
 # ------------------------------------------------------------------ #
 
 
-def _table_page_parts(model: TableModel, page_footer: str | None = None) -> list[str]:
-    """HTML fragments for one page: title, table, footnotes, page footer."""
+def _table_page_parts(
+    model: TableModel,
+    page_footer: str | None = None,
+    pad: Callable[[str, str], str] | None = None,
+) -> list[str]:
+    """HTML fragments for one page: title, table, footnotes, page footer.
+
+    *pad* gives the count cells of a column one width (see
+    :func:`~fleet.tlg.render._models.count_cell_aligner`).
+    """
+    pad = pad or count_cell_aligner(model)
     parts: list[str] = []
 
     if model.metadata.title:
@@ -297,7 +308,7 @@ def _table_page_parts(model: TableModel, page_footer: str | None = None) -> list
 
         # Stat cells
         for col in model.columns:
-            val = _esc(row.cells.get(col.label, ""))
+            val = _esc(pad(col.label, row.cells.get(col.label, "")))
             parts.append(f'<td class="stat-cell">{val}</td>')
 
         parts.append("</tr>")
@@ -336,6 +347,9 @@ def render_html(
     Pagination happens in the model layer (:func:`~fleet.tlg.render.paginate`):
     each page repeats title, column headers, and footnotes, carries a
     ``Page X of Y`` footer, and breaks on a real page in print/PDF media.
+    The count cells of a column are padded to one width with
+    non-breaking spaces, so the counts and the percentages are in one
+    vertical line in the fixed-width font.
 
     Args:
         model: The display-ready table model from ``ard_to_table_model()``.
@@ -367,14 +381,16 @@ def render_html(
     """
     _check_wrapper(html_wrapper)
     pages = paginate(model, rows_per_page=rows_per_page, page_by=page_by)
+    # One set of widths for all pages: the font is fixed-width.
+    pad = count_cell_aligner(model)
 
     parts: list[str] = ['<div class="fleet-table-container">', _SUMMARY_CSS]
     if len(pages) == 1:
-        parts += _table_page_parts(pages[0])
+        parts += _table_page_parts(pages[0], pad=pad)
     else:
         for idx, page in enumerate(pages, start=1):
             parts.append('<div class="fleet-page">')
-            parts += _table_page_parts(page, page_footer=f"Page {idx} of {len(pages)}")
+            parts += _table_page_parts(page, page_footer=f"Page {idx} of {len(pages)}", pad=pad)
             parts.append("</div>")
     parts.append("</div>")
 

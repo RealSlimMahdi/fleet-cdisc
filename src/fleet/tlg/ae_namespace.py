@@ -21,6 +21,7 @@ from ._specs import (
     SummarySpecBase,
     TLGSpec,
     Uncoded,
+    check_filter_columns,
     resolve_filter,
 )
 
@@ -536,6 +537,9 @@ class AETLGNamespace(BuilderVerbsMixin):
 
         df = self._df
         dataset_filter = resolve_filter(spec.dataset_filter)
+        check_filter_columns(
+            dataset_filter, df.columns, field="dataset_filter", frame="the analysis dataset"
+        )
         if dataset_filter is not None:
             df = df.filter(dataset_filter)
         return listing_frame(df, spec)

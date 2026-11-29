@@ -44,6 +44,12 @@ final_adsl = base_adsl.adam.adsl.derivation(
 ).to_frame()
 ```
 
+The second chain starts from a plain frame, so its lineage does not know how
+the spec columns were derived. For a variable that the define must document,
+prefer a `callable:` block in the spec. When you freeze the second chain with
+`to_spec_yaml(predecessor=...)`, pin the predecessor, so Fleet checks that it
+holds each column it names (LIN-F04).
+
 ---
 
 ## How the pipeline works underneath

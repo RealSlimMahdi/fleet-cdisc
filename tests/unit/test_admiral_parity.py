@@ -9,6 +9,7 @@ Covers:
 """
 
 import math
+from datetime import date
 
 import polars as pl
 import pytest
@@ -621,11 +622,12 @@ class TestADSLAgeYears:
 
 class TestADSLDerivePeriod:
     def test_creates_period_columns(self):
+        # The period dates are pl.Date: a text column under AP01SDT raises (DATE-F13).
         df = pl.from_repr("""\
 ┌─────────┬────────────┬────────────┬────────┬────────────┬────────────┐
 │ USUBJID ┆ P1START    ┆ P1END      ┆ ARM1   ┆ P2START    ┆ P2END      │
 │ ---     ┆ ---        ┆ ---        ┆ ---    ┆ ---        ┆ ---        │
-│ str     ┆ str        ┆ str        ┆ str    ┆ str        ┆ str        │
+│ str     ┆ date       ┆ date       ┆ str    ┆ date       ┆ date       │
 ╞═════════╪════════════╪════════════╪════════╪════════════╪════════════╡
 │ 01      ┆ 2014-01-01 ┆ 2014-06-30 ┆ Active ┆ 2014-07-01 ┆ 2014-12-31 │
 │ 02      ┆ 2014-02-01 ┆ 2014-07-31 ┆ Low    ┆ null       ┆ null       │
@@ -641,8 +643,15 @@ class TestADSLDerivePeriod:
         assert result.select(
             "AP01SDT", "AP01EDT", "TRT01P", "AP02SDT", "AP02EDT", "TRT02P"
         ).rows() == [
-            ("2014-01-01", "2014-06-30", "Active", "2014-07-01", "2014-12-31", "Placebo"),
-            ("2014-02-01", "2014-07-31", "Low", None, None, "Placebo"),
+            (
+                date(2014, 1, 1),
+                date(2014, 6, 30),
+                "Active",
+                date(2014, 7, 1),
+                date(2014, 12, 31),
+                "Placebo",
+            ),
+            (date(2014, 2, 1), date(2014, 7, 31), "Low", None, None, "Placebo"),
         ]
 
 

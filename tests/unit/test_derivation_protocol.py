@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import polars as pl
 import pytest
+import yaml
 
 import fleet  # noqa: F401 — triggers namespace registration
 from fleet.adam.transforms import clear_transforms, get_transform, list_transforms
 from fleet.core.derivation import Derivation, _infer_kind, derivation
+from fleet.core.exceptions import VerbUsageError
 
 
 @pytest.fixture(autouse=True)
@@ -318,3 +320,90 @@ def test_the_param_scaffold_kind_is_gone(tmp_path):
 
     argv = ["derivation", "add", "BMI", "--dataset", "ADVS", "--kind", "param", "--config", config]
     assert _cli(argv) == 2
+
+
+# ── LIN-F03: a frame derivation that changes other columns or rows ────────────────────
+
+
+_LIN_F03_DM = """\
+┌─────────┬──────┬────────┐
+│ USUBJID ┆ AGE  ┆ WEIGHT │
+│ ---     ┆ ---  ┆ ---    │
+│ str     ┆ i64  ┆ f64    │
+╞═════════╪══════╪════════╡
+│ 1       ┆ 30   ┆ 154.0  │
+│ 2       ┆ 70   ┆ 176.0  │
+│ 3       ┆ null ┆ 132.0  │
+└─────────┴──────┴────────┘
+"""
+
+
+def test_lin_f03_an_undeclared_changed_column_gets_lineage():
+    """LIN-F03: WEIGHT changed by the function was written as a DM Predecessor."""
+    dm = pl.from_repr(_LIN_F03_DM)
+
+    @derivation
+    def safety_pop(df: pl.DataFrame) -> pl.DataFrame:
+        """Safety flag. Also converts WEIGHT to kg."""
+        return df.with_columns(SAFFL=pl.lit("Y"), WEIGHT=pl.col("WEIGHT") / 2.2046)
+
+    with pytest.warns(UserWarning, match=r"changed \['WEIGHT'\], not declared in targets="):
+        ns = dm.adam.adsl.derivation(safety_pop)
+    from fleet.core.lineage import latest_lineage_of
+
+    assert [n.name for n in latest_lineage_of(ns)] == ["SAFFL", "WEIGHT"]
+    text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+    variables = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
+    assert "predecessor" not in variables["WEIGHT"]
+    assert variables["SAFFL"]["derivation"]["callable"] == safety_pop.dotted_path
+    assert variables["WEIGHT"]["derivation"] == {
+        "algorithm": "derivation",
+        "from_callable": "SAFFL",
+    }
+
+
+def test_lin_f03_an_undeclared_row_change_is_refused():
+    """LIN-F03: a function that dropped a subject left only a log NOTE."""
+    dm = pl.from_repr(_LIN_F03_DM)
+
+    @derivation
+    def safety_pop(df: pl.DataFrame) -> pl.DataFrame:
+        """Safety flag; drops a subject with no AGE."""
+        return df.with_columns(SAFFL=pl.lit("Y")).filter(pl.col("AGE").is_not_null())
+
+    with pytest.raises(VerbUsageError, match=r"changed the number of rows \(3 -> 2\)"):
+        dm.adam.adsl.derivation(safety_pop)
+
+
+def test_lin_f03_a_declared_row_change_records_every_column():
+    """LIN-F03: with changes_rows=True, the columns it kept are written by it."""
+    dm = pl.from_repr(_LIN_F03_DM)
+
+    @derivation(targets=["SAFFL"], changes_rows=True)
+    def safety_pop(df: pl.DataFrame) -> pl.DataFrame:
+        """Safety flag; drops a subject with no AGE."""
+        return df.with_columns(SAFFL=pl.lit("Y")).filter(pl.col("AGE").is_not_null())
+
+    from fleet.core.lineage import latest_lineage_of
+
+    ns = dm.adam.adsl.derivation(safety_pop)
+    assert ns.to_frame().height == 2
+    assert {n.name for n in latest_lineage_of(ns)} == {"SAFFL", "USUBJID", "AGE", "WEIGHT"}
+
+
+def test_lin_f08_no_example_puts_a_missing_age_in_the_upper_group():
+    """LIN-F08: ``.otherwise(">=65")`` puts a subject with no AGE in the ">=65" group."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).parents[2]
+    trap = re.compile(r"""otherwise\(\s*(pl\.lit\(\s*)?["']>=\s*65""")
+    hits = [
+        f"{path.relative_to(root)}:{nr}"
+        for folder in ("src", "docs", "examples")
+        for path in sorted((root / folder).rglob("*"))
+        if path.suffix in (".py", ".md") and path.name != "changelog.md"
+        for nr, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if trap.search(line)
+    ]
+    assert hits == []

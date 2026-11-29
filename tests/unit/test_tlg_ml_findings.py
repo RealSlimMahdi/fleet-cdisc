@@ -496,7 +496,11 @@ def test_c1_510_t_abnormal_keeps_an_arm_emptied_by_the_population() -> None:
 │ D1      ┆ Drug    ┆ N     │
 └─────────┴─────────┴───────┘
 """)
+    # TLG-F15: the emptied arm has a column only when column_order names it.
     spec = LBAbnormalSpec(adsl_filter='pl.col("SAFFL") == "Y"')
+    ard = ADLB_ABN.tlg.lb.t_abnormal(groupby="TRTA", adsl=adsl, spec=spec)
+    assert _arm_order(ard) == ["A"]
+    spec = LBAbnormalSpec(adsl_filter='pl.col("SAFFL") == "Y"', column_order=["A", "Drug"])
     ard = ADLB_ABN.tlg.lb.t_abnormal(groupby="TRTA", adsl=adsl, spec=spec)
     assert _arm_order(ard) == ["A", "Drug"]
     assert _stats(ard, group1_level="Drug", variable="")["N"] == 0
@@ -702,7 +706,7 @@ def test_c1_805_deaths_pool_and_no_death_arm_get_cause_cells() -> None:
     ard = ADSL_DEATHS.tlg.ds.t_deaths(spec=spec)
     model = ard_to_table_model(ard)
     cause = next(r for r in model.rows if r.label == "ADVERSE EVENT")
-    assert cause.cells == {"Drug A": "0", "Placebo": "1 (100.0%)", "Both": "1 (100.0%)"}
+    assert cause.cells == {"Drug A": "0/0", "Placebo": "1/1 (100.0%)", "Both": "1/1 (100.0%)"}
 
 
 def test_c1_805_null_cause_of_the_last_row_field_is_unknown() -> None:

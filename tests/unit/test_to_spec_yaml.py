@@ -28,6 +28,7 @@ import pytest
 import yaml
 
 import fleet  # noqa: F401 — registers namespaces
+from fleet.core.exceptions import SpecError
 
 
 def _schema() -> dict:
@@ -354,7 +355,7 @@ class TestSourceRoundTrip:
             inline.select("USUBJID", "AGE", "AGE2")
         )
 
-    def test_the_readme_advs_chain_stubs_only_study_day(self):
+    def test_the_readme_advs_chain_has_no_stub(self):
         vs_sdtm = pl.from_repr("""\
 ┌─────────┬─────────┬───────┬────────────┬────────────┬──────────┐
 │ USUBJID ┆ PARAMCD ┆ AVAL  ┆ ADT        ┆ TRTSDT     ┆ VISITNUM │
@@ -376,8 +377,9 @@ class TestSourceRoundTrip:
             warnings.simplefilter("ignore")
             text = chain.to_spec_yaml(dataset="ADVS")
 
-        assert "TODO_ADY" in text
-        for name in ("USUBJID", "PARAMCD", "AVAL"):
+        # LIN-F07: study_day with its reference in the frame freezes as duration.
+        assert "algorithm: duration" in text
+        for name in ("ADY", "USUBJID", "PARAMCD", "AVAL"):
             assert f"TODO_{name}" not in text
 
 
@@ -572,3 +574,147 @@ class TestDatasetArgument:
         text = ae_ns.to_spec_yaml(dataset="ae", path=path)
         assert path.read_text(encoding="utf-8") == text
         assert "name: AE" in text
+
+
+class TestInputColumnRewrite:
+    """LIN-F01: an input column rewritten after a step read it froze with no warning."""
+
+    @pytest.fixture
+    def advs(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬─────────┬─────────┬────────┬───────┐
+│ USUBJID ┆ PARAMCD ┆ AVISITN ┆ AVAL   ┆ ABLFL │
+│ ---     ┆ ---     ┆ ---     ┆ ---    ┆ ---   │
+│ str     ┆ str     ┆ i64     ┆ f64    ┆ str   │
+╞═════════╪═════════╪═════════╪════════╪═══════╡
+│ 1       ┆ SYSBP   ┆ 0       ┆ 120.44 ┆ Y     │
+│ 1       ┆ SYSBP   ┆ 1       ┆ 130.46 ┆ null  │
+└─────────┴─────────┴─────────┴────────┴───────┘
+""")
+
+    def test_an_input_column_changed_after_a_read_is_a_stub(self, advs):
+        ns = (
+            advs.adam.baseline(
+                "BASE", aval="AVAL", baseline_flag="ABLFL", by=["USUBJID", "PARAMCD"]
+            )
+            .chg("CHG", aval="AVAL", base="BASE")
+            .derivation("AVAL", expression="pl.col('AVAL').round(1)")
+        )
+        with pytest.warns(UserWarning, match="AVAL is changed after BASE, CHG read it"):
+            text = ns.to_spec_yaml(dataset="ADVS")
+        variables = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
+        assert variables["AVAL"]["derivation"] == {
+            "algorithm": "derivation",
+            "callable": "TODO_AVAL",
+        }
+
+    def test_an_input_column_rewritten_from_itself_is_not_a_stub(self, advs):
+        ns = advs.adam.derivation("AVAL", expression="pl.col('AVAL').round(1)")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            text = ns.to_spec_yaml(dataset="ADVS")
+        assert "TODO_AVAL" not in text
+
+
+class TestJoinAdslAndStudyDay:
+    """LIN-F07: join_adsl and study_day froze to TODO stubs."""
+
+    @pytest.fixture
+    def adsl(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────────┐
+│ USUBJID ┆ TRTSDT     │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ 1       ┆ 2024-01-10 │
+└─────────┴────────────┘
+""")
+
+    @pytest.fixture
+    def ae(self) -> pl.DataFrame:
+        return pl.from_repr("""\
+┌─────────┬────────────┐
+│ USUBJID ┆ ASTDT      │
+│ ---     ┆ ---        │
+│ str     ┆ date       │
+╞═════════╪════════════╡
+│ 1       ┆ 2024-01-12 │
+└─────────┴────────────┘
+""")
+
+    def test_the_chain_freezes_with_no_stub_and_replays(self, ae, adsl, tmp_path):
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            text = ns.to_spec_yaml(dataset="ADAE", path=path)
+        jsonschema.Draft202012Validator(_schema()).validate(yaml.safe_load(text))
+        dataset = yaml.safe_load(text)["datasets"][0]
+        variables = {v["name"]: v for v in dataset["variables"]}
+        assert {"name": "ADSL", "type": "dataset"} in dataset["inputs"]
+        assert variables["TRTSDT"]["origin"] == "Predecessor"
+        assert variables["TRTSDT"]["predecessor"] == "ADSL.TRTSDT"
+        assert "derivation" not in variables["TRTSDT"]
+        assert variables["ASTDY"]["derivation"] == {
+            "algorithm": "duration",
+            "start": "TRTSDT",
+            "end": "ASTDT",
+        }
+        # A study run carries TRTSDT from the ADSL input before the blocks run (ADR-0006).
+        replay = (
+            ae.adam.pin("ADSL", adsl).join_adsl("TRTSDT").from_spec(path, dataset="ADAE")
+        ).to_frame()
+        assert replay["ASTDY"].to_list() == ns.to_frame()["ASTDY"].to_list() == [3]
+
+    def test_from_spec_joins_a_predecessor_of_the_pinned_adsl(self, ae, adsl, tmp_path):
+        """LIN-F07 (decision of 29 November 2026): from_spec alone carries ADSL.TRTSDT."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        replay = ae.adam.pin("ADSL", adsl).from_spec(path, dataset="ADAE")
+
+        assert replay.to_frame().equals(ns.to_frame())
+        # The second freeze gives the same define: the join keeps its lineage.
+        assert replay.to_spec_yaml(dataset="ADAE") == ns.to_spec_yaml(dataset="ADAE")
+
+    def test_from_spec_without_the_pin_joins_nothing(self, ae, adsl, tmp_path):
+        """LIN-F07: with no pinned ADSL the predecessor column is not invented."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        with pytest.raises(SpecError, match="TRTSDT"):
+            ae.adam.from_spec(path, dataset="ADAE").to_frame()
+
+    def test_from_spec_names_a_predecessor_that_adsl_does_not_hold(self, ae, adsl, tmp_path):
+        """LIN-F07: a predecessor column absent from the pinned ADSL stops with the spec context."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        with pytest.raises(SpecError, match="cannot join .*TRTSDT.* from the pinned ADSL"):
+            ae.adam.pin("ADSL", adsl.drop("TRTSDT")).from_spec(path, dataset="ADAE")
+
+    def test_a_reference_read_from_the_pin_only_stays_a_stub(self, ae, adsl):
+        ns = ae.adam.pin("ADSL", adsl).study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        with pytest.warns(UserWarning, match="TODO stubs"):
+            text = ns.to_spec_yaml(dataset="ADAE")
+        assert "add join_adsl('TRTSDT') first" in text

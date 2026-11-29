@@ -383,6 +383,7 @@ class TestReviewRegressions:
             ADAE.tlg.ae.t_summary(groupby="TRTA", adsl=ADSL, spec=spec)
 
     def test_arm_emptied_by_adsl_filter_keeps_n_zero_column(self) -> None:
+        # TLG-F15: the emptied arm has a column only when column_order names it.
         extra_arm = pl.from_repr("""\
 ┌─────────┬────────┬───────┐
 │ USUBJID ┆ TRTA   ┆ SAFFL │
@@ -394,6 +395,9 @@ class TestReviewRegressions:
 """)
         adsl = pl.concat([ADSL, extra_arm])
         spec = AESummarySpec(adsl_filter='pl.col("SAFFL") == "Y"')
+        ard = ADAE.tlg.ae.t_summary(groupby="TRTA", adsl=adsl, spec=spec)
+        assert _stat(ard, stat_name="N", group1_level="Drug C") == []
+        spec = AESummarySpec(adsl_filter='pl.col("SAFFL") == "Y"', column_order=["Drug C"])
         ard = ADAE.tlg.ae.t_summary(groupby="TRTA", adsl=adsl, spec=spec)
         assert _stat(ard, stat_name="N", group1_level="Drug C") == [0.0]
         # Undefined percentage (0 of 0) is null, never a fabricated number

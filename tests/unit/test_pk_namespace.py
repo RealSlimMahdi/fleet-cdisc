@@ -761,3 +761,51 @@ class TestAnlFlag:
 """)
         result = df.adam.pk.anl_flag("ANL02FL", exclude_dtype=True).to_frame()
         assert result["ANL02FL"].to_list() == ["Y", "Y"]
+
+
+def test_avalcat_states_the_rounding_and_refuses_digits_below_one():
+    """TA-F10: a half rounds away from zero (SAS ROUND); digits=0 gives a Fleet message."""
+    adpc = pl.from_repr("""
+┌─────────┬──────────┬──────────┐
+│ USUBJID ┆ PCSTRESN ┆ PCSTRESC │
+│ ---     ┆ ---      ┆ ---      │
+│ str     ┆ f64      ┆ str      │
+╞═════════╪══════════╪══════════╡
+│ S001    ┆ 10.25    ┆ 10.25    │
+└─────────┴──────────┴──────────┘
+""")
+    out = adpc.adam.pk.avalcat("CAT3", conc_col="PCSTRESN", digits=3).to_frame()
+    assert out["CAT3"].to_list() == ["10.3"]
+    with pytest.raises(DerivationError, match=r"avalcat\(\): digits=0\. Give 1 or more"):
+        adpc.adam.pk.avalcat("CAT0", conc_col="PCSTRESN", digits=0)
+
+
+def test_pk_verbs_read_nan_as_missing_and_warn_on_a_blq_record_with_no_lloq():
+    """TA-F11: NaN is a missing concentration; BLQ with no LLOQ warns in blq_impute."""
+    adpc = pl.from_repr("""
+┌─────────┬──────────┬──────────┬────────┬──────┐
+│ USUBJID ┆ PCSTRESN ┆ PCSTRESC ┆ PCLLOQ ┆ EVID │
+│ ---     ┆ ---      ┆ ---      ┆ ---    ┆ ---  │
+│ str     ┆ f64      ┆ str      ┆ f64    ┆ i64  │
+╞═════════╪══════════╪══════════╪════════╪══════╡
+│ S001    ┆ NaN      ┆ BLQ      ┆ 0.1    ┆ 0    │
+│ S002    ┆ null     ┆ BLQ      ┆ null   ┆ 0    │
+│ S003    ┆ 5.0      ┆ 5.0      ┆ 0.1    ┆ 0    │
+└─────────┴──────────┴──────────┴────────┴──────┘
+""")
+    with pytest.warns(UserWarning, match=r"blq_impute\(\): 1 BLQ record\(s\) have no PCLLOQ"):
+        out = (
+            adpc.adam.pk.blq_flag("BLQFL", conc_col="PCSTRESN", lloq_col="PCLLOQ")
+            .blqfn("BLQFN", conc_col="PCSTRESN", lloq_col="PCLLOQ")
+            .blq_impute("AVAL", conc_col="PCSTRESN", lloq_col="PCLLOQ", method="half_lloq")
+            .mdv("MDV", conc_col="PCSTRESN", evid_col="EVID")
+            .log_conc("LNAVAL", conc_col="PCSTRESN")
+            .avalcat("AVALCAT1", conc_col="PCSTRESN", lloq_col="PCLLOQ")
+            .to_frame()
+        )
+    assert out["BLQFL"].to_list() == ["Y", "Y", None]
+    assert out["BLQFN"].to_list() == [1, 1, 0]
+    assert out["AVAL"].to_list() == [0.05, None, 5.0]
+    assert out["MDV"].to_list() == [1, 1, 0]
+    assert out["LNAVAL"].to_list() == [None, None, pytest.approx(1.6094379)]
+    assert out["AVALCAT1"].to_list() == ["BLQ", "BLQ", "5"]
