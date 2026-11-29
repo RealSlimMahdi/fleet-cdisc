@@ -187,7 +187,9 @@ example WEIGHT from lb to kg.
     from_callable: SAFFL # pop_flags wrote ITTFL too; it does not run again
 ```
 
-`to_spec_yaml()` writes this form. An older file that gives the same
+`to_spec_yaml()` writes this form. A column that the function changed and
+that is not in `targets=` (WEIGHT) also gets `from_callable: SAFFL`, and this
+block can come before the SAFFL block. An older file that gives the same
 `callable:` on each target runs the function one time too. In Define-XML,
 each target gets its own MethodDef with the text and expression of the
 function.

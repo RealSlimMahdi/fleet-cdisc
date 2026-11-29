@@ -250,10 +250,11 @@ class TestMultiTargetFrameDerivation:
         blocks = {
             v["name"]: v.get("derivation") for v in yaml.safe_load(text)["datasets"][0]["variables"]
         }
-        # WEIGHT is the first column, in frame order, that the function writes (LIN-F03).
-        assert blocks["WEIGHT"] == {"algorithm": "derivation", "callable": pop_flags.dotted_path}
-        for name in ("SAFFL", "ITTFL"):
-            assert blocks[name] == {"algorithm": "derivation", "from_callable": "WEIGHT"}
+        # SAFFL is the first declared target; WEIGHT is a column the function also
+        # changed (LIN-F03).
+        assert blocks["SAFFL"] == {"algorithm": "derivation", "callable": pop_flags.dotted_path}
+        for name in ("WEIGHT", "ITTFL"):
+            assert blocks[name] == {"algorithm": "derivation", "from_callable": "SAFFL"}
 
     def test_from_callable_does_not_run_the_function_again(self, dm, pop_flags, spec_file):
         inline = dm.adam.adsl.derivation(pop_flags).to_frame()

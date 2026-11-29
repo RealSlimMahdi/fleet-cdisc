@@ -1881,10 +1881,10 @@ class SharedVerbsMixin:
                 "frame it returned; lineage records only the columns it holds.",
                 stacklevel=3,
             )
-        # Lineage names the columns the frame holds: the declared targets that are
-        # there, or the new columns when the derivation declares none.
+        # Lineage names the columns the frame holds, in frame order: the declared
+        # targets that are there, or the new columns when the derivation declares none.
         targets = (
-            [t for t in drv.targets if t in result.columns]
+            [c for c in result.columns if c in drv.targets]
             if drv.targets
             else [c for c in result.columns if c not in df.columns]
         )
@@ -3156,6 +3156,12 @@ class SharedVerbsMixin:
         # A frame callable runs one time per from_spec: a later block with the same
         # callable reads the columns it wrote (ADR-0054, LIN-F02).
         frame_callables: dict[str, str] = {}
+        # A from_callable: block can come before the callable: block it names: the
+        # function also changed a column that is earlier in the frame.  The check
+        # waits until the callable ran.
+        callable_blocks = {name for name, block, _ in raw_vars if block.get("callable")}
+        ran_blocks: set[str] = set()
+        waiting: list[tuple[str, str, str]] = []
         for var_name, drv, codelist in raw_vars:
             ns = _flush(ns, position.get(var_name, len(all_names)))
             if only is not None and var_name not in only:
@@ -3164,6 +3170,10 @@ class SharedVerbsMixin:
                 continue
 
             context = f"{path} → dataset {ds_name} → variable {var_name}"
+            first = drv.get("from_callable")
+            if first in callable_blocks and first not in ran_blocks:
+                waiting.append((var_name, str(first), context))
+                continue
             alg = drv.get("algorithm")
             algo = spec_registry.get_algorithm(standard, str(alg)) if alg else None
             if algo is None:
@@ -3238,6 +3248,7 @@ class SharedVerbsMixin:
                 raise
             except Exception as err:
                 raise SpecError(f"{context}: {type(err).__name__}: {err}") from err
+            ran_blocks.add(var_name)
             if algo.name == "derivation" and getattr(var, "callable", None):
                 if spec_registry.is_frame_callable(var.callable):
                     frame_callables[var.callable] = var_name
@@ -3247,6 +3258,19 @@ class SharedVerbsMixin:
                     f"Add it to keep:, or check that dataset '{drv.get('dataset')}' has it."
                 )
 
+        columns = ns._lazy.collect_schema().names()
+        for var_name, first, context in waiting:
+            if first not in ran_blocks:
+                raise SpecError(
+                    f"{context}: from_callable: {first!r} names a callable: block that "
+                    f"did not run. Run {first} in the same from_spec."
+                )
+            if var_name not in columns:
+                raise SpecError(
+                    f"{context}: from_callable: the callable of {first} does not write "
+                    f"{var_name}. Add {var_name} to its targets, or give {var_name} its "
+                    "own derivation."
+                )
         ns = _flush(ns, len(all_names) + 1)
         if spec.datasets is not None:
             ns = copy.copy(ns)
@@ -3410,7 +3434,14 @@ class SharedVerbsMixin:
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})
         codelists: dict[str, dict] = {}
         ct_todos: list[str] = []
+        # One frame function writes several columns: callable: goes on the first one
+        # it declares.  Lineage holds the declared targets before the other columns
+        # the function changed (ADR-0054, LIN-F02).
         first_target: dict[str, str] = {}
+        for lin_node in lineage_of(self):
+            shared = (lin_node.spec or {}).get("callable")
+            if shared and derived.get(lin_node.name) is lin_node and lin_node.name not in hazards:
+                first_target.setdefault(shared, lin_node.name)
         for col in schema.names():
             node = derived.get(col)
             if node is None and not name_pattern.match(col):
@@ -3475,12 +3506,10 @@ class SharedVerbsMixin:
                             entry["codelist"] = ct_ref
                             codelists[ct_ref] = frozen_codelists[ct_ref]
                     shared = block.get("callable") if block else None
-                    if shared and shared in first_target:
+                    if shared and first_target.get(shared, col) != col:
                         # One frame function writes several targets: it runs one time
                         # (ADR-0054, LIN-F02).
                         block = {"algorithm": "derivation", "from_callable": first_target[shared]}
-                    elif shared:
-                        first_target[shared] = col
                     entry["derivation"] = block
                 elif status == "stub" and node.verb == "study_day":
                     block, comment = _study_day_block(node, schema.names())
@@ -3530,6 +3559,11 @@ class SharedVerbsMixin:
         # from_spec runs the blocks in frame order: a block that reads a variable a
         # later block creates reads it before that block runs.
         position = {entry["name"]: i for i, (entry, _) in enumerate(entries)}
+        # A from_callable: column gets its value when the callable: block runs.
+        for entry, _ in entries:
+            first = (entry.get("derivation") or {}).get("from_callable")
+            if first in position:
+                position[entry["name"]] = max(position[entry["name"]], position[first])
         late = [
             f"{name} reads {src}"
             for name, node in derived.items()
