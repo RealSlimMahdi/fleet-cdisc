@@ -61,6 +61,88 @@ class ADSLNamespace(SharedADaMVerbsMixin):
     # ------------------------------------------------------------------ #
 
     # ------------------------------------------------------------------ #
+    # ADSL: merge — one record per subject                                #
+    # ------------------------------------------------------------------ #
+
+    def merge(
+        self,
+        dataset: pl.DataFrame | pl.LazyFrame | None = None,
+        *,
+        on: str | list[str] | None = None,
+        how: str = "left",
+        keep: list[str] | None = None,
+        where: str | pl.Expr | None = None,
+        validate: Literal["m:1", "1:m", "1:1"] | None = None,
+    ) -> Self:
+        """Join *dataset* into the ADSL pipeline; a repeated key in *dataset* raises.
+
+        The shared ``merge``, with one more rule.  ADSL holds one record
+        per subject, so each *on* key must occur one time in *dataset*
+        (after *where*).  A DS frame with two records for subject S1 would
+        give two ADSL records for S1, and each subject count (N) would be
+        too high.  The check runs at ``to_frame()`` and names the repeated
+        keys, as ``merge_adsl`` does for a repeated subject in ADSL.
+        Filter *dataset* to one record per key with *where*, or select
+        one record first.
+
+        ``how="semi"`` and ``how="anti"`` add no record, so they are not
+        checked.
+
+        Args:
+            dataset: The ``pl.DataFrame`` / ``pl.LazyFrame`` to merge in.
+            on: Key column name(s) for the join.
+            how: Join strategy (default ``"left"``): ``"left"``,
+                ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
+            keep: Optional columns of *dataset* to bring in, besides the
+                *on* key(s).
+            where: Optional filter applied to *dataset* before the join.
+            validate: ``None`` and ``"m:1"`` check *dataset* only.
+                ``"1:1"`` and ``"1:m"`` also check that each key occurs
+                one time in the pipeline.
+
+        Returns:
+            Self: The namespace continuing from the joined plan.
+
+        Raises:
+            VerbUsageError: As the shared ``merge``.
+            DerivationError: As the shared ``merge``.  At ``to_frame()``,
+                when a key occurs more than one time in *dataset*.
+
+        References:
+            ADaMIG 1.3 section 3.2: ADSL holds one record per subject.
+            ADR-0032 (docs/adr/0032-merge-reads-as-sas-merge-and-stops-on-a-clash.md).
+
+        Examples:
+            Merge the end-of-study record of DS, one per subject::
+
+                adsl = (
+                    dm.adam.adsl
+                    .merge(
+                        ds,
+                        on="USUBJID",
+                        keep=["DSDECOD"],
+                        where='pl.col("DSCAT") == "DISPOSITION EVENT"',
+                    )
+                    .to_frame()
+                )
+        """
+        if how not in ("semi", "anti"):
+            validate = "1:1" if validate in ("1:1", "1:m") else "m:1"
+        return self._merge_impl(
+            dataset,
+            on=on,
+            how=how,
+            keep=keep,
+            where=where,
+            validate=validate,
+            verb="merge",
+            note=(
+                "ADSL holds one record per subject (ADaMIG 1.3 section 3.2): filter the "
+                "right frame to one record per key with where=, or select one record first."
+            ),
+        )
+
+    # ------------------------------------------------------------------ #
     # ADSL: age_years — unit-aware age conversion                         #
     # ------------------------------------------------------------------ #
 

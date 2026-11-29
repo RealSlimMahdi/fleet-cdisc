@@ -1546,8 +1546,9 @@ class SharedVerbsMixin:
         where: str | pl.Expr | None = None,
         validate: Literal["m:1", "1:m", "1:1"] | None = None,
         verb: str = "merge",
+        note: str = "",
     ) -> Self:
-        """Implementation behind ``merge``."""
+        """Implementation behind ``merge``; *note* is added to the ``validate=`` error."""
         from fleet.sdtm.utils import parse_expression
 
         if isinstance(dataset, pl.LazyFrame):
@@ -1612,7 +1613,7 @@ class SharedVerbsMixin:
         )
         new = self._with_lazy(joined)
         if adds_columns:
-            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate)
+            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate, note)
             new._pending_join_checks = [*getattr(self, "_pending_join_checks", []), check]
         return new
 

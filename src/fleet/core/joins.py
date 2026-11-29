@@ -163,6 +163,8 @@ class JoinCheck:
     left: pl.LazyFrame
     right: pl.LazyFrame
     validate: str | None
+    #: A sentence added to the ``validate=`` error, for a namespace with its own key rule.
+    note: str = ""
 
     def explain_validation(self) -> str | None:
         """The repeated keys that broke ``validate=``, or ``None`` when this join did not."""
@@ -175,7 +177,7 @@ class JoinCheck:
                 return (
                     f"{self.verb}(validate={self.validate!r}): the {side} frame has more than "
                     f"one row for {len(labels)} value(s) of {', '.join(self.keys)} "
-                    f"({_shown(labels)})."
+                    f"({_shown(labels)})." + (f" {self.note}" if self.note else "")
                 )
         return None
 

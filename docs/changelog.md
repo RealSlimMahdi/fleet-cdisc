@@ -81,6 +81,12 @@ All notable changes to Fleet are documented here.
   of the source is kept. `first_date` and `last_date` with `impute=` no
   longer say "Pass impute=" for a value that is not a real date.
   `adsl.age_years` counts an age with no AGEU in its warning (ADR-0045).
+- DATE-F16: `merge` on `df.adam.adsl` raises at `to_frame()` when a key
+  occurs more than one time in the right dataset, and names the keys, as
+  `merge_adsl` does (ADaMIG 1.3 section 3.2: one record per subject).
+  Before, a DS frame with two records for one subject gave two ADSL records
+  with no message. Filter the right dataset with `where=` first. The
+  generic `merge` on the other namespaces does not change (ADR-0032).
 
 ### QC report of 9 November 2026: lineage and spec
 

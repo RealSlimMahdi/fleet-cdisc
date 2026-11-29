@@ -331,3 +331,55 @@ def test_age_years_counts_an_age_with_no_unit() -> None:
         out = dm.adam.adsl.age_years().to_frame()
 
     assert out["AAGE"].to_list() == [None, None, 50.0, None]
+
+
+# ── DATE-F16 ──────────────────────────────────────────────────────────────────
+
+_DS_F16 = pl.from_repr("""
+┌─────────┬───────────────┬────────────┐
+│ USUBJID ┆ DSDECOD       ┆ DSSTDTC    │
+│ ---     ┆ ---           ┆ ---        │
+│ str     ┆ str           ┆ str        │
+╞═════════╪═══════════════╪════════════╡
+│ S1      ┆ COMPLETED     ┆ 2024-03-01 │
+│ S1      ┆ ADVERSE EVENT ┆ 2024-03-02 │
+│ S2      ┆ COMPLETED     ┆ 2024-03-05 │
+└─────────┴───────────────┴────────────┘
+""")
+
+
+def test_adsl_merge_raises_when_the_right_frame_repeats_a_subject() -> None:
+    """DATE-F16: on df.adam.adsl a repeated subject in the right frame raises at to_frame()."""
+    plan = _ADSL.adam.adsl.merge(_DS_F16, on="USUBJID", keep=["DSDECOD"])
+
+    with pytest.raises(DerivationError) as err:
+        plan.to_frame()
+
+    message = str(err.value)
+    assert "the right frame has more than one row for 1 value(s) of USUBJID (USUBJID=S1)" in message
+    assert "ADSL holds one record per subject (ADaMIG 1.3 section 3.2)" in message
+
+
+def test_adsl_merge_with_one_record_per_subject_runs() -> None:
+    """DATE-F16: a where= that leaves one record per subject gives one ADSL record per subject."""
+    out = _ADSL.adam.adsl.merge(
+        _DS_F16, on="USUBJID", keep=["DSDECOD"], where=pl.col("DSDECOD") == "COMPLETED"
+    ).to_frame()
+
+    assert out["USUBJID"].to_list() == ["S1", "S2"]
+    assert out["DSDECOD"].to_list() == ["COMPLETED", "COMPLETED"]
+
+
+def test_adsl_merge_1_to_m_does_not_permit_a_repeat() -> None:
+    """DATE-F16: validate="1:m" does not open the door to a repeated subject on ADSL."""
+    with pytest.raises(DerivationError, match=r"the right frame has more than one row"):
+        _ADSL.adam.adsl.merge(_DS_F16, on="USUBJID", keep=["DSDECOD"], validate="1:m").to_frame()
+
+
+def test_adsl_semi_merge_and_generic_merge_keep_their_rule() -> None:
+    """DATE-F16: a semi join adds no record; the generic merge still permits one-to-many."""
+    semi = _ADSL.adam.adsl.merge(_DS_F16, on="USUBJID", how="semi").to_frame()
+    assert semi["USUBJID"].to_list() == ["S1", "S2"]
+
+    generic = _ADSL.adam.merge(_DS_F16, on="USUBJID", keep=["DSDECOD"]).to_frame()
+    assert generic["USUBJID"].to_list() == ["S1", "S1", "S2"]
