@@ -26,10 +26,12 @@ from ._ard import (
     summarize_ard,
     summarize_spec,
     validate_ard,
+    warn_null_arm,
     worst_case,
 )
 from ._builder import BuilderVerbsMixin
 from ._specs import (
+    MISSING_LABEL,
     Column,
     Row,
     SchemaError,
@@ -398,8 +400,11 @@ class LBTLGNamespace(BuilderVerbsMixin):
         LOW LOW < HIGH HIGH — deterministic clinical rank, HIGH breaking
         the LOW/HIGH tie).  Only post-baseline records count: the
         spec's ``prefilter`` states the rule (default ``ONTRTFL`` = Y
-        and not the ``ABLFL`` record); subjects without a baseline
-        indicator are excluded.
+        and not the ``ABLFL`` record).  A subject with a null or blank
+        baseline indicator counts in a ``"Missing to <ANRIND>"`` cell, so
+        the cells add up to the subjects with a post-baseline result
+        (ADR-0038).  To leave these subjects out, set a dataset filter
+        (``BNRIND`` is not null).
 
         A subject with a low and a high post-baseline value counts once,
         at the higher rank, so the other direction is in no cell.  The
@@ -478,8 +483,12 @@ class LBTLGNamespace(BuilderVerbsMixin):
             order=spec.anrind_order,
             order_field="anrind_order",
         )
-        shift = worst.filter(pl.col("BNRIND").is_not_null()).with_columns(
-            (pl.col("BNRIND").cast(pl.Utf8) + " to " + pl.col("ANRIND").cast(pl.Utf8)).alias(
+        # A null or blank baseline indicator is a "Missing" baseline, not a
+        # dropped subject: the shift counts add up (ADR-0038).
+        bnrind = pl.col("BNRIND").cast(pl.Utf8)
+        baseline = pl.when(bnrind.str.strip_chars() == "").then(None).otherwise(bnrind)
+        shift = worst.with_columns(
+            (baseline.fill_null(MISSING_LABEL) + " to " + pl.col("ANRIND").cast(pl.Utf8)).alias(
                 "SHIFT"
             )
         )
@@ -595,6 +604,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         post = post.with_columns(pl.col("ANRIND").str.to_uppercase().alias("__anrind"))
         _check_anrind_codes(post, spec)
 
+        warn_null_arm(post, group_col, adsl, adsl_col)
         context = spec.context
         arms, big_n = resolve_arms(
             set(post[group_col].drop_nulls().unique().to_list()),

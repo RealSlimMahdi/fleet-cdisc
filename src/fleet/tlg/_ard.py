@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import warnings
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
@@ -690,6 +691,96 @@ def compute_big_n(
     big_n = dict.fromkeys(categories or [], 0)
     big_n.update(zip(counts[group_col].to_list(), counts["N"].to_list()))
     return big_n
+
+
+def warn_null_arm(
+    df: pl.DataFrame, group_col: str, adsl: pl.DataFrame | None = None, adsl_col: str | None = None
+) -> None:
+    """Warn when analysis records have a null arm.
+
+    A record with a null arm is in no column, a ``"*"`` pool included,
+    as PROC FREQ leaves out a missing class level.  It must not be left
+    out without a sign: one ``UserWarning`` names the column, the count
+    of records and subjects, and the first subjects (ADR-0038).  A
+    subject whose ADSL arm is null also is not named again: the
+    population warning of :func:`compute_big_n` names it.
+
+    Args:
+        df: The analysis records that count, after every filter.
+        group_col: Treatment-arm column of *df*.
+        adsl: The population source, or ``None``.
+        adsl_col: Arm column of *adsl*.
+
+    References:
+        SAS PROC FREQ, "Frequency Missing"; ADR-0038.
+
+    Examples:
+        ``warn_null_arm(adae, "TRTA", adsl, "TRT01A")``
+    """
+    no_arm = df.filter(pl.col(group_col).is_null())
+    if no_arm.height and adsl is not None and adsl_col in adsl.columns:
+        adsl_null = adsl.filter(pl.col(adsl_col).is_null())["USUBJID"].drop_nulls()
+        no_arm = no_arm.filter(~pl.col("USUBJID").is_in(adsl_null.implode()).fill_null(False))
+    if no_arm.height:
+        ids = no_arm["USUBJID"].unique(maintain_order=True)
+        warnings.warn(
+            f"{group_col} is null for {no_arm.height} record(s) of {ids.len()} subject(s) "
+            f"in the analysis dataset; they are in no column: {ids.head(5).to_list()}. "
+            "Set a dataset filter or correct the arm.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
+def warn_arm_mismatch(
+    df: pl.DataFrame,
+    group_col: str,
+    adsl: pl.DataFrame,
+    adsl_col: str,
+    adsl_filter: Any | None = None,
+) -> None:
+    """Warn when a subject counts in an arm that is not its ADSL arm.
+
+    The numerator of a cell comes from the arm of the analysis record
+    (``TRTA``) and the big N from the arm of ADSL (``TRT01A``).  A
+    subject with ``TRTA = A`` and ``TRT01A = B`` counts in n of arm A
+    and in N of arm B, so n can be larger than N.  In a parallel study
+    this is a data error; in a crossover the SAP must support the
+    period 1 N (ADR-0046).  The table does not stop: one
+    ``UserWarning`` gives the count of subjects and the first subjects.
+
+    Args:
+        df: The analysis records that count, after every filter.
+        group_col: Arm column of *df*.
+        adsl: The population source.
+        adsl_col: Arm column of *adsl*.
+        adsl_filter: The population filter.
+
+    References:
+        ADaMIG v1.3, TRTxxA on ADSL and TRTA on OCCDS/BDS; ADR-0046.
+
+    Examples:
+        ``warn_arm_mismatch(adae, "TRTA", adsl, "TRT01A")``
+    """
+    filter_expr = resolve_filter(adsl_filter)
+    population = adsl.filter(filter_expr) if filter_expr is not None else adsl
+    adsl_arms = population.select(
+        pl.col("USUBJID"), pl.col(adsl_col).cast(pl.Utf8).alias(group_col)
+    ).unique()
+    moved = (
+        df.select(pl.col("USUBJID"), pl.col(group_col).cast(pl.Utf8))
+        .drop_nulls()
+        .unique(maintain_order=True)
+        .join(adsl_arms, on=["USUBJID", group_col], how="anti")
+    )
+    if moved.height:
+        ids = moved["USUBJID"].unique(maintain_order=True)
+        warnings.warn(
+            f"{ids.len()} subject(s) count in a {group_col} arm that is not their ADSL "
+            f"arm ({adsl_col}): {ids.head(5).to_list()}. n can be larger than N in that arm.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def restrict_to_population(
@@ -1481,9 +1572,12 @@ def summarize_ard(
             the dataset has it (AVISIT by AVISITN), else as text.
             ``order_by="frequency"`` sorts by descending subject count.
             A text order column raises ``SchemaError``.
-        stats: Statistics computed per arm × level.
+        stats: Statistics computed per arm × level.  ``n_pct`` with a
+            continuous statistic raises: there n counts values, not
+            subjects (ADR-0016).
         context: ARD context tag written to every row.
-        group_col: Treatment-arm column.
+        group_col: Treatment-arm column.  A record with a null arm is
+            in no column, with one ``UserWarning`` (ADR-0038).
         pools: Composite arms; ``None`` for none.
         column_order: Explicit arm ordering; remaining arms keep their
             order: arms first (Enum category order, else text order),
@@ -1514,6 +1608,8 @@ def summarize_ard(
             field's values (e.g. ``"PARAM"`` for ``"PARAMCD"`` stubs).
             The mapped label replaces the raw value in
             ``variable_level`` / ``group2_level``.
+            One code has one label and one label has one code, else
+            the table raises.
         decimals: Per-statistic format overrides — ARD ``stat_name``
             (e.g. ``"mean"``) to format string (e.g. ``"xx.xx"``).
             ``Row.decimals`` overrides again for that row's leaf level.
@@ -1532,13 +1628,17 @@ def summarize_ard(
         adsl_group_col: Arm column of *adsl* when it differs from
             *group_col* (an ADAE with ``TRTA``, an ADSL with
             ``TRT01A``).  The arm values must match.
+            A subject whose analysis arm is not its ADSL arm counts in
+            n of one arm and in N of the other: one ``UserWarning``
+            gives the count of these subjects (ADR-0046).
 
     Returns:
         pl.DataFrame: Validated ARD in the {cards} long layout.
 
     Raises:
         SchemaError: On missing group column, missing percentage
-            denominator, missing or non-numeric *value_col* with
+            denominator, ``n_pct`` in one statistic list with a continuous
+            statistic, missing or non-numeric *value_col* with
             continuous statistics requested, an infinite *value_col*
             value, missing *label_col*, a row field absent from *df*,
             a numeric arm column, an unknown *column_order* entry,
@@ -1646,6 +1746,14 @@ def summarize_ard(
             if s in _CONT_STAT_META
         }
     )
+    for stat_list in [stats, *(hdr.statistics for hdr in header_rows if hdr.statistics)]:
+        if Statistic.N_PCT in stat_list and any(s in _CONT_STAT_META for s in stat_list):
+            raise SchemaError(
+                "n_pct does not apply to rows with continuous statistics: there n is "
+                "the count of non-missing values (PROC MEANS N), not a count of "
+                "subjects, so the percentage could pass 100. Remove n_pct, or make a "
+                "count table of the subjects with a value."
+            )
     if cont_requested and value_col not in df.columns:
         raise SchemaError(
             f"Continuous statistics {cont_requested} require the value "
@@ -1668,6 +1776,7 @@ def summarize_ard(
             f"Available: {sorted(df.columns)}"
         )
 
+    warn_null_arm(df, group_col, adsl, adsl_col)
     data_arms = set(df[group_col].drop_nulls().unique().to_list())
     arms, big_n = resolve_arms(
         data_arms,
@@ -1680,6 +1789,8 @@ def summarize_ard(
         known_arms=known_arms,
         categories=categories,
     )
+    if adsl is not None:
+        warn_arm_mismatch(df, group_col, adsl, adsl_col, adsl_filter)
 
     df, missing_notes = _apply_missing(df, missing)
     missing_label = missing.label if missing is not None else None
@@ -1907,8 +2018,14 @@ def prepare_frame(df: pl.DataFrame, spec: SummarySpecBase) -> pl.DataFrame:
 
 
 def _format_listing_column(series: pl.Series, fmt: str, field: str) -> pl.Series:
-    """Print one listing column through its ``Column.format``."""
+    """Print one listing column through its ``Column.format``.
+
+    A fixed-decimal format (``'{:.2f}'``) rounds a tie half away from
+    zero, as the table cells do: 0.125 prints ``0.13`` (ADR-0037).  A
+    format with a width or a sign (``'{:8.2f}'``) keeps the Python rule.
+    """
     temporal = series.dtype.is_temporal()
+    fixed = None if temporal else re.fullmatch(r"\{:\.(\d+)f\}", fmt)
     if not temporal and "{" not in fmt:
         raise SchemaError(
             f"Listing column '{field}' format {fmt!r} is not a Python format string; "
@@ -1920,7 +2037,10 @@ def _format_listing_column(series: pl.Series, fmt: str, field: str) -> pl.Series
             out.append(None)
             continue
         try:
-            out.append(value.strftime(fmt) if temporal else fmt.format(value))
+            if fixed and isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+                out.append(_round_half_away(float(value), int(fixed.group(1))))
+            else:
+                out.append(value.strftime(fmt) if temporal else fmt.format(value))
         except (ValueError, TypeError, IndexError, KeyError, AttributeError) as exc:
             raise SchemaError(
                 f"Listing column '{field}' format {fmt!r} cannot print {value!r}: {exc}"
@@ -2062,7 +2182,9 @@ def _apply_label_col(
     ``group2_level`` (where it is the parent).  Codes without a label
     pass through unchanged.  ADaM maps one code to one label (PARAMCD to
     PARAM), so a code with two labels raises: a mean over two units
-    must not print under one unit.
+    must not print under one unit.  A label of two codes raises also: the
+    rows of the two codes would have one key in the ARD, and the table
+    would show one of them.
     """
     pairs = (
         df.select(pl.col(field), pl.col(label_col).cast(pl.Utf8))
@@ -2080,6 +2202,18 @@ def _apply_label_col(
             f"{field} {level_text(code)!r} has {len(labels)} {label_col} labels: "
             f"{labels}. ADaM maps one {field} to one {label_col}: give each "
             f"label its own {field}."
+        )
+    shared = (
+        pairs.group_by(label_col, maintain_order=True)
+        .agg(pl.col(field))
+        .filter(pl.col(field).list.len() > 1)
+    )
+    if shared.height:
+        label, codes = shared.row(0)
+        raise SchemaError(
+            f"{label_col} {label!r} is the label of {len(codes)} {field} values: "
+            f"{[level_text(c) for c in codes]}. Their rows would merge in the table: "
+            f"give each {field} its own {label_col}, or remove label_col."
         )
     mapping = {
         level_text(code): label

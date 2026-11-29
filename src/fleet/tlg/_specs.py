@@ -272,7 +272,9 @@ class Column(BaseModel):
             "Display format applied when the listing is built: a Python "
             "format string for a number (e.g. ``'{:.2f}'``), a strftime "
             "pattern for a date (e.g. ``'%d%b%Y'``).  A null or NaN prints "
-            "empty; a format that cannot print a value raises."
+            "empty; a format that cannot print a value raises.  The plain "
+            "form ``'{:.Nf}'`` rounds a tie half away from zero, as SAS "
+            "``ROUND`` and the table cells do (ADR-0037)."
         ),
     )
 

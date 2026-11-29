@@ -6,6 +6,52 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: tables, listings and graphs
 
+- TLG-F01: a summary table gives one `UserWarning` when analysis records
+  have a null arm (a null `TRTA` on ADAE). The warning names the column,
+  the count of records and subjects, and up to five USUBJIDs. Before, the
+  records were left out of every column and of a `"*"` pool with no
+  message, and a `TRTA` that was null on every record gave a table of
+  zeros with a clean log. The cells do not change (ADR-0038).
+- TLG-F02: the cause rows of the deaths table (`dtht01`, `t_deaths`) show
+  their denominator, the deaths of the arm: `1/2 (50.0%)`, and `0/1` for a
+  cause with no death. The ARD has one `N` row (label `N deaths`) for each
+  arm and cause. Before, a cell printed `1 (50.0%)` below a column header
+  `N=4`, and the ARD did not hold the denominator (ADR-0039).
+- TLG-F03: `.template()` raises `SchemaError` for a template id of an
+  other namespace: `adsl.tlg.ds.template("dmt01")` names `dm.t_summary`
+  and stops. Before, the check compared only the method name, so an id
+  whose method is `t_summary` passed on each namespace that has this
+  method: `dmt01` on `df.tlg.ds` made the disposition table, and the saved
+  spec carried `template: dmt01`.
+- TLG-F04: `label_col` raises `SchemaError` when two codes have one label
+  (`DIABP` and `SYSBP` with the `PARAM` "Blood Pressure (mmHg)"). The
+  message names the label and the codes. Before, the ARD had two rows with
+  one key, and the rendered table showed the block of the last code only.
+- TLG-F05: `n_pct` together with a continuous statistic (`mean`, `sd`)
+  raises `SchemaError`. On such rows n is the count of non-missing values
+  (PROC MEANS N), not a count of subjects. Before, the percentage divided
+  this n by N: 5 ECG values of 2 subjects in an arm of 4 printed
+  `5 (125.0%)`. A header row with its own `statistics` is checked alone
+  (ADR-0016).
+- TLG-F06: the lab shift table (`lbt03`, `t_shift`) counts a subject with a
+  null or blank `BNRIND` in a `Missing to <ANRIND>` cell. Before, the
+  subject was left out with no row and no message, and the cells did not
+  add up to the subjects with a post-baseline result. A SAP that leaves
+  these subjects out sets a dataset filter (`BNRIND` is not null)
+  (ADR-0038).
+- TLG-F07: a listing column with a fixed-decimal format
+  (`Column(field="AVAL", format="{:.2f}")`) rounds a tie half away from
+  zero, as the table cells and the SAS format `8.2` do: 0.125 prints
+  `0.13` and 2.675 prints `2.68`. Before, the Python rule printed `0.12`
+  and `2.67`. A format with a width or a sign (`{:8.2f}`, `{:+.1f}`) keeps
+  the Python rule (ADR-0037).
+- TLG-F08: a summary table with an ADSL gives one `UserWarning` when a
+  subject counts in an analysis arm that is not its ADSL arm (`TRTA = A`
+  on ADAE, `TRT01A = B` on ADSL). The warning gives the count of subjects
+  and up to five USUBJIDs. Before, the subject counted in n of one arm and
+  in N of the other with no message, and a cell could print `3 (150.0%)`.
+  The table does not stop and the cells do not change: a crossover SAP can
+  accept the period 1 N (ADR-0046).
 - TLG-F09: a worst-case table (`t_severity`, `t_grade`, `t_relationship`)
   prints the levels of the ranked field in the order of the spec
   (`severity_order=["Mild", "Moderate", "Severe", "Life-threatening"]`).

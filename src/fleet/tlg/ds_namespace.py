@@ -206,6 +206,11 @@ class DSTLGNamespace(BuilderVerbsMixin):
         the cause block: an arm without any death shows 0, and a pool
         counts the deaths of its arms.
 
+        A cause cell has its own denominator, the deaths of the arm.  The
+        ARD carries it as a per-cell ``N`` row (label ``"N deaths"``) next
+        to each cause percentage, and the table prints ``n/N (%)``
+        (ADR-0039).
+
         Args:
             groupby: Treatment arm column.  Overrides ``spec.columns[0]``.
             adsl: ADSL DataFrame for big-N denominators.  Defaults to the
@@ -284,10 +289,41 @@ class DSTLGNamespace(BuilderVerbsMixin):
             missing=spec.missing,
             adsl_group_col=spec.adsl_group_col,
         )
-        # The headline block already carries the population N rows; drop
-        # the cause block's deaths-denominator N rows to avoid two
-        # conflicting "N" definitions in one ARD.
-        causes = causes.filter(~((pl.col("variable") == "") & (pl.col("stat_name") == "N")))
+        # The headline block already carries the population N rows.  The
+        # deaths denominator of the cause block goes to each cause cell
+        # as a per-cell N row, so the table prints n/N (%) (ADR-0039).
+        is_big_n = (pl.col("variable") == "") & (pl.col("stat_name") == "N")
+        deaths_n = causes.filter(is_big_n).select(
+            "group1_level",
+            pl.col("stat").alias("__n"),
+            pl.col("fmt_fn").alias("__fmt_fn"),
+            pl.col("stat_fmt").alias("__stat_fmt"),
+        )
+        is_pct = pl.col("stat_name") == "pct"
+        body = causes.filter(~is_big_n).with_row_index("__row")
+        per_cell_n = (
+            body.filter(is_pct)
+            .join(deaths_n, on="group1_level", how="left")
+            .with_columns(
+                stat_name=pl.lit("N"),
+                stat_label=pl.lit("N deaths"),
+                stat=pl.col("__n"),
+                fmt_fn=pl.col("__fmt_fn"),
+                stat_fmt=pl.col("__stat_fmt"),
+            )
+            .select(body.columns)
+        )
+        body = body.with_columns(
+            stat_label=pl.when(is_pct).then(pl.lit("n / N (%)")).otherwise(pl.col("stat_label"))
+        )
+        causes = (
+            pl.concat(
+                [per_cell_n.with_columns(__o=pl.lit(0)), body.with_columns(__o=pl.lit(1))],
+                how="vertical_relaxed",
+            )
+            .sort("__row", "__o")
+            .drop("__row", "__o")
+        )
         return pl.concat([total, causes], how="vertical_relaxed")
 
     # ------------------------------------------------------------------ #
