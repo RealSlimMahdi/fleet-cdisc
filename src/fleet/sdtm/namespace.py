@@ -211,8 +211,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 with no collected time gets the *TMF* flag ``H``.
             impute: Imputation strategy (DT/DTM only).
             impute_time: Time-part imputation override (DTM only):
-                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal,
-                or the name of a ``pl.Time`` column.
+                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal
+                (``hh:mm`` and a ``T`` in front, ``T12:00:00``, are
+                accepted), or the name of a ``pl.Time`` column.
             highest: Imputation ceiling, as admiral ``highest_imputation``:
                 ``"n"``, ``"D"`` or ``"M"``, and on a DTM target also
                 ``"h"``, ``"m"`` and ``"s"``.  ``"Y"`` raises.

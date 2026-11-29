@@ -1315,7 +1315,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 value raises.
             impute_time: Override for time-part imputation, separate from
                 *impute*: ``"first"``, ``"mid"``, ``"last"``, an
-                ``hh:mm:ss`` literal (admiral ``time_imputation``), or the
+                ``hh:mm:ss`` literal (admiral ``time_imputation``; ``hh:mm``
+                and a ``T`` in front, ``T12:00:00``, are accepted), or the
                 name of a ``pl.Time`` column.  Only relevant for DTM targets.
             highest: Maximum imputation ceiling (``"n"`` for none, ``"D"``,
                 ``"M"``, ``"h"``, ``"m"``, ``"s"``).  Rows that exceed the ceiling

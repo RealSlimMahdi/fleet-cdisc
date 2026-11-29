@@ -208,3 +208,45 @@ def test_ta_f06_unknown_value_still_raises():
         adrs.adam.onco.tumor_response_flag("RSPFL", source="AVAL")
     with pytest.raises(DerivationError, match=r"unknown response values \['pr'\]"):
         adrs.adam.onco.tumor_response_flag("RSPFL", source="AVALC")
+
+
+# ── DATE-F02 ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+@pytest.mark.parametrize(
+    ("literal", "clock"),
+    [("T12:00:00", "12:00:00"), ("T12:34", "12:34:00"), ("12:34", "12:34:00")],
+)
+def test_date_f02_impute_time_literal_with_t(namespace, literal, clock):
+    """DATE-F02: ``impute_time="T12:00:00"`` is a literal, not a column name."""
+    ae = pl.from_repr("""
+    ┌────────────┐
+    │ AESTDTC    │
+    │ ---        │
+    │ str        │
+    ╞════════════╡
+    │ 2024-03-15 │
+    └────────────┘
+    """)
+    out = getattr(ae, namespace).date("ASTDTM", source="AESTDTC", impute_time=literal).to_frame()
+    assert out["ASTDTM"].dt.to_string("%H:%M:%S").to_list() == [clock]
+    assert out["ASTTMF"].to_list() == ["H"]
+
+
+def test_date_f02_column_that_starts_with_t_stays_a_column():
+    """DATE-F02: ``TIME`` and ``TRTSTM`` are read as columns; a wrong clock literal raises."""
+    ae = pl.DataFrame(
+        {
+            "AESTDTC": ["2024-03-15"],
+            "TIME": [dt.time(8, 15)],
+            "TRTSTM": [dt.time(9, 30, 15)],
+        }
+    )
+    for column, clock in (("TIME", "08:15:00"), ("TRTSTM", "09:30:15")):
+        out = ae.adam.date("ASTDTM", source="AESTDTC", impute_time=column).to_frame()
+        assert out["ASTDTM"].dt.to_string("%H:%M:%S").to_list() == [clock]
+    with pytest.raises(DerivationError, match="T12:00:99.*not a clock time"):
+        ae.adam.date("ASTDTM", source="AESTDTC", impute_time="T12:00:99")
+    with pytest.raises(DerivationError, match="'T1' not found"):
+        ae.adam.date("ASTDTM", source="AESTDTC", impute_time="T1")

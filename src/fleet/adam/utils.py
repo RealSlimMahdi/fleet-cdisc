@@ -914,11 +914,21 @@ def impute_dtc_to_datetime(
 def _whole_time(strategy: str) -> pl.Expr:
     """``hh:mm:ss`` for a value with no hour, from a strategy, a literal or a column.
 
-    ``_resolve_time`` returns a column name unchanged, so a column named
-    ``TIME`` is not read as the clock text ``IME``.
+    A literal is ``hh:mm`` or ``hh:mm:ss``, with or without a ``T`` in
+    front (``T12:00:00``).  ``_resolve_time`` returns a column name
+    unchanged, so a column named ``TIME`` is not read as the clock text
+    ``IME``.  A literal that is not a clock time (``25:00:00``) raises.
     """
-    if re.fullmatch(r"\d{2}:\d{2}:\d{2}", strategy):
-        return pl.lit(strategy)
+    literal = re.fullmatch(r"T?(\d{2}:\d{2})(:\d{2})?", strategy)
+    if literal:
+        clock = literal[1] + (literal[2] or ":00")
+        hour, minute, second = (int(part) for part in clock.split(":"))
+        if hour > 23 or minute > 59 or second > 59:
+            raise DerivationError(
+                f"impute_time='{strategy}' is not a clock time. Give hh from 00 to 23, and "
+                "mm and ss from 00 to 59."
+            )
+        return pl.lit(clock)
     suffix = _resolve_time(strategy)
     if suffix is not None and suffix != strategy:
         return pl.lit(suffix[1:])
