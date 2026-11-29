@@ -6,6 +6,14 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: dates, ADSL and OCCDS
 
+- DATE-F01: `treatment_emergent` raises `DerivationError` when a text
+  date column (`start_date`, `end_date`, `trtsdt`, `trtedt`) holds a value
+  with no complete date (`2023-06`, `10JAN2024`). The error gives the
+  count and the first values, and names the `.date()` step: impute ASTDT
+  to the first day but not before TRTSDT (`min_date="TRTSDT"`), and AENDT
+  to the last day (`impute="last"`). Before, such a value was read as a
+  missing start, so an AE of the year before treatment got TRTEMFL = Y
+  with no message. The error comes at the verb call (ADR-0012).
 - DATE-F02: `date(impute_time=...)` reads a column whose name starts with
   T (`TIME`, `TRTSTM`) as a column. Before, `TIME` was read as the clock
   text `IME` and ASTDTM was null with no message. An `hh:mm:ss` literal
@@ -16,11 +24,20 @@ All notable changes to Fleet are documented here.
   written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
   TRTSDTM could be one week after TRTSDT, or null for a treated subject
   (ADR-0011).
+- DATE-F04: `treatment_emergent` compares the times when `start_date`
+  and `trtsdt` are both date-times (`ASTDTM`, `TRTSDTM`), as admiral
+  `derive_var_trtemfl`. An AE at 07:00 on the first dose day, with the
+  dose at 08:00, gets a null TRTEMFL. Before, the time was dropped and
+  the flag was Y. A date or a text on one side keeps the comparison of
+  days (ADR-0022).
 - DATE-F05: `impute="mid"` on a value with no month gives 30 June, as
   admiral `derive_vars_dt(date_imputation = "mid")`. A value with no day
   still gives day 15. Before, 2024 gave 2024-06-15. This applies to
   `date`, `first_date` and `last_date`, on `*DT` and `*DTM` targets
   (ADR-0045).
+- DATE-F06: `onset_recovery` reads a blank text end date (`""` or
+  spaces) as missing, as SAS does. Before, an ongoing AE with a blank
+  AEENDTC got the recovery flag Y.
 - DATE-F07: `date(time=<column>)` writes the joined date and time text
   one time, then imputes. Before, Polars ran the Python step of the join
   about 80 times: 200,000 records took 58 s (now 1.8 s), and one bad time
