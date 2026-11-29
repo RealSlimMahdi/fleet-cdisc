@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import warnings
+from decimal import Decimal
 
 import polars as pl
 import pytest
@@ -118,3 +119,45 @@ def test_date_f14_blank_or_null_bound_gives_no_warning():
         frame.with_columns(pl.col("RFSTDTC").str.to_date(strict=False)).adam.date(
             "ASTDT", source="AESTDTC", min_date="RFSTDTC"
         ).to_frame()
+
+
+# ── TA-F02, TA-F05 ────────────────────────────────────────────────────────────
+
+
+def test_ta_f02_logmar_to_etdrs_is_exact_for_two_decimals():
+    """TA-F02, TA-F05: each logMAR from -0.30 to 1.70 gives the exact letter score.
+
+    The expected value is ``85 - 50 * logMAR`` in decimal arithmetic.  No
+    result is rounded: a logMAR with three decimals keeps its decimals.
+    """
+    logmar = [Decimal(n) / 100 for n in range(-30, 171)]
+    frame = pl.DataFrame({"LOGMAR": [float(x) for x in logmar]})
+    out = frame.adam.ophtha.logmar_to_etdrs("ETDRS", source="LOGMAR").to_frame()
+    assert out["ETDRS"].to_list() == [float(85 - 50 * x) for x in logmar]
+
+    fine = pl.DataFrame({"LOGMAR": [0.123, None]})
+    out = fine.adam.ophtha.logmar_to_etdrs("ETDRS", source="LOGMAR").to_frame()
+    assert out["ETDRS"].to_list() == [pytest.approx(78.85, abs=1e-12), None]
+
+
+def test_ta_f02_bcva_criterion_on_a_small_letter_score():
+    """TA-F02, TA-F05: logMAR 1.60 is 5 letters and 1.62 is 4, so ">= 5" and ">= 4" give Y."""
+    frame = pl.from_repr("""
+    ┌────────┐
+    │ LOGMAR │
+    │ ---    │
+    │ f64    │
+    ╞════════╡
+    │ 1.6    │
+    │ 1.62   │
+    └────────┘
+    """)
+    out = (
+        frame.adam.ophtha.logmar_to_etdrs("ETDRS", source="LOGMAR")
+        .bcva_criterion("CRIT5FL", value_col="ETDRS", threshold=5)
+        .bcva_criterion("CRIT4FL", value_col="ETDRS", threshold=4)
+        .to_frame()
+    )
+    assert out["ETDRS"].to_list() == [5.0, 4.0]
+    assert out["CRIT5FL"].to_list() == ["Y", None]
+    assert out["CRIT4FL"].to_list() == ["Y", "Y"]

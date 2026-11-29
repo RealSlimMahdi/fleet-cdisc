@@ -98,7 +98,12 @@ class OphthaNamespace(SharedADaMVerbsMixin):
     ) -> Self:
         """Convert a LogMAR value back to ETDRS letter score.
 
-        Inverse of the Beck formula: ``ETDRS = (1.7 - logMAR) / 0.02``.
+        Inverse of the Beck formula: ``ETDRS = (1.7 - logMAR) / 0.02``,
+        computed as ``85 - 50 * logMAR``.  The product is taken at 15
+        significant digits, the precision of a stored decimal number, so a
+        logMAR value with two decimals gives the exact letter score: logMAR
+        1.60 gives 5, not 4.999999999999993.  This is not a rounding of the
+        result: logMAR 0.123 still gives 78.85 (ADR-0025).
 
         Args:
             target: Name of the output column.
@@ -125,7 +130,10 @@ class OphthaNamespace(SharedADaMVerbsMixin):
             Ophthalmol. 2003;135(2):194-205. admiralophtha
             ``convert_logmar_to_etdrs`` (pharmaverse) applies the same formula.
         """
-        expr = sas_round((1.7 - pl.col(source)) / 0.02, round_digits)
+        # (1.7 - x) / 0.02 is 4.999999999999993 for x = 1.6, and 85 - 50 * x is
+        # 29.999999999999993 for x = 1.1.  The product at 15 digits is exact.
+        letters = 85.0 - (50.0 * pl.col(source)).round_sig_figs(15)
+        expr = sas_round(letters, round_digits)
         return self._chain(expr.alias(target))
 
     # ------------------------------------------------------------------ #
@@ -306,7 +314,7 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         """
         direction = direction.lower()
         # NaN is a missing score, not one above every threshold.  The score is compared
-        # at 15 significant digits: logMAR 0.40 is stored as 64.99999999999999 letters.
+        # at 15 significant digits: (1.7 - 0.40) / 0.02 is 64.99999999999999 letters.
         col = pl.col(value_col).cast(pl.Float64).fill_nan(None).round_sig_figs(15)
         if direction == "ge":
             cond = col >= threshold
