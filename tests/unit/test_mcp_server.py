@@ -360,7 +360,10 @@ def test_c1_599_a_tool_error_keeps_its_reason():
 def test_c1_603_the_handshake_names_fleet_and_its_version():
     import fleet
 
-    options = create_server()._mcp_server.create_initialization_options()
+    server = create_server()
+    # mcp 1.x names the low-level server _mcp_server, and mcp 2.x names it _lowlevel_server.
+    low_level = getattr(server, "_lowlevel_server", None) or server._mcp_server
+    options = low_level.create_initialization_options()
     assert (options.server_name, options.server_version) == ("fleet", fleet.__version__)
 
 

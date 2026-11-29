@@ -238,9 +238,12 @@ def test_save_xpt_stores_a_date_as_sas_days_with_date9(tmp_path: Path) -> None:
     assert stored["TRTSDT"].to_list() == [23390.0, -1.0, None]
     assert stored["TRTSDTM"].to_list()[0] == 23390 * 86400 + 8 * 3600 + 30 * 60
     assert stored["TRTSTM"].to_list()[0] == 8 * 3600 + 30 * 60
-    assert meta.original_variable_types["TRTSDT"] == "DATE9"
-    assert meta.original_variable_types["TRTSDTM"] == "DATETIME20"
-    assert meta.original_variable_types["TRTSTM"] == "TIME8"
+    # pyreadstat 1.3.7 reports "DATE9", and 1.3.8 reports "DATE9." as SAS prints it.
+    # The file is the same: the NAMESTR record holds the name DATE and the width 9.
+    formats = {n: (f or "").rstrip(".") for n, f in meta.original_variable_types.items()}
+    assert formats["TRTSDT"] == "DATE9"
+    assert formats["TRTSDTM"] == "DATETIME20"
+    assert formats["TRTSTM"] == "TIME8"
 
 
 def test_save_xpt_round_trip_keeps_dates_and_times(tmp_path: Path) -> None:
