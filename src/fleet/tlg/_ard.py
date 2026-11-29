@@ -1453,7 +1453,9 @@ def summarize_ard(
             ``Row.filter_value``), e.g. ``["AEBODSYS", "AEDECOD"]``.
             Levels sort by ``Row.order_by``, else by ``<field>N`` when
             the dataset has it (AVISIT by AVISITN), else as text.
-        stats: Statistics computed per arm × level.
+        stats: Statistics computed per arm × level.  ``n_pct`` with a
+            continuous statistic raises: there n counts values, not
+            subjects (ADR-0016).
         context: ARD context tag written to every row.
         group_col: Treatment-arm column.  A record with a null arm is
             in no column, with one ``UserWarning`` (ADR-0038).
@@ -1511,7 +1513,8 @@ def summarize_ard(
 
     Raises:
         SchemaError: On missing group column, missing percentage
-            denominator, missing or non-numeric *value_col* with
+            denominator, ``n_pct`` in one statistic list with a continuous
+            statistic, missing or non-numeric *value_col* with
             continuous statistics requested, an infinite *value_col*
             value, missing *label_col*, a row field absent from *df*,
             a numeric arm column, an unknown *column_order* entry,
@@ -1603,6 +1606,14 @@ def summarize_ard(
             if s in _CONT_STAT_META
         }
     )
+    for stat_list in [stats, *(hdr.statistics for hdr in header_rows if hdr.statistics)]:
+        if Statistic.N_PCT in stat_list and any(s in _CONT_STAT_META for s in stat_list):
+            raise SchemaError(
+                "n_pct does not apply to rows with continuous statistics: there n is "
+                "the count of non-missing values (PROC MEANS N), not a count of "
+                "subjects, so the percentage could pass 100. Remove n_pct, or make a "
+                "count table of the subjects with a value."
+            )
     if cont_requested and value_col not in df.columns:
         raise SchemaError(
             f"Continuous statistics {cont_requested} require the value "

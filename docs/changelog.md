@@ -73,6 +73,12 @@ All notable changes to Fleet are documented here.
   (`DIABP` and `SYSBP` with the `PARAM` "Blood Pressure (mmHg)"). The
   message names the label and the codes. Before, the ARD had two rows with
   one key, and the rendered table showed the block of the last code only.
+- TLG-F05: `n_pct` together with a continuous statistic (`mean`, `sd`)
+  raises `SchemaError`. On such rows n is the count of non-missing values
+  (PROC MEANS N), not a count of subjects. Before, the percentage divided
+  this n by N: 5 ECG values of 2 subjects in an arm of 4 printed
+  `5 (125.0%)`. A header row with its own `statistics` is checked alone
+  (ADR-0016).
 
 ### QC report of 9 November 2026: lineage and spec
 

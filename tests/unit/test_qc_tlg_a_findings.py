@@ -12,7 +12,15 @@ import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
 from fleet.core.exceptions import SchemaError
-from fleet.tlg import AESocPtSpec, GroupPool, LBAbnormalSpec, Statistic, VSSummarySpec
+from fleet.tlg import (
+    AESocPtSpec,
+    EGSummarySpec,
+    GroupPool,
+    LBAbnormalSpec,
+    OverallStat,
+    Statistic,
+    VSSummarySpec,
+)
 from fleet.tlg.render import ard_to_table_model
 
 _ADSL_AB = pl.from_repr("""
@@ -241,3 +249,61 @@ def test_one_label_for_each_parameter_code_is_accepted() -> None:
         "Diastolic BP (mmHg)": 85.0,
         "Systolic BP (mmHg)": 130.0,
     }
+
+
+# ── TLG-F05 ───────────────────────────────────────────────────────────────────
+
+_ADEG_F05 = pl.from_repr("""
+┌─────────┬──────┬─────────┬────────┬───────┐
+│ USUBJID ┆ TRTA ┆ PARAMCD ┆ AVISIT ┆ AVAL  │
+│ ---     ┆ ---  ┆ ---     ┆ ---    ┆ ---   │
+│ str     ┆ str  ┆ str     ┆ str    ┆ f64   │
+╞═════════╪══════╪═════════╪════════╪═══════╡
+│ S01     ┆ A    ┆ QTCF    ┆ Week 2 ┆ 410.0 │
+│ S01     ┆ A    ┆ QTCF    ┆ Week 2 ┆ 414.0 │
+│ S01     ┆ A    ┆ QTCF    ┆ Week 2 ┆ 418.0 │
+│ S02     ┆ A    ┆ QTCF    ┆ Week 2 ┆ 430.0 │
+│ S02     ┆ A    ┆ QTCF    ┆ Week 2 ┆ 434.0 │
+└─────────┴──────┴─────────┴────────┴───────┘
+""")
+
+
+def test_n_pct_with_a_continuous_statistic_raises() -> None:
+    """TLG-F05: 5 values of 2 subjects in an arm of 2 must not print 250.0%."""
+    spec = EGSummarySpec(
+        adsl_group_col="TRT01A",
+        statistics=[Statistic.N_SUBJECTS, Statistic.N_PCT, Statistic.MEAN],
+    )
+
+    with pytest.raises(SchemaError, match="n_pct does not apply to rows with continuous"):
+        _ADEG_F05.tlg.eg.t_summary(adsl=_ADSL_AB, spec=spec)
+
+
+def test_n_pct_with_a_continuous_statistic_raises_on_a_header_row() -> None:
+    """TLG-F05: a header row with its own statistics gets the same check."""
+    spec = EGSummarySpec(
+        adsl_group_col="TRT01A",
+        statistics=[Statistic.N_SUBJECTS, Statistic.MEAN],
+        header_rows=[OverallStat(label="Any value", statistics=[Statistic.N_PCT, Statistic.MEAN])],
+    )
+
+    with pytest.raises(SchemaError, match="n_pct does not apply to rows with continuous"):
+        _ADEG_F05.tlg.eg.t_summary(adsl=_ADSL_AB, spec=spec)
+
+
+def test_a_count_header_row_on_a_continuous_table_is_accepted() -> None:
+    """TLG-F05: a header row of subject counts keeps its percentage of N."""
+    spec = EGSummarySpec(
+        adsl_group_col="TRT01A",
+        statistics=[Statistic.N_SUBJECTS, Statistic.MEAN],
+        header_rows=[
+            OverallStat(label="Any value", statistics=[Statistic.N_SUBJECTS, Statistic.N_PCT])
+        ],
+    )
+
+    ard = _ADEG_F05.tlg.eg.t_summary(adsl=_ADSL_AB, spec=spec)
+
+    assert _stat(ard, "A", "Any value", "n") == 2
+    assert _stat(ard, "A", "Any value", "pct") == 100.0
+    assert _stat(ard, "A", "Week 2", "n") == 5
+    assert _stat(ard, "A", "Week 2", "mean") == pytest.approx(421.2)
