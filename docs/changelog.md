@@ -79,6 +79,12 @@ All notable changes to Fleet are documented here.
   this n by N: 5 ECG values of 2 subjects in an arm of 4 printed
   `5 (125.0%)`. A header row with its own `statistics` is checked alone
   (ADR-0016).
+- TLG-F06: the lab shift table (`lbt03`, `t_shift`) counts a subject with a
+  null or blank `BNRIND` in a `Missing to <ANRIND>` cell. Before, the
+  subject was left out with no row and no message, and the cells did not
+  add up to the subjects with a post-baseline result. A SAP that leaves
+  these subjects out sets a dataset filter (`BNRIND` is not null)
+  (ADR-0038).
 
 ### QC report of 9 November 2026: lineage and spec
 

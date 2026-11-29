@@ -17,6 +17,7 @@ from fleet.tlg import (
     EGSummarySpec,
     GroupPool,
     LBAbnormalSpec,
+    LBShiftSpec,
     OverallStat,
     Statistic,
     VSSummarySpec,
@@ -307,3 +308,51 @@ def test_a_count_header_row_on_a_continuous_table_is_accepted() -> None:
     assert _stat(ard, "A", "Any value", "pct") == 100.0
     assert _stat(ard, "A", "Week 2", "n") == 5
     assert _stat(ard, "A", "Week 2", "mean") == pytest.approx(421.2)
+
+
+# ── TLG-F06 ───────────────────────────────────────────────────────────────────
+
+_ADLB_F06 = pl.from_repr("""
+┌─────────┬──────┬─────────┬──────────┬───────┬─────────┬────────┬────────┐
+│ USUBJID ┆ TRTA ┆ PARAMCD ┆ AVISIT   ┆ ABLFL ┆ ONTRTFL ┆ BNRIND ┆ ANRIND │
+│ ---     ┆ ---  ┆ ---     ┆ ---      ┆ ---   ┆ ---     ┆ ---    ┆ ---    │
+│ str     ┆ str  ┆ str     ┆ str      ┆ str   ┆ str     ┆ str    ┆ str    │
+╞═════════╪══════╪═════════╪══════════╪═══════╪═════════╪════════╪════════╡
+│ S01     ┆ A    ┆ ALT     ┆ Baseline ┆ Y     ┆ null    ┆ NORMAL ┆ NORMAL │
+│ S01     ┆ A    ┆ ALT     ┆ Week 2   ┆ null  ┆ Y       ┆ NORMAL ┆ HIGH   │
+│ S02     ┆ A    ┆ ALT     ┆ Baseline ┆ Y     ┆ null    ┆ NORMAL ┆ NORMAL │
+│ S02     ┆ A    ┆ ALT     ┆ Week 2   ┆ null  ┆ Y       ┆ NORMAL ┆ NORMAL │
+│ S03     ┆ A    ┆ ALT     ┆ Week 2   ┆ null  ┆ Y       ┆ null   ┆ HIGH   │
+└─────────┴──────┴─────────┴──────────┴───────┴─────────┴────────┴────────┘
+""")
+_ADSL_F06 = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ TRT01A │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S01     ┆ A      │
+│ S02     ┆ A      │
+│ S03     ┆ A      │
+└─────────┴────────┘
+""")
+
+
+@pytest.mark.parametrize("no_baseline", [None, ""])
+def test_a_subject_with_no_baseline_indicator_counts_in_a_missing_shift(
+    no_baseline: str | None,
+) -> None:
+    """TLG-F06: a null or blank BNRIND gives a 'Missing to HIGH' cell."""
+    adlb = _ADLB_F06.with_columns(
+        BNRIND=pl.col("BNRIND").fill_null(pl.lit(no_baseline, dtype=pl.Utf8))
+    )
+
+    ard = adlb.tlg.lb.t_shift(adsl=_ADSL_F06, spec=LBShiftSpec(adsl_group_col="TRT01A"))
+
+    cells = ard.filter(pl.col("variable") == "SHIFT")
+    assert dict(zip(cells["variable_level"], cells["stat"])) == {
+        "Missing to HIGH": 1,
+        "NORMAL to HIGH": 1,
+        "NORMAL to NORMAL": 1,
+    }
+    assert _stat(ard, "A", "ALT", "n") == 3
