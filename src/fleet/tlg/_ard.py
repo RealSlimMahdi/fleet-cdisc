@@ -1110,7 +1110,12 @@ def _validate_pool_arms(
     group_col: str,
     source: str,
 ) -> None:
-    """Raise if any pool references an arm outside *valid_arms*."""
+    """Raise if a pool names an unknown arm or has a label that is in use.
+
+    A pool is a new column.  A label equal to an arm of *valid_arms*
+    would replace the column of that arm, and a label used by two pools
+    would merge them, so the two cases raise.
+    """
     for pool in pools:
         if pool.arms == "*":
             continue
@@ -1120,6 +1125,18 @@ def _validate_pool_arms(
                 f"Pool '{pool.label}' references arm(s) {missing} not present "
                 f"in {source} ({group_col} values: {sorted(valid_arms)})"
             )
+    labels = [p.label for p in pools]
+    clash = sorted(set(labels) & valid_arms)
+    if clash:
+        raise SchemaError(
+            f"Pool label {clash[0]!r} is also an arm of {group_col} in {source}. "
+            "Give the pool its own label, for example 'Total'."
+        )
+    twice = sorted({label for label in labels if labels.count(label) > 1})
+    if twice:
+        raise SchemaError(
+            f"Pool label {twice[0]!r} is used by two pools. Give each pool its own label."
+        )
 
 
 def _cell_stat(
@@ -1351,8 +1368,9 @@ def resolve_arms(
 
     Raises:
         SchemaError: On an arm column absent from *adsl*, an unknown
-            pool arm, an arm without a denominator, or an unknown
-            *column_order* entry.
+            pool arm, a pool label equal to an arm or used twice, an
+            arm without a denominator, or an unknown *column_order*
+            entry.
 
     Examples:
         ``arms, big_n = resolve_arms({"A"}, "TRTA", adsl=adsl, adsl_group_col="TRT01A", ...)``

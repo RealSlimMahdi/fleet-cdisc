@@ -11,7 +11,15 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
-from fleet.tlg import AESeveritySpec, AESocPtSpec, LBShiftSpec
+from fleet.core.exceptions import SchemaError
+from fleet.tlg import (
+    AEOverviewSpec,
+    AESeveritySpec,
+    AESocPtSpec,
+    GroupPool,
+    LBShiftSpec,
+    OverallStat,
+)
 from fleet.tlg.render import ard_to_table_model
 
 
@@ -247,3 +255,68 @@ def test_enum_coding_column_keeps_its_order_and_counts_a_null_term() -> None:
         "CARDIAC",
         "No Coding Available",
     ]
+
+
+# ── TLG-F14 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F14 = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ TRT01A │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S01     ┆ A      │
+│ S02     ┆ A      │
+│ S03     ┆ B      │
+│ S04     ┆ B      │
+└─────────┴────────┘
+""")
+
+_ADAE_F14 = pl.from_repr("""
+┌─────────┬──────┬──────────┐
+│ USUBJID ┆ TRTA ┆ AEDECOD  │
+│ ---     ┆ ---  ┆ ---      │
+│ str     ┆ str  ┆ str      │
+╞═════════╪══════╪══════════╡
+│ S01     ┆ A    ┆ HEADACHE │
+│ S03     ┆ B    ┆ HEADACHE │
+└─────────┴──────┴──────────┘
+""")
+
+
+def _overview_spec(**fields: object) -> AEOverviewSpec:
+    """Return an overview spec with one header row and the given fields."""
+    return AEOverviewSpec(
+        adsl_group_col="TRT01A",
+        header_rows=[OverallStat(label="Subjects with at least one adverse event")],
+        required_columns=["USUBJID", "TRTA"],
+        **fields,
+    )
+
+
+def test_pool_label_equal_to_an_arm_raises() -> None:
+    """TLG-F14: a pool named as arm B does not replace the column of arm B."""
+    spec = _overview_spec(pools=[GroupPool(label="B", arms=["A", "B"])])
+
+    with pytest.raises(SchemaError, match="Pool label 'B' is also an arm of TRT01A in adsl"):
+        _ADAE_F14.tlg.ae.t_overview(adsl=_ADSL_F14, spec=spec)
+
+
+def test_pool_label_used_by_two_pools_raises() -> None:
+    """TLG-F14: two pools with one label raise."""
+    spec = _overview_spec(
+        pools=[GroupPool(label="Total", arms="*"), GroupPool(label="Total", arms=["A"])]
+    )
+
+    with pytest.raises(SchemaError, match="Pool label 'Total' is used by two pools"):
+        _ADAE_F14.tlg.ae.t_overview(adsl=_ADSL_F14, spec=spec)
+
+
+def test_pool_with_its_own_label_gets_its_own_column() -> None:
+    """TLG-F14: a pool named Total keeps the two arm columns and adds one."""
+    spec = _overview_spec(pools=[GroupPool(label="Total", arms=["A", "B"])])
+
+    ard = _ADAE_F14.tlg.ae.t_overview(adsl=_ADSL_F14, spec=spec)
+
+    big_n = ard.filter(pl.col("stat_name") == "N")
+    assert dict(zip(big_n["group1_level"], big_n["stat"])) == {"A": 2, "B": 2, "Total": 4}

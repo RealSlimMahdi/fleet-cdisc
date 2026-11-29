@@ -79,6 +79,11 @@ All notable changes to Fleet are documented here.
   made a row with an empty label. An Enum coding column with a null term
   gets `No Coding Available` as its last category; before, the event was
   in no row (ADR-0038).
+- TLG-F14: a pool whose label is equal to an arm name
+  (`GroupPool(label="B", arms=["A", "B"])`) raises `SchemaError` with the
+  label and the arm column. Before, the pool replaced the column of arm B,
+  so the header `B (N=4)` did not agree with ADSL (2 subjects in arm B). A
+  label that two pools use raises also.
 
 ### QC report of 9 November 2026: lineage and spec
 
