@@ -72,6 +72,26 @@ def _expr_output_name(expr: pl.Expr) -> str | None:
         return None
 
 
+def _may_hold_selector(expr: pl.Expr) -> bool:
+    """Whether a leaf of *expr* is not a named column and not a literal.
+
+    Such a leaf (``cs.numeric()``, a regex, ``pl.all()``) names its columns
+    only against a schema.  The walk costs microseconds; the expansion of
+    ``_expr_sources`` costs a plan, so it runs only when this is true.
+    """
+    try:
+        stack = [expr]
+        while stack:
+            node = stack.pop()
+            inputs = node.meta.pop()
+            if not inputs and not (node.meta.is_column() or node.meta.is_literal()):
+                return True
+            stack.extend(inputs)
+        return False
+    except Exception:
+        return True
+
+
 def _expr_sources(expr: pl.Expr, before: pl.LazyFrame | None = None) -> list[str]:
     """Return the deduplicated list of source columns referenced by *expr*.
 
@@ -79,17 +99,22 @@ def _expr_sources(expr: pl.Expr, before: pl.LazyFrame | None = None) -> list[str
     names: Polars expands it only against a schema.  With *before* (the
     frame the expression runs on), the expression is expanded against its
     schema and the columns are read from the plan text (LIN-F05).  The
+    result is the root names, then the other columns of the plan, so an
+    expression that mixes a named column and a selector gives both.  The
     plan text is not a stable Polars interface; a test pins it.
     """
     try:
         names = list(dict.fromkeys(expr.meta.root_names()))
-        if names or before is None:
-            return names
-        schema = before.collect_schema()
-        plan = pl.LazyFrame(schema=schema).select(expr).explain(optimized=False)
-        return [c for c in schema.names() if f'col("{c}")' in plan]
     except Exception:
         return []
+    if before is None or not _may_hold_selector(expr):
+        return names
+    try:
+        schema = before.collect_schema()
+        plan = pl.LazyFrame(schema=schema).select(expr).explain(optimized=False)
+        return names + [c for c in schema.names() if c not in names and f'col("{c}")' in plan]
+    except Exception:
+        return names
 
 
 def sub_namespace_class(cls: type, part: str) -> type | None:

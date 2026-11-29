@@ -217,3 +217,31 @@ def test_lin_f01_two_expression_derivations_in_a_row_are_two_steps():
     with pytest.warns(UserWarning, match="AVAL is changed after DBL read it"):
         text = ns.to_spec_yaml(dataset="ADVS")
     assert _stub_names(text) == ["AVAL"]
+
+
+# ── Defect 4: LIN-F05, a named column and a selector in one expression ────────────────
+
+_VS = """\
+┌─────────┬────────┬────────┐
+│ USUBJID ┆ HEIGHT ┆ WEIGHT │
+│ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64    ┆ f64    │
+╞═════════╪════════╪════════╡
+│ 1       ┆ 170.0  ┆ 154.0  │
+└─────────┴────────┴────────┘
+"""
+
+
+def test_lin_f05_a_named_column_and_a_selector_give_both_origins():
+    """LIN-F05: HEIGHT plus a regex on WEIGHT recorded HEIGHT only, so a hazard was missed."""
+    from fleet.core.lineage import lineage_of
+
+    vs = pl.from_repr(_VS)
+    total = pl.col("HEIGHT") + pl.sum_horizontal(pl.col("^WEI.*$"))
+    ns = vs.adam.derivation("TOT", expression=total)
+    assert lineage_of(ns)[-1].sources == ["HEIGHT", "WEIGHT"]
+
+    ns = ns.derivation("WEIGHT", expression="pl.col('WEIGHT') / 2.2046")
+    with pytest.warns(UserWarning, match="WEIGHT is changed after TOT read it"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert "WEIGHT" in _stub_names(text)
