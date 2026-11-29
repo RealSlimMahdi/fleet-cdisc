@@ -931,7 +931,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         value is left out with a warning, unless *impute* states the SAP
         rule (admiral ``derive_vars_dt``).
         A numeric column raises, because the origin of a SAS date is a
-        guess; a ``pl.Date`` column gives a date-time for a ``*DTM`` target.
+        guess, and so does a column of another type that is not a date
+        (Boolean, ``pl.Time``).  A ``pl.Date`` column gives a date-time for
+        a ``*DTM`` target, a ``*DTM`` target is always ``pl.Datetime("us")``,
+        and a ``pl.Date`` or ``pl.Datetime`` column gives ISO 8601 text
+        (``2024-01-02``, ``2024-01-02T08:00:01``) for a ``*DTC`` target.
 
         Args:
             target: Name of the output date column.
@@ -1085,14 +1089,27 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             refuse_number(date_col, src.schema[date_col], verb=f"{verb}('{target}')")
             if impute is not None:
                 raise DerivationError(f"{verb}('{target}'): impute= reads --DTC text only.")
+            dtype = src.schema[date_col]
+            is_dtm = isinstance(dtype, pl.Datetime)
+            if not (is_dtm or dtype in (pl.Date, pl.Null)):
+                raise DerivationError(
+                    f"{verb}('{target}'): {date_col} is {dtype}, which is not a date. Give "
+                    "--DTC text, a pl.Date or a pl.Datetime column."
+                )
             col = pl.col(date_col)
-            if output == "dt" and isinstance(src.schema[date_col], pl.Datetime):
+            col = col.min() if agg_fn == "min" else col.max()
+            # The target decides the type: *DT a date, *DTM microseconds, *DTC ISO 8601 text.
+            if output == "dt":
                 col = col.cast(pl.Date)
-            elif output == "dtm" and src.schema[date_col] == pl.Date:
-                col = col.cast(pl.Datetime("us"))
-            agg_df = src.group_by(grps).agg(
-                (col.min() if agg_fn == "min" else col.max()).alias(target)
-            )
+            elif output == "dtm":
+                col = col.cast(pl.Datetime("us", dtype.time_zone if is_dtm else None))
+            elif is_dtm:
+                col = col.dt.to_string("%Y-%m-%dT%H:%M:%S")
+            elif dtype == pl.Date:
+                col = col.dt.to_string("%Y-%m-%d")
+            else:
+                col = col.cast(pl.String)
+            agg_df = src.group_by(grps).agg(col.alias(target))
             df = self.to_frame()
             refuse_shared_columns(f"{verb}()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
             df = df.join(agg_df, on=grps, how="left", nulls_equal=True)

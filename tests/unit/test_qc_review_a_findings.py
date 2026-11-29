@@ -283,3 +283,61 @@ def test_date_f14_merge_adsl_names_a_wrong_by_with_keep(by, where):
         "AETERM",
         "AGE",
     ]
+
+
+# ── DATE-F11 ──────────────────────────────────────────────────────────────────
+
+_DM_F11 = pl.from_repr("""
+┌─────────┐
+│ USUBJID │
+│ ---     │
+│ str     │
+╞═════════╡
+│ S1      │
+│ S2      │
+└─────────┘
+""")
+
+_EX_F11 = pl.from_repr("""
+┌─────────┬────────────┬─────────────────────┬───────┐
+│ USUBJID ┆ EXSTDT     ┆ EXSTDTM             ┆ EXFL  │
+│ ---     ┆ ---        ┆ ---                 ┆ ---   │
+│ str     ┆ date       ┆ datetime[ms]        ┆ bool  │
+╞═════════╪════════════╪═════════════════════╪═══════╡
+│ S1      ┆ 2024-01-05 ┆ 2024-01-05 10:30:00 ┆ true  │
+│ S1      ┆ 2024-01-02 ┆ 2024-01-02 08:00:01 ┆ false │
+└─────────┴────────────┴─────────────────────┴───────┘
+""")
+
+
+@pytest.mark.parametrize(
+    ("verb", "date_col", "expected"),
+    [
+        ("first_date", "EXSTDT", "2024-01-02"),
+        ("last_date", "EXSTDT", "2024-01-05"),
+        ("first_date", "EXSTDTM", "2024-01-02T08:00:01"),
+        ("last_date", "EXSTDTM", "2024-01-05T10:30:00"),
+    ],
+)
+def test_date_f11_dtc_target_from_a_date_column_is_iso_text(verb, date_col, expected):
+    """DATE-F11: a ``pl.Date`` or ``pl.Datetime`` column gives ISO 8601 text for ``*DTC``."""
+    adsl = getattr(_DM_F11.adam.adsl, verb)("RFXSTDTC", from_dataset=_EX_F11, date_col=date_col)
+    out = adsl.to_frame()
+    assert out.schema["RFXSTDTC"] == pl.String
+    assert out["RFXSTDTC"].to_list() == [expected, None]
+
+
+@pytest.mark.parametrize("target", ["TRTSDT", "TRTSDTM", "RFXSTDTC"])
+def test_date_f11_boolean_date_column_raises(target):
+    """DATE-F11: a column that is not text, a date or a date-time raises."""
+    with pytest.raises(DerivationError, match="EXFL is Boolean, which is not a date"):
+        _DM_F11.adam.adsl.first_date(target, from_dataset=_EX_F11, date_col="EXFL")
+
+
+def test_date_f11_dtm_target_is_microseconds():
+    """DATE-F11: a ``Datetime("ms")`` column gives ``Datetime("us")`` for ``*DTM``."""
+    out = _DM_F11.adam.adsl.first_date(
+        "TRTSDTM", from_dataset=_EX_F11, date_col="EXSTDTM"
+    ).to_frame()
+    assert out.schema["TRTSDTM"] == pl.Datetime("us")
+    assert out["TRTSDTM"].to_list() == [dt.datetime(2024, 1, 2, 8, 0, 1), None]
