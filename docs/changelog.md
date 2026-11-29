@@ -67,6 +67,20 @@ All notable changes to Fleet are documented here.
   other. `merge_adsl` and `study_day` accept an ADSL `pl.LazyFrame`.
   `date()` gives null for a column with no value, and reads a
   `min_date=`/`max_date=` text column that holds a time.
+- DATE-F15: small differences between verbs and in messages are removed.
+  `merge(keep=[])` brings no column of the right dataset, as
+  `merge_adsl(keep=[])`; before, it brought each column (ADR-0032).
+  `date(..., flag="MYF")` on a `*DTM` target raises: the name must hold
+  `DTF`, and the time flag takes `TMF`. Before, no TMF column was written.
+  A `min_date` or `max_date` literal that is not a real date (`2024-02-30`)
+  raises; before, the bound was dropped with no message. On a `*DT` target
+  a good date with a bad time (`2024-03-15T24:00`) keeps its date, and the
+  warning says so. On a `*DTM` target second 60 gives null, as the warning
+  says; before, `10:30:60` gave 10:31:00. `date(time=<column>)` warns with
+  the count of records whose source already holds another time; the time
+  of the source is kept. `first_date` and `last_date` with `impute=` no
+  longer say "Pass impute=" for a value that is not a real date.
+  `adsl.age_years` counts an age with no AGEU in its warning (ADR-0045).
 
 ### QC report of 9 November 2026: lineage and spec
 

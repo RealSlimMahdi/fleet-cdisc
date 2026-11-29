@@ -1125,14 +1125,18 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         left_out = rows.filter(given & pl.col("__key__").is_null())
         if left_out.height:
             values = left_out[date_col].unique(maintain_order=True).head(5).to_list()
-            hint = (
-                "Impute the source with .adam.date() first to impute partial dates."
-                if output == "dtm"
-                else "Pass impute= to impute partial dates."
-            )
+            if impute is not None:
+                kind = "value(s) that are not a real date or have no year"
+                hint = "impute= cannot read them."
+            elif output == "dtm":
+                kind = "partial or unreadable value(s)"
+                hint = "Impute the source with .adam.date() first to impute partial dates."
+            else:
+                kind = "partial or unreadable value(s)"
+                hint = "Pass impute= to impute partial dates."
             warnings.warn(
-                f"{verb}('{target}'): {date_col} has {left_out.height} partial or unreadable "
-                f"value(s), left out of the {verb}. {hint} "
+                f"{verb}('{target}'): {date_col} has {left_out.height} {kind}, left out of "
+                f"the {verb}. {hint} "
                 f"Values: {values}",
                 stacklevel=3,
             )
@@ -1318,11 +1322,13 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 are set to null.
             flag: ``True`` to auto-generate DTF/TMF flag columns,
                 ``False`` to suppress, or a string to name the DTF flag
-                explicitly.
+                explicitly.  On a *DTM target the name must hold ``DTF``;
+                the time flag takes the same name with ``TMF``.
             min_date: Lower bound for an imputed date (column name or date
                 literal).  Applies only when the bound is inside the possible
                 range of the partial value; a complete date never changes.
-                Date (*DT) targets only.
+                Date (*DT) targets only.  A literal that is not a real date
+                (``2024-02-30``) raises.
             max_date: Upper bound for an imputed date, with the same rule.
 
         Returns:

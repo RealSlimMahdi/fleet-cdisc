@@ -75,9 +75,9 @@ class ADSLNamespace(SharedADaMVerbsMixin):
         """Convert age to years, handling common unit strings.
 
         Recognises *AGEU* values: ``YEARS``, ``MONTHS``, ``WEEKS``, ``DAYS``,
-        ``HOURS`` (case-insensitive).  Unknown units produce null and a
-        warning with their count.  The value keeps full precision (AGE 7
-        MONTHS gives 0.5833...).
+        ``HOURS`` (case-insensitive).  An unknown unit, or an age with no
+        unit, produces null and a warning with the count.  The value keeps
+        full precision (AGE 7 MONTHS gives 0.5833...).
 
         Args:
             target: Name of the output column (default ``"AAGE"``).
@@ -109,16 +109,20 @@ class ADSLNamespace(SharedADaMVerbsMixin):
         if age_unit_col in self._lazy.collect_schema().names():
             unit = pl.col(age_unit_col).cast(pl.String).str.to_uppercase()
             known = ["YEARS", "MONTHS", "WEEKS", "DAYS", "HOURS"]
+            # A missing unit with an age is counted too: its AAGE is null as well.
+            unusable = (unit.is_not_null() & ~unit.is_in(known)) | (
+                unit.is_null() & pl.col(age_col).is_not_null()
+            )
             bad = (
-                self._lazy.filter(unit.is_not_null() & ~unit.is_in(known))
+                self._lazy.filter(unusable)
                 .select(pl.col(age_unit_col).cast(pl.String))
                 .collect()
                 .get_column(age_unit_col)
             )
             if bad.len():
                 warnings.warn(
-                    f"age_years(): {bad.len()} row(s) have an {age_unit_col} that is not "
-                    f"{', '.join(known)} (for example {bad.unique(maintain_order=True).head(3).to_list()}); "
+                    f"age_years(): {bad.len()} row(s) have an {age_unit_col} that is missing "
+                    f"or is not {', '.join(known)} (for example {bad.unique(maintain_order=True).head(3).to_list()}); "
                     f"{target} is null on them.",
                     UserWarning,
                     stacklevel=2,

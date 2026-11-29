@@ -1489,7 +1489,8 @@ class SharedVerbsMixin:
                 ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
             keep: Optional columns of *dataset* to bring in, besides the
                 *on* key(s).  When ``None``, every column of *dataset* is
-                brought in.
+                brought in.  An empty list brings in no column, as in
+                ``merge_adsl``.
             where: Optional filter expression applied to *dataset*
                 before the join; it may use a column that *keep* leaves
                 out.
@@ -1585,7 +1586,7 @@ class SharedVerbsMixin:
                 f"{verb}(where=...)", where_expr, frame=right, where="the right dataset"
             )
             right = right.filter(where_expr)
-        if keep:
+        if keep is not None:
             right_names = right.collect_schema().names()
             require_columns(f"{verb}(keep=...)", keep, right_names, where="the right dataset")
             right = right.select(list(dict.fromkeys(on_list + list(keep))))

@@ -183,3 +183,151 @@ def test_derive_period_checks_each_entry_at_the_call(periods, error, match) -> N
     """DATE-F13: a wrong period entry raises at the call and names derive_period."""
     with pytest.raises(error, match=r"derive_period\(\).*" + match):
         _DM_F13.adam.adsl.derive_period(periods=periods)
+
+
+# ── DATE-F15 ──────────────────────────────────────────────────────────────────
+
+_AE_F15 = pl.from_repr("""
+┌─────────┬────────────┬────────────┐
+│ USUBJID ┆ AESTDTC    ┆ TRTSDT     │
+│ ---     ┆ ---        ┆ ---        │
+│ str     ┆ str        ┆ date       │
+╞═════════╪════════════╪════════════╡
+│ S1      ┆ 2024-03    ┆ 2024-03-20 │
+│ S2      ┆ 2024-03-15 ┆ 2024-03-01 │
+└─────────┴────────────┴────────────┘
+""")
+
+_TIMES_F15 = pl.from_repr("""
+┌─────────┬─────────────────────┬────────┐
+│ USUBJID ┆ AESTDTC             ┆ AESTTM │
+│ ---     ┆ ---                 ┆ ---    │
+│ str     ┆ str                 ┆ str    │
+╞═════════╪═════════════════════╪════════╡
+│ S1      ┆ 2024-03-15T24:00    ┆ 10:30  │
+│ S2      ┆ 2024-03-15T10:30:60 ┆ 10:30  │
+│ S3      ┆ 2024-03-15T10:30    ┆ 11:00  │
+│ S4      ┆ 2024-03-15T10:30    ┆ 10:30  │
+│ S5      ┆ 2024-03-15          ┆ 09:15  │
+└─────────┴─────────────────────┴────────┘
+""")
+
+
+def test_merge_keep_empty_list_brings_no_column() -> None:
+    """DATE-F15: merge(keep=[]) brings no column of the right frame, as merge_adsl(keep=[])."""
+    by_merge = _AE_F15.adam.occds("ADAE").merge(_ADSL, on="USUBJID", keep=[]).to_frame()
+    by_merge_adsl = _AE_F15.adam.occds("ADAE").merge_adsl(_ADSL, keep=[]).to_frame()
+
+    assert by_merge.columns == ["USUBJID", "AESTDTC", "TRTSDT"]
+    assert by_merge.equals(by_merge_adsl)
+
+    every = _AE_F15.adam.occds("ADAE").merge(_ADSL, on="USUBJID").to_frame()
+    assert every.columns == ["USUBJID", "AESTDTC", "TRTSDT", "AGE"]
+
+
+def test_custom_flag_name_on_dtm_target_must_name_the_time_flag() -> None:
+    """DATE-F15: flag="MYF" on a *DTM target raises; a name with DTF gives the two flags."""
+    with pytest.raises(DerivationError, match=r"date\('ASTDTM'\): flag='MYF' names the date flag"):
+        _AE_F15.adam.date("ASTDTM", source="AESTDTC", flag="MYF")
+
+    out = _AE_F15.adam.date("ASTDTM", source="AESTDTC", flag="XDTF").to_frame()
+    assert out["XDTF"].to_list() == ["D", None]
+    assert out["XTMF"].to_list() == ["H", "H"]
+
+    dt_target = _AE_F15.adam.date("ASTDT", source="AESTDTC", flag="MYF").to_frame()
+    assert dt_target["MYF"].to_list() == ["D", None]
+
+
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+@pytest.mark.parametrize("bound", ["min_date", "max_date"])
+def test_bound_literal_that_is_not_a_real_date_raises(namespace: str, bound: str) -> None:
+    """DATE-F15: min_date="2024-02-30" raises; before, the bound was dropped with no message."""
+    verbs = getattr(_AE_F15, namespace)
+    with pytest.raises(DerivationError, match=rf"{bound}=\): '2024-02-30' is not a real date"):
+        verbs.date("ASTDT", source="AESTDTC", **{bound: "2024-02-30"})
+
+    good = verbs.date("ASTDT", source="AESTDTC", min_date="2024-03-20").to_frame()
+    assert good["ASTDT"].to_list() == [dt.date(2024, 3, 20), dt.date(2024, 3, 15)]
+
+
+def test_dt_target_warning_says_the_date_is_kept() -> None:
+    """DATE-F15: a good date with a bad time keeps the date, and the warning says so."""
+    with pytest.warns(UserWarning) as caught:
+        out = _TIMES_F15.adam.date("ASTDT", source="AESTDTC").to_frame()
+
+    assert out["ASTDT"].to_list() == [dt.date(2024, 3, 15)] * 5
+    messages = [str(w.message) for w in caught]
+    assert any("the time part of 2 value(s) of AESTDTC is not ISO 8601" in m for m in messages)
+    assert any("the date is kept in ASTDT" in m for m in messages)
+    assert not any("is null for them" in m for m in messages)
+
+
+def test_dtm_target_gives_null_for_second_60() -> None:
+    """DATE-F15: second 60 is out of the range, so ASTDTM is null, as the warning says."""
+    with pytest.warns(UserWarning, match=r"2 value\(s\) of AESTDTC are not ISO 8601.*null"):
+        out = _TIMES_F15.adam.date("ASTDTM", source="AESTDTC").to_frame()
+
+    assert out["ASTDTM"].to_list()[:3] == [None, None, dt.datetime(2024, 3, 15, 10, 30)]
+    assert out["ASTTMF"].to_list()[:3] == [None, None, "S"]
+
+
+def test_time_column_that_differs_from_the_time_of_the_source_warns() -> None:
+    """DATE-F15: a source that holds a time keeps it; one warning counts the other times."""
+    with pytest.warns(UserWarning) as caught:
+        out = _TIMES_F15.adam.date("ASTDTM", source="AESTDTC", time="AESTTM").to_frame()
+
+    assert out["ASTDTM"].to_list()[2:] == [
+        dt.datetime(2024, 3, 15, 10, 30),
+        dt.datetime(2024, 3, 15, 10, 30),
+        dt.datetime(2024, 3, 15, 9, 15),
+    ]
+    differs = [str(w.message) for w in caught if "differs from AESTTM" in str(w.message)]
+    assert len(differs) == 1
+    assert "1 value(s) of AESTDTC already hold a time" in differs[0]
+    assert "AESTTM is not used" in differs[0]
+
+
+def test_first_date_with_impute_does_not_say_pass_impute() -> None:
+    """DATE-F15: with impute= given, the warning for 2024-02-30 does not say "Pass impute="."""
+    ex = pl.from_repr("""
+┌─────────┬────────────┐
+│ USUBJID ┆ EXSTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S1      ┆ 2024-02-30 │
+│ S1      ┆ 2024-03-01 │
+└─────────┴────────────┘
+""")
+    with pytest.warns(UserWarning) as caught:
+        out = _ADSL.adam.adsl.first_date(
+            "TRTSDT", from_dataset=ex, date_col="EXSTDTC", impute="first"
+        ).to_frame()
+
+    assert out["TRTSDT"].to_list() == [dt.date(2024, 3, 1), None]
+    message = str(caught[0].message)
+    assert "1 value(s) that are not a real date" in message
+    assert "Pass impute=" not in message
+
+    with pytest.warns(UserWarning, match=r"Pass impute= to impute partial dates"):
+        _ADSL.adam.adsl.first_date("TRTSDT", from_dataset=ex, date_col="EXSTDTC").to_frame()
+
+
+def test_age_years_counts_an_age_with_no_unit() -> None:
+    """DATE-F15: AGE 30 with a null AGEU is in the count of the age_years warning."""
+    dm = pl.from_repr("""
+┌─────────┬──────┬───────┐
+│ USUBJID ┆ AGE  ┆ AGEU  │
+│ ---     ┆ ---  ┆ ---   │
+│ str     ┆ i64  ┆ str   │
+╞═════════╪══════╪═══════╡
+│ S1      ┆ 30   ┆ null  │
+│ S2      ┆ 40   ┆ YEAR  │
+│ S3      ┆ 50   ┆ YEARS │
+│ S4      ┆ null ┆ null  │
+└─────────┴──────┴───────┘
+""")
+    with pytest.warns(UserWarning, match=r"age_years\(\): 2 row\(s\) have an AGEU that is missing"):
+        out = dm.adam.adsl.age_years().to_frame()
+
+    assert out["AAGE"].to_list() == [None, None, 50.0, None]
