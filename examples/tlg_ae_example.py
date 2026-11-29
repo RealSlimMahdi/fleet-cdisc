@@ -437,7 +437,7 @@ meta = RenderMetadata(
 )
 model = ard_to_table_model(ard_custom, meta)
 html = render_html(model)
-# outputs/ is not in a new clone: make the folder next to the repository root.
+# outputs/ is not in a new clone: make the folder in the repository root.
 out_dir = Path(__file__).resolve().parent.parent / "outputs" / "cdiscpilot01"
 out_dir.mkdir(parents=True, exist_ok=True)
 html_path = out_dir / "ae_summary.html"

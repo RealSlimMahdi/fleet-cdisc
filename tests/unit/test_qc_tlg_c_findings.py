@@ -1,6 +1,6 @@
 """TLG filters, row order and display: findings of the QC report of 9 November 2026.
 
-Each test names its finding ID (TLG-F17 to TLG-F21).
+Each test names its finding ID (TLG-F16 to TLG-F21).
 """
 
 from __future__ import annotations
@@ -10,7 +10,8 @@ import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
 from fleet.core.exceptions import SchemaError
-from fleet.tlg import AESocPtSpec, LBSummarySpec, OverallStat, Statistic
+from fleet.tlg import AEOverviewSpec, AESocPtSpec, LBSummarySpec, OverallStat, Statistic
+from fleet.tlg.render import ard_to_table_model
 
 _ADSL = pl.from_repr("""
 ┌─────────┬────────┬───────┐
@@ -31,6 +32,26 @@ _ADAE = pl.from_repr("""
 │ S01     ┆ A    ┆ NERVOUS  ┆ HEADACHE │
 └─────────┴──────┴──────────┴──────────┘
 """)
+
+
+# ── TLG-F16 ───────────────────────────────────────────────────────────────────
+
+
+def test_a_rendered_percentage_below_100_does_not_print_as_100() -> None:
+    """TLG-F16: 2999 of 3000 subjects (99.97%) prints >99.9%; 3000 of 3000 prints 100.0%."""
+    ids = [f"S{i:04d}" for i in range(3000)]
+    adsl = pl.DataFrame({"USUBJID": ids * 2, "TRT01A": ["A"] * 3000 + ["B"] * 3000}).with_columns(
+        pl.col("USUBJID") + pl.col("TRT01A")
+    )
+    adae = adsl.rename({"TRT01A": "TRTA"}).filter(pl.col("USUBJID") != "S2999A")
+    spec = AEOverviewSpec(
+        adsl_group_col="TRT01A",
+        header_rows=[OverallStat(label="Any AE")],
+        required_columns=["USUBJID", "TRTA"],
+    )
+    model = ard_to_table_model(adae.tlg.ae.t_overview(adsl=adsl, spec=spec))
+    cells = {col.label: model.rows[0].cells[col.label] for col in model.columns}
+    assert cells == {"A": "2999 (>99.9%)", "B": "3000 (100.0%)"}
 
 
 # ── TLG-F19 ───────────────────────────────────────────────────────────────────

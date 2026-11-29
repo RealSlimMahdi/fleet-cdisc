@@ -1417,6 +1417,7 @@ def summarize_ard(
             ``Row.filter_value``), e.g. ``["AEBODSYS", "AEDECOD"]``.
             Levels sort by ``Row.order_by``, else by ``<field>N`` when
             the dataset has it (AVISIT by AVISITN), else as text.
+            A text order column raises ``SchemaError``.
         stats: Statistics computed per arm × level.
         context: ARD context tag written to every row.
         group_col: Treatment-arm column.

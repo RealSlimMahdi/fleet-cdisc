@@ -220,6 +220,7 @@ class Row(BaseModel):
             "Numeric column that orders the levels of *field* (e.g. "
             "``AVISITN`` for ``AVISIT``): each level sorts on the minimum "
             "of the column within its parent, nulls last, ties by text.  "
+            "A text order column raises ``SchemaError``: cast it first.  "
             "``None`` takes ``<field>N`` when the dataset has it (ADaMIG: "
             "AVISITN is the sort key of AVISIT), else the text order.  "
             "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049)."
