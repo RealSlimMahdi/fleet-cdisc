@@ -1947,12 +1947,13 @@ class SharedVerbsMixin:
         )
         # A column the function changed is written by it, declared or not (LIN-F03).
         # After a row change no column can be compared, so each one counts.
+        # Series.equals does not compare the type, so a cast is checked apart.
         changed = [
             c
             for c in df.columns
             if c in result.columns
             and c not in targets
-            and not (same_rows and result[c].equals(df[c]))
+            and not (same_rows and result[c].dtype == df[c].dtype and result[c].equals(df[c]))
         ]
         dropped = [c for c in df.columns if c not in result.columns]
         if same_rows and (changed or dropped):

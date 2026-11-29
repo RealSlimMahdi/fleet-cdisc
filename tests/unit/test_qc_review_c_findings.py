@@ -245,3 +245,31 @@ def test_lin_f05_a_named_column_and_a_selector_give_both_origins():
     with pytest.warns(UserWarning, match="WEIGHT is changed after TOT read it"):
         text = ns.to_spec_yaml(dataset="ADVS")
     assert "WEIGHT" in _stub_names(text)
+
+
+# ── Defect 5: LIN-F03, a cast is a change ─────────────────────────────────────────────
+
+
+def test_lin_f03_a_frame_derivation_that_only_casts_a_column_records_it():
+    """LIN-F03: a cast of AGE from Int64 to Float64 gave no warning and no lineage node."""
+    from fleet.core.lineage import latest_lineage_of
+
+    dm = pl.from_repr("""\
+┌─────────┬─────┐
+│ USUBJID ┆ AGE │
+│ ---     ┆ --- │
+│ str     ┆ i64 │
+╞═════════╪═════╡
+│ 1       ┆ 30  │
+│ 2       ┆ 70  │
+└─────────┴─────┘
+""")
+
+    @derivation(targets=["SAFFL"])
+    def revc_cast_age(df: pl.DataFrame) -> pl.DataFrame:
+        """Safety flag. Also casts AGE to a float."""
+        return df.with_columns(SAFFL=pl.lit("Y"), AGE=pl.col("AGE").cast(pl.Float64))
+
+    with pytest.warns(UserWarning, match=r"changed \['AGE'\], not declared in targets="):
+        ns = dm.adam.adsl.derivation(revc_cast_age)
+    assert [n.name for n in latest_lineage_of(ns)] == ["SAFFL", "AGE"]
