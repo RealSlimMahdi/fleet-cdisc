@@ -1223,6 +1223,9 @@ def _dispatch_from_callable(ns: Any, var: SpecVariableBase) -> Any:
 
     The function does not run again (ADR-0054).  The target must be in the
     frame, and the named variable must come from a ``callable:`` block.
+    ``from_spec`` holds back a block that names a later ``callable:`` block
+    (a column the function changed that is earlier in the frame) and checks
+    it after that block ran.
     """
     from fleet.core.exceptions import SpecError
 

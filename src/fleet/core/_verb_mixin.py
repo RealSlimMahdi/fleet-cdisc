@@ -358,8 +358,38 @@ def _check_row_steps(steps: list[dict[str, Any]], names: list[str], context: str
             )
 
 
+def _row_step_reads(ns: Any) -> list[tuple[int, str, set[str]]]:
+    """The columns each row step of the chain reads, with the place of the step.
+
+    One entry per step: the count of lineage nodes before it, the verb, and
+    the columns that its ``where`` (``whereclauses``) or its ``subset`` and
+    ``order_by`` (``nodup``) name.  A TODO step gives no column: ``from_spec``
+    refuses it.
+    """
+    from fleet.core.lineage import _expr_sources
+    from fleet.sdtm.utils import parse_expression
+
+    out: list[tuple[int, str, set[str]]] = []
+    steps = getattr(ns, "_row_steps", [])
+    for at, step in zip(getattr(ns, "_row_step_at", []), steps, strict=False):
+        cols: set[str] = set()
+        if step.get("algorithm") == "whereclauses":
+            try:
+                cols.update(_expr_sources(parse_expression(str(step.get("where")))))
+            except Exception:
+                pass
+        elif step.get("algorithm") == "nodup":
+            for key in ("subset", "order_by"):
+                value = step.get(key)
+                cols.update([value] if isinstance(value, str) else value or [])
+        out.append((at, str(step.get("algorithm")), cols))
+    return out
+
+
 def _spec_order_hazards(
-    nodes: list[Any], root_cols: frozenset[str] | set[str] = frozenset()
+    nodes: list[Any],
+    root_cols: frozenset[str] | set[str] = frozenset(),
+    row_reads: list[tuple[int, str, set[str]]] | None = None,
 ) -> dict[str, str]:
     """Targets whose frozen block cannot give the inline value, with the reason.
 
@@ -369,11 +399,30 @@ def _spec_order_hazards(
     earlier step wrote it (``AVAL`` from ``LBSTRESN``, then
     ``AVAL.round(2)``).  A column of the input frame (*root_cols*) counts
     as a write before the first step, so an input ``AVAL`` that a step
-    reads and a later step rounds is a hazard too (LIN-F01).
+    reads and a later step rounds is a hazard too (LIN-F01).  A row step
+    (*row_reads*, from ``_row_step_reads``) is a reader of the columns it
+    names: the frozen step runs on the last value of the column.  A frame
+    ``@derivation`` with no ``sources=`` is a reader of every column.
     """
     writes: dict[str, list[int]] = {}
+    # One call of a frame derivation gives one node per column it wrote: these
+    # nodes are one step, so none of them reads before another one writes.
+    call: list[int] = []
     for i, node in enumerate(nodes):
         writes.setdefault(node.name, []).append(i)
+        fn = (node.spec or {}).get("callable")
+        same = (
+            i > 0
+            and fn is not None
+            and fn == (nodes[i - 1].spec or {}).get("callable")
+            and node.name not in {nodes[j].name for j in range(i) if call[j] == call[i - 1]}
+        )
+        call.append(call[i - 1] if same else i)
+
+    def _reads(j: int, name: str) -> bool:
+        # A frame derivation with no sources= can read any column (LIN-F03).
+        return name in nodes[j].sources or not nodes[j].sources_declared
+
     hazards: dict[str, str] = {}
     for name, verb_idx in writes.items():
         idx = [-1, *verb_idx] if name in root_cols else verb_idx
@@ -383,12 +432,20 @@ def _spec_order_hazards(
             {
                 nodes[j].name
                 for j in range(idx[0] + 1, idx[-1])
-                if name in nodes[j].sources and nodes[j].name != name
+                if _reads(j, name) and nodes[j].name != name and call[j] != call[idx[-1]]
+            }
+        )
+        # A row step at place `at` runs after node at - 1 and before node at.
+        readers += sorted(
+            {
+                f"the row step {verb}"
+                for at, verb, cols in row_reads or []
+                if name in cols and idx[0] < at <= idx[-1]
             }
         )
         if readers:
             hazards[name] = f"{name} is changed after {', '.join(readers)} read it"
-        elif len(verb_idx) > 1 and name in nodes[idx[-1]].sources:
+        elif len(verb_idx) > 1 and _reads(idx[-1], name):
             hazards[name] = f"the last step of {name} reads {name}, which an earlier step wrote"
     return hazards
 
@@ -1881,21 +1938,22 @@ class SharedVerbsMixin:
                 "frame it returned; lineage records only the columns it holds.",
                 stacklevel=3,
             )
-        # Lineage names the columns the frame holds: the declared targets that are
-        # there, or the new columns when the derivation declares none.
+        # Lineage names the columns the frame holds, in frame order: the declared
+        # targets that are there, or the new columns when the derivation declares none.
         targets = (
-            [t for t in drv.targets if t in result.columns]
+            [c for c in result.columns if c in drv.targets]
             if drv.targets
             else [c for c in result.columns if c not in df.columns]
         )
         # A column the function changed is written by it, declared or not (LIN-F03).
         # After a row change no column can be compared, so each one counts.
+        # Series.equals does not compare the type, so a cast is checked apart.
         changed = [
             c
             for c in df.columns
             if c in result.columns
             and c not in targets
-            and not (same_rows and result[c].equals(df[c]))
+            and not (same_rows and result[c].dtype == df[c].dtype and result[c].equals(df[c]))
         ]
         dropped = [c for c in df.columns if c not in result.columns]
         if same_rows and (changed or dropped):
@@ -3156,6 +3214,12 @@ class SharedVerbsMixin:
         # A frame callable runs one time per from_spec: a later block with the same
         # callable reads the columns it wrote (ADR-0054, LIN-F02).
         frame_callables: dict[str, str] = {}
+        # A from_callable: block can come before the callable: block it names: the
+        # function also changed a column that is earlier in the frame.  The check
+        # waits until the callable ran.
+        callable_blocks = {name for name, block, _ in raw_vars if block.get("callable")}
+        ran_blocks: set[str] = set()
+        waiting: list[tuple[str, str, str]] = []
         for var_name, drv, codelist in raw_vars:
             ns = _flush(ns, position.get(var_name, len(all_names)))
             if only is not None and var_name not in only:
@@ -3164,6 +3228,10 @@ class SharedVerbsMixin:
                 continue
 
             context = f"{path} → dataset {ds_name} → variable {var_name}"
+            first = drv.get("from_callable")
+            if first in callable_blocks and first not in ran_blocks:
+                waiting.append((var_name, str(first), context))
+                continue
             alg = drv.get("algorithm")
             algo = spec_registry.get_algorithm(standard, str(alg)) if alg else None
             if algo is None:
@@ -3238,6 +3306,7 @@ class SharedVerbsMixin:
                 raise
             except Exception as err:
                 raise SpecError(f"{context}: {type(err).__name__}: {err}") from err
+            ran_blocks.add(var_name)
             if algo.name == "derivation" and getattr(var, "callable", None):
                 if spec_registry.is_frame_callable(var.callable):
                     frame_callables[var.callable] = var_name
@@ -3247,6 +3316,19 @@ class SharedVerbsMixin:
                     f"Add it to keep:, or check that dataset '{drv.get('dataset')}' has it."
                 )
 
+        columns = ns._lazy.collect_schema().names()
+        for var_name, first, context in waiting:
+            if first not in ran_blocks:
+                raise SpecError(
+                    f"{context}: from_callable: {first!r} names a callable: block that "
+                    f"did not run. Run {first} in the same from_spec."
+                )
+            if var_name not in columns:
+                raise SpecError(
+                    f"{context}: from_callable: the callable of {first} does not write "
+                    f"{var_name}. Add {var_name} to its targets, or give {var_name} its "
+                    "own derivation."
+                )
         ns = _flush(ns, len(all_names) + 1)
         if spec.datasets is not None:
             ns = copy.copy(ns)
@@ -3396,7 +3478,9 @@ class SharedVerbsMixin:
         # or a Predecessor; a column a verb added with no lineage node is a stub.
         root_lazy = getattr(self, "_root_lazy", None)
         root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
-        hazards = _spec_order_hazards(lineage_of(self), root_cols or frozenset())
+        hazards = _spec_order_hazards(
+            lineage_of(self), root_cols or frozenset(), _row_step_reads(self)
+        )
 
         # join_adsl() records a carry_forward pin read and no node: the column is
         # a Predecessor of the pinned dataset, which becomes an input (LIN-F07).
@@ -3410,7 +3494,14 @@ class SharedVerbsMixin:
         frozen_codelists: dict[str, dict | None] = getattr(self, "_frozen_codelists", {})
         codelists: dict[str, dict] = {}
         ct_todos: list[str] = []
+        # One frame function writes several columns: callable: goes on the first one
+        # it declares.  Lineage holds the declared targets before the other columns
+        # the function changed (ADR-0054, LIN-F02).
         first_target: dict[str, str] = {}
+        for lin_node in lineage_of(self):
+            shared = (lin_node.spec or {}).get("callable")
+            if shared and derived.get(lin_node.name) is lin_node and lin_node.name not in hazards:
+                first_target.setdefault(shared, lin_node.name)
         for col in schema.names():
             node = derived.get(col)
             if node is None and not name_pattern.match(col):
@@ -3475,12 +3566,10 @@ class SharedVerbsMixin:
                             entry["codelist"] = ct_ref
                             codelists[ct_ref] = frozen_codelists[ct_ref]
                     shared = block.get("callable") if block else None
-                    if shared and shared in first_target:
+                    if shared and first_target.get(shared, col) != col:
                         # One frame function writes several targets: it runs one time
                         # (ADR-0054, LIN-F02).
                         block = {"algorithm": "derivation", "from_callable": first_target[shared]}
-                    elif shared:
-                        first_target[shared] = col
                     entry["derivation"] = block
                 elif status == "stub" and node.verb == "study_day":
                     block, comment = _study_day_block(node, schema.names())
@@ -3530,6 +3619,11 @@ class SharedVerbsMixin:
         # from_spec runs the blocks in frame order: a block that reads a variable a
         # later block creates reads it before that block runs.
         position = {entry["name"]: i for i, (entry, _) in enumerate(entries)}
+        # A from_callable: column gets its value when the callable: block runs.
+        for entry, _ in entries:
+            first = (entry.get("derivation") or {}).get("from_callable")
+            if first in position:
+                position[entry["name"]] = max(position[entry["name"]], position[first])
         late = [
             f"{name} reads {src}"
             for name, node in derived.items()
