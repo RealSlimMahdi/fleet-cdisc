@@ -401,11 +401,28 @@ def _spec_order_hazards(
     as a write before the first step, so an input ``AVAL`` that a step
     reads and a later step rounds is a hazard too (LIN-F01).  A row step
     (*row_reads*, from ``_row_step_reads``) is a reader of the columns it
-    names: the frozen step runs on the last value of the column.
+    names: the frozen step runs on the last value of the column.  A frame
+    ``@derivation`` with no ``sources=`` is a reader of every column.
     """
     writes: dict[str, list[int]] = {}
+    # One call of a frame derivation gives one node per column it wrote: these
+    # nodes are one step, so none of them reads before another one writes.
+    call: list[int] = []
     for i, node in enumerate(nodes):
         writes.setdefault(node.name, []).append(i)
+        fn = (node.spec or {}).get("callable")
+        same = (
+            i > 0
+            and fn is not None
+            and fn == (nodes[i - 1].spec or {}).get("callable")
+            and node.name not in {nodes[j].name for j in range(i) if call[j] == call[i - 1]}
+        )
+        call.append(call[i - 1] if same else i)
+
+    def _reads(j: int, name: str) -> bool:
+        # A frame derivation with no sources= can read any column (LIN-F03).
+        return name in nodes[j].sources or not nodes[j].sources_declared
+
     hazards: dict[str, str] = {}
     for name, verb_idx in writes.items():
         idx = [-1, *verb_idx] if name in root_cols else verb_idx
@@ -415,7 +432,7 @@ def _spec_order_hazards(
             {
                 nodes[j].name
                 for j in range(idx[0] + 1, idx[-1])
-                if name in nodes[j].sources and nodes[j].name != name
+                if _reads(j, name) and nodes[j].name != name and call[j] != call[idx[-1]]
             }
         )
         # A row step at place `at` runs after node at - 1 and before node at.
@@ -428,7 +445,7 @@ def _spec_order_hazards(
         )
         if readers:
             hazards[name] = f"{name} is changed after {', '.join(readers)} read it"
-        elif len(verb_idx) > 1 and name in nodes[idx[-1]].sources:
+        elif len(verb_idx) > 1 and _reads(idx[-1], name):
             hazards[name] = f"the last step of {name} reads {name}, which an earlier step wrote"
     return hazards
 

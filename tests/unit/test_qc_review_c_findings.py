@@ -160,3 +160,60 @@ def test_lin_f01_a_nodup_key_changed_after_the_step_is_a_stub():
     with pytest.warns(UserWarning, match="AVAL is changed after the row step nodup read"):
         text = ns.to_spec_yaml(dataset="ADVS")
     assert _stub_names(text) == ["AVAL"]
+
+
+# ── Defect 3: LIN-F01 and LIN-F03, a frame derivation with no sources= is a reader ────
+
+
+@derivation(targets=["DBL"])
+def revc_dbl(df: pl.DataFrame) -> pl.DataFrame:
+    """Two times AVAL. The function declares no sources=."""
+    return df.with_columns(DBL=pl.col("AVAL") * 2)
+
+
+@derivation(targets=["DBL"], sources=["USUBJID"])
+def revc_dbl_declared(df: pl.DataFrame) -> pl.DataFrame:
+    """A constant per subject. The function declares that it reads USUBJID only."""
+    return df.with_columns(DBL=pl.lit(2.0))
+
+
+def test_lin_f01_a_column_changed_after_an_undeclared_frame_derivation_is_a_stub():
+    """LIN-F01: DBL read AVAL with no sources=, AVAL was rounded later, and no warning came."""
+    advs = pl.from_repr(_ADVS)
+    ns = advs.adam.derivation(revc_dbl).derivation("AVAL", expression="pl.col('AVAL').round(0)")
+    assert ns.to_frame()["DBL"].to_list() == [240.88, 241.2]
+    with pytest.warns(UserWarning, match="AVAL is changed after DBL read it"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == ["AVAL"]
+
+
+def test_lin_f01_a_frame_derivation_with_declared_sources_reads_only_them():
+    """LIN-F01: with sources=["USUBJID"], a later round of AVAL is no hazard for DBL."""
+    advs = pl.from_repr(_ADVS)
+    ns = advs.adam.derivation(revc_dbl_declared).derivation(
+        "AVAL", expression="pl.col('AVAL').round(0)"
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == []
+
+
+def test_lin_f01_an_undeclared_frame_derivation_on_a_derived_target_is_a_stub():
+    """LIN-F01: a function with no sources= that writes DBL again can read the first DBL."""
+    advs = pl.from_repr(_ADVS)
+    ns = advs.adam.derivation("DBL", expression="pl.col('AVAL') * 3").derivation(revc_dbl)
+    with pytest.warns(UserWarning, match="the last step of DBL reads DBL"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == ["DBL"]
+
+
+def test_lin_f01_two_expression_derivations_in_a_row_are_two_steps():
+    """LIN-F01: only the nodes of one frame function are one step in the order check."""
+    advs = pl.from_repr(_ADVS)
+    ns = advs.adam.derivation("DBL", expression="pl.col('AVAL') * 2").derivation(
+        "AVAL", expression="pl.col('AVAL').round(0)"
+    )
+    with pytest.warns(UserWarning, match="AVAL is changed after DBL read it"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == ["AVAL"]
