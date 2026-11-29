@@ -787,24 +787,39 @@ def fill_uncoded(
     columns: Sequence[str],
     label: str = NO_CODING_LABEL,
 ) -> pl.DataFrame:
-    """Fill null coding columns with an explicit level.
+    """Fill null or blank coding columns with an explicit level.
 
     GDSR templates recode missing MedDRA/ATC terms to a visible
     ``"No Coding Available"`` row instead of dropping the records — a
     subject whose only events are uncoded must still be counted.
 
+    A blank string (the SAS missing character value) counts as null, so
+    a CSV file and an XPT file give the same table (ADR-0038).  An Enum
+    column keeps its category order and gets *label* as its last
+    category.
+
     Args:
         df: The analysis DataFrame.
         columns: Coding columns to fill; names absent from *df* are skipped.
-        label: Replacement level for nulls.
+        label: Replacement level for nulls and blanks.
 
     Returns:
-        pl.DataFrame: *df* with nulls in the given columns filled.
+        pl.DataFrame: *df* with nulls and blanks in the given columns filled.
     """
     present = [c for c in columns if c in df.columns]
     if not present:
         return df
-    return df.with_columns(pl.col(c).fill_null(label) for c in present)
+
+    def _fill(c: str) -> pl.Expr:
+        text = pl.col(c).cast(pl.Utf8)
+        blank = text.is_null() | (text.str.strip_chars() == "")
+        filled = pl.when(blank).then(pl.lit(label)).otherwise(text)
+        dtype = df.schema[c]
+        if isinstance(dtype, pl.Enum):
+            dtype = pl.Enum(list(dict.fromkeys([*dtype.categories.to_list(), label])))
+        return filled.cast(dtype).alias(c)
+
+    return df.with_columns(_fill(c) for c in present)
 
 
 def check_rank_values(

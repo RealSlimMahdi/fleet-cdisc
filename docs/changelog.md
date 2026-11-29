@@ -73,6 +73,12 @@ All notable changes to Fleet are documented here.
   `USUBJID`, `PARAM`, `AVISITN`, as SAS `BY USUBJID PARAM AVISITN`. Before,
   it sorted by the `AVISIT` text, so Week 12 was before Week 2. A dataset
   with no `AVISITN` sorts by `AVISIT` as before (ADR-0049).
+- TLG-F13: the uncoded rule of the AE, CM and MH tables reads a blank
+  coding term (AEBODSYS and AEDECOD equal to `""`, as in a CSV file) as a
+  null term. The event counts in the row `No Coding Available`. Before, it
+  made a row with an empty label. An Enum coding column with a null term
+  gets `No Coding Available` as its last category; before, the event was
+  in no row (ADR-0038).
 
 ### QC report of 9 November 2026: lineage and spec
 

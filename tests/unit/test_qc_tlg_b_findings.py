@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
-from fleet.tlg import AESeveritySpec, LBShiftSpec
+from fleet.tlg import AESeveritySpec, AESocPtSpec, LBShiftSpec
 from fleet.tlg.render import ard_to_table_model
 
 
@@ -184,3 +184,66 @@ def test_default_lab_listing_sorts_by_avisit_text_without_avisitn() -> None:
     listing = _ADLB_F12.drop("AVISITN").tlg.lb.l_listing()
 
     assert listing["Analysis Visit"].to_list() == ["Week 12", "Week 2", "Week 24", "Week 4"]
+
+
+# ── TLG-F13 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F13 = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ TRT01A │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S01     ┆ A      │
+│ S02     ┆ A      │
+└─────────┴────────┘
+""")
+
+_ADAE_F13 = pl.from_repr("""
+┌─────────┬──────┬──────────┬──────────┐
+│ USUBJID ┆ TRTA ┆ AEBODSYS ┆ AEDECOD  │
+│ ---     ┆ ---  ┆ ---      ┆ ---      │
+│ str     ┆ str  ┆ str      ┆ str      │
+╞═════════╪══════╪══════════╪══════════╡
+│ S01     ┆ A    ┆ NERVOUS  ┆ HEADACHE │
+│ S02     ┆ A    ┆ null     ┆ null     │
+└─────────┴──────┴──────────┴──────────┘
+""")
+
+_ROWS_F13 = [
+    (0, "NERVOUS"),
+    (1, "HEADACHE"),
+    (0, "No Coding Available"),
+    (1, "No Coding Available"),
+]
+
+
+@pytest.mark.parametrize("blank", ["", "   ", None])
+def test_blank_coding_term_counts_as_no_coding_available(blank: str | None) -> None:
+    """TLG-F13: a blank SOC and PT give the same table as a null SOC and PT."""
+    adae = _ADAE_F13.with_columns(
+        pl.col("AEBODSYS", "AEDECOD").fill_null(pl.lit(blank, dtype=pl.String))
+    )
+
+    ard = adae.tlg.ae.t_soc_pt(adsl=_ADSL_F13, spec=AESocPtSpec(adsl_group_col="TRT01A"))
+
+    model = ard_to_table_model(ard)
+    assert [(row.indent, row.label) for row in model.rows] == _ROWS_F13
+    uncoded = ard.filter(pl.col("variable_level") == "No Coding Available")
+    assert uncoded.filter(pl.col("stat_name") == "n")["stat"].to_list() == [1, 1]
+
+
+def test_enum_coding_column_keeps_its_order_and_counts_a_null_term() -> None:
+    """TLG-F13: an Enum SOC keeps its category order; the uncoded row is last."""
+    adae = pl.concat(
+        [_ADAE_F13, _ADAE_F13.head(1).with_columns(AEBODSYS=pl.lit("CARDIAC"))]
+    ).with_columns(pl.col("AEBODSYS").cast(pl.Enum(["NERVOUS", "CARDIAC"])))
+
+    ard = adae.tlg.ae.t_soc_pt(adsl=_ADSL_F13, spec=AESocPtSpec(adsl_group_col="TRT01A"))
+
+    model = ard_to_table_model(ard)
+    assert [row.label for row in model.rows if row.indent == 0] == [
+        "NERVOUS",
+        "CARDIAC",
+        "No Coding Available",
+    ]
