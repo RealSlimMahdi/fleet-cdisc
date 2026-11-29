@@ -6,6 +6,14 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: dates, ADSL and OCCDS
 
+- DATE-F01: `treatment_emergent` raises `DerivationError` when a text
+  date column (`start_date`, `end_date`, `trtsdt`, `trtedt`) holds a value
+  with no complete date (`2023-06`, `10JAN2024`). The error gives the
+  count and the first values, and names the `.date()` step: impute ASTDT
+  to the first day but not before TRTSDT (`min_date="TRTSDT"`), and AENDT
+  to the last day (`impute="last"`). Before, such a value was read as a
+  missing start, so an AE of the year before treatment got TRTEMFL = Y
+  with no message. The error comes at the verb call (ADR-0012).
 - DATE-F02: `date(impute_time=...)` reads a column whose name starts with
   T (`TIME`, `TRTSTM`) as a column. Before, `TIME` was read as the clock
   text `IME` and ASTDTM was null with no message. An `hh:mm:ss` literal

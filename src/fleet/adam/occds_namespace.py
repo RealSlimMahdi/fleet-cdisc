@@ -27,7 +27,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.core.dtc import to_day
+from fleet.core.dtc import date_part, to_day
 from fleet.core.exceptions import DerivationError
 
 
@@ -75,8 +75,14 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
            with a missing *trtedt* read as still on treatment: ``"Y"``.
         5. Otherwise: null.
 
-        ``--DTC`` text is read by its date portion.  Pass ``end_date=None``
-        when the data hold no event end date; the SAP decides the window.
+        ``--DTC`` text is read by its date portion.  A text value with no
+        complete date (``2023-06``, ``10JAN2024``) raises: a partial start
+        is not a missing start (case 3).  Impute it first, as the admiral
+        ADAE template does: ``.date("ASTDT", source="AESTDTC",
+        min_date="TRTSDT")`` (first day, not before TRTSDT) and
+        ``.date("AENDT", source="AEENDTC", impute="last")``.  Pass
+        ``end_date=None`` when the data hold no event end date; the SAP
+        decides the window.
 
         Args:
             target: Name of the output flag column (default ``"TRTEMFL"``).
@@ -94,11 +100,13 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
 
         Raises:
             DerivationError: When only one of *trtedt* and *end_window* is
-                given, or *end_window* is negative.
+                given, *end_window* is negative, or a text date column holds
+                a value with no complete date.
 
         References:
-            admiral ``derive_var_trtemfl`` (pharmaverse), Details. CDISC gives
-            no rule for missing dates; check the SAP.
+            admiral ``derive_var_trtemfl`` (pharmaverse), Details; the admiral
+            ADAE template imputes ASTDT with ``min_dates = exprs(TRTSDT)``.
+            CDISC gives no rule for missing dates; check the SAP. ADR-0012.
 
         Examples:
             TEAE up to 30 days after the last dose::
@@ -121,6 +129,10 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
                 f"treatment_emergent('{target}'): end_window={end_window} must be 0 or more days."
             )
         schema = self._lazy.collect_schema()
+        self._refuse_partial_dates(
+            f"treatment_emergent('{target}')",
+            [c for c in (start_date, end_date, trtsdt, trtedt) if c is not None],
+        )
 
         def day(name: str) -> pl.Expr:
             return to_day(pl.col(name), schema.get(name), verb="treatment_emergent").cast(pl.Date)
@@ -144,6 +156,52 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
             .otherwise(None)
         )
         return self._chain(flag.cast(pl.String).alias(target))
+
+    def _refuse_partial_dates(self, verb: str, columns: list[str]) -> None:
+        """Raise when a text date column holds a value with no complete date.
+
+        A partial (``2023-06``) or unreadable (``10JAN2024``) value would
+        read as a missing date and change the flag with no message.  Only the
+        text columns are read, once, at the verb call.
+        """
+        schema = self._lazy.collect_schema()
+        texts = [c for c in dict.fromkeys(columns) if schema.get(c) == pl.String]
+        if not texts:
+            return
+
+        def problem(name: str) -> pl.Expr:
+            col = pl.col(name)
+            return (col.str.strip_chars().fill_null("") != "") & date_part(col).is_null()
+
+        probe = (
+            self._lazy.select(
+                *(problem(c).sum().alias(f"n{i}") for i, c in enumerate(texts)),
+                *(
+                    pl.col(c)
+                    .filter(problem(c))
+                    .unique(maintain_order=True)
+                    .head(5)
+                    .implode()
+                    .alias(f"v{i}")
+                    for i, c in enumerate(texts)
+                ),
+            )
+            .collect()
+            .row(0, named=True)
+        )
+        bad = [
+            f"{probe[f'n{i}']} value(s) of {c}, e.g. {probe[f'v{i}']}"
+            for i, c in enumerate(texts)
+            if probe[f"n{i}"]
+        ]
+        if bad:
+            raise DerivationError(
+                f"{verb}: {'; '.join(bad)} have no complete date. A partial date is not a "
+                "missing date. Impute it first and pass the result: "
+                '.date("ASTDT", source="AESTDTC", min_date="TRTSDT") for a start (first '
+                'day, not before TRTSDT), .date("AENDT", source="AEENDTC", impute="last") '
+                "for an end."
+            )
 
     def onset_recovery(
         self,
