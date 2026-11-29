@@ -35,7 +35,14 @@ from fleet.core._flag_mixin import FlagCriterionMixin
 from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.define_spec import load_define_spec
-from fleet.core.dtc import clock_part, date_part, datetime_part, refuse_number, warn_on_collect
+from fleet.core.dtc import (
+    clock_part,
+    date_part,
+    datetime_part,
+    refuse_number,
+    to_day,
+    warn_on_collect,
+)
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
@@ -632,7 +639,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True)
             ref_col_name = _ref_tmp
             if ref_col in df.columns:
-                n_diff = df.filter(pl.col(ref_col).ne_missing(pl.col(_ref_tmp))).height
+                frame_ref, pin_ref = pl.col(ref_col), pl.col(_ref_tmp)
+                if df.schema[ref_col] != df.schema[_ref_tmp]:
+                    # A date against a text: the two agree when the day is the same.
+                    frame_ref = to_day(frame_ref, df.schema[ref_col], verb="baseline_flag()")
+                    pin_ref = to_day(pin_ref, df.schema[_ref_tmp], verb="baseline_flag()")
+                n_diff = df.filter(frame_ref.ne_missing(pin_ref)).height
                 if n_diff:
                     source = "dm=" if dm is not None else f"the pinned {ref_pin.upper()}"
                     warnings.warn(

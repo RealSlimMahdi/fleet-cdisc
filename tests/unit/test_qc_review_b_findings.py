@@ -205,3 +205,38 @@ def test_sdtm_f18_notsubmitted_gives_text_for_a_column_of_dtype_null():
     out = _dm_typed().sdtm.notsubmitted("AGEGR1N", "AGE").to_frame()
     assert out.schema["AGEGR1N"] == pl.String
     assert out.schema["AGE"] == pl.Int64
+
+
+def test_sdtm_f13_baseline_flag_compares_a_date_frame_column_with_a_text_pin():
+    """SDTM-F13: a pl.Date RFXSTDTC in the frame and a text RFXSTDTC in the pinned DM run."""
+    vs = pl.from_repr("""\
+┌─────────┬──────────┬───────┬────────────┬──────────┬────────────┐
+│ USUBJID ┆ VSTESTCD ┆ VSSEQ ┆ VSDTC      ┆ VSSTRESC ┆ RFXSTDTC   │
+│ ---     ┆ ---      ┆ ---   ┆ ---        ┆ ---      ┆ ---        │
+│ str     ┆ str      ┆ i64   ┆ str        ┆ str      ┆ date       │
+╞═════════╪══════════╪═══════╪════════════╪══════════╪════════════╡
+│ 1001    ┆ SYSBP    ┆ 1     ┆ 2024-01-01 ┆ 120      ┆ 2024-01-03 │
+│ 1001    ┆ SYSBP    ┆ 2     ┆ 2024-01-05 ┆ 130      ┆ 2024-01-03 │
+│ 1002    ┆ SYSBP    ┆ 1     ┆ 2024-01-01 ┆ 110      ┆ 2024-01-04 │
+│ 1002    ┆ SYSBP    ┆ 2     ┆ 2024-01-05 ┆ 115      ┆ 2024-01-04 │
+└─────────┴──────────┴───────┴────────────┴──────────┴────────────┘
+""")
+    dm = pl.from_repr("""\
+┌─────────┬──────────────────┐
+│ USUBJID ┆ RFXSTDTC         │
+│ ---     ┆ ---              │
+│ str     ┆ str              │
+╞═════════╪══════════════════╡
+│ 1001    ┆ 2024-01-03T08:00 │
+│ 1002    ┆ 2024-01-06       │
+└─────────┴──────────────────┘
+""")
+    # 1001 has the same day in the frame and in DM; 1002 differs on its 2 rows.
+    with pytest.warns(UserWarning, match=r"2 row\(s\) hold a RFXSTDTC in the frame that differs"):
+        out = (
+            vs.sdtm.pin(DM=dm)
+            .baseline_flag("VSBLFL", date_col="VSDTC", testcd_col="VSTESTCD", ref_col="RFXSTDTC")
+            .to_frame()
+        )
+    # The flag uses the pinned DM: 6 January for 1002, so its 5 January record is the baseline.
+    assert out["VSBLFL"].to_list() == ["Y", None, None, "Y"]
