@@ -5,10 +5,13 @@ Each test names its finding ID (TLG-F09 to TLG-F15).
 
 from __future__ import annotations
 
+import warnings
+
 import polars as pl
+import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
-from fleet.tlg import AESeveritySpec
+from fleet.tlg import AESeveritySpec, LBShiftSpec
 from fleet.tlg.render import ard_to_table_model
 
 
@@ -68,3 +71,52 @@ def test_worst_case_rows_keep_an_explicit_order_column() -> None:
     ard = _ADAE_F09.tlg.ae.t_severity(adsl=_ADSL_F09, spec=spec)
 
     assert _row_labels(ard) == ["NERVOUS", *reversed(_ORDER_F09)]
+
+
+# ── TLG-F10 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F10 = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ TRT01A │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S01     ┆ A      │
+│ S02     ┆ A      │
+└─────────┴────────┘
+""")
+
+_ADLB_F10 = pl.from_repr("""
+┌─────────┬──────┬─────────┬──────────┬───────┬─────────┬────────┬────────┐
+│ USUBJID ┆ TRTA ┆ PARAMCD ┆ AVISIT   ┆ ABLFL ┆ ONTRTFL ┆ BNRIND ┆ ANRIND │
+│ ---     ┆ ---  ┆ ---     ┆ ---      ┆ ---   ┆ ---     ┆ ---    ┆ ---    │
+│ str     ┆ str  ┆ str     ┆ str      ┆ str   ┆ str     ┆ str    ┆ str    │
+╞═════════╪══════╪═════════╪══════════╪═══════╪═════════╪════════╪════════╡
+│ S01     ┆ A    ┆ GLUC    ┆ Baseline ┆ Y     ┆ null    ┆ NORMAL ┆ NORMAL │
+│ S01     ┆ A    ┆ GLUC    ┆ Week 2   ┆ null  ┆ Y       ┆ NORMAL ┆ LOW    │
+│ S01     ┆ A    ┆ GLUC    ┆ Week 4   ┆ null  ┆ Y       ┆ NORMAL ┆ HIGH   │
+│ S02     ┆ A    ┆ GLUC    ┆ Baseline ┆ Y     ┆ null    ┆ NORMAL ┆ NORMAL │
+│ S02     ┆ A    ┆ GLUC    ┆ Week 2   ┆ null  ┆ Y       ┆ NORMAL ┆ LOW    │
+└─────────┴──────┴─────────┴──────────┴───────┴─────────┴────────┴────────┘
+""")
+
+
+def test_shift_table_warns_when_a_subject_has_a_low_and_a_high_value() -> None:
+    """TLG-F10: one warning counts the subjects whose low value is in no cell."""
+    with pytest.warns(UserWarning, match=r"1 subject-parameter pair\(s\) have a low and a high"):
+        ard = _ADLB_F10.tlg.lb.t_shift(adsl=_ADSL_F10, spec=LBShiftSpec(adsl_group_col="TRT01A"))
+
+    cells = ard.filter(pl.col("variable") == "SHIFT")
+    assert dict(zip(cells["variable_level"], cells["stat"])) == {
+        "NORMAL to HIGH": 1,
+        "NORMAL to LOW": 1,
+    }
+
+
+def test_shift_table_gives_no_warning_for_one_direction() -> None:
+    """TLG-F10: a subject with low values only gives no warning."""
+    one_direction = _ADLB_F10.filter(pl.col("ANRIND") != "HIGH")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        one_direction.tlg.lb.t_shift(adsl=_ADSL_F10, spec=LBShiftSpec(adsl_group_col="TRT01A"))

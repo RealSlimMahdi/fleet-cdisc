@@ -58,6 +58,11 @@ All notable changes to Fleet are documented here.
   Before, the levels printed as text, so `Life-threatening` was above
   `Mild`. An order column (`AESEVN` or `Row.order_by`) still wins. The
   counts do not change (ADR-0049).
+- TLG-F10: `t_shift` gives one `UserWarning` when a subject has a low and
+  a high post-baseline value of one parameter. The warning gives the number
+  of subject-parameter pairs. Such a subject counts once, at the higher
+  rank of `anrind_order` (`NORMAL to HIGH`), so the low value is in no
+  cell. Before, the table gave no sign of this. The cells do not change.
 
 ### QC report of 9 November 2026: lineage and spec
 
