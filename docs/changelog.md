@@ -17,6 +17,11 @@ All notable changes to Fleet are documented here.
 - TLG-F20: a row order column (`AVISITN`, or `Row.order_by`) that is text
   raises `SchemaError` and shows the cast. Before, a text AVISITN sorted
   Week 12 before Week 2 with no message (ADR-0049).
+- TLG-F21: `df.tlg.lb.t_abnormal` raises `SchemaError` when ANRIND has a
+  code that is not in `low_values`, not in `high_values` and not a normal
+  code (`NORMAL`, `N`, blank). Before, it stopped only when no code was in
+  a list: with `HIGH` and `H` in the data, the subjects with `H` were not
+  counted and there was no message.
 - TLG-F22: `examples/tlg_ae_example.py` makes the folder
   `outputs/cdiscpilot01` before it writes, so it runs in a new clone and
   from any working folder.
