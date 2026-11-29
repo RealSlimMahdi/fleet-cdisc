@@ -304,6 +304,8 @@ All notable changes to Fleet are documented here.
   "RDOMAIN is unknown" (ADR 0060).
 - SDTM-F10: `export_supp` stops on a Boolean qualifier, on a SUPP record from
   a parent record with a null `idvar`, and on a SUPPQUAL key that repeats.
+  With an `idvar` that is not `--SEQ` (for example `AEGRPID`), the parent
+  records of one group with the same value give one SUPP record.
   QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
   notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
   of a `pl.Datetime` source too (ADR 0060).

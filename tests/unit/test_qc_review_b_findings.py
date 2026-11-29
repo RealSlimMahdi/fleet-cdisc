@@ -240,3 +240,42 @@ def test_sdtm_f13_baseline_flag_compares_a_date_frame_column_with_a_text_pin():
         )
     # The flag uses the pinned DM: 6 January for 1002, so its 5 January record is the baseline.
     assert out["VSBLFL"].to_list() == ["Y", None, None, "Y"]
+
+
+def _ae_groups() -> pl.DataFrame:
+    """Three AE records of one subject; the first two are one AEGRPID group."""
+    return pl.from_repr("""\
+┌─────────┬────────┬─────────┬───────┬─────────┬─────────┐
+│ STUDYID ┆ DOMAIN ┆ USUBJID ┆ AESEQ ┆ AEGRPID ┆ AETRTEM │
+│ ---     ┆ ---    ┆ ---     ┆ ---   ┆ ---     ┆ ---     │
+│ str     ┆ str    ┆ str     ┆ i64   ┆ str     ┆ str     │
+╞═════════╪════════╪═════════╪═══════╪═════════╪═════════╡
+│ S1      ┆ AE     ┆ 1001    ┆ 1     ┆ G1      ┆ Y       │
+│ S1      ┆ AE     ┆ 1001    ┆ 2     ┆ G1      ┆ Y       │
+│ S1      ┆ AE     ┆ 1001    ┆ 3     ┆ G2      ┆ N       │
+└─────────┴────────┴─────────┴───────┴─────────┴─────────┘
+""")
+
+
+_AETRTEM = {"AETRTEM": {"label": "Treatment Emergent Flag"}}
+
+
+def test_sdtm_f10_export_supp_takes_a_group_idvar():
+    """SDTM-F10: IDVAR AEGRPID gives one SUPP record for the records of one group."""
+    supp = _ae_groups().sdtm.export_supp(qualifiers=_AETRTEM, idvar="AEGRPID")
+    assert supp.select("IDVAR", "IDVARVAL", "QNAM", "QVAL").rows() == [
+        ("AEGRPID", "G1", "AETRTEM", "Y"),
+        ("AEGRPID", "G2", "AETRTEM", "N"),
+    ]
+
+
+def test_sdtm_f10_export_supp_stops_on_two_values_for_one_group():
+    """SDTM-F10: one AEGRPID group with two QVAL values still stops, and so does a repeated AESEQ."""
+    ae = _ae_groups()
+    two_values = ae.with_columns(pl.Series("AETRTEM", ["Y", "N", "N"]))
+    with pytest.raises(DerivationError, match="share USUBJID and AEGRPID, with a different value"):
+        two_values.sdtm.export_supp(qualifiers=_AETRTEM, idvar="AEGRPID")
+
+    same_seq = ae.with_columns(pl.lit(1).alias("AESEQ"))
+    with pytest.raises(DerivationError, match="more than one record"):
+        same_seq.sdtm.export_supp(qualifiers=_AETRTEM, idvar="AESEQ")

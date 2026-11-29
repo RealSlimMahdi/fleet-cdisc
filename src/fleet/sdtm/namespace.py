@@ -89,19 +89,31 @@ def _check_supp_meta(meta: list[NSVMeta]) -> None:
             )
 
 
-def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> None:
-    """Raise when the SUPPQUAL key repeats (SDTMIG 3.4 section 8.4)."""
+def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> pl.DataFrame:
+    """Return *supp* with one record for each key; raise when a key repeats.
+
+    An IDVAR other than ``--SEQ`` (``--GRPID``) names a group of parent
+    records, so the records of one group with the same QVAL are one SUPP
+    record.  Two values for one key, or a ``--SEQ`` that repeats, raise
+    (SDTMIG 3.4 section 8.4).
+    """
     from fleet.core.joins import repeated_keys
 
     keys = ["STUDYID", "USUBJID", "IDVARVAL", "QNAM"]
+    grouped = idvar is not None and not idvar.endswith("SEQ")
+    if grouped:
+        supp = supp.unique(subset=[*keys, "QVAL"], keep="first", maintain_order=True)
     labels = repeated_keys(supp, keys)
     if labels:
         parent = f"USUBJID and {idvar}" if idvar else "USUBJID"
+        differ = ", with a different value" if grouped else ""
         raise DerivationError(
             f"export_supp(): {len(labels)} SUPPQUAL key(s) have more than one record "
             f"({'; '.join(labels[:5])}). The key STUDYID, RDOMAIN, USUBJID, IDVAR, IDVARVAL, "
-            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}."
+            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}"
+            f"{differ}."
         )
+    return supp
 
 
 @pl.api.register_dataframe_namespace("sdtm")
@@ -1211,8 +1223,11 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 first, a QLABEL is not 1 to 40 characters, or the *spec*
                 dataset is not found.  Also when a qualifier is Boolean, a
                 SUPP record comes from a parent record with a null *idvar*,
-                or the SUPPQUAL key repeats.  A QVAL over 200 characters
-                gives a warning.
+                or the SUPPQUAL key repeats.  With an *idvar* that is not
+                ``--SEQ`` (``--GRPID``), the parent records of one group
+                with the same value give one SUPP record; two values for
+                one group raise.  A QVAL over 200 characters gives a
+                warning.
 
         References:
             SDTMIG 3.4 section 8.4 (SUPPQUAL: STUDYID, RDOMAIN and
@@ -1384,7 +1399,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 pl.lit(None, dtype=pl.String).alias("IDVARVAL"),
             )
 
-        _check_supp_keys(supp, idvar)
+        supp = _check_supp_keys(supp, idvar)
         return supp.select(_SUPP_COLUMNS)
 
     def _resolve_supp_meta(
