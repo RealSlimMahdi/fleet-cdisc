@@ -85,14 +85,13 @@ class TestDeriveDt:
         assert str(result["ADT"][2]) == "2014-12-31"
 
     def test_partial_yyyy_mid(self, dtc_frame):
-        # Pins today's result. admiral 1.4.1 gives 2014-06-30 for a missing month with
-        # "mid"; ADR-0045 records this as a separate defect, out of the admiral grid.
+        # admiral 1.4.1 gives 2014-06-30 for a missing month with "mid" (DATE-F05).
         result = dtc_frame.adam.date(
             "ADT",
             source="AESTDTC",
             impute="mid",
         ).to_frame()
-        assert str(result["ADT"][2]) == "2014-06-15"
+        assert str(result["ADT"][2]) == "2014-06-30"
 
     def test_null_input(self, dtc_frame):
         result = dtc_frame.adam.date("ADT", source="AESTDTC").to_frame()

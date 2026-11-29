@@ -583,6 +583,31 @@ class SharedVerbsMixin:
         record_lineage(new, exprs, verb=verb, params=params, before=self._lazy)
         return new
 
+    def _chain_staged(
+        self,
+        staged: dict[str, pl.Expr],
+        exprs: list[pl.Expr],
+        *,
+        lineage: list[pl.Expr],
+        verb: str,
+    ) -> Self:
+        """Like ``_chain``, but *staged* temporary columns are written first, then dropped.
+
+        Polars cannot share a Python step (``map_batches``) between the
+        expressions of one ``with_columns``, so an expression that many
+        others read runs once per reader.  Written to a temporary column,
+        it runs once.  *lineage* holds the same expressions written on the
+        real source columns: validation and lineage use them, so no
+        temporary name leaks into an error or the lineage graph.
+        """
+        from fleet.core.lineage import record_lineage
+
+        self._validate_chain_exprs(tuple(lineage), verb)
+        new = copy.copy(self)
+        new._lazy = self._lazy.with_columns(**staged).with_columns(list(exprs)).drop(list(staged))
+        record_lineage(new, tuple(lineage), verb=verb, params=None, before=self._lazy)
+        return new
+
     def _validate_chain_exprs(self, exprs: tuple[pl.Expr, ...], verb: str) -> None:
         """Validate expression root columns against the lazy schema.
 
