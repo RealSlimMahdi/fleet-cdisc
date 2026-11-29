@@ -16,6 +16,7 @@ from fleet.tlg import (
     LBAbnormalSpec,
     LBSummarySpec,
     OverallStat,
+    Row,
     Statistic,
 )
 from fleet.tlg.render import ard_to_table_model
@@ -59,6 +60,84 @@ def test_a_rendered_percentage_below_100_does_not_print_as_100() -> None:
     model = ard_to_table_model(adae.tlg.ae.t_overview(adsl=adsl, spec=spec))
     cells = {col.label: model.rows[0].cells[col.label] for col in model.columns}
     assert cells == {"A": "2999 (>99.9%)", "B": "3000 (100.0%)"}
+
+
+# ── TLG-F17 ───────────────────────────────────────────────────────────────────
+
+_ADSL_2_ARMS = pl.from_repr("""
+┌─────────┬────────┐
+│ USUBJID ┆ TRT01A │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S01     ┆ A      │
+│ S02     ┆ A      │
+│ S03     ┆ A      │
+│ S04     ┆ A      │
+│ S05     ┆ B      │
+│ S06     ┆ B      │
+└─────────┴────────┘
+""")
+
+_ADAE_2_ARMS = pl.from_repr("""
+┌─────────┬──────┬──────────┬──────────────┐
+│ USUBJID ┆ TRTA ┆ AEBODSYS ┆ AEDECOD      │
+│ ---     ┆ ---  ┆ ---      ┆ ---          │
+│ str     ┆ str  ┆ str      ┆ str          │
+╞═════════╪══════╪══════════╪══════════════╡
+│ S01     ┆ A    ┆ NERVOUS  ┆ HEADACHE     │
+│ S02     ┆ A    ┆ NERVOUS  ┆ HEADACHE     │
+│ S03     ┆ A    ┆ NERVOUS  ┆ HEADACHE     │
+│ S03     ┆ A    ┆ NERVOUS  ┆ DIZZINESS    │
+│ S04     ┆ A    ┆ CARDIAC  ┆ PALPITATIONS │
+│ S05     ┆ B    ┆ CARDIAC  ┆ ANGINA       │
+│ S06     ┆ B    ┆ CARDIAC  ┆ ANGINA       │
+│ S06     ┆ B    ┆ GASTRO   ┆ NAUSEA       │
+└─────────┴──────┴──────────┴──────────────┘
+""")
+
+
+def _row_labels(ard: pl.DataFrame) -> list[str]:
+    return [("  " * r.indent) + r.label for r in ard_to_table_model(ard).rows]
+
+
+def test_soc_and_pt_rows_sort_by_descending_frequency_on_request() -> None:
+    """TLG-F17: order_by="frequency" sorts SOC and PT by subject count over all arms."""
+    spec = AESocPtSpec(
+        adsl_group_col="TRT01A",
+        rows=[
+            Row(field="AEBODSYS", order_by="frequency"),
+            Row(field="AEDECOD", order_by="frequency"),
+        ],
+    )
+    ard = _ADAE_2_ARMS.tlg.ae.t_soc_pt(adsl=_ADSL_2_ARMS, spec=spec)
+    # CARDIAC and NERVOUS have 3 subjects each (a tie, by name); GASTRO has 1.
+    assert _row_labels(ard) == [
+        "CARDIAC",
+        "  ANGINA",
+        "  PALPITATIONS",
+        "NERVOUS",
+        "  HEADACHE",
+        "  DIZZINESS",
+        "GASTRO",
+        "  NAUSEA",
+    ]
+    assert AESocPtSpec.from_yaml(spec.to_yaml()).rows[0].order_by == "frequency"
+
+
+def test_soc_and_pt_rows_sort_by_name_by_default() -> None:
+    """TLG-F17: with no order_by the rows stay in name order (ADR-0049)."""
+    ard = _ADAE_2_ARMS.tlg.ae.t_soc_pt(adsl=_ADSL_2_ARMS, spec=AESocPtSpec(adsl_group_col="TRT01A"))
+    assert _row_labels(ard) == [
+        "CARDIAC",
+        "  ANGINA",
+        "  PALPITATIONS",
+        "GASTRO",
+        "  NAUSEA",
+        "NERVOUS",
+        "  DIZZINESS",
+        "  HEADACHE",
+    ]
 
 
 # ── TLG-F19 ───────────────────────────────────────────────────────────────────

@@ -110,6 +110,10 @@ def _check_filter_field(value: Any, info: ValidationInfo) -> Any:
     return value
 
 
+#: ``Row.order_by`` value that sorts the levels by descending subject count.
+FREQUENCY_ORDER = "frequency"
+
+
 class Statistic(str, Enum):  # noqa: UP042
     """Statistics available for summary tables.
 
@@ -223,7 +227,10 @@ class Row(BaseModel):
             "A text order column raises ``SchemaError``: cast it first.  "
             "``None`` takes ``<field>N`` when the dataset has it (ADaMIG: "
             "AVISITN is the sort key of AVISIT), else the text order.  "
-            "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049)."
+            "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049).  "
+            "The word ``frequency`` is not a column: it sorts the levels by "
+            "the count of subjects in all columns of the table, largest "
+            "first, ties by text (the common AE shell for SOC and PT rows)."
         ),
     )
     decimals: dict[str, str] | None = Field(

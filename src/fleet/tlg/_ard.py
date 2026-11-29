@@ -35,6 +35,7 @@ from typing import Any
 import polars as pl
 
 from ._specs import (
+    FREQUENCY_ORDER,
     NO_CODING_LABEL,
     Column,
     GroupPool,
@@ -1166,15 +1167,26 @@ def _level_rows(
     with a non-missing value.  A level equal to *missing_label* sorts
     last within its parent.  A field with an order column in
     *order_cols* sorts on the minimum of that column within its parent
-    level (nulls last, ties by text), as SAS sorts BY AVISITN.
+    level (nulls last, ties by text), as SAS sorts BY AVISITN.  The
+    order ``"frequency"`` sorts on the count of subjects of the level in
+    all columns of the table, largest first, ties by text.
     """
     # Deduplicate for select/group_by: a row field may repeat or equal
     # group_col (e.g. a per-arm breakdown) — the lookup tuples below are
     # built from named rows, so duplicates stay consistent either way.
     select_fields = list(dict.fromkeys(fields))
     order_cols = {f: c for f, c in (order_cols or {}).items() if f in select_fields}
+    # Frequency order: the subjects of the level in the columns of the
+    # table, as a negative number so that the largest count sorts first.
+    n_subjects = pl.col("USUBJID").filter(pl.col(group_col).is_in(arms)).n_unique()
     keyed = frame.drop_nulls(subset=select_fields).with_columns(
-        pl.col(order_cols[f]).min().over(select_fields[: i + 1]).alias(f"__ord_{i}")
+        (
+            -n_subjects.cast(pl.Int64)
+            if order_cols[f] == FREQUENCY_ORDER
+            else pl.col(order_cols[f]).min()
+        )
+        .over(select_fields[: i + 1])
+        .alias(f"__ord_{i}")
         for i, f in enumerate(select_fields)
         if f in order_cols
     )
@@ -1417,6 +1429,7 @@ def summarize_ard(
             ``Row.filter_value``), e.g. ``["AEBODSYS", "AEDECOD"]``.
             Levels sort by ``Row.order_by``, else by ``<field>N`` when
             the dataset has it (AVISIT by AVISITN), else as text.
+            ``order_by="frequency"`` sorts by descending subject count.
             A text order column raises ``SchemaError``.
         stats: Statistics computed per arm × level.
         context: ARD context tag written to every row.
@@ -1504,7 +1517,11 @@ def summarize_ard(
             f"Row field(s) {absent_rows} are not in the analysis dataset. "
             f"Available: {sorted(df.columns)}"
         )
-    absent_order = [r.order_by for r in row_defs if r.order_by and r.order_by not in df.columns]
+    absent_order = [
+        r.order_by
+        for r in row_defs
+        if r.order_by and r.order_by != FREQUENCY_ORDER and r.order_by not in df.columns
+    ]
     if absent_order:
         raise SchemaError(
             f"Row order_by column(s) {absent_order} are not in the analysis dataset. "
@@ -1513,7 +1530,9 @@ def summarize_ard(
     order_cols = {}
     for r in row_defs:
         order_col = r.order_by or f"{r.field}N"
-        if order_col in df.columns:
+        if order_col == FREQUENCY_ORDER:
+            order_cols[r.field] = order_col
+        elif order_col in df.columns:
             dtype = df.schema[order_col]
             if not (dtype.is_numeric() or dtype.is_temporal()):
                 # A text AVISITN sorts Week 12 before Week 2 (ADR-0049).

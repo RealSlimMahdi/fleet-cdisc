@@ -10,6 +10,11 @@ All notable changes to Fleet are documented here.
   prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
   matches the `<0.1%` rule at the other end, so `100.0%` means all
   subjects. The ARD value does not change.
+- TLG-F17: `Row(field="AEBODSYS", order_by="frequency")` sorts the levels of
+  a row field by the count of subjects, largest first, as the common AE
+  shell does for SOC and PT rows. The count is over all columns of the
+  table, and a tie sorts by name. The default order stays by name
+  (ADR-0049).
 - TLG-F19: a `dataset_filter`, an `adsl_filter` or a header-row `filter`
   that names a column that is not in its frame raises `SchemaError`. The
   message names the spec field, the absent column and the columns that
