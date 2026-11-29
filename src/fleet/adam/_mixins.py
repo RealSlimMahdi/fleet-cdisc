@@ -879,10 +879,12 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             adsl = adsl.collect()
         if keep is not None:
             require_columns("merge_adsl(keep=...)", keep, adsl.columns, where="ADSL")
-            adsl = adsl.select(list(dict.fromkeys(keep + join_keys)))
+        # The checks come before the select, so a wrong by= gives the Fleet error.
         df = self.to_frame()
         require_columns("merge_adsl(by=...)", join_keys, df.columns, where="the pipeline")
         require_columns("merge_adsl(by=...)", join_keys, adsl.columns, where="ADSL")
+        if keep is not None:
+            adsl = adsl.select(list(dict.fromkeys(keep + join_keys)))
         refuse_key_types(
             "merge_adsl()",
             dict(df.schema),
@@ -929,7 +931,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         value is left out with a warning, unless *impute* states the SAP
         rule (admiral ``derive_vars_dt``).
         A numeric column raises, because the origin of a SAS date is a
-        guess; a ``pl.Date`` column gives a date-time for a ``*DTM`` target.
+        guess, and so does a column of another type that is not a date
+        (Boolean, ``pl.Time``).  A ``pl.Date`` column gives a date-time for
+        a ``*DTM`` target, a ``*DTM`` target is always ``pl.Datetime("us")``,
+        and a ``pl.Date`` or ``pl.Datetime`` column gives ISO 8601 text
+        (``2024-01-02``, ``2024-01-02T08:00:01``) for a ``*DTC`` target.
 
         Args:
             target: Name of the output date column.
@@ -1083,14 +1089,27 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             refuse_number(date_col, src.schema[date_col], verb=f"{verb}('{target}')")
             if impute is not None:
                 raise DerivationError(f"{verb}('{target}'): impute= reads --DTC text only.")
+            dtype = src.schema[date_col]
+            is_dtm = isinstance(dtype, pl.Datetime)
+            if not (is_dtm or dtype in (pl.Date, pl.Null)):
+                raise DerivationError(
+                    f"{verb}('{target}'): {date_col} is {dtype}, which is not a date. Give "
+                    "--DTC text, a pl.Date or a pl.Datetime column."
+                )
             col = pl.col(date_col)
-            if output == "dt" and isinstance(src.schema[date_col], pl.Datetime):
+            col = col.min() if agg_fn == "min" else col.max()
+            # The target decides the type: *DT a date, *DTM microseconds, *DTC ISO 8601 text.
+            if output == "dt":
                 col = col.cast(pl.Date)
-            elif output == "dtm" and src.schema[date_col] == pl.Date:
-                col = col.cast(pl.Datetime("us"))
-            agg_df = src.group_by(grps).agg(
-                (col.min() if agg_fn == "min" else col.max()).alias(target)
-            )
+            elif output == "dtm":
+                col = col.cast(pl.Datetime("us", dtype.time_zone if is_dtm else None))
+            elif is_dtm:
+                col = col.dt.to_string("%Y-%m-%dT%H:%M:%S")
+            elif dtype == pl.Date:
+                col = col.dt.to_string("%Y-%m-%d")
+            else:
+                col = col.cast(pl.String)
+            agg_df = src.group_by(grps).agg(col.alias(target))
             df = self.to_frame()
             refuse_shared_columns(f"{verb}()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
             df = df.join(agg_df, on=grps, how="left", nulls_equal=True)
@@ -1315,7 +1334,8 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 value raises.
             impute_time: Override for time-part imputation, separate from
                 *impute*: ``"first"``, ``"mid"``, ``"last"``, an
-                ``hh:mm:ss`` literal (admiral ``time_imputation``), or the
+                ``hh:mm:ss`` literal (admiral ``time_imputation``; ``hh:mm``
+                and a ``T`` in front, ``T12:00:00``, are accepted), or the
                 name of a ``pl.Time`` column.  Only relevant for DTM targets.
             highest: Maximum imputation ceiling (``"n"`` for none, ``"D"``,
                 ``"M"``, ``"h"``, ``"m"``, ``"s"``).  Rows that exceed the ceiling
@@ -1328,7 +1348,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 literal).  Applies only when the bound is inside the possible
                 range of the partial value; a complete date never changes.
                 Date (*DT) targets only.  A literal that is not a real date
-                (``2024-02-30``) raises.
+                (``2024-02-30``) raises.  A value of a bound column that is
+                not a complete date (``2024-01``) gives no bound for its
+                record, and one warning at collect.
             max_date: Upper bound for an imputed date, with the same rule.
 
         Returns:

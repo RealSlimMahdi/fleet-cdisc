@@ -291,7 +291,9 @@ class VaccineNamespace(SharedADaMVerbsMixin):
              (``"half"`` = ÷2, ``"lloq"`` = *lloq_col* itself).
            - Else if it holds ``">"`` → use the *uloq_col* value, or the
              number after ``">"`` when there is no *uloq_col*
-             (``">1280"`` gives 1280).
+             (``">1280"`` gives 1280, ``">1.28E3"`` gives 1280).  All the
+             text after the first ``">"`` must be one number: ``">1:1280"``,
+             ``">1,280"`` and ``">=1280"`` give null.
            - Otherwise → null.
         2. If *stresn_col* < *lloq_col* → use *lloq_col* × factor.
         3. If *uloq_col* present and *stresn_col* > *uloq_col* → use *uloq_col*.
@@ -356,14 +358,17 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         # STRESN missing: the sign may be anywhere in ORRES (" <10", "1:<10"), as
         # admiralvaccine str_detect(); "<" wins over ">", and with no ULOQ column
-        # the number after ">" is the value.
+        # all the text after the first ">" must be one number, as as.numeric():
+        # ">1:1280" and ">1,280" give null, not the first digits.
         missing_rule = pl.lit(None, dtype=pl.Float64)
         if orres_col:
             orres_str = pl.col(orres_col).cast(pl.Utf8)
             upper = (
                 pl.col(uloq_col)
                 if uloq_col
-                else orres_str.str.extract(r">=?\s*([0-9.]+)").cast(pl.Float64, strict=False)
+                else orres_str.str.extract(r"(?s)^.*?>(.*)$")
+                .str.strip_chars()
+                .cast(pl.Float64, strict=False)
             )
             missing_rule = (
                 pl.when(orres_str.str.contains("<", literal=True))

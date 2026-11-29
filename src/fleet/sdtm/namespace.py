@@ -211,15 +211,18 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 with no collected time gets the *TMF* flag ``H``.
             impute: Imputation strategy (DT/DTM only).
             impute_time: Time-part imputation override (DTM only):
-                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal,
-                or the name of a ``pl.Time`` column.
+                ``"first"``, ``"mid"``, ``"last"``, an ``hh:mm:ss`` literal
+                (``hh:mm`` and a ``T`` in front, ``T12:00:00``, are
+                accepted), or the name of a ``pl.Time`` column.
             highest: Imputation ceiling, as admiral ``highest_imputation``:
                 ``"n"``, ``"D"`` or ``"M"``, and on a DTM target also
                 ``"h"``, ``"m"`` and ``"s"``.  ``"Y"`` raises.
             flag: DTF/TMF flag control.
             min_date: Lower bound for an imputed date.  Applies only when
                 the bound is inside the possible range of the partial value;
-                a complete date never changes.  DT targets only.
+                a complete date never changes.  DT targets only.  A value
+                of a bound column that is not a complete date (``2024-01``)
+                gives no bound for its record, and one warning at collect.
             max_date: Upper bound for an imputed date, with the same rule.
             format: ``strptime`` layout of the raw text (DTC only), e.g.
                 ``"%m/%d/%Y"``.  Use ``%y`` for a two-digit year: it reads

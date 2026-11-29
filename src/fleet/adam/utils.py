@@ -579,7 +579,11 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
     A text column is read by ``date_part``, so a time part does not stop the
     cast; a date-time gives its date.  A date literal and ``None`` stay as
     they are.  A literal that is not a real date (``2024-02-30``) raises,
-    so a typing error in a cut-off date does not remove the bound.
+    so a typing error in a cut-off date does not remove the bound.  A value
+    of a text column that is not a complete date (``2024-01``, ``x``) gives
+    no bound for its record; the date engine gives one warning at collect
+    with the count and the first values (``warn_unread_bound``).  A blank or
+    null value gives no bound and no warning.
 
     Args:
         bound: A column name, a ``YYYY-MM-DD`` literal, or ``None``.
@@ -612,6 +616,42 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
 
         require_columns(verb, [bound], schema.names(), where="the frame")
     return to_day(pl.col(bound), schema.get(bound), verb=verb)
+
+
+def warn_unread_bound(value: pl.Expr, bound: pl.Expr, *, verb: str) -> pl.Expr:
+    """*value*, warning at collect where a bound column holds no complete date.
+
+    *bound* is the date expression of ``bound_day``.  Its column is read
+    again as text: a value that is not blank and gives no date (``2024-01``,
+    ``x``) is a problem.  The warning sits on the target, not on the bound,
+    because the engine reads the bound many times and the message must
+    come one time.
+
+    Args:
+        value: The target expression.
+        bound: The bound, as a ``pl.Date`` expression of one column.
+        verb: The verb call, quoted in the warning.
+
+    Returns:
+        pl.Expr: *value*, as ``pl.Date``.
+
+    Examples:
+        Warn on a partial RFSTDTC used as the lower bound::
+
+            astdt = warn_unread_bound(astdt, lower, verb="date('ASTDT', min_date=)")
+    """
+    name = bound.meta.root_names()[0]
+    given = pl.col(name).cast(pl.String).str.strip_chars().fill_null("") != ""
+    return warn_on_collect(
+        value,
+        given & bound.is_null(),
+        lambda n, shown: (
+            f"{verb}: {n} value(s) of {name} are not a complete date, for example {shown}. "
+            "The bound is not applied for these records."
+        ),
+        dtype=pl.Date,
+        shown=pl.col(name),
+    )
 
 
 def dtf_expr(source: str | pl.Expr, target: str = "DTF") -> pl.Expr:
@@ -874,11 +914,21 @@ def impute_dtc_to_datetime(
 def _whole_time(strategy: str) -> pl.Expr:
     """``hh:mm:ss`` for a value with no hour, from a strategy, a literal or a column.
 
-    ``_resolve_time`` returns a column name unchanged, so a column named
-    ``TIME`` is not read as the clock text ``IME``.
+    A literal is ``hh:mm`` or ``hh:mm:ss``, with or without a ``T`` in
+    front (``T12:00:00``).  ``_resolve_time`` returns a column name
+    unchanged, so a column named ``TIME`` is not read as the clock text
+    ``IME``.  A literal that is not a clock time (``25:00:00``) raises.
     """
-    if re.fullmatch(r"\d{2}:\d{2}:\d{2}", strategy):
-        return pl.lit(strategy)
+    literal = re.fullmatch(r"T?(\d{2}:\d{2})(:\d{2})?", strategy)
+    if literal:
+        clock = literal[1] + (literal[2] or ":00")
+        hour, minute, second = (int(part) for part in clock.split(":"))
+        if hour > 23 or minute > 59 or second > 59:
+            raise DerivationError(
+                f"impute_time='{strategy}' is not a clock time. Give hh from 00 to 23, and "
+                "mm and ss from 00 to 59."
+            )
+        return pl.lit(clock)
     suffix = _resolve_time(strategy)
     if suffix is not None and suffix != strategy:
         return pl.lit(suffix[1:])
@@ -1134,7 +1184,12 @@ def impute_and_flag(
         # Bounds move an imputed date only (admiral derive_vars_dt)
         if min_date is not None or max_date is not None:
             date_expr = _apply_bounds(source, date_expr, min_date, max_date)
-        exprs.append(warn_unread(source, target, date_expr, pl.Date).alias(target))
+        out = warn_unread(source, target, date_expr, pl.Date)
+        for label, bound in (("min_date", min_date), ("max_date", max_date)):
+            # A plain column is a pl.Date bound (bound_day): nothing to read.
+            if isinstance(bound, pl.Expr) and not bound.meta.is_column():
+                out = warn_unread_bound(out, bound, verb=f"date('{target}', {label}=)")
+        exprs.append(out.alias(target))
         if dtf_name is not None:
             exprs.append(pl.when(date_expr.is_not_null()).then(dtf_expr(source)).alias(dtf_name))
         return exprs
@@ -1166,7 +1221,9 @@ def literal_time_rows(
     A constant clock time that the program adds is an imputation of hours,
     minutes and seconds, so the *TMF* flag of these records is ``H``
     (ADaMIG 1.3 section 3.3.3; ADR-0045).  A record whose source already
-    holds a time keeps it, and its flag.
+    holds a time keeps it, and its flag.  This includes a source with the
+    hour only (``2024-03-16T10``): the hour is collected, so its flag is
+    ``M``, not ``H``.
 
     Args:
         schema: The schema of the frame.
@@ -1184,12 +1241,13 @@ def literal_time_rows(
             stamped = literal_time_rows(schema, source="AEENDTC", time="23:59:59",
                                         verb="date('AENDTM')")
     """
-    from fleet.core.dtc import has_time
+    from fleet.core.dtc import time_groups
     from fleet.sdtm.utils import TIME_LITERAL
 
     if time is None or time in schema or not TIME_LITERAL.match(time):
         return None
-    return ~has_time(source_text(source, schema.get(source), verb=verb)).fill_null(False)
+    text = source_text(source, schema.get(source), verb=verb)
+    return time_groups(text).struct.field("hour").is_null()
 
 
 def refuse_dtm_bounds(
