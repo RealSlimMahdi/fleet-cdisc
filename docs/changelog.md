@@ -69,6 +69,10 @@ All notable changes to Fleet are documented here.
   two blocks printed as one list, with `Missing` directly above
   `ADVERSE EVENT`. The counts do not change; the `variable_label` column of
   the ARD now holds the two labels.
+- TLG-F12: the default lab listing (`adlb.tlg.lb.l_listing()`) sorts by
+  `USUBJID`, `PARAM`, `AVISITN`, as SAS `BY USUBJID PARAM AVISITN`. Before,
+  it sorted by the `AVISIT` text, so Week 12 was before Week 2. A dataset
+  with no `AVISITN` sorts by `AVISIT` as before (ADR-0049).
 
 ### QC report of 9 November 2026: lineage and spec
 

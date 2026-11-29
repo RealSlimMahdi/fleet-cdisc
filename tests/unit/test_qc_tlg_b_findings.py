@@ -153,3 +153,34 @@ def test_default_disposition_table_has_a_heading_for_each_block() -> None:
         (1, "ADVERSE EVENT"),
         (1, "WITHDRAWAL BY SUBJECT"),
     ]
+
+
+# ── TLG-F12 ───────────────────────────────────────────────────────────────────
+
+_ADLB_F12 = pl.from_repr("""
+┌─────────┬──────┬─────────┬───────────┬─────────┬─────────┬──────┬────────┐
+│ USUBJID ┆ TRTA ┆ PARAMCD ┆ PARAM     ┆ AVISIT  ┆ AVISITN ┆ AVAL ┆ ANRIND │
+│ ---     ┆ ---  ┆ ---     ┆ ---       ┆ ---     ┆ ---     ┆ ---  ┆ ---    │
+│ str     ┆ str  ┆ str     ┆ str       ┆ str     ┆ i64     ┆ f64  ┆ str    │
+╞═════════╪══════╪═════════╪═══════════╪═════════╪═════════╪══════╪════════╡
+│ S01     ┆ A    ┆ ALT     ┆ ALT (U/L) ┆ Week 24 ┆ 24      ┆ 64.0 ┆ HIGH   │
+│ S01     ┆ A    ┆ ALT     ┆ ALT (U/L) ┆ Week 2  ┆ 2       ┆ 61.0 ┆ HIGH   │
+│ S01     ┆ A    ┆ ALT     ┆ ALT (U/L) ┆ Week 12 ┆ 12      ┆ 88.0 ┆ HIGH   │
+│ S01     ┆ A    ┆ ALT     ┆ ALT (U/L) ┆ Week 4  ┆ 4       ┆ 75.0 ┆ HIGH   │
+└─────────┴──────┴─────────┴───────────┴─────────┴─────────┴──────┴────────┘
+""")
+
+
+def test_default_lab_listing_sorts_the_visits_by_avisitn() -> None:
+    """TLG-F12: Week 2 is before Week 12 when the dataset has AVISITN."""
+    listing = _ADLB_F12.tlg.lb.l_listing()
+
+    assert listing["Analysis Visit"].to_list() == ["Week 2", "Week 4", "Week 12", "Week 24"]
+    assert listing["Result"].to_list() == [61.0, 75.0, 88.0, 64.0]
+
+
+def test_default_lab_listing_sorts_by_avisit_text_without_avisitn() -> None:
+    """TLG-F12: a dataset with no AVISITN keeps the sort by the AVISIT text."""
+    listing = _ADLB_F12.drop("AVISITN").tlg.lb.l_listing()
+
+    assert listing["Analysis Visit"].to_list() == ["Week 12", "Week 2", "Week 24", "Week 4"]

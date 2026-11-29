@@ -147,8 +147,11 @@ class LBListingSpec(TLGSpec):
         description="Ordered list of columns to include in the listing.",
     )
     sort_by: list[str] = Field(
-        default_factory=lambda: ["USUBJID", "PARAM", "AVISIT"],
-        description="Sort order applied before rendering.",
+        default_factory=lambda: ["USUBJID", "PARAM", "AVISITN"],
+        description=(
+            "Sort order applied before rendering. The default sorts the visits "
+            "by AVISITN, or by AVISIT as text when the dataset has no AVISITN."
+        ),
     )
     required_columns: list[str] = Field(
         default_factory=lambda: ["USUBJID", "TRTA", "PARAMCD", "AVAL", "ANRIND"],
@@ -696,6 +699,11 @@ class LBTLGNamespace(BuilderVerbsMixin):
         each column with its ``Column.format`` and keeps the requested
         columns.
 
+        The default sort is ``USUBJID``, ``PARAM``, ``AVISITN``, so
+        Week 2 is before Week 12 (SAS ``BY USUBJID PARAM AVISITN``).  A
+        dataset with no ``AVISITN`` sorts by ``AVISIT`` as text.  Two
+        records of one visit keep the input order.
+
         Args:
             spec: Optional ``LBListingSpec`` override.  If ``None``, the
                 default spec is used.
@@ -740,7 +748,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         prefilter = resolve_filter(spec.prefilter)
         if prefilter is not None:
             df = df.filter(prefilter)
-        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD"})
+        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD", "AVISITN": "AVISIT"})
 
     # ------------------------------------------------------------------ #
     # Pre-validation diagnostic                                            #
