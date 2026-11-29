@@ -437,7 +437,10 @@ meta = RenderMetadata(
 )
 model = ard_to_table_model(ard_custom, meta)
 html = render_html(model)
-html_path = Path("outputs/cdiscpilot01/ae_summary.html")
+# outputs/ is not in a new clone: make the folder in the repository root.
+out_dir = Path(__file__).resolve().parent.parent / "outputs" / "cdiscpilot01"
+out_dir.mkdir(parents=True, exist_ok=True)
+html_path = out_dir / "ae_summary.html"
 html_path.write_text(html, encoding="utf-8")
 print(f"   Written {len(html):,} chars → {html_path}")
 print(f"   Model: {len(model.columns)} columns, {len(model.rows)} display rows")
@@ -466,14 +469,14 @@ builder_html = (
     )
     .column_order(["Placebo", "Xanomeline Low Dose", "Xanomeline High Dose", "Total"])
     .to_html(
-        path="outputs/cdiscpilot01/ae_summary_builder.html",
+        path=out_dir / "ae_summary_builder.html",
         metadata=RenderMetadata(
             title="Table 14.3.1.1 (Builder)",
             subtitle="AE Summary — Safety Population",
         ),
     )
 )
-print(f"   Written {len(builder_html):,} chars → outputs/cdiscpilot01/ae_summary_builder.html")
+print(f"   Written {len(builder_html):,} chars → {out_dir / 'ae_summary_builder.html'}")
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -490,7 +493,7 @@ wrapper = """<!DOCTYPE html>
 </body></html>"""
 
 injected = render_html(model, html_wrapper=wrapper)
-injected_path = Path("outputs/cdiscpilot01/ae_summary_injected.html")
+injected_path = out_dir / "ae_summary_injected.html"
 injected_path.write_text(injected, encoding="utf-8")
 print(f"   Written {len(injected):,} chars → {injected_path}")
 print("   HTML was injected at {{table}} placeholder in wrapper template.")
@@ -516,7 +519,7 @@ try:
         .pools([GroupPool(label="Total", arms="*")])
         .column_order(["Placebo", "Xanomeline Low Dose", "Xanomeline High Dose", "Total"])
         .to_pptx(
-            "outputs/cdiscpilot01/ae_summary.pptx",
+            out_dir / "ae_summary.pptx",
             metadata=RenderMetadata(
                 title="Table 14.3.1.1",
                 subtitle="AE Summary — Safety Population",

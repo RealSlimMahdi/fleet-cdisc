@@ -4,7 +4,8 @@ Pharma-style RTF renderer — the de facto submission/QC format.
 Pure stdlib (no dependencies).  Conventions model r2rtf: Courier New
 9pt on landscape US Letter, a horizontal rule above and below the
 column-header row and below the last body row, and column headers
-repeated on every page.  By default the title goes in the Word page
+repeated on every page.  The count cells of a column are padded to one
+width, so the counts and the percentages are in one vertical line.  By default the title goes in the Word page
 header and the footnotes in the page footer (the SAS ODS RTF default);
 ``body_title=True`` writes them in the body at each page break (ODS RTF
 BODYTITLE).  The footer always holds ``Page X of Y`` as Word PAGE and
@@ -36,6 +37,7 @@ from ._models import (
     TableRow,
     _paginate,
     _paginate_listing,
+    count_cell_aligner,
 )
 
 # ── Page geometry (landscape US Letter, 1in margins, twips) ─────────── #
@@ -342,8 +344,11 @@ def render_rtf(
     aligns = [r"\ql"] + [r"\qc"] * len(model.columns)
     header_cells = [model.stub_label] + [col.display for col in model.columns]
 
+    # Courier New: count cells of one width keep the numbers in one line.
+    pad = count_cell_aligner(model)
+
     def row_cells(row: TableRow) -> list[str]:
-        return [row.label] + [row.cells.get(col.label, "") for col in model.columns]
+        return [row.label] + [pad(col.label, row.cells.get(col.label, "")) for col in model.columns]
 
     groups, budget = _page_budget(meta, header_cells, widths, body_title=body_title)
     pages = _paginate(

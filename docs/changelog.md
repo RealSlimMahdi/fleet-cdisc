@@ -4,6 +4,39 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: tables, listings and graphs
+
+- TLG-F16: a count cell whose percentage is below 100 but rounds to 100
+  prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
+  matches the `<0.1%` rule at the other end, so `100.0%` means all
+  subjects. The ARD value does not change.
+- TLG-F17: `Row(field="AEBODSYS", order_by="frequency")` sorts the levels of
+  a row field by the count of subjects, largest first, as the common AE
+  shell does for SOC and PT rows. The count is over all columns of the
+  table, and a tie sorts by name. The default order stays by name
+  (ADR-0049).
+- TLG-F18: `render_rtf` and `render_html` (and the PDF made from the
+  HTML) pad the count cells of a column to one width with non-breaking
+  spaces: `113 (94.2%)` above `  8 ( 6.7%)`. The counts and the decimal
+  points are then in one vertical line in the Courier font. Before, each
+  cell was centred on its own width. The table model and the ARD do not
+  change.
+- TLG-F19: a `dataset_filter`, an `adsl_filter` or a header-row `filter`
+  that names a column that is not in its frame raises `SchemaError`. The
+  message names the spec field, the absent column and the columns that
+  are there. Before, it was a raw Polars `ColumnNotFoundError`.
+- TLG-F20: a row order column (`AVISITN`, or `Row.order_by`) that is text
+  raises `SchemaError` and shows the cast. Before, a text AVISITN sorted
+  Week 12 before Week 2 with no message (ADR-0049).
+- TLG-F21: `df.tlg.lb.t_abnormal` raises `SchemaError` when ANRIND has a
+  code that is not in `low_values`, not in `high_values` and not a normal
+  code (`NORMAL`, `N`, blank). Before, it stopped only when no code was in
+  a list: with `HIGH` and `H` in the data, the subjects with `H` were not
+  counted and there was no message.
+- TLG-F22: `examples/tlg_ae_example.py` makes the folder
+  `outputs/cdiscpilot01` before it writes, so it runs in a new clone and
+  from any working folder.
+
 ### QC report of 9 November 2026: dates, ADSL and OCCDS
 
 - DATE-F01: `treatment_emergent` raises `DerivationError` when a text

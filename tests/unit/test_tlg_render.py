@@ -158,6 +158,12 @@ class TestMergeNPct:
         # display precision → sub-threshold form (E5), never "(  0%)".
         assert _merge_n_pct("1", "0.0") == "1 (<0.1%)"
 
+    def test_pct_below_100_that_rounds_to_100(self) -> None:
+        """TLG-F16: 2999/3000 = 99.97% prints >99.9%, so 100.0% means all subjects."""
+        assert _merge_n_pct("2999", "100.0", 99.9667) == "2999 (>99.9%)"
+        assert _merge_n_pct("3000", "100.0", 100.0) == "3000 (100.0%)"
+        assert _merge_n_pct("2999", "100", 99.9667) == "2999 (>99%)"
+
 
 # ================================================================== #
 # ard_to_table_model — Phase 2                                        #

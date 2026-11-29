@@ -57,6 +57,39 @@ def resolve_filter(value: Any) -> pl.Expr | None:
     )
 
 
+def check_filter_columns(
+    expr: pl.Expr | None, columns: Iterable[str], *, field: str, frame: str
+) -> None:
+    """Raise ``SchemaError`` when a filter names a column that is not in its frame.
+
+    Polars would stop with a ``ColumnNotFoundError`` that does not name the
+    spec field; this message names the field, the absent columns and the
+    columns that are there.
+
+    Args:
+        expr: The resolved filter, or ``None`` (no check).
+        columns: The columns of the frame the filter applies to.
+        field: The spec field that holds the filter, as the message shows it.
+        frame: The frame the filter applies to, as the message shows it.
+
+    Raises:
+        SchemaError: When a column of the filter is not in *columns*.
+
+    Examples:
+        ``check_filter_columns(expr, adae.columns, field="dataset_filter",
+        frame="the analysis dataset")``
+    """
+    if expr is None:
+        return
+    available = list(columns)
+    absent = [c for c in dict.fromkeys(expr.meta.root_names()) if c not in available]
+    if absent:
+        raise SchemaError(
+            f"{field} names column(s) {absent} that are not in {frame}. "
+            f"Available: {sorted(available)}"
+        )
+
+
 def _check_filter_field(value: Any, info: ValidationInfo) -> Any:
     """Shared Pydantic validator body for filter-carrying spec fields.
 
@@ -75,6 +108,10 @@ def _check_filter_field(value: Any, info: ValidationInfo) -> Any:
             '\'pl.col("SAFFL") == "Y"\'.'
         ) from exc
     return value
+
+
+#: ``Row.order_by`` value that sorts the levels by descending subject count.
+FREQUENCY_ORDER = "frequency"
 
 
 class Statistic(str, Enum):  # noqa: UP042
@@ -187,9 +224,13 @@ class Row(BaseModel):
             "Numeric column that orders the levels of *field* (e.g. "
             "``AVISITN`` for ``AVISIT``): each level sorts on the minimum "
             "of the column within its parent, nulls last, ties by text.  "
+            "A text order column raises ``SchemaError``: cast it first.  "
             "``None`` takes ``<field>N`` when the dataset has it (ADaMIG: "
             "AVISITN is the sort key of AVISIT), else the text order.  "
-            "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049)."
+            "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049).  "
+            "The word ``frequency`` is not a column: it sorts the levels by "
+            "the count of subjects in all columns of the table, largest "
+            "first, ties by text (the common AE shell for SOC and PT rows)."
         ),
     )
     decimals: dict[str, str] | None = Field(

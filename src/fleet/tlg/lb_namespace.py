@@ -37,6 +37,7 @@ from ._specs import (
     TLGSpec,
     _check_filter_field,
     change_from_baseline_prefilter,
+    check_filter_columns,
     resolve_filter,
 )
 
@@ -248,16 +249,21 @@ _NORMAL_CODES = frozenset({"", "NORMAL", "N"})
 
 
 def _check_anrind_codes(post: pl.DataFrame, spec: LBAbnormalSpec) -> None:
-    """Raise when ANRIND has abnormal codes that no direction names."""
+    """Raise when ANRIND has a code that no direction names.
+
+    One unknown code is enough: a record with that code would count as
+    not abnormal, and the count of its direction would be too low.
+    """
     present = set(post["__anrind"].drop_nulls().str.strip_chars().unique().to_list())
-    present -= _NORMAL_CODES
     levels = {v.upper() for v in [*spec.low_values, *spec.high_values]}
-    if present and not present & levels:
+    unknown = sorted(present - _NORMAL_CODES - levels)
+    if unknown:
         raise SchemaError(
-            f"ANRIND has codes {sorted(present)} and none is in low_values "
-            f"{spec.low_values} or high_values {spec.high_values}. Set them in the "
-            "spec: LBAbnormalSpec(low_values=['L'], high_values=['H']), or the "
-            "low_values and high_values keys of the YAML spec."
+            f"ANRIND has codes {unknown} that are not in low_values {spec.low_values}, "
+            f"high_values {spec.high_values} or the normal codes {sorted(_NORMAL_CODES)}. "
+            "Add each code to low_values or high_values in the spec: "
+            "LBAbnormalSpec(low_values=['L'], high_values=['H']), or the low_values and "
+            "high_values keys of the YAML spec."
         )
 
 
@@ -496,8 +502,9 @@ class LBTLGNamespace(BuilderVerbsMixin):
         The directions read ``spec.low_values`` and ``spec.high_values``
         (default ``LOW``/``LOW LOW`` and ``HIGH``/``HIGH HIGH``), in any
         case.  When ANRIND holds other codes, such as ``H`` and ``L``,
-        set them in the spec; the table stops when no code of the data
-        is in either list.  An arm with no analysis record keeps its
+        set them in the spec; the table stops when a code of the data
+        is in no list and is not a normal code (``NORMAL``, ``N`` or
+        blank).  An arm with no analysis record keeps its
         column with N=0, as in ``t_summary``.
 
         Args:
@@ -509,8 +516,8 @@ class LBTLGNamespace(BuilderVerbsMixin):
             pl.DataFrame: ARD in the {cards} long layout.
 
         Raises:
-            SchemaError: If ANRIND holds abnormal codes and none of them
-                is in ``low_values`` or ``high_values``.
+            SchemaError: If ANRIND holds a code that is not a normal code
+                and is not in ``low_values`` or ``high_values``.
 
         Examples:
             ADSL arm in TRT01A::
@@ -710,6 +717,9 @@ class LBTLGNamespace(BuilderVerbsMixin):
 
         df = self._df
         dataset_filter = resolve_filter(spec.dataset_filter)
+        check_filter_columns(
+            dataset_filter, df.columns, field="dataset_filter", frame="the analysis dataset"
+        )
         if dataset_filter is not None:
             df = df.filter(dataset_filter)
         prefilter = resolve_filter(spec.prefilter)
