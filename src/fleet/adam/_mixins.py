@@ -1328,7 +1328,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 literal).  Applies only when the bound is inside the possible
                 range of the partial value; a complete date never changes.
                 Date (*DT) targets only.  A literal that is not a real date
-                (``2024-02-30``) raises.
+                (``2024-02-30``) raises.  A value of a bound column that is
+                not a complete date (``2024-01``) gives no bound for its
+                record, and one warning at collect.
             max_date: Upper bound for an imputed date, with the same rule.
 
         Returns:

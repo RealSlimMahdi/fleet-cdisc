@@ -219,7 +219,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             flag: DTF/TMF flag control.
             min_date: Lower bound for an imputed date.  Applies only when
                 the bound is inside the possible range of the partial value;
-                a complete date never changes.  DT targets only.
+                a complete date never changes.  DT targets only.  A value
+                of a bound column that is not a complete date (``2024-01``)
+                gives no bound for its record, and one warning at collect.
             max_date: Upper bound for an imputed date, with the same rule.
             format: ``strptime`` layout of the raw text (DTC only), e.g.
                 ``"%m/%d/%Y"``.  Use ``%y`` for a two-digit year: it reads

@@ -579,7 +579,11 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
     A text column is read by ``date_part``, so a time part does not stop the
     cast; a date-time gives its date.  A date literal and ``None`` stay as
     they are.  A literal that is not a real date (``2024-02-30``) raises,
-    so a typing error in a cut-off date does not remove the bound.
+    so a typing error in a cut-off date does not remove the bound.  A value
+    of a text column that is not a complete date (``2024-01``, ``x``) gives
+    no bound for its record; the date engine gives one warning at collect
+    with the count and the first values (``warn_unread_bound``).  A blank or
+    null value gives no bound and no warning.
 
     Args:
         bound: A column name, a ``YYYY-MM-DD`` literal, or ``None``.
@@ -612,6 +616,42 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
 
         require_columns(verb, [bound], schema.names(), where="the frame")
     return to_day(pl.col(bound), schema.get(bound), verb=verb)
+
+
+def warn_unread_bound(value: pl.Expr, bound: pl.Expr, *, verb: str) -> pl.Expr:
+    """*value*, warning at collect where a bound column holds no complete date.
+
+    *bound* is the date expression of ``bound_day``.  Its column is read
+    again as text: a value that is not blank and gives no date (``2024-01``,
+    ``x``) is a problem.  The warning sits on the target, not on the bound,
+    because the engine reads the bound many times and the message must
+    come one time.
+
+    Args:
+        value: The target expression.
+        bound: The bound, as a ``pl.Date`` expression of one column.
+        verb: The verb call, quoted in the warning.
+
+    Returns:
+        pl.Expr: *value*, as ``pl.Date``.
+
+    Examples:
+        Warn on a partial RFSTDTC used as the lower bound::
+
+            astdt = warn_unread_bound(astdt, lower, verb="date('ASTDT', min_date=)")
+    """
+    name = bound.meta.root_names()[0]
+    given = pl.col(name).cast(pl.String).str.strip_chars().fill_null("") != ""
+    return warn_on_collect(
+        value,
+        given & bound.is_null(),
+        lambda n, shown: (
+            f"{verb}: {n} value(s) of {name} are not a complete date, for example {shown}. "
+            "The bound is not applied for these records."
+        ),
+        dtype=pl.Date,
+        shown=pl.col(name),
+    )
 
 
 def dtf_expr(source: str | pl.Expr, target: str = "DTF") -> pl.Expr:
@@ -1134,7 +1174,12 @@ def impute_and_flag(
         # Bounds move an imputed date only (admiral derive_vars_dt)
         if min_date is not None or max_date is not None:
             date_expr = _apply_bounds(source, date_expr, min_date, max_date)
-        exprs.append(warn_unread(source, target, date_expr, pl.Date).alias(target))
+        out = warn_unread(source, target, date_expr, pl.Date)
+        for label, bound in (("min_date", min_date), ("max_date", max_date)):
+            # A plain column is a pl.Date bound (bound_day): nothing to read.
+            if isinstance(bound, pl.Expr) and not bound.meta.is_column():
+                out = warn_unread_bound(out, bound, verb=f"date('{target}', {label}=)")
+        exprs.append(out.alias(target))
         if dtf_name is not None:
             exprs.append(pl.when(date_expr.is_not_null()).then(dtf_expr(source)).alias(dtf_name))
         return exprs

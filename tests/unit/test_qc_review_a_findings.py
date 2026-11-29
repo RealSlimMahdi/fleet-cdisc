@@ -5,6 +5,9 @@ Each test names the finding ID of the fix that it repairs.
 
 from __future__ import annotations
 
+import datetime as dt
+import warnings
+
 import polars as pl
 import pytest
 
@@ -69,3 +72,49 @@ def test_date_f09_literal_time_keeps_the_flag_of_a_collected_hour(namespace):
         "10:30:15",
     ]
     assert out["AENTMF"].to_list() == ["H", "M", "S", None]
+
+
+# ── DATE-F14 (bounds) ─────────────────────────────────────────────────────────
+
+_AE_F14 = pl.from_repr("""
+┌─────────┬────────────┐
+│ AESTDTC ┆ RFSTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ 2024-01 ┆ 2024-01-10 │
+│ 2024-01 ┆ 2024-01    │
+│ 2024-01 ┆ x          │
+│ 2024-01 ┆            │
+│ 2024-01 ┆ null       │
+└─────────┴────────────┘
+""")
+
+
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+@pytest.mark.parametrize("bound", ["min_date", "max_date"])
+def test_date_f14_partial_bound_gives_one_warning(namespace, bound):
+    """DATE-F14: a bound value that is not a complete date gives one warning at collect."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        chain = getattr(_AE_F14, namespace).date("ASTDT", source="AESTDTC", **{bound: "RFSTDTC"})
+        assert caught == []  # the chain is lazy: no message before collect
+        out = chain.to_frame()
+    messages = [str(w.message) for w in caught]
+    assert len(messages) == 1
+    assert f"date('ASTDT', {bound}=): 2 value(s) of RFSTDTC" in messages[0]
+    assert "['2024-01', 'x']" in messages[0]
+    first = dt.date(2024, 1, 10) if bound == "min_date" else dt.date(2024, 1, 1)
+    assert out["ASTDT"].to_list() == [first] + [dt.date(2024, 1, 1)] * 4
+
+
+def test_date_f14_blank_or_null_bound_gives_no_warning():
+    """DATE-F14: a blank or null bound, and a ``pl.Date`` bound, give no warning."""
+    frame = _AE_F14.filter(pl.col("RFSTDTC").fill_null("").is_in(["2024-01-10", "", " "]))
+    assert frame.height == 3
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        frame.adam.date("ASTDT", source="AESTDTC", min_date="RFSTDTC").to_frame()
+        frame.with_columns(pl.col("RFSTDTC").str.to_date(strict=False)).adam.date(
+            "ASTDT", source="AESTDTC", min_date="RFSTDTC"
+        ).to_frame()
