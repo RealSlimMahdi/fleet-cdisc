@@ -330,9 +330,11 @@ All notable changes to Fleet are documented here.
 - SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
   impossible bound, or with no `start`, `end` or `epoch`, and names an absent
   `date_col`. Before, a partial bound gave a null EPOCH on each row.
-- SDTM-F18: `condition_add` stops when `then_value` is text for a numeric
-  target, or a number for a text target. `notsubmitted` keeps the type of an
-  existing column and gives text for a new one. `element_boundaries` with no
+- SDTM-F18: `condition_add` stops when the type of the target cannot hold
+  `then_value`: text for a numeric or a date target, a number for a text
+  target, `89.5` for an integer target. A target of type `Null` takes the type
+  of the value. `notsubmitted` keeps the type of an existing column and gives
+  text for a new one or for one of type `Null`. `element_boundaries` with no
   milestone and `epoch_assign` with no range give text columns. Before, the
   type changed, or was `Null`, with no message.
 

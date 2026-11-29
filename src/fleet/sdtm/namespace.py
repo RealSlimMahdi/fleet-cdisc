@@ -785,9 +785,13 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 ``.to_frame()`` to materialise.
 
         Raises:
-            DerivationError: When *target* exists and *then_value* is text
-                for a numeric *target*, or a number for a text *target*.
-                The type of a column does not change with no message.
+            DerivationError: When *target* exists and its type cannot hold
+                *then_value*: text for a numeric or a date *target*, a
+                number for a text *target*, ``89.5`` for an integer
+                *target*.  The type of a column does not change with no
+                message.  A *target* of type ``Null`` (all null, made with
+                ``pl.lit(None)``) has no type yet and takes the type of
+                *then_value*.
 
         References:
             SAS ``if AGE > 89 then AGE = ">89";`` on a numeric AGE gives a
@@ -809,12 +813,26 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         cond_expr = condition if isinstance(condition, pl.Expr) else parse_expression(condition)
         schema = self._lazy.collect_schema()
-        if target in schema and then_value is not None and not isinstance(then_value, pl.Expr):
-            old, new = schema[target], pl.select(pl.lit(then_value)).dtypes[0]
-            if old.is_numeric() != new.is_numeric():
+        # A target of dtype Null (all null, no type yet) takes the type of the value.
+        typed = target in schema and schema[target] != pl.Null
+        if typed and then_value is not None and not isinstance(then_value, pl.Expr):
+            old = schema[target]
+            new = pl.select(pl.lit(then_value)).dtypes[0]
+            try:
+                # The type that the column gets: it must be the type that it has.
+                merged = (
+                    pl.LazyFrame(schema={target: old})
+                    .select(pl.when(False).then(pl.lit(then_value)).otherwise(pl.col(target)))
+                    .collect()
+                    .dtypes[0]
+                )
+            except pl.exceptions.PolarsError:
+                merged = None
+            if merged != old or old.is_numeric() != new.is_numeric():
                 raise DerivationError(
                     f"condition_add('{target}'): {target} is {old} and then_value is "
-                    f"{type(then_value).__name__}. Use a new target, or cast {target} first."
+                    f"{type(then_value).__name__} ({then_value!r}), which {old} cannot hold. "
+                    f"Give a value of that type, use a new target, or cast {target} first."
                 )
         current = pl.col(target) if target in schema else pl.lit(None)
         expr = pl.when(cond_expr).then(pl.lit(then_value)).otherwise(current).alias(target)
@@ -1032,7 +1050,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         the SDTM submission.
 
         An existing column keeps its type; a new column is text.  A column
-        of type ``Null`` has no SAS type, so it is never written.
+        of type ``Null`` has no SAS type, so it is never written: an
+        existing column of type ``Null`` becomes text.
 
         Args:
             *targets: One or more variable names to null out.
@@ -1053,7 +1072,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         schema = self._lazy.collect_schema()
         # Keep the type of an existing column; a new column is text (SDTM-F18).
-        exprs = [pl.lit(None, dtype=schema.get(t, pl.String)).alias(t) for t in targets]
+        exprs = [
+            pl.lit(None, dtype=pl.String if schema.get(t, pl.Null) == pl.Null else schema[t]).alias(
+                t
+            )
+            for t in targets
+        ]
         return self._chain(*exprs, verb="notsubmitted")
 
     # ------------------------------------------------------------------ #

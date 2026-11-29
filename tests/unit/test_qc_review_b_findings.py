@@ -158,3 +158,50 @@ def test_bds_f13_set_values_to_names_a_value_the_column_type_cannot_hold():
     # A value that fits keeps the column type.
     out = int8.adam.derive_param(**_BMI, set_values_to={"PARAMCD": "BMI", "PARAMN": 3})
     assert out.to_frame().schema["PARAMN"] == pl.Int8
+
+
+def _dm_typed() -> pl.DataFrame:
+    """DM with an integer AGE, a Date BRTHDT and an all-null column of dtype Null."""
+    dm = pl.from_repr("""\
+┌─────────┬─────┬────────────┬───────┐
+│ USUBJID ┆ AGE ┆ BRTHDT     ┆ ARMCD │
+│ ---     ┆ --- ┆ ---        ┆ ---   │
+│ str     ┆ i64 ┆ date       ┆ str   │
+╞═════════╪═════╪════════════╪═══════╡
+│ 1001    ┆ 90  ┆ 1930-01-01 ┆ A     │
+│ 1002    ┆ 40  ┆ 1980-01-01 ┆ B     │
+└─────────┴─────┴────────────┴───────┘
+""")
+    return dm.with_columns(pl.lit(None).alias("AGEGR1N"))
+
+
+@pytest.mark.parametrize(
+    ("target", "then_value"),
+    [("BRTHDT", "x"), ("AGE", 89.5), ("ARMCD", 1), ("AGE", ">89")],
+)
+def test_sdtm_f18_condition_add_stops_when_the_target_type_cannot_hold_the_value(
+    target, then_value
+):
+    """SDTM-F18: text for a Date column or 89.5 for an integer column stops; no type changes."""
+    with pytest.raises(DerivationError, match=rf"condition_add\('{target}'\).*cannot hold"):
+        _dm_typed().sdtm.condition_add(target, condition=pl.col("AGE") > 89, then_value=then_value)
+
+
+def test_sdtm_f18_condition_add_keeps_the_type_and_fills_a_null_typed_column():
+    """SDTM-F18: a value of the target type runs, and a target of dtype Null takes the value."""
+    dm = _dm_typed()
+    over_89 = pl.col("AGE") > 89
+
+    age = dm.sdtm.condition_add("AGE", condition=over_89, then_value=89).to_frame()
+    assert age.schema["AGE"] == pl.Int64
+    assert age["AGE"].to_list() == [89, 40]
+
+    grp = dm.sdtm.condition_add("AGEGR1N", condition=over_89, then_value=1).to_frame()
+    assert grp["AGEGR1N"].to_list() == [1, None]
+
+
+def test_sdtm_f18_notsubmitted_gives_text_for_a_column_of_dtype_null():
+    """SDTM-F18: notsubmitted leaves no column of dtype Null; a typed column keeps its type."""
+    out = _dm_typed().sdtm.notsubmitted("AGEGR1N", "AGE").to_frame()
+    assert out.schema["AGEGR1N"] == pl.String
+    assert out.schema["AGE"] == pl.Int64
