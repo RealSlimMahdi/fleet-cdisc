@@ -8,6 +8,7 @@ PARAM/AVISIT) and LBL01 (laboratory abnormalities listing) templates.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, ClassVar
 
 import polars as pl
@@ -147,8 +148,11 @@ class LBListingSpec(TLGSpec):
         description="Ordered list of columns to include in the listing.",
     )
     sort_by: list[str] = Field(
-        default_factory=lambda: ["USUBJID", "PARAM", "AVISIT"],
-        description="Sort order applied before rendering.",
+        default_factory=lambda: ["USUBJID", "PARAM", "AVISITN"],
+        description=(
+            "Sort order applied before rendering. The default sorts the visits "
+            "by AVISITN, or by AVISIT as text when the dataset has no AVISITN."
+        ),
     )
     required_columns: list[str] = Field(
         default_factory=lambda: ["USUBJID", "TRTA", "PARAMCD", "AVAL", "ANRIND"],
@@ -397,6 +401,12 @@ class LBTLGNamespace(BuilderVerbsMixin):
         and not the ``ABLFL`` record); subjects without a baseline
         indicator are excluded.
 
+        A subject with a low and a high post-baseline value counts once,
+        at the higher rank, so the other direction is in no cell.  The
+        call gives one ``UserWarning`` with the number of such
+        subject-parameter pairs.  The direction is read from the text of
+        the code (``LOW``, ``HIGH``); other codes give no warning.
+
         Percentages are intentionally not emitted: the correct
         denominator is subjects with both a baseline and a post-baseline
         result per parameter, which needs per-cell denominator support
@@ -443,6 +453,24 @@ class LBTLGNamespace(BuilderVerbsMixin):
         # The dataset filter must bite before the worst-case reduction:
         # a filtered-out record must not decide a subject's worst level.
         post = prepare_frame(self._df, spec).filter(pl.col("ANRIND").is_not_null())
+        # Low and high are two directions: say when one of them is hidden.
+        low = [v for v in spec.anrind_order if "LOW" in v.upper()]
+        high = [v for v in spec.anrind_order if "HIGH" in v.upper()]
+        both = (
+            post.group_by("USUBJID", group_col, "PARAMCD")
+            .agg(
+                pl.col("ANRIND").cast(pl.Utf8).is_in(low).any().alias("__low"),
+                pl.col("ANRIND").cast(pl.Utf8).is_in(high).any().alias("__high"),
+            )
+            .filter(pl.col("__low") & pl.col("__high"))
+        )
+        if both.height:
+            warnings.warn(
+                f"{both.height} subject-parameter pair(s) have a low and a high "
+                "post-baseline value; each counts once, at the higher rank of anrind_order.",
+                UserWarning,
+                stacklevel=2,
+            )
         worst = worst_case(
             post,
             by=["USUBJID", group_col, "PARAMCD"],
@@ -678,6 +706,11 @@ class LBTLGNamespace(BuilderVerbsMixin):
         each column with its ``Column.format`` and keeps the requested
         columns.
 
+        The default sort is ``USUBJID``, ``PARAM``, ``AVISITN``, so
+        Week 2 is before Week 12 (SAS ``BY USUBJID PARAM AVISITN``).  A
+        dataset with no ``AVISITN`` sorts by ``AVISIT`` as text.  Two
+        records of one visit keep the input order.
+
         Args:
             spec: Optional ``LBListingSpec`` override.  If ``None``, the
                 default spec is used.
@@ -725,7 +758,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         prefilter = resolve_filter(spec.prefilter)
         if prefilter is not None:
             df = df.filter(prefilter)
-        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD"})
+        return listing_frame(df, spec, fallback={"PARAM": "PARAMCD", "AVISITN": "AVISIT"})
 
     # ------------------------------------------------------------------ #
     # Pre-validation diagnostic                                            #

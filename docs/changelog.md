@@ -6,6 +6,44 @@ All notable changes to Fleet are documented here.
 
 ### QC report of 9 November 2026: tables, listings and graphs
 
+- TLG-F09: a worst-case table (`t_severity`, `t_grade`, `t_relationship`)
+  prints the levels of the ranked field in the order of the spec
+  (`severity_order=["Mild", "Moderate", "Severe", "Life-threatening"]`).
+  Before, the levels printed as text, so `Life-threatening` was above
+  `Mild`. An order column (`AESEVN` or `Row.order_by`) still wins. The
+  counts do not change (ADR-0049).
+- TLG-F10: `t_shift` gives one `UserWarning` when a subject has a low and
+  a high post-baseline value of one parameter. The warning gives the number
+  of subject-parameter pairs. Such a subject counts once, at the higher
+  rank of `anrind_order` (`NORMAL to HIGH`), so the low value is in no
+  cell. Before, the table gave no sign of this. The cells do not change.
+- TLG-F11: the default disposition table (`adsl.tlg.ds.t_summary()`)
+  prints the heading `End of Study Status` above the EOSSTT rows and the
+  heading `Reason for Discontinuation` above the DCSREAS rows. Before, the
+  two blocks printed as one list, with `Missing` directly above
+  `ADVERSE EVENT`. The counts do not change; the `variable_label` column of
+  the ARD now holds the two labels.
+- TLG-F12: the default lab listing (`adlb.tlg.lb.l_listing()`) sorts by
+  `USUBJID`, `PARAM`, `AVISITN`, as SAS `BY USUBJID PARAM AVISITN`. Before,
+  it sorted by the `AVISIT` text, so Week 12 was before Week 2. A dataset
+  with no `AVISITN` sorts by `AVISIT` as before (ADR-0049).
+- TLG-F13: the uncoded rule of the AE, CM and MH tables reads a blank
+  coding term (AEBODSYS and AEDECOD equal to `""`, as in a CSV file) as a
+  null term. The event counts in the row `No Coding Available`. Before, it
+  made a row with an empty label. An Enum coding column with a null term
+  gets `No Coding Available` as its last category; before, the event was
+  in no row (ADR-0038).
+- TLG-F14: a pool whose label is equal to an arm name
+  (`GroupPool(label="B", arms=["A", "B"])`) raises `SchemaError` with the
+  label and the arm column. Before, the pool replaced the column of arm B,
+  so the header `B (N=4)` did not agree with ADSL (2 subjects in arm B). A
+  label that two pools use raises also.
+- TLG-F15: an arm that the population filter empties has no column. With
+  `adsl_filter='pl.col("SAFFL") == "Y"'`, a table no longer prints
+  `Screen Failure (N=0)`, as SAS `where saffl = 'Y'` gives. An INFO note
+  on the `fleet` logger names the arm. The arm keeps its column with N=0
+  when the arm column is an Enum or when `column_order` names it
+  (ADR-0016, ADR-0049).
 - TLG-F16: a count cell whose percentage is below 100 but rounds to 100
   prints `>99.9%` (for example `2999 (>99.9%)` in an arm of 3000). It
   matches the `<0.1%` rule at the other end, so `100.0%` means all

@@ -10,7 +10,7 @@ We decided to exclude a null arm with a warning, and to count a null category in
 ## The decision
 
 - **A null arm is in no column.** `compute_big_n` leaves the subjects out of every N, a `"*"` pool included, and raises one `UserWarning` that names the arm column, the count and up to five USUBJIDs. This is the nearest to SAS: PROC FREQ leaves out a missing class level and prints a frequency-missing count. A `"*"` pool pools every arm present; a null is not an arm.
-- **A null category counts in a "Missing" row**, last in its block, only when a null exists. The percent base is big N. A blank string counts as null, so an XPT file and a Parquet file give the same table.
+- **A null category counts in a "Missing" row**, last in its block, only when a null exists. The percent base is big N. A blank string counts as null, so an XPT file and a Parquet file give the same table. The uncoded rule (`uncoded`, "No Coding Available") reads a blank coding term in the same way (QC finding TLG-F13).
 - **The rule is a spec field, `missing: MissingLevel(columns, label)`**, with a default per template, not per row: DM (SEX, AGEGR1, RACE, ETHNIC), AET03, AET04 and the relationship table (the ranked level), DST01 (EOSSTT), ENT01 (SITEID), PDT01 (DVDECOD). DCSREAS (completers), DTHCAT (it has "Unknown"), PARAMCD and AVISIT get no Missing row. The builder verb is `.missing()`.
 - **`missing: null` switches the rule off. `label: null` adds no row**: the count goes to the ARD `warning` column of that variable, with one `UserWarning`.
 - **In a worst-case table a ranked value beats a null.** A subject with MILD and a null intensity counts under MILD; a subject with only a null counts under Missing.

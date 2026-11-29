@@ -791,24 +791,39 @@ def fill_uncoded(
     columns: Sequence[str],
     label: str = NO_CODING_LABEL,
 ) -> pl.DataFrame:
-    """Fill null coding columns with an explicit level.
+    """Fill null or blank coding columns with an explicit level.
 
     GDSR templates recode missing MedDRA/ATC terms to a visible
     ``"No Coding Available"`` row instead of dropping the records — a
     subject whose only events are uncoded must still be counted.
 
+    A blank string (the SAS missing character value) counts as null, so
+    a CSV file and an XPT file give the same table (ADR-0038).  An Enum
+    column keeps its category order and gets *label* as its last
+    category.
+
     Args:
         df: The analysis DataFrame.
         columns: Coding columns to fill; names absent from *df* are skipped.
-        label: Replacement level for nulls.
+        label: Replacement level for nulls and blanks.
 
     Returns:
-        pl.DataFrame: *df* with nulls in the given columns filled.
+        pl.DataFrame: *df* with nulls and blanks in the given columns filled.
     """
     present = [c for c in columns if c in df.columns]
     if not present:
         return df
-    return df.with_columns(pl.col(c).fill_null(label) for c in present)
+
+    def _fill(c: str) -> pl.Expr:
+        text = pl.col(c).cast(pl.Utf8)
+        blank = text.is_null() | (text.str.strip_chars() == "")
+        filled = pl.when(blank).then(pl.lit(label)).otherwise(text)
+        dtype = df.schema[c]
+        if isinstance(dtype, pl.Enum):
+            dtype = pl.Enum(list(dict.fromkeys([*dtype.categories.to_list(), label])))
+        return filled.cast(dtype).alias(c)
+
+    return df.with_columns(_fill(c) for c in present)
 
 
 def check_rank_values(
@@ -1099,7 +1114,12 @@ def _validate_pool_arms(
     group_col: str,
     source: str,
 ) -> None:
-    """Raise if any pool references an arm outside *valid_arms*."""
+    """Raise if a pool names an unknown arm or has a label that is in use.
+
+    A pool is a new column.  A label equal to an arm of *valid_arms*
+    would replace the column of that arm, and a label used by two pools
+    would merge them, so the two cases raise.
+    """
     for pool in pools:
         if pool.arms == "*":
             continue
@@ -1109,6 +1129,18 @@ def _validate_pool_arms(
                 f"Pool '{pool.label}' references arm(s) {missing} not present "
                 f"in {source} ({group_col} values: {sorted(valid_arms)})"
             )
+    labels = [p.label for p in pools]
+    clash = sorted(set(labels) & valid_arms)
+    if clash:
+        raise SchemaError(
+            f"Pool label {clash[0]!r} is also an arm of {group_col} in {source}. "
+            "Give the pool its own label, for example 'Total'."
+        )
+    twice = sorted({label for label in labels if labels.count(label) > 1})
+    if twice:
+        raise SchemaError(
+            f"Pool label {twice[0]!r} is used by two pools. Give each pool its own label."
+        )
 
 
 def _cell_stat(
@@ -1328,10 +1360,15 @@ def resolve_arms(
 ) -> tuple[list[str], dict[str, int]]:
     """Return the column order and the big N of a table.
 
-    The arm universe comes from *adsl* when given: an arm emptied by
-    ``adsl_filter`` or with no analysis record keeps its column with
-    N=0, and an arm in the data but absent from ADSL raises.  Without
-    *adsl* the arms are the arms of the data and there is no big N.
+    The arm universe comes from *adsl* when given: the arms of the
+    filtered population.  An arm with no analysis record keeps its
+    column, and an arm in the data but absent from ADSL raises.  An arm
+    that ``adsl_filter`` empties (a screen-failure arm under
+    ``SAFFL == "Y"``) has no column, as SAS ``where saffl = 'Y'`` gives
+    (ADR-0016); an INFO note on the ``fleet`` logger names it.  Such an
+    arm keeps its column with N=0 only when it is an Enum category or
+    *column_order* names it (ADR-0049).  Without *adsl* the arms are
+    the arms of the data and there is no big N.
 
     Args:
         data_arms: Arms of the analysis records that are counted.
@@ -1351,8 +1388,9 @@ def resolve_arms(
 
     Raises:
         SchemaError: On an arm column absent from *adsl*, an unknown
-            pool arm, an arm without a denominator, or an unknown
-            *column_order* entry.
+            pool arm, a pool label equal to an arm or used twice, an
+            arm without a denominator, or an unknown *column_order*
+            entry.
 
     Examples:
         ``arms, big_n = resolve_arms({"A"}, "TRTA", adsl=adsl, adsl_group_col="TRT01A", ...)``
@@ -1371,9 +1409,19 @@ def resolve_arms(
                 f"in ADSL (after adsl_filter). Align {group_col} between the "
                 "datasets or filter the analysis dataset to the population."
             )
-        # An arm or pool emptied by adsl_filter keeps its column with N=0
-        # (and null percentages) rather than silently vanishing.
-        universe = set(big_n) | adsl_arms | {p.label for p in pools}
+        # An arm that adsl_filter empties is not in the population: it has
+        # a column (N=0) only when an Enum or column_order asks for it.
+        # A pool always keeps its column.
+        keep_empty = set(categories or []) | set(column_order or [])
+        left_out = sorted(adsl_arms - set(big_n) - keep_empty)
+        if left_out:
+            logger.info(
+                "NOTE: arm(s) %s of %s have no subject in the population "
+                "(adsl_filter) and get no column.",
+                left_out,
+                adsl_col,
+            )
+        universe = set(big_n) | (adsl_arms & keep_empty) | {p.label for p in pools}
         big_n = {arm: big_n.get(arm, 0) for arm in universe}
     else:
         big_n = {}
@@ -1421,6 +1469,8 @@ def summarize_ard(
       - The arm universe comes from *adsl* when given — an arm with zero
         analysis records keeps its column (N row + zero cells) instead of
         vanishing, and an arm in the data but absent from ADSL raises.
+        An arm with no subject after *adsl_filter* has no column, unless
+        it is an Enum category or *column_order* names it.
       - Without *adsl* no big-N rows are emitted (there is no population).
 
     Args:
@@ -1476,7 +1526,9 @@ def summarize_ard(
             once, at the worst value of the last row field, within its
             arm (pools included) and its parent levels.  Parent levels
             and header rows count every record; no ``n_events`` is
-            emitted at the reduced level.
+            emitted at the reduced level.  The levels of the last row
+            field print in the order of *order*, unless the field has an
+            order column (``Row.order_by`` or ``<field>N``).
         adsl_group_col: Arm column of *adsl* when it differs from
             *group_col* (an ADAE with ``TRTA``, an ADSL with
             ``TRT01A``).  The arm values must match.
@@ -1734,6 +1786,17 @@ def summarize_ard(
                     order_field=order_field,
                     unranked=[missing_label] if missing_label else (),
                 )
+            depth_order = order_cols
+            if is_leaf and leaf_rank is not None and fields[-1] not in order_cols:
+                # The ranked levels print in the order of the spec, not as text.
+                rank = {value: idx for idx, value in enumerate(leaf_rank[0])}
+                frame = frame.with_columns(
+                    pl.col(fields[-1])
+                    .cast(pl.Utf8)
+                    .replace_strict(rank, default=None, return_dtype=pl.Int32)
+                    .alias("__rank_order")
+                )
+                depth_order = {**order_cols, fields[-1]: "__rank_order"}
             if present[depth].filter_value is not None:
                 frame = frame.filter(pl.col(fields[depth]) == present[depth].filter_value)
             ard_rows += _level_rows(
@@ -1749,7 +1812,7 @@ def summarize_ard(
                 fmt_overrides={**table_fmt, **(present[depth].decimals or {})},
                 count_values=bool(cont_requested),
                 missing_label=missing_label,
-                order_cols=order_cols,
+                order_cols=depth_order,
             )
     else:
         for row_def in present:
