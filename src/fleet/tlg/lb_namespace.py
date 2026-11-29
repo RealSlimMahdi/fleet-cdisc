@@ -254,18 +254,20 @@ class LBAbnormalSpec(SummarySpecBase):
 _NORMAL_CODES = frozenset({"", "NORMAL", "N"})
 
 
-def _check_anrind_codes(post: pl.DataFrame, spec: LBAbnormalSpec) -> None:
-    """Raise when ANRIND has a code that no direction names.
+def _check_anrind_codes(frame: pl.DataFrame, spec: LBAbnormalSpec, column: str = "ANRIND") -> None:
+    """Raise when ANRIND (or BNRIND) has a code that no direction names.
 
-    One unknown code is enough: a record with that code would count as
-    not abnormal, and the count of its direction would be too low.
+    One unknown code is enough.  On ANRIND, a record with that code would
+    count as not abnormal, and the count of its direction would be too low.
+    On BNRIND, the subject would count as normal at baseline: it would stay
+    in the denominator, and its abnormal value would count as a new one.
     """
-    present = set(post["__anrind"].drop_nulls().str.strip_chars().unique().to_list())
+    codes = frame[f"__{column.lower()}"].drop_nulls().str.strip_chars().unique().to_list()
     levels = {v.upper() for v in [*spec.low_values, *spec.high_values]}
-    unknown = sorted(present - _NORMAL_CODES - levels)
+    unknown = sorted(set(codes) - _NORMAL_CODES - levels)
     if unknown:
         raise SchemaError(
-            f"ANRIND has codes {unknown} that are not in low_values {spec.low_values}, "
+            f"{column} has codes {unknown} that are not in low_values {spec.low_values}, "
             f"high_values {spec.high_values} or the normal codes {sorted(_NORMAL_CODES)}. "
             "Add each code to low_values or high_values in the spec: "
             "LBAbnormalSpec(low_values=['L'], high_values=['H']), or the low_values and "
@@ -635,6 +637,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         baseline = source.with_columns(
             pl.col("BNRIND").cast(pl.Utf8).str.to_uppercase().alias("__bnrind")
         )
+        _check_anrind_codes(baseline, spec, "BNRIND")
         for param in sorted(post["PARAMCD"].drop_nulls().unique().to_list()):
             p_post = post.filter(pl.col("PARAMCD") == param)
             for direction, levels in directions.items():

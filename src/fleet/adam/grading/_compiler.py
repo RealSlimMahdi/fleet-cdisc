@@ -33,6 +33,19 @@ def _needs_base(entry: TermCriteria) -> bool:
     )
 
 
+def _null_for_missing_base(entry: TermCriteria) -> bool:
+    """True when an arm of the admiral criteria gives null because BASE is missing."""
+
+    def reads_missing_base(node: object) -> bool:
+        if not isinstance(node, dict):
+            return False
+        if node.get("op") == "is_na" and node_names(node, "var") == {"BASE"}:
+            return True
+        return any(reads_missing_base(arg) for arg in node.get("args", []))
+
+    return any(arm.then is None and reads_missing_base(arm.when) for arm in entry.arms)
+
+
 def compile_term_expr(
     criteria: TermCriteria,
     *,
@@ -258,7 +271,32 @@ def grade_dataset(
     if base_terms:
         filled = _missing_base(filled, base_terms, term_var, ind, missing_base)
     # with_columns broadcasts a null literal (no term with criteria) to the frame height.
-    return df.with_columns(filled.with_columns(grade.alias(target)).get_column(target))
+    graded = filled.with_columns(grade.alias(target))
+    # A term that admiral grades against the baseline value only (CTCAE v6.0 Alkaline
+    # phosphatase increased: ">Baseline and ULN") has no ULN rule to fall back to.
+    base_only = [
+        t
+        for t in data_terms
+        if t not in base_terms
+        and any(_null_for_missing_base(e) for e in by_term.get(t.upper(), []))
+    ]
+    if base_only:
+        n_rows = graded.select(
+            (
+                pl.col(term_var).cast(pl.String).is_in(base_only)
+                & pl.col("BASE").is_null()
+                & pl.col("AVAL").is_not_null()
+                & pl.col(target).is_null()
+            ).sum()
+        ).item()
+        if n_rows:
+            warnings.warn(
+                f"atoxgr: {n_rows} record(s) have no BASE, so their grade is null: the "
+                f"criteria grade the value against the baseline value ({base_only}). "
+                "missing_base='uln' does not apply to these terms.",
+                stacklevel=3,
+            )
+    return df.with_columns(graded.get_column(target))
 
 
 def _missing_base(

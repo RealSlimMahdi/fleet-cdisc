@@ -259,6 +259,39 @@ def _import_derivations_module(spec: DefineSpec, *, source: str, path: Path | No
 _SPEC_META_KEYS = ("label", "origin", "role", "evaluator")
 
 
+def _join_adsl_predecessors(
+    ns: Any, variables: list[Any], only: list[str] | None, omit: list[str] | None, context: str
+) -> Any:
+    """Join the declared ``predecessor: ADSL.<name>`` columns from the pinned ADSL.
+
+    A variable is joined only when it has no derivation, its ``predecessor:``
+    is ``ADSL.<its own name>``, the frame does not hold it and ADSL is
+    pinned.  The join is ``join_adsl``, so its checks apply (one record per
+    subject, key types).
+    """
+    if "ADSL" not in getattr(ns, "_pinned", {}):
+        return ns
+    columns = ns._lazy.collect_schema().names()
+    names = [
+        v.name
+        for v in variables
+        if not v.derivation
+        and str(v.predecessor or "").strip().upper() == f"ADSL.{v.name}".upper()
+        and v.name not in columns
+        and (only is None or v.name in only)
+        and v.name not in (omit or [])
+    ]
+    if not names:
+        return ns
+    try:
+        return ns.join_adsl(*names)
+    except Exception as err:
+        raise SpecError(
+            f"{context}: cannot join {names} from the pinned ADSL (predecessor: ADSL.<name>): "
+            f"{type(err).__name__}: {err}"
+        ) from err
+
+
 def _extract_spec_variables(
     spec: DefineSpec, dataset: str | None
 ) -> tuple[str, list[tuple[str, dict, str | None]]]:
@@ -3062,6 +3095,11 @@ class SharedVerbsMixin:
         ``validate_values=True``: out-of-codelist values emit the
         standard warning naming dataset, variable, and codelist.
 
+        On an ADaM namespace with a pinned ADSL, a variable with no
+        derivation and ``predecessor: ADSL.<its name>`` is joined from that
+        ADSL first, when the frame does not hold it (``join_adsl``; ADR-0006).
+        Without the pin, or with another predecessor, nothing is joined.
+
         A derivation block is the verb call: ``algorithm:`` is the verb
         name and the keys are its keyword arguments (ADR-0008).  An
         ``assign`` without ``ct:`` on a variable with ``codelist:`` checks
@@ -3205,6 +3243,13 @@ class SharedVerbsMixin:
             row_steps = list(ds_entry.row_steps)
             _check_row_steps(row_steps, all_names, f"{path} → dataset {ds_name}")
         position = {n: i for i, n in enumerate(all_names)}
+
+        # A variable with no derivation and `predecessor: ADSL.<its name>` comes from the
+        # pinned ADSL, as the study run carries it (ADR-0006, LIN-F07).
+        if spec.datasets is not None and hasattr(ns, "join_adsl"):
+            ns = _join_adsl_predecessors(
+                ns, spec.select(dataset).variables, only, omit, f"{path} → dataset {ds_name}"
+            )
 
         def _flush(ns: Any, before: int) -> Any:
             while row_steps and position.get(row_steps[0].get("after"), -1) < before:

@@ -4,6 +4,33 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### QC report of 9 November 2026: decisions of 29 November 2026
+
+- BDS-F03: `atoxgr` gives a warning with the count of records that have no
+  BASE and a null grade for a term that reads the baseline value only
+  (CTCAE v6.0 Alkaline phosphatase increased: ">Baseline and ULN").
+  `missing_base="uln"` does not apply to such a term, and the message says
+  so. Before, the null grade came with no message (ADR-0014).
+- LIN-F07: `from_spec` on an ADaM namespace with a pinned ADSL joins each
+  variable that has no derivation and `predecessor: ADSL.<its name>`, when
+  the frame does not hold it. So a define frozen from
+  `.pin("ADSL", adsl).join_adsl("TRTSDT")` replays with
+  `.pin("ADSL", adsl).from_spec(...)`, as in a study run. With no pin
+  nothing is joined (ADR-0006).
+- SDTM-F04: `baseline_flag` gives a warning with the count of records before
+  the reference that have an hour-only time (`T10`). The time is still read
+  as `hh:00` to order the records (ADR 0061).
+- TA-F01: a date stop and a date-time stop of `tte.param` on the same day:
+  the date stop wins and covers the full day. This was the behaviour; it is
+  now a stated rule with a test (ADR-0043).
+- TLG-F08: the warning for a subject in an arm that is not its ADSL arm
+  says that the counts and the percentages of these arms are probably wrong.
+- TLG-F21: `df.tlg.lb.t_abnormal` makes the same check on BNRIND as on
+  ANRIND. A baseline code that is in no list (`H` when `high_values` has
+  `HIGH`) raises `SchemaError`. Before, that subject counted as normal at
+  baseline, stayed in the denominator, and its abnormal value counted as a
+  new abnormality.
+
 ### QC report of 9 November 2026: tables, listings and graphs
 
 - TLG-F01: a summary table gives one `UserWarning` when analysis records

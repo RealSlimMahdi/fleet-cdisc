@@ -23,7 +23,10 @@ warning.
 - **The last date first, then the time.** The verb takes the last eligible
   date of the group. The time decides only when each record of that date has
   one. An hour-only time is ordered as `hh:00`
-  (`fleet.core.dtc.clock_part`), which SDTMIG 3.4 section 4.4.1 allows. When
+  (`fleet.core.dtc.clock_part`), which SDTMIG 3.4 section 4.4.1 allows. The
+  minutes are then imputed, so the verb warns with the count of such records
+  before the reference: the programmer completes the time before
+  `baseline_flag` (Mahdi, 29 November 2026). When
   one record of that date has no time, the records of that date tie, and the
   ADR 0013 rule applies: the last record by `order_by`, default `--SEQ`, with
   a warning.

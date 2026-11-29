@@ -28,6 +28,7 @@ import pytest
 import yaml
 
 import fleet  # noqa: F401 — registers namespaces
+from fleet.core.exceptions import SpecError
 
 
 def _schema() -> dict:
@@ -669,6 +670,48 @@ class TestJoinAdslAndStudyDay:
             ae.adam.pin("ADSL", adsl).join_adsl("TRTSDT").from_spec(path, dataset="ADAE")
         ).to_frame()
         assert replay["ASTDY"].to_list() == ns.to_frame()["ASTDY"].to_list() == [3]
+
+    def test_from_spec_joins_a_predecessor_of_the_pinned_adsl(self, ae, adsl, tmp_path):
+        """LIN-F07 (decision of 29 November 2026): from_spec alone carries ADSL.TRTSDT."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        replay = ae.adam.pin("ADSL", adsl).from_spec(path, dataset="ADAE")
+
+        assert replay.to_frame().equals(ns.to_frame())
+        # The second freeze gives the same define: the join keeps its lineage.
+        assert replay.to_spec_yaml(dataset="ADAE") == ns.to_spec_yaml(dataset="ADAE")
+
+    def test_from_spec_without_the_pin_joins_nothing(self, ae, adsl, tmp_path):
+        """LIN-F07: with no pinned ADSL the predecessor column is not invented."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        with pytest.raises(SpecError, match="TRTSDT"):
+            ae.adam.from_spec(path, dataset="ADAE").to_frame()
+
+    def test_from_spec_names_a_predecessor_that_adsl_does_not_hold(self, ae, adsl, tmp_path):
+        """LIN-F07: a predecessor column absent from the pinned ADSL stops with the spec context."""
+        ns = (
+            ae.adam.pin("ADSL", adsl)
+            .join_adsl("TRTSDT")
+            .study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")
+        )
+        path = tmp_path / "adae.yaml"
+        ns.to_spec_yaml(dataset="ADAE", path=path)
+
+        with pytest.raises(SpecError, match="cannot join .*TRTSDT.* from the pinned ADSL"):
+            ae.adam.pin("ADSL", adsl.drop("TRTSDT")).from_spec(path, dataset="ADAE")
 
     def test_a_reference_read_from_the_pin_only_stays_a_stub(self, ae, adsl):
         ns = ae.adam.pin("ADSL", adsl).study_day("ASTDY", date_col="ASTDT", ref_col="TRTSDT")

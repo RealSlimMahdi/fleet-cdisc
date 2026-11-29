@@ -702,6 +702,35 @@ def test_atoxgr_abnormal_baseline_and_no_base_gives_null_with_a_warning(system: 
     assert out["ATOXGRH"].to_list() == [None, None, "4"]
 
 
+@pytest.mark.parametrize("missing_base", ["null", "uln"])
+def test_atoxgr_v6_alp_with_no_base_gives_null_with_a_warning(missing_base: str) -> None:
+    """BDS-F03 (decision of 29 November 2026): CTCAE v6 ALP reads the baseline only, and warns."""
+    adlb = pl.from_repr("""
+┌─────────┬────────────────────────────────┬───────┬───────┬───────┬───────┬────────┐
+│ USUBJID ┆ ATOXDSCH                       ┆ AVAL  ┆ AVALU ┆ ANRHI ┆ BASE  ┆ BNRIND │
+│ ---     ┆ ---                            ┆ ---   ┆ ---   ┆ ---   ┆ ---   ┆ ---    │
+│ str     ┆ str                            ┆ f64   ┆ str   ┆ f64   ┆ f64   ┆ str    │
+╞═════════╪════════════════════════════════╪═══════╪═══════╪═══════╪═══════╪════════╡
+│ 1001    ┆ Alkaline phosphatase increased ┆ 900.0 ┆ U/L   ┆ 120.0 ┆ null  ┆ HIGH   │
+│ 1002    ┆ Alkaline phosphatase increased ┆ 900.0 ┆ U/L   ┆ 120.0 ┆ null  ┆ NORMAL │
+│ 1003    ┆ Alkaline phosphatase increased ┆ 900.0 ┆ U/L   ┆ 120.0 ┆ 100.0 ┆ NORMAL │
+│ 1004    ┆ Alkaline phosphatase increased ┆ 100.0 ┆ U/L   ┆ 120.0 ┆ null  ┆ NORMAL │
+└─────────┴────────────────────────────────┴───────┴───────┴───────┴───────┴────────┘
+""")
+
+    with pytest.warns(UserWarning, match=r"2 record\(s\) have no BASE, so their grade is null"):
+        out = adlb.adam.atoxgr(
+            "ATOXGRH",
+            system="ctcae_v6",
+            direction="H",
+            term_var="ATOXDSCH",
+            unit_var="AVALU",
+            missing_base=missing_base,
+        ).to_frame()
+
+    assert out["ATOXGRH"].to_list() == [None, None, "1", "0"]
+
+
 def test_atoxgr_missing_base_uln_grades_against_uln() -> None:
     """BDS-F03 (Q1-a): missing_base="uln" applies the ULN rule when BASE is missing."""
     adlb = pl.from_repr(ADLB_LIVER_NO_BASE)

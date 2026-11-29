@@ -91,12 +91,18 @@ def test_baseline_flag_invents_no_midnight_for_a_date_or_an_hour_only() -> None:
 │ S1      ┆ DIABP    ┆ 2     ┆ 2024-03-14T08:30 ┆ 82      │
 └─────────┴──────────┴───────┴──────────────────┴─────────┘
 """)
-    with pytest.warns(UserWarning, match="1 group"):
+    with pytest.warns(UserWarning) as caught:
         out = (
             vs.sdtm.pin("DM", pl.from_repr(_DM))
             .baseline_flag("VSLOBXFL", date_col="VSDTC", testcd_col="VSTESTCD", ref_col="RFXSTDTC")
             .to_frame()
         )
+    messages = [str(w.message) for w in caught]
+    assert any("1 group" in m for m in messages)
+    # Decision of 29 November 2026: T10 is read as 10:00, and a warning gives the count.
+    assert any(
+        "2 record(s) before the reference have an hour-only time in VSDTC" in m for m in messages
+    )
     assert out["VSLOBXFL"].to_list() == [None, "Y", None, "Y", "Y", None]
     assert out.columns == [*vs.columns, "VSLOBXFL"]
 

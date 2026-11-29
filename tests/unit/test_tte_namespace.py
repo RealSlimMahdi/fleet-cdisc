@@ -986,6 +986,44 @@ def test_event_with_a_time_on_a_date_stop_is_kept_with_create_datetime():
         assert out["EVNTDESC"].to_list() == ["DEATH"], flag
 
 
+def test_a_date_stop_wins_over_a_timed_stop_of_the_same_day():
+    """TA-F01 (decision of 29 November 2026): the date stop covers the day, so the death stays."""
+    adsl = pl.from_repr("""
+┌─────────┬────────────┬────────────┬─────────────────────┬────────────┐
+│ USUBJID ┆ TRTSDT     ┆ EOSDT      ┆ NACTDTM             ┆ LSTALVDT   │
+│ ---     ┆ ---        ┆ ---        ┆ ---                 ┆ ---        │
+│ str     ┆ date       ┆ date       ┆ datetime[μs]        ┆ date       │
+╞═════════╪════════════╪════════════╪═════════════════════╪════════════╡
+│ A       ┆ 2024-01-01 ┆ 2024-06-01 ┆ 2024-06-01 09:00:00 ┆ 2024-05-01 │
+└─────────┴────────────┴────────────┴─────────────────────┴────────────┘
+""")
+    death = pl.from_repr("""
+┌─────────┬─────────────────────┐
+│ USUBJID ┆ ADT                 │
+│ ---     ┆ ---                 │
+│ str     ┆ datetime[μs]        │
+╞═════════╪═════════════════════╡
+│ A       ┆ 2024-06-01 15:00:00 │
+└─────────┴─────────────────────┘
+""")
+    alive = adsl.select("USUBJID", ADT="LSTALVDT", EVNTDESC=pl.lit("ALIVE"))
+    out = (
+        adsl.adam.tte.param(
+            "OS",
+            "Overall Survival",
+            start="TRTSDT",
+            events={"DEATH": death},
+            censors={1: alive},
+            stop_at={"EOSDT": (4, "END OF STUDY"), "NACTDTM": (5, "NEW THERAPY")},
+            create_datetime=True,
+        )
+        .aval(unit="days")
+        .to_frame()
+    )
+    assert out["CNSR"].to_list() == [0]
+    assert out["EVNTDESC"].to_list() == ["DEATH"]
+
+
 def test_aval_before_param_raises():
     """TA-F12: aval() on a frame with no ADT and no STARTDT is a call in the wrong place."""
     adsl = pl.from_repr("""

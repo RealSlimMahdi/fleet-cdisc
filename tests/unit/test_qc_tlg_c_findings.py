@@ -264,3 +264,19 @@ def test_an_anrind_code_in_no_list_stops_the_abnormality_table() -> None:
     spec = LBAbnormalSpec(adsl_group_col="TRT01A", high_values=["HIGH", "HIGH HIGH", "H"])
     ard = _ADLB_TWO_CODINGS.tlg.lb.t_abnormal(adsl=_ADSL_3, spec=spec)
     assert _high_cell(ard) == "2/3 (66.7%)"
+
+
+def test_a_bnrind_code_in_no_list_stops_the_abnormality_table() -> None:
+    """TLG-F21: a baseline H that is not in high_values would count S02 as a new abnormality."""
+    adlb = _ADLB_TWO_CODINGS.with_columns(
+        BNRIND=pl.when(pl.col("USUBJID") == "S02").then(pl.lit("H")).otherwise(pl.col("BNRIND")),
+        ANRIND=pl.when(pl.col("USUBJID") == "S02").then(pl.lit("HIGH")).otherwise(pl.col("ANRIND")),
+    )
+    spec = LBAbnormalSpec(adsl_group_col="TRT01A")
+    with pytest.raises(SchemaError, match=r"BNRIND has codes \['H'\] that are not in low_values"):
+        adlb.tlg.lb.t_abnormal(adsl=_ADSL_3, spec=spec)
+
+    spec = LBAbnormalSpec(adsl_group_col="TRT01A", high_values=["HIGH", "HIGH HIGH", "H"])
+    ard = adlb.tlg.lb.t_abnormal(adsl=_ADSL_3, spec=spec)
+    # S02 is high at baseline: it leaves the denominator and is not a new abnormality.
+    assert _high_cell(ard) == "1/2 (50.0%)"

@@ -423,6 +423,8 @@ def test_a_subject_in_an_arm_that_is_not_its_adsl_arm_gives_one_warning() -> Non
     message = str(caught[0].message)
     assert message.startswith("1 subject(s) count in a TRTA arm")
     assert "['S03']" in message
+    # Decision of 29 November 2026: the message says that the numbers are in doubt.
+    assert "the counts and the percentages of these arms are probably wrong" in message
     # The table does not stop and the cells do not change: n = 3, N = 2.
     assert _stat(ard, "A", "Subjects with at least one adverse event", "n") == 3
     assert _stat(ard, "A", "Subjects with at least one adverse event", "pct") == 150.0

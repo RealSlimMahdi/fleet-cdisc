@@ -40,6 +40,7 @@ from fleet.core.dtc import (
     date_part,
     datetime_part,
     refuse_number,
+    time_groups,
     to_day,
     warn_on_collect,
 )
@@ -510,7 +511,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         the dose (SDTMIG "prior to"; sdtm.oak ``derive_blfl``).  Among
         eligible records the latest date, then the latest time, wins.  The
         time decides only when each record of that date has one; an
-        hour-only time (``T10``) is ordered as 10:00.  A record with the date
+        hour-only time (``T10``) is ordered as 10:00, with a warning that
+        gives the count of such records.  A record with the date
         only ties with the timed records of its date: no midnight is
         invented.
 
@@ -709,6 +711,18 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         # The last date first, then the time. No time is invented (SDTM-F04): an hour-only
         # time is ordered as hh:00, and a date with no time ties with each record of that date.
         clock = clock_part(pl.col(date_col)) if df.schema[date_col] == pl.String else time
+        if df.schema[date_col] == pl.String:
+            parts = time_groups(pl.col(date_col)).struct
+            hour_only = parts.field("hour").is_not_null() & parts.field("minute").is_null()
+            n_hour_only = df.select((eligible & hour_only.fill_null(False)).sum()).item()
+            if n_hour_only:
+                warnings.warn(
+                    f"baseline_flag('{target}'): {n_hour_only} record(s) before the reference "
+                    f"have an hour-only time in {date_col} (for example T10). The minutes are "
+                    "imputed as 00 to order the records (T10 is read as 10:00). Complete the "
+                    "time before baseline_flag, or pass order_by= to state the SAP rule.",
+                    stacklevel=2,
+                )
         df = df.with_row_index("__bl_row__").with_columns(
             pl.when(eligible).then(day).alias("__bl_day__"),
             pl.when(eligible).then(clock).alias("__bl_clock__"),

@@ -777,7 +777,9 @@ def warn_arm_mismatch(
         ids = moved["USUBJID"].unique(maintain_order=True)
         warnings.warn(
             f"{ids.len()} subject(s) count in a {group_col} arm that is not their ADSL "
-            f"arm ({adsl_col}): {ids.head(5).to_list()}. n can be larger than N in that arm.",
+            f"arm ({adsl_col}): {ids.head(5).to_list()}. n can be larger than N in that arm, so "
+            "the counts and the percentages of these arms are probably wrong. Correct the "
+            "data, or check that the SAP supports this N (a crossover study).",
             UserWarning,
             stacklevel=3,
         )
