@@ -10,9 +10,19 @@ updates:
       # The Polars 2 move is planned work (.github/prompts/plan-polars2Migration.prompt.md).
       - dependency-name: "polars"
         update-types: ["version-update:semver-major"]
+    # Three groups, so that one bad package blocks only its own group. A package goes
+    # to the first group that matches it. A major update is in no group: it gets its
+    # own PR, because a major update is the one that most often needs a code change.
     groups:
-      uv:
+      dev-tools:
+        patterns: ["ruff", "pytest*", "blacken-docs", "rpy2*"]
+        update-types: ["minor", "patch"]
+      docs:
+        patterns: ["mkdocs*", "mkdocstrings*", "mike", "pymdown-extensions", "griffe*"]
+        update-types: ["minor", "patch"]
+      runtime:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
