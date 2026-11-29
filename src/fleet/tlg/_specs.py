@@ -1190,7 +1190,8 @@ class SummarySpecBase(TLGSpec):
 
         A worst-case table (greatest intensity, highest grade) counts a
         subject once at the worst value of its last row field.  The
-        engine applies the rank after the pools, at the last depth only.
+        engine applies the rank after the pools, at the last depth only,
+        and prints the levels of that field in the order of the rank.
 
         Returns:
             tuple[list[str], str] | None: The values from least to most

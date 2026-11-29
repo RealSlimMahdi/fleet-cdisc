@@ -1459,7 +1459,9 @@ def summarize_ard(
             once, at the worst value of the last row field, within its
             arm (pools included) and its parent levels.  Parent levels
             and header rows count every record; no ``n_events`` is
-            emitted at the reduced level.
+            emitted at the reduced level.  The levels of the last row
+            field print in the order of *order*, unless the field has an
+            order column (``Row.order_by`` or ``<field>N``).
         adsl_group_col: Arm column of *adsl* when it differs from
             *group_col* (an ADAE with ``TRTA``, an ADSL with
             ``TRT01A``).  The arm values must match.
@@ -1695,6 +1697,17 @@ def summarize_ard(
                     order_field=order_field,
                     unranked=[missing_label] if missing_label else (),
                 )
+            depth_order = order_cols
+            if is_leaf and leaf_rank is not None and fields[-1] not in order_cols:
+                # The ranked levels print in the order of the spec, not as text.
+                rank = {value: idx for idx, value in enumerate(leaf_rank[0])}
+                frame = frame.with_columns(
+                    pl.col(fields[-1])
+                    .cast(pl.Utf8)
+                    .replace_strict(rank, default=None, return_dtype=pl.Int32)
+                    .alias("__rank_order")
+                )
+                depth_order = {**order_cols, fields[-1]: "__rank_order"}
             if present[depth].filter_value is not None:
                 frame = frame.filter(pl.col(fields[depth]) == present[depth].filter_value)
             ard_rows += _level_rows(
@@ -1710,7 +1723,7 @@ def summarize_ard(
                 fmt_overrides={**table_fmt, **(present[depth].decimals or {})},
                 count_values=bool(cont_requested),
                 missing_label=missing_label,
-                order_cols=order_cols,
+                order_cols=depth_order,
             )
     else:
         for row_def in present:

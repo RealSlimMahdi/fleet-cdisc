@@ -50,6 +50,15 @@ All notable changes to Fleet are documented here.
   `date()` gives null for a column with no value, and reads a
   `min_date=`/`max_date=` text column that holds a time.
 
+### QC report of 9 November 2026: tables, listings and graphs
+
+- TLG-F09: a worst-case table (`t_severity`, `t_grade`, `t_relationship`)
+  prints the levels of the ranked field in the order of the spec
+  (`severity_order=["Mild", "Moderate", "Severe", "Life-threatening"]`).
+  Before, the levels printed as text, so `Life-threatening` was above
+  `Mild`. An order column (`AESEVN` or `Row.order_by`) still wins. The
+  counts do not change (ADR-0049).
+
 ### QC report of 9 November 2026: lineage and spec
 
 - LIN-F01: `to_spec_yaml` counts a column of the input frame as the first
