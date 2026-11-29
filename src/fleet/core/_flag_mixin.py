@@ -897,6 +897,8 @@ class FlagCriterionMixin:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires condition.")
         if not order_cols:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires order_by.")
+        # A NaN record must not be the landmark (ADR-0064).
+        self._refuse_nan(f"flag('{target}')", condition)
 
         keys = [*grps, *order_cols]
         n_rows, n_keys = self._lazy.select(pl.len(), pl.struct(keys).n_unique()).collect().row(0)

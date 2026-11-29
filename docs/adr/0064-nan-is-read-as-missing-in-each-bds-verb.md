@@ -5,7 +5,7 @@ The QC report of 9 November 2026 (BDS-F07) found that a Polars float column has 
 ## The decision
 
 - **A verb that reads the value itself reads NaN as null.** `baseline` (BASE), `chg`, `pchg`, `derive_summary_records` (each statistic) and `derive_locf_records` (the record is imputed, and its NaN is written as null). The result is null, never NaN.
-- **A verb that takes a condition from the programmer stops on NaN.** `flag` (`where=` and an expression `criteria=`) and `criterion` cannot rewrite the condition. They count the NaN values of the float columns that the condition reads, and stop with a `DerivationError` that names the columns, the counts and the fix (`pl.col('AVAL').fill_nan(None)`).
+- **A verb that takes a condition from the programmer stops on NaN.** `flag` (`where=`, an expression `criteria=` and the landmark `condition=`) and `criterion` cannot rewrite the condition. They count the NaN values of the float columns that the condition reads, and stop with a `DerivationError` that names the columns, the counts and the fix (`pl.col('AVAL').fill_nan(None)`).
 
 ## Considered options
 
@@ -14,5 +14,5 @@ The QC report of 9 November 2026 (BDS-F07) found that a Polars float column has 
 
 ## Consequences
 
-- `flag(where=)`, an expression `flag(criteria=)` and `criterion` read the float columns of the condition when the verb is called. This costs one scan of those columns on a large lazy frame, as `baseline` and `qtc` already do.
+- `flag(where=)`, an expression `flag(criteria=)`, `flag(condition=)` and `criterion` read the float columns of the condition when the verb is called. This costs one scan of those columns on a large lazy frame, as `baseline` and `qtc` already do.
 - A stored NaN in BASE, CHG, PCHG or in the AVAL of a LOCF record becomes null.

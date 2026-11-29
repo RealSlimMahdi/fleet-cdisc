@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import polars as pl
+import pytest
 
 import fleet  # noqa: F401
+from fleet.core.exceptions import DerivationError
 
 
 def test_bds_f14_shift_missing_value_none_round_trips_through_the_spec(tmp_path):
@@ -36,3 +38,31 @@ def test_bds_f14_shift_missing_value_none_round_trips_through_the_spec(tmp_path)
     default = adlb.adam.shift("SHIFT1", baseline_cat="BNRIND", post_cat="ANRIND")
     assert "missing_value" not in default.to_spec_yaml(dataset="ADLB")
     assert default.to_frame()["SHIFT1"].to_list()[:2] == ["NULL to LOW", "HIGH to NULL"]
+
+
+def _adlb_with_nan() -> pl.DataFrame:
+    """One subject, AVAL NaN on day 2 and above 100 on day 3."""
+    return pl.from_repr("""\
+┌─────────┬─────┬───────┐
+│ USUBJID ┆ ADY ┆ AVAL  │
+│ ---     ┆ --- ┆ ---   │
+│ str     ┆ i64 ┆ f64   │
+╞═════════╪═════╪═══════╡
+│ 1001    ┆ 1   ┆ 50.0  │
+│ 1001    ┆ 2   ┆ NaN   │
+│ 1001    ┆ 3   ┆ 120.0 │
+│ 1001    ┆ 4   ┆ 60.0  │
+└─────────┴─────┴───────┘
+""")
+
+
+def test_bds_f07_flag_relative_condition_stops_on_nan():
+    """BDS-F07: flag(criteria='after', condition=) stops when a NaN record is the landmark."""
+    with pytest.raises(DerivationError, match="NaN"):
+        _adlb_with_nan().adam.flag(
+            "POSTFL",
+            criteria="after",
+            by=["USUBJID"],
+            order_by=["ADY"],
+            condition=pl.col("AVAL") > 100,
+        )
