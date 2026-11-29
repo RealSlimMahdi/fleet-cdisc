@@ -87,6 +87,11 @@ All notable changes to Fleet are documented here.
   Before, a DS frame with two records for one subject gave two ADSL records
   with no message. Filter the right dataset with `where=` first. The
   generic `merge` on the other namespaces does not change (ADR-0032).
+- DATE-F17: `duration` in hours, minutes or seconds on a `pl.Date` column
+  gives null and a warning at the call. Before, the date was read as
+  00:00:00, so a 23:00 dose and a sample date of the next day gave 1.0 hour
+  with no imputation flag. Derive a `*DTM` variable with `.date()` first
+  (ADR-0011, ADR-0022).
 
 ### QC report of 9 November 2026: lineage and spec
 

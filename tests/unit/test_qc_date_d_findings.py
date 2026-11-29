@@ -383,3 +383,52 @@ def test_adsl_semi_merge_and_generic_merge_keep_their_rule() -> None:
 
     generic = _ADSL.adam.merge(_DS_F16, on="USUBJID", keep=["DSDECOD"]).to_frame()
     assert generic["USUBJID"].to_list() == ["S1", "S1", "S2"]
+
+
+# ── DATE-F17 ──────────────────────────────────────────────────────────────────
+
+_PC_F17 = pl.from_repr("""
+┌─────────┬─────────────────────┬────────────┬──────────────────┬─────────────────────┐
+│ USUBJID ┆ EXSTDTM             ┆ PCDT       ┆ PCDTC            ┆ PCDTM               │
+│ ---     ┆ ---                 ┆ ---        ┆ ---              ┆ ---                 │
+│ str     ┆ datetime[μs]        ┆ date       ┆ str              ┆ datetime[μs]        │
+╞═════════╪═════════════════════╪════════════╪══════════════════╪═════════════════════╡
+│ S1      ┆ 2024-01-01 23:00:00 ┆ 2024-01-02 ┆ 2024-01-02       ┆ 2024-01-02 01:00:00 │
+│ S1      ┆ 2024-01-01 23:00:00 ┆ 2024-01-02 ┆ 2024-01-02T01:00 ┆ 2024-01-02 01:00:00 │
+└─────────┴─────────────────────┴────────────┴──────────────────┴─────────────────────┘
+""")
+
+
+@pytest.mark.parametrize("unit", ["hours", "minutes", "seconds"])
+def test_sub_day_duration_from_a_date_column_is_null_with_a_warning(unit: str) -> None:
+    """DATE-F17: a pl.Date column has no time, so a sub-day duration is null, not from midnight."""
+    with pytest.warns(UserWarning, match=r"duration\('HRS'\): PCDT is a date with no time"):
+        plan = _PC_F17.adam.duration("HRS", start="EXSTDTM", end="PCDT", unit=unit)
+
+    out = plan.to_frame()
+    assert out["HRS"].to_list() == [None, None]
+    assert out["HRS"].dtype == pl.Float64
+
+
+def test_sub_day_duration_from_a_date_start_is_null_too() -> None:
+    """DATE-F17: the rule applies to start= as to end=, and to out="iso8601"."""
+    with pytest.warns(UserWarning, match=r"PCDT is a date with no time"):
+        out = _PC_F17.adam.duration(
+            "ELTM", start="PCDT", end="PCDTM", unit="hours", out="iso8601"
+        ).to_frame()
+
+    assert out["ELTM"].to_list() == [None, None]
+
+
+def test_date_time_columns_and_day_units_do_not_change() -> None:
+    """DATE-F17: a date-time gives the hours, and a date in days gives the day count."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = (
+            _PC_F17.adam.duration("HRS", start="EXSTDTM", end="PCDTM", unit="hours")
+            .duration("DAYS", start="EXSTDTM", end="PCDT", unit="days", add_one=False)
+            .to_frame()
+        )
+
+    assert out["HRS"].to_list() == [2.0, 2.0]
+    assert out["DAYS"].to_list() == [1, 1]

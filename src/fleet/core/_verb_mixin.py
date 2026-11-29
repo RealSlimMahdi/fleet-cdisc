@@ -1941,6 +1941,9 @@ class SharedVerbsMixin:
         day-based units and by its date-time for hours, minutes and
         seconds; a partial value gives null, and for hours, minutes and
         seconds a warning gives the count of text values with no time.
+        A ``pl.Date`` column has no time either: for hours, minutes and
+        seconds it gives null and a warning at the call, and is not read
+        as midnight.  Derive a ``*DTM`` variable with ``.date()`` first.
 
         The ``add_one`` parameter controls inclusive counting:
 
@@ -2056,6 +2059,17 @@ class SharedVerbsMixin:
             refuse_number(
                 col.meta.output_name(raise_if_undetermined=False) or "the column", dtype, verb=call
             )
+            if dtype == pl.Date:
+                # A date has no time: nothing is invented (ADR-0011, ADR-0022).
+                name = col.meta.output_name(raise_if_undetermined=False) or "the column"
+                warnings.warn(
+                    f"{call}: {name} is a date with no time, so {target} is null. A date "
+                    f"read as midnight can be wrong by up to 24 hours. To impute a time with "
+                    f"a flag, derive a *DTM variable with .date() first.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                return pl.lit(None, dtype=pl.Datetime("us"))
             if dtype != pl.String:
                 return col
             name = col.meta.output_name(raise_if_undetermined=False) or "the text"
