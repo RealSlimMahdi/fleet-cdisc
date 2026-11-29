@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import warnings
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
@@ -1856,8 +1857,14 @@ def prepare_frame(df: pl.DataFrame, spec: SummarySpecBase) -> pl.DataFrame:
 
 
 def _format_listing_column(series: pl.Series, fmt: str, field: str) -> pl.Series:
-    """Print one listing column through its ``Column.format``."""
+    """Print one listing column through its ``Column.format``.
+
+    A fixed-decimal format (``'{:.2f}'``) rounds a tie half away from
+    zero, as the table cells do: 0.125 prints ``0.13`` (ADR-0037).  A
+    format with a width or a sign (``'{:8.2f}'``) keeps the Python rule.
+    """
     temporal = series.dtype.is_temporal()
+    fixed = None if temporal else re.fullmatch(r"\{:\.(\d+)f\}", fmt)
     if not temporal and "{" not in fmt:
         raise SchemaError(
             f"Listing column '{field}' format {fmt!r} is not a Python format string; "
@@ -1869,7 +1876,10 @@ def _format_listing_column(series: pl.Series, fmt: str, field: str) -> pl.Series
             out.append(None)
             continue
         try:
-            out.append(value.strftime(fmt) if temporal else fmt.format(value))
+            if fixed and isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+                out.append(_round_half_away(float(value), int(fixed.group(1))))
+            else:
+                out.append(value.strftime(fmt) if temporal else fmt.format(value))
         except (ValueError, TypeError, IndexError, KeyError, AttributeError) as exc:
             raise SchemaError(
                 f"Listing column '{field}' format {fmt!r} cannot print {value!r}: {exc}"

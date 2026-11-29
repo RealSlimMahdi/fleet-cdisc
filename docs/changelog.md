@@ -85,6 +85,12 @@ All notable changes to Fleet are documented here.
   add up to the subjects with a post-baseline result. A SAP that leaves
   these subjects out sets a dataset filter (`BNRIND` is not null)
   (ADR-0038).
+- TLG-F07: a listing column with a fixed-decimal format
+  (`Column(field="AVAL", format="{:.2f}")`) rounds a tie half away from
+  zero, as the table cells and the SAS format `8.2` do: 0.125 prints
+  `0.13` and 2.675 prints `2.68`. Before, the Python rule printed `0.12`
+  and `2.67`. A format with a width or a sign (`{:8.2f}`, `{:+.1f}`) keeps
+  the Python rule (ADR-0037).
 
 ### QC report of 9 November 2026: lineage and spec
 

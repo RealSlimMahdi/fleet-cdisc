@@ -9,7 +9,7 @@ The audit found that `apply_fmt_fn` printed the stored value with a Python f-str
 - **A value that rounds to zero prints `0.0`**, never `-0.0`.
 - **The ARD keeps the unrounded value.** Only `stat_fmt` and the rendered cells change.
 
-The rule is in `apply_fmt_fn`, `format_ard` and `docs/api/tlg.md`.
+The rule is in `apply_fmt_fn`, `format_ard` and `docs/api/tlg.md`. A listing column with the plain format `{:.Nf}` uses the same rule (TLG-F07).
 
 ## Considered options
 

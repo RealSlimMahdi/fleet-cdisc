@@ -13,7 +13,9 @@ import pytest
 import fleet  # noqa: F401  (registers the namespaces)
 from fleet.core.exceptions import SchemaError
 from fleet.tlg import (
+    AEListingSpec,
     AESocPtSpec,
+    Column,
     EGSummarySpec,
     GroupPool,
     LBAbnormalSpec,
@@ -21,6 +23,7 @@ from fleet.tlg import (
     OverallStat,
     Statistic,
     VSSummarySpec,
+    apply_fmt_fn,
 )
 from fleet.tlg.render import ard_to_table_model
 
@@ -356,3 +359,35 @@ def test_a_subject_with_no_baseline_indicator_counts_in_a_missing_shift(
         "NORMAL to NORMAL": 1,
     }
     assert _stat(ard, "A", "ALT", "n") == 3
+
+
+# ── TLG-F07 ───────────────────────────────────────────────────────────────────
+
+_ADAE_F07 = pl.from_repr("""
+┌─────────┬──────┬─────────┬────────┐
+│ USUBJID ┆ TRTA ┆ AEDECOD ┆ AVAL   │
+│ ---     ┆ ---  ┆ ---     ┆ ---    │
+│ str     ┆ str  ┆ str     ┆ f64    │
+╞═════════╪══════╪═════════╪════════╡
+│ S01     ┆ A    ┆ X       ┆ 0.125  │
+│ S02     ┆ A    ┆ X       ┆ 2.675  │
+│ S03     ┆ A    ┆ X       ┆ 2.5    │
+│ S04     ┆ A    ┆ X       ┆ -0.125 │
+│ S05     ┆ A    ┆ X       ┆ null   │
+└─────────┴──────┴─────────┴────────┘
+""")
+
+
+def test_a_listing_number_rounds_a_tie_half_away_from_zero() -> None:
+    """TLG-F07: a listing prints 0.125 as 0.13, the value that a table prints."""
+    spec = AEListingSpec(
+        columns=[Column(field="USUBJID"), Column(field="AVAL", format="{:.2f}")],
+        sort_by=["USUBJID"],
+    )
+
+    listing = _ADAE_F07.tlg.ae.l_listing(spec=spec)
+
+    assert listing["AVAL"].to_list() == ["0.13", "2.68", "2.50", "-0.13", None]
+    assert listing["AVAL"].to_list()[:4] == [
+        apply_fmt_fn(v, "xx.xx") for v in _ADAE_F07["AVAL"].head(4)
+    ]
