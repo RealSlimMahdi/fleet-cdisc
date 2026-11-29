@@ -43,6 +43,12 @@ All notable changes to Fleet are documented here.
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
   verb wrote the minimum number, or a `pl.Date` named `*DTM`.
+- DATE-F12: `adsl.age_from_dates` and `peds.age_years` give a warning with
+  the count of records whose reference date is before the birth date. Such a
+  record counts the completed years and keeps the sign, as admiral
+  `derive_vars_aage`: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1.
+  Before, the result was -2 (SAS `FLOOR(YRDIF(...))`) with no warning, and
+  one day before birth gave -1 (now 0) (ADR-0025).
 - DATE-F14: a wrong argument gives a Fleet error that names the verb and
   the argument, not a raw Polars or Python error (ADR-0032).
   `first_date` and `last_date` refuse an `impute` value that is not

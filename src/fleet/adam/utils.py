@@ -388,25 +388,53 @@ def age_between(
     ``"years"`` is SAS ``FLOOR(YRDIF(birth, reference, 'AGE'))``: the year
     difference, minus 1 when the birthday of the reference year is not yet
     reached.  A 29 February birthday is reached on 1 March in a non-leap
-    year.  A reference date before birth gives a negative age.
-    ``"decimal"`` is days / 365.25, rounded only with *round_digits*.
+    year.  ``"decimal"`` is days / 365.25, rounded only with *round_digits*.
+
+    A reference date before birth is a data error.  It gives a negative
+    age and one warning at collect.  ``"years"`` then counts the completed
+    years of the span and keeps the sign, as admiral ``derive_vars_aage``:
+    one year and one day before birth gives -1 (SAS ``FLOOR`` gives -2).
     """
+
+    def negative_warned(age: pl.Expr, dtype: pl.DataType) -> pl.Expr:
+        return warn_on_collect(
+            age,
+            reference < birth,
+            lambda n, values: (
+                f"{verb}: {n} record(s) have a reference date before the birth date, so the "
+                f"age is negative. Check the two dates. Reference dates: {values}"
+            ),
+            dtype=dtype,
+            shown=reference,
+        )
+
     if unit == "years":
         if round_digits is not None:
             raise VerbUsageError(
                 f"{verb}: round_digits applies to unit='decimal' only; "
                 "unit='years' gives whole completed years."
             )
-        before_birthday = (reference.dt.month() < birth.dt.month()) | (
-            (reference.dt.month() == birth.dt.month()) & (reference.dt.day() < birth.dt.day())
+
+        def completed(start: pl.Expr, end: pl.Expr) -> pl.Expr:
+            """Completed years from *start* to *end*, for *end* on or after *start*."""
+            not_reached = (end.dt.month() < start.dt.month()) | (
+                (end.dt.month() == start.dt.month()) & (end.dt.day() < start.dt.day())
+            )
+            return (
+                end.dt.year().cast(pl.Int64)
+                - start.dt.year().cast(pl.Int64)
+                - not_reached.cast(pl.Int64)
+            )
+
+        years = (
+            pl.when(reference >= birth)
+            .then(completed(birth, reference))
+            .otherwise(-completed(reference, birth))
         )
-        return (
-            reference.dt.year().cast(pl.Int64)
-            - birth.dt.year().cast(pl.Int64)
-            - before_birthday.cast(pl.Int64)
-        )
+        return negative_warned(years, pl.Int64())
     if unit == "decimal":
-        return sas_round((reference - birth).dt.total_days() / 365.25, round_digits)
+        decimal = sas_round((reference - birth).dt.total_days() / 365.25, round_digits)
+        return negative_warned(decimal, pl.Float64())
     raise VerbUsageError(f"{verb}: unit={unit!r} is not supported. Use 'years' or 'decimal'.")
 
 

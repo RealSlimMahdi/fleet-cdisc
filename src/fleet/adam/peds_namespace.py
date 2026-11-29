@@ -210,7 +210,9 @@ class PedsNamespace(SharedADaMVerbsMixin):
         Same rule as ``adsl.age_from_dates``: ``unit="years"`` gives whole
         completed years (Int64), so a child is 4 on the day before the 5th
         birthday.  A 29 February birthday is reached on 1 March in a non-leap
-        year; a reference date before birth gives a negative age.
+        year.  A reference date before birth gives a negative age and one
+        warning; completed years keep the sign, as admiral (one year and one
+        day before birth gives -1).
         ``unit="decimal"`` gives days / 365.25 at full precision.
 
         Args:

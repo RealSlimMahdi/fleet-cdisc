@@ -6,6 +6,8 @@ DATE-F16, DATE-F17).
 
 from __future__ import annotations
 
+import warnings
+
 import polars as pl
 import pytest
 
@@ -83,3 +85,48 @@ def test_merge_whole_number_key_against_decimal_key_stops_at_the_call() -> None:
     cast = _LB_F10.with_columns(pl.col("VISITNUM").cast(pl.Float64))
     out = cast.adam.merge(_TV_F10, on="VISITNUM").to_frame()
     assert out["AVISIT"].to_list() == ["WEEK 1", "WEEK 2"]
+
+
+# ── DATE-F12 ──────────────────────────────────────────────────────────────────
+
+_DM_F12 = pl.from_repr("""
+┌─────────┬────────────┬────────────┐
+│ USUBJID ┆ BRTHDT     ┆ TRTSDT     │
+│ ---     ┆ ---        ┆ ---        │
+│ str     ┆ date       ┆ date       │
+╞═════════╪════════════╪════════════╡
+│ S1      ┆ 2001-03-01 ┆ 2000-02-29 │
+│ S2      ┆ 1956-06-01 ┆ 2021-05-31 │
+│ S3      ┆ 2001-02-28 ┆ 2000-02-29 │
+│ S4      ┆ 2003-02-28 ┆ 2000-02-28 │
+└─────────┴────────────┴────────────┘
+""")
+
+
+def test_age_before_birth_counts_completed_years_and_warns() -> None:
+    """DATE-F12: a reference date before birth gives the admiral age (-1, not -2) and a warning."""
+    with pytest.warns(UserWarning, match=r"age_from_dates: 3 record\(s\).*before the birth"):
+        out = _DM_F12.adam.adsl.age_from_dates("AAGE").to_frame()
+
+    # S1: one year and one day before birth. S3: one day less than a year. S4: 3 years.
+    assert out["AAGE"].to_list() == [-1, 64, 0, -3]
+    assert out["AAGE"].dtype == pl.Int64
+
+
+def test_age_with_no_date_error_gives_no_warning() -> None:
+    """DATE-F12: a frame with no reference date before birth gives no warning."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = _DM_F12.filter(pl.col("USUBJID") == "S2").adam.adsl.age_from_dates("AAGE").to_frame()
+
+    assert out["AAGE"].to_list() == [64]
+
+
+def test_peds_age_years_follows_the_same_rule() -> None:
+    """DATE-F12: peds.age_years uses the same helper, so it gives -1 and the warning."""
+    with pytest.warns(UserWarning, match=r"age_years: 3 record\(s\)"):
+        out = _DM_F12.adam.peds.age_years(
+            "AAGE", birth_date="BRTHDT", analysis_date="TRTSDT"
+        ).to_frame()
+
+    assert out["AAGE"].to_list() == [-1, 64, 0, -3]

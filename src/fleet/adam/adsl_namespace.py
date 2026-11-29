@@ -149,10 +149,15 @@ class ADSLNamespace(SharedADaMVerbsMixin):
         ``unit="years"`` gives whole completed years (Int64): the year
         difference, minus 1 when the birthday of the reference year is not
         yet reached.  A subject born 1956-06-01 is 64 on 2021-05-31.  A 29
-        February birthday is reached on 1 March in a non-leap year.  A
-        reference date before birth gives a negative age.
+        February birthday is reached on 1 March in a non-leap year.
         ``unit="decimal"`` gives days / 365.25 at full precision.  Null when
         either date is missing.
+
+        A reference date before the birth date is a data error.  It gives
+        a negative age and one warning at ``to_frame()``.  ``unit="years"``
+        then counts the completed years of the span and keeps the sign, as
+        admiral: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1 (SAS
+        ``FLOOR(YRDIF(...))`` gives -2).
 
         Args:
             target: Name of the output column (default ``"AAGE"``).
@@ -172,7 +177,8 @@ class ADSLNamespace(SharedADaMVerbsMixin):
         References:
             admiral ``derive_vars_aage`` (pharmaverse) and SAS
             ``FLOOR(YRDIF(BRTHDT, TRTSDT, 'AGE'))``: completed years. ICH E7 and
-            E11 age bands use completed years. ADR-0025.
+            E11 age bands use completed years. For a reference date before
+            birth the two differ, and the verb follows admiral. ADR-0025.
 
         Examples:
             Derive age from birth and randomisation dates::
