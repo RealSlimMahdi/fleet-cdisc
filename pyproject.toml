@@ -138,6 +138,12 @@ target-version = "py312"
 select = ["E", "F", "I", "UP"]
 ignore = ["E501"]
 
+[tool.ruff.format]
+# Ruff 0.17 also formats the Python blocks of Markdown files. blacken-docs is the gate
+# for those blocks (CI, AGENTS.md), and the two tools do not agree on a multi-line string
+# inside a call, the shape of every pl.from_repr sample.
+exclude = ["*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
