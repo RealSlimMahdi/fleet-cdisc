@@ -1345,10 +1345,15 @@ def resolve_arms(
 ) -> tuple[list[str], dict[str, int]]:
     """Return the column order and the big N of a table.
 
-    The arm universe comes from *adsl* when given: an arm emptied by
-    ``adsl_filter`` or with no analysis record keeps its column with
-    N=0, and an arm in the data but absent from ADSL raises.  Without
-    *adsl* the arms are the arms of the data and there is no big N.
+    The arm universe comes from *adsl* when given: the arms of the
+    filtered population.  An arm with no analysis record keeps its
+    column, and an arm in the data but absent from ADSL raises.  An arm
+    that ``adsl_filter`` empties (a screen-failure arm under
+    ``SAFFL == "Y"``) has no column, as SAS ``where saffl = 'Y'`` gives
+    (ADR-0016); an INFO note on the ``fleet`` logger names it.  Such an
+    arm keeps its column with N=0 only when it is an Enum category or
+    *column_order* names it (ADR-0049).  Without *adsl* the arms are
+    the arms of the data and there is no big N.
 
     Args:
         data_arms: Arms of the analysis records that are counted.
@@ -1389,9 +1394,19 @@ def resolve_arms(
                 f"in ADSL (after adsl_filter). Align {group_col} between the "
                 "datasets or filter the analysis dataset to the population."
             )
-        # An arm or pool emptied by adsl_filter keeps its column with N=0
-        # (and null percentages) rather than silently vanishing.
-        universe = set(big_n) | adsl_arms | {p.label for p in pools}
+        # An arm that adsl_filter empties is not in the population: it has
+        # a column (N=0) only when an Enum or column_order asks for it.
+        # A pool always keeps its column.
+        keep_empty = set(categories or []) | set(column_order or [])
+        left_out = sorted(adsl_arms - set(big_n) - keep_empty)
+        if left_out:
+            logger.info(
+                "NOTE: arm(s) %s of %s have no subject in the population "
+                "(adsl_filter) and get no column.",
+                left_out,
+                adsl_col,
+            )
+        universe = set(big_n) | (adsl_arms & keep_empty) | {p.label for p in pools}
         big_n = {arm: big_n.get(arm, 0) for arm in universe}
     else:
         big_n = {}
@@ -1439,6 +1454,8 @@ def summarize_ard(
       - The arm universe comes from *adsl* when given — an arm with zero
         analysis records keeps its column (N row + zero cells) instead of
         vanishing, and an arm in the data but absent from ADSL raises.
+        An arm with no subject after *adsl_filter* has no column, unless
+        it is an Enum category or *column_order* names it.
       - Without *adsl* no big-N rows are emitted (there is no population).
 
     Args:

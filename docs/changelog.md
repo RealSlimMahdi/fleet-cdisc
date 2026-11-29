@@ -84,6 +84,12 @@ All notable changes to Fleet are documented here.
   label and the arm column. Before, the pool replaced the column of arm B,
   so the header `B (N=4)` did not agree with ADSL (2 subjects in arm B). A
   label that two pools use raises also.
+- TLG-F15: an arm that the population filter empties has no column. With
+  `adsl_filter='pl.col("SAFFL") == "Y"'`, a table no longer prints
+  `Screen Failure (N=0)`, as SAS `where saffl = 'Y'` gives. An INFO note
+  on the `fleet` logger names the arm. The arm keeps its column with N=0
+  when the arm column is an Enum or when `column_order` names it
+  (ADR-0016, ADR-0049).
 
 ### QC report of 9 November 2026: lineage and spec
 

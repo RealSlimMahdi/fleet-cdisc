@@ -5,6 +5,7 @@ Each test names its finding ID (TLG-F09 to TLG-F15).
 
 from __future__ import annotations
 
+import logging
 import warnings
 
 import polars as pl
@@ -320,3 +321,62 @@ def test_pool_with_its_own_label_gets_its_own_column() -> None:
 
     big_n = ard.filter(pl.col("stat_name") == "N")
     assert dict(zip(big_n["group1_level"], big_n["stat"])) == {"A": 2, "B": 2, "Total": 4}
+
+
+# ── TLG-F15 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F15 = pl.from_repr("""
+┌─────────┬────────────────┬───────┐
+│ USUBJID ┆ TRT01A         ┆ SAFFL │
+│ ---     ┆ ---            ┆ ---   │
+│ str     ┆ str            ┆ str   │
+╞═════════╪════════════════╪═══════╡
+│ S01     ┆ A              ┆ Y     │
+│ S02     ┆ A              ┆ Y     │
+│ S03     ┆ B              ┆ Y     │
+│ S04     ┆ B              ┆ Y     │
+│ S05     ┆ Screen Failure ┆ N     │
+│ S06     ┆ Screen Failure ┆ N     │
+└─────────┴────────────────┴───────┘
+""")
+
+_SAFETY_F15 = 'pl.col("SAFFL") == "Y"'
+
+
+def _big_n(ard: pl.DataFrame) -> dict[str, int]:
+    """Return the big N of each column, in column order."""
+    rows = ard.filter(pl.col("stat_name") == "N")
+    return dict(zip(rows["group1_level"], rows["stat"]))
+
+
+def test_arm_emptied_by_the_population_filter_has_no_column(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """TLG-F15: the screen-failure arm is not a column of a safety table."""
+    spec = _overview_spec(adsl_filter=_SAFETY_F15)
+
+    with caplog.at_level(logging.INFO, logger="fleet"):
+        ard = _ADAE_F14.tlg.ae.t_overview(adsl=_ADSL_F15, spec=spec)
+
+    assert _big_n(ard) == {"A": 2, "B": 2}
+    assert ard["group1_level"].unique().sort().to_list() == ["A", "B"]
+    assert "['Screen Failure'] of TRT01A have no subject in the population" in caplog.text
+
+
+def test_arm_emptied_by_the_population_filter_stays_when_column_order_names_it() -> None:
+    """TLG-F15: column_order asks for the empty arm, so it keeps N=0."""
+    spec = _overview_spec(adsl_filter=_SAFETY_F15, column_order=["A", "B", "Screen Failure"])
+
+    ard = _ADAE_F14.tlg.ae.t_overview(adsl=_ADSL_F15, spec=spec)
+
+    assert _big_n(ard) == {"A": 2, "B": 2, "Screen Failure": 0}
+
+
+def test_enum_arm_emptied_by_the_population_filter_keeps_its_column() -> None:
+    """TLG-F15: an Enum category with no subject keeps its column (ADR-0049)."""
+    arm = pl.Enum(["A", "B", "Screen Failure"])
+    adsl = _ADSL_F15.with_columns(pl.col("TRT01A").cast(arm))
+
+    ard = _ADAE_F14.tlg.ae.t_overview(adsl=adsl, spec=_overview_spec(adsl_filter=_SAFETY_F15))
+
+    assert _big_n(ard) == {"A": 2, "B": 2, "Screen Failure": 0}

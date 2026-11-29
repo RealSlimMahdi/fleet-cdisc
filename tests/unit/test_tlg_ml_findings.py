@@ -496,7 +496,11 @@ def test_c1_510_t_abnormal_keeps_an_arm_emptied_by_the_population() -> None:
 │ D1      ┆ Drug    ┆ N     │
 └─────────┴─────────┴───────┘
 """)
+    # TLG-F15: the emptied arm has a column only when column_order names it.
     spec = LBAbnormalSpec(adsl_filter='pl.col("SAFFL") == "Y"')
+    ard = ADLB_ABN.tlg.lb.t_abnormal(groupby="TRTA", adsl=adsl, spec=spec)
+    assert _arm_order(ard) == ["A"]
+    spec = LBAbnormalSpec(adsl_filter='pl.col("SAFFL") == "Y"', column_order=["A", "Drug"])
     ard = ADLB_ABN.tlg.lb.t_abnormal(groupby="TRTA", adsl=adsl, spec=spec)
     assert _arm_order(ard) == ["A", "Drug"]
     assert _stats(ard, group1_level="Drug", variable="")["N"] == 0
