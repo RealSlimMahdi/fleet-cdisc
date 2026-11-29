@@ -4,6 +4,13 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Fixes
+
+- The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`
+  stay visible after a program sets the level of the `fleet` logger and then
+  resets it, as `caplog.at_level` of pytest does. Before, every INFO line was
+  lost after the reset, with no error (#224).
+
 ### QC report of 9 November 2026: decisions of 29 November 2026
 
 - BDS-F03: `atoxgr` gives a warning with the count of records that have no

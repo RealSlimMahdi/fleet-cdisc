@@ -803,6 +803,18 @@ def test_the_route_recipe_receives_info_lines(_fresh_fleet_logger, capsys):
     assert "[NODUP]" not in capsys.readouterr().out
 
 
+def test_a_level_that_is_set_then_reset_keeps_the_info_lines(_fresh_fleet_logger, capsys):
+    """#224: caplog.at_level sets the level and resets it; Fleet must still print after it."""
+    _fresh_fleet_logger.setLevel(logging.INFO)
+    _ae().sdtm.nodup(subset=["USUBJID"])
+    _fresh_fleet_logger.setLevel(logging.NOTSET)
+    capsys.readouterr()
+
+    _ae().sdtm.nodup(subset=["USUBJID"])
+
+    assert "[NODUP]" in capsys.readouterr().out
+
+
 def test_the_cli_writes_a_fleet_warning_to_stderr(capsys):
     from fleet.core.log import enable_cli_warnings, get_logger
 

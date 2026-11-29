@@ -195,16 +195,18 @@ def ensure_default_handler() -> None:
     """Attach the default stdout handler once, unless user-configured.
 
     Called by diagnostic verbs before emitting.  A ``fleet`` logger with no
-    level gets ``INFO``.  No-op after the first call, when the user set the
+    level gets ``INFO``, at each call: a program that sets a level and then
+    resets it (pytest's ``caplog.at_level`` does) keeps the diagnostics.
+    The handler part is a no-op after the first call, when the user set the
     logger above ``INFO`` (silence), or when the user attached a handler
     to the ``fleet`` logger (route).
     """
     global _auto_checked
+    if _FLEET_LOGGER.level == logging.NOTSET:
+        _FLEET_LOGGER.setLevel(logging.INFO)
     if _auto_checked:
         return
     _auto_checked = True
-    if _FLEET_LOGGER.level == logging.NOTSET:
-        _FLEET_LOGGER.setLevel(logging.INFO)
     if _FLEET_LOGGER.level > logging.INFO or _user_has_fleet_handlers():
         return
     enable_console(logging.INFO)
