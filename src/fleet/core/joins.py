@@ -69,6 +69,12 @@ def refuse_key_types(
             continue
         if ltype.is_numeric() and rtype.is_numeric() and ltype.is_float() == rtype.is_float():
             continue
+        if ltype.is_numeric() and rtype.is_numeric():
+            raise DerivationError(
+                f"{verb}: key '{key}' is {ltype} in {where[0]} and {rtype} in {where[1]}. "
+                "SAS has one numeric type, but Polars does not join a whole number with a "
+                f"decimal number. Cast one side first: pl.col('{key}').cast(pl.Float64)."
+            )
         raise DerivationError(
             f"{verb}: key '{key}' is {ltype} in {where[0]} and {rtype} in {where[1]}. Cast one "
             "side first, as SAS stops on a BY variable that is character on one side and "

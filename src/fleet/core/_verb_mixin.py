@@ -1502,7 +1502,8 @@ class SharedVerbsMixin:
 
         Raises:
             VerbUsageError: When *dataset* or *on* is missing, or *how* is
-                not one of the six joins.
+                not one of the six joins (for ``"outer"`` the message names
+                ``"full"``).
             DerivationError: When a key is text on one side and numeric, or
                 Float on one side and Integer, on the other.
             DerivationError: When a *keep* entry is absent from *dataset*
@@ -1560,9 +1561,13 @@ class SharedVerbsMixin:
         if on is None:
             raise VerbUsageError(f"{verb}() requires on= (join key column(s)).")
         if how not in _MERGE_HOWS:
+            hint = (
+                "Use how='full': it gives one key column, as SAS MERGE."
+                if how == "outer"
+                else "A cross join has no key; SAS MERGE has none either."
+            )
             raise VerbUsageError(
-                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. A cross join "
-                "has no key; SAS MERGE has none either."
+                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. {hint}"
             )
         on_list = [on] if isinstance(on, str) else list(on)
         self._require_columns(f"{verb}(on=...)", on_list, where="the pipeline")

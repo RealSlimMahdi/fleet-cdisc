@@ -34,6 +34,11 @@ All notable changes to Fleet are documented here.
   `H` to a record with no collected time, as the literal is an imputed
   time (ADaMIG 1.3 section 3.3.3). Before, the flag was null, so the data
   said that the time was collected (ADR-0045).
+- DATE-F10: `merge(how="outer")` names the fix in its error: use
+  `how="full"`, which gives one key column as SAS MERGE. A whole-number key
+  (Int64) against a decimal key (Float64) stops at the `merge` call and the
+  message gives the cast to write. It no longer cites the SAS rule for a
+  character key. The stop itself came with SDTM-F12.
 - DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
