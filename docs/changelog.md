@@ -63,6 +63,12 @@ All notable changes to Fleet are documented here.
   of subject-parameter pairs. Such a subject counts once, at the higher
   rank of `anrind_order` (`NORMAL to HIGH`), so the low value is in no
   cell. Before, the table gave no sign of this. The cells do not change.
+- TLG-F11: the default disposition table (`adsl.tlg.ds.t_summary()`)
+  prints the heading `End of Study Status` above the EOSSTT rows and the
+  heading `Reason for Discontinuation` above the DCSREAS rows. Before, the
+  two blocks printed as one list, with `Missing` directly above
+  `ADVERSE EVENT`. The counts do not change; the `variable_label` column of
+  the ARD now holds the two labels.
 
 ### QC report of 9 November 2026: lineage and spec
 

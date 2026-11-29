@@ -56,7 +56,9 @@ class DSDispositionSpec(_ADSLArmSpec):
     """Spec for subject disposition (DST01: EOSSTT → DCSREAS).
 
     A null ``EOSSTT`` counts in a ``"Missing"`` row.  A null
-    ``DCSREAS`` (a completer) makes no row.  The default arm is
+    ``DCSREAS`` (a completer) makes no row.  Each default row has a
+    label, so the rendered table prints a heading above the status rows
+    and a heading above the reason rows.  The default arm is
     ``TRT01A``, else ``TRT01P`` (ADR-0046).
     """
 
@@ -65,7 +67,12 @@ class DSDispositionSpec(_ADSLArmSpec):
     missing: MissingLevel | None = Field(
         default_factory=lambda: MissingLevel(columns=["EOSSTT"]),
     )
-    rows: list[Row] = Field(default_factory=lambda: [Row(field="EOSSTT"), Row(field="DCSREAS")])
+    rows: list[Row] = Field(
+        default_factory=lambda: [
+            Row(field="EOSSTT", label="End of Study Status"),
+            Row(field="DCSREAS", label="Reason for Discontinuation"),
+        ]
+    )
     required_columns: list[str] = Field(
         default_factory=lambda: ["USUBJID", "TRT01A", "EOSSTT", "DCSREAS"]
     )

@@ -120,3 +120,36 @@ def test_shift_table_gives_no_warning_for_one_direction() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         one_direction.tlg.lb.t_shift(adsl=_ADSL_F10, spec=LBShiftSpec(adsl_group_col="TRT01A"))
+
+
+# ── TLG-F11 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F11 = pl.from_repr("""
+┌─────────┬────────┬──────────────┬───────────────────────┐
+│ USUBJID ┆ TRT01A ┆ EOSSTT       ┆ DCSREAS               │
+│ ---     ┆ ---    ┆ ---          ┆ ---                   │
+│ str     ┆ str    ┆ str          ┆ str                   │
+╞═════════╪════════╪══════════════╪═══════════════════════╡
+│ S01     ┆ A      ┆ COMPLETED    ┆ null                  │
+│ S02     ┆ A      ┆ DISCONTINUED ┆ ADVERSE EVENT         │
+│ S03     ┆ A      ┆ null         ┆ null                  │
+│ S04     ┆ B      ┆ COMPLETED    ┆ null                  │
+│ S05     ┆ B      ┆ DISCONTINUED ┆ WITHDRAWAL BY SUBJECT │
+│ S06     ┆ B      ┆ DISCONTINUED ┆ ADVERSE EVENT         │
+└─────────┴────────┴──────────────┴───────────────────────┘
+""")
+
+
+def test_default_disposition_table_has_a_heading_for_each_block() -> None:
+    """TLG-F11: the status rows and the reason rows each have a heading."""
+    model = ard_to_table_model(_ADSL_F11.tlg.ds.t_summary())
+
+    assert [(row.indent, row.label) for row in model.rows] == [
+        (0, "End of Study Status"),
+        (1, "COMPLETED"),
+        (1, "DISCONTINUED"),
+        (1, "Missing"),
+        (0, "Reason for Discontinuation"),
+        (1, "ADVERSE EVENT"),
+        (1, "WITHDRAWAL BY SUBJECT"),
+    ]
