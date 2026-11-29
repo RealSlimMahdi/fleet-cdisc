@@ -12,6 +12,7 @@ import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
 from fleet.tlg import AESocPtSpec, GroupPool, LBAbnormalSpec
+from fleet.tlg.render import ard_to_table_model
 
 _ADSL_AB = pl.from_repr("""
 ┌─────────┬────────┐
@@ -111,3 +112,42 @@ def test_the_lab_abnormality_table_warns_on_a_null_arm() -> None:
 
     with pytest.warns(UserWarning, match=r"TRTA is null for 1 record.*\['S02'\]"):
         adlb.tlg.lb.t_abnormal(adsl=_ADSL_AB, spec=LBAbnormalSpec(adsl_group_col="TRT01A"))
+
+
+# ── TLG-F02 ───────────────────────────────────────────────────────────────────
+
+_ADSL_F02 = pl.from_repr("""
+┌─────────┬────────┬───────┬─────────────────────┐
+│ USUBJID ┆ TRT01A ┆ DTHFL ┆ DTHCAT              │
+│ ---     ┆ ---    ┆ ---   ┆ ---                 │
+│ str     ┆ str    ┆ str   ┆ str                 │
+╞═════════╪════════╪═══════╪═════════════════════╡
+│ S01     ┆ A      ┆ Y     ┆ ADVERSE EVENT       │
+│ S02     ┆ A      ┆ null  ┆ null                │
+│ S03     ┆ A      ┆ null  ┆ null                │
+│ S04     ┆ A      ┆ null  ┆ null                │
+│ S05     ┆ B      ┆ Y     ┆ ADVERSE EVENT       │
+│ S06     ┆ B      ┆ Y     ┆ PROGRESSIVE DISEASE │
+│ S07     ┆ B      ┆ null  ┆ null                │
+│ S08     ┆ B      ┆ null  ┆ null                │
+└─────────┴────────┴───────┴─────────────────────┘
+""")
+
+
+def test_the_cause_of_death_cells_show_the_deaths_denominator() -> None:
+    """TLG-F02: a cause cell prints n/N (%), with N the deaths of the arm."""
+    ard = _ADSL_F02.tlg.ds.t_deaths()
+
+    assert _stat(ard, "A", "ADVERSE EVENT", "N") == 1
+    assert _stat(ard, "B", "ADVERSE EVENT", "N") == 2
+    assert _stat(ard, "B", "PROGRESSIVE DISEASE", "N") == 2
+    # The headline row keeps the population N of the column header.
+    assert ard.filter(
+        (pl.col("variable_level") == "Total Number of Deaths") & (pl.col("stat_name") == "N")
+    ).is_empty()
+
+    model = ard_to_table_model(ard)
+    cells = {row.label: row.cells for row in model.rows}
+    assert cells["Total Number of Deaths"] == {"A": "1 (25.0%)", "B": "2 (50.0%)"}
+    assert cells["ADVERSE EVENT"] == {"A": "1/1 (100.0%)", "B": "1/2 (50.0%)"}
+    assert cells["PROGRESSIVE DISEASE"] == {"A": "0/1", "B": "1/2 (50.0%)"}

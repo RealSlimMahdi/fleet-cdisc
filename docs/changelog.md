@@ -58,6 +58,11 @@ All notable changes to Fleet are documented here.
   records were left out of every column and of a `"*"` pool with no
   message, and a `TRTA` that was null on every record gave a table of
   zeros with a clean log. The cells do not change (ADR-0038).
+- TLG-F02: the cause rows of the deaths table (`dtht01`, `t_deaths`) show
+  their denominator, the deaths of the arm: `1/2 (50.0%)`, and `0/1` for a
+  cause with no death. The ARD has one `N` row (label `N deaths`) for each
+  arm and cause. Before, a cell printed `1 (50.0%)` below a column header
+  `N=4`, and the ARD did not hold the denominator (ADR-0039).
 
 ### QC report of 9 November 2026: lineage and spec
 

@@ -702,7 +702,7 @@ def test_c1_805_deaths_pool_and_no_death_arm_get_cause_cells() -> None:
     ard = ADSL_DEATHS.tlg.ds.t_deaths(spec=spec)
     model = ard_to_table_model(ard)
     cause = next(r for r in model.rows if r.label == "ADVERSE EVENT")
-    assert cause.cells == {"Drug A": "0", "Placebo": "1 (100.0%)", "Both": "1 (100.0%)"}
+    assert cause.cells == {"Drug A": "0/0", "Placebo": "1/1 (100.0%)", "Both": "1/1 (100.0%)"}
 
 
 def test_c1_805_null_cause_of_the_last_row_field_is_unknown() -> None:
