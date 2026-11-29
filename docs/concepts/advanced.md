@@ -218,7 +218,9 @@ lineage stays on the old namespace. The new `.adam` namespace sees CUSTFL as
 a column of its input. When the study freezes this chain with
 `to_spec_yaml(predecessor="DM")`, pin DM (`.pin("DM", dm)`) or pass
 `predecessor=("DM", dm)`: a column that DM does not hold then gets a TODO
-stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). The first choice for
+stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). With the name only and
+no pin, Fleet cannot check, so each carried column gets a TODO stub
+(ADR-0077). The first choice for
 logic that must go into the define is a `@derivation` function, which the
 spec names with `callable:`.
 

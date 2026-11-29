@@ -381,8 +381,9 @@ Pass `strict=False` to warn-and-skip, `overwrite=True` to let a spec variable
 replace an existing column, or `omit=["TRTSDT"]` to keep an inline derivation
 for one variable. Prototyped inline first? `ns.to_spec_yaml(dataset="DM")`
 emits the equivalent `derivation:` blocks so you don't retype the YAML by hand;
-for an ADaM pipeline, `to_spec_yaml(dataset="ADSL", predecessor="DM")` also
-pre-fills `origin: Predecessor` / `predecessor: DM.<VAR>` for carried columns.
+for an ADaM pipeline, `to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))` also
+pre-fills `origin: Predecessor` / `predecessor: DM.<VAR>` for the carried columns
+that DM holds.
 
 ---
 

@@ -676,8 +676,10 @@ class TestPredecessorPopulate:
 └─────────┴─────┴─────────┴─────┴────────────────┘
 """)
         )
+        # DM is pinned, so to_spec_yaml(predecessor="DM") can check its columns (ADR-0077).
         return (
-            dm.adam.assign("AGE", source="AGE")
+            dm.adam.pin("DM", dm)
+            .assign("AGE", source="AGE")
             .assign("TRT01P", source="ARM")
             .assign("SUBJID", source="patient_number")
         )
@@ -760,7 +762,7 @@ class TestPredecessorPopulate:
             "NUMAE", from_dataset=ae
         )
         with pytest.warns(UserWarning, match="TRTSDT, NUMAE"):
-            text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+            text = ns.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         entries = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
 
         for name in ("TRTSDT", "NUMAE"):
@@ -963,6 +965,23 @@ class TestPredecessorColumnsAreChecked:
             text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         assert "predecessor" not in self._entries(text)["BMIBL"]
 
-    def test_an_unknown_predecessor_is_named_as_not_checked(self, custom):
-        with pytest.warns(UserWarning, match="Predecessor origins were not checked"):
-            custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")
+    def test_a_predecessor_that_cannot_be_checked_gives_stubs(self, custom):
+        """ADR-0077: with no pin and no frame, no column is written as a Predecessor."""
+        with pytest.warns(UserWarning, match="no column is written as a Predecessor of DM"):
+            text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")
+        entries = self._entries(text)
+        for name in ("USUBJID", "WEIGHT", "BMIBL", "CUSTFL"):
+            assert "predecessor" not in entries[name]
+            assert entries[name].get("origin") != "Predecessor"
+            assert entries[name]["derivation"]["callable"] == f"TODO_{name}"
+        assert "# TODO: BMIBL was not checked against DM, which is not pinned" in text
+
+    def test_an_unchecked_pure_copy_keeps_its_assign_block(self, dm):
+        """ADR-0077: a copy has a derivation to show, so it is no stub and no Predecessor."""
+        ns = dm.adam.adsl.assign("WEIGHTBL", source="WEIGHT")
+        with pytest.warns(UserWarning, match="no column is written as a Predecessor of DM"):
+            text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+        entry = self._entries(text)["WEIGHTBL"]
+        assert "predecessor" not in entry
+        assert entry["derivation"]["algorithm"] == "assign"
+        assert entry["derivation"]["source"] == "WEIGHT"

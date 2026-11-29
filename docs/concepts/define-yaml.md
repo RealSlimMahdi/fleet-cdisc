@@ -842,10 +842,12 @@ How the Origin **description** renders, per origin type:
   `predecessor: "DS.DSDECOD where DS.DSCAT='DISPOSITION EVENT'"`. In an ADaM spec, a variable
   carried with `algorithm: assign` and `source:` but still marked `Collected`
   triggers a generation-time warning suggesting the Predecessor form. When
-  freezing an inline pipeline, `to_spec_yaml(dataset="ADSL", predecessor="DM")`
+  freezing an inline pipeline, `to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))`
   pre-fills these entries for carry-through columns and pure copies of a
   column present at the start of the chain. A column a verb added with no
-  lineage (`merge`) gets a TODO stub, never a Predecessor. The emitted YAML
+  lineage (`merge`) gets a TODO stub, never a Predecessor. Fleet checks each
+  column against the frame given, or against the pin of that name. With the
+  name only and no pin, it writes no Predecessor (ADR-0077). The emitted YAML
   stays the explicit, reviewable source of truth.
 - **`Derived`** describes the derivation in its `MethodDef`.
 - **`Assigned` / `Protocol`** show the `comment:` — e.g.
