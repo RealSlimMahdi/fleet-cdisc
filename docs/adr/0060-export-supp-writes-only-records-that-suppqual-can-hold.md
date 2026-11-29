@@ -24,7 +24,10 @@ written in e-notation (`1e+16`).
 - **A repeated SUPPQUAL key stops the verb.** The key STUDYID, RDOMAIN,
   USUBJID, IDVAR, IDVARVAL, QNAM is unique (SDTMIG 3.4 section 8.4). The
   check reads the SUPP records, so two parent records that share a key but
-  hold different qualifiers pass.
+  hold different qualifiers pass. An IDVAR that is not `--SEQ` (for example
+  `AEGRPID`) names a group of parent records, which SDTMIG 3.4 section 8.4
+  permits: the records of one group with the same QVAL give one SUPP record,
+  and two values for one group stop the verb (review of 29 November 2026).
 - **QVAL and IDVARVAL keep the value.** `fleet.sdtm.utils.to_char` writes a
   fraction of a second that is not zero, with no trailing zero
   (`2024-01-01T10:30:15.5`, SDTMIG 3.4 section 4.4.1). It writes a Float in

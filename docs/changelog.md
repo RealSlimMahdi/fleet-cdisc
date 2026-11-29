@@ -352,7 +352,7 @@ All notable changes to Fleet are documented here.
 - `bmi`, `bsa`: a height above 0 and under 3 (a height in metres) stops the verb; a weight or a height that is not above 0 gives null, where `bsa` gave NaN or 0 and `bmi` a negative value; `bmi` reads text columns as `bsa` does (BDS-F16, ADR-0013).
 - `bmi`, `bsa`: `round_digits=` that is not a whole number gives a `VerbUsageError` (BDS-F15).
 - `baseline`, `chg`, `pchg`, `derive_summary_records`, `derive_locf_records`: a NaN value is read as missing, as SAS and R; before, a NaN baseline gave NaN in BASE, CHG and PCHG, the mean of a group with a NaN was NaN, and LOCF did not impute a NaN record (BDS-F07, ADR-0064).
-- `flag(where=)`, an expression `flag(criteria=)` and `criterion`: a condition that reads NaN values stops with a `DerivationError` that gives the count; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
+- `flag(where=)`, an expression `flag(criteria=)`, the landmark `flag(condition=)` and `criterion`: a condition that is true on a record with a NaN value stops with a `DerivationError` that gives the count (`criterion` stops for false too, because false gives "N"). A condition that handles NaN itself, for example `pl.col("AVAL").fill_nan(None) > 100`, runs; before, Polars read `NaN > 100` as true and the record got the flag (BDS-F07, ADR-0064).
 - `criterion`: a condition that is not true or false (for example `pl.col("AVAL")`) gives a `VerbUsageError`; before, Polars stopped with a `PanicException` (BDS-F15).
 - `recode`: with no `default=`, a warning lists the values of the source that are not in the map and become null (BDS-F12, ADR-0066).
 - `derive_param`, `derive_summary_records`: a `set_values_to` constant of the wrong kind for its column (text for PARAMN, a number for AVISIT) stops with a `DerivationError`; before, the column type changed on each record. A Categorical PARAMCD stays Categorical (BDS-F13, ADR-0066).
@@ -388,6 +388,8 @@ All notable changes to Fleet are documented here.
   "RDOMAIN is unknown" (ADR 0060).
 - SDTM-F10: `export_supp` stops on a Boolean qualifier, on a SUPP record from
   a parent record with a null `idvar`, and on a SUPPQUAL key that repeats.
+  With an `idvar` that is not `--SEQ` (for example `AEGRPID`), the parent
+  records of one group with the same value give one SUPP record.
   QVAL and IDVARVAL keep a fraction of a second, and a Float is in fixed
   notation (`1e16` gives `10000000000000000`). `date()` keeps the fraction
   of a `pl.Datetime` source too (ADR 0060).
@@ -414,9 +416,11 @@ All notable changes to Fleet are documented here.
 - SDTM-F17: `epoch_assign(epoch_ranges=)` stops on a range with a partial or
   impossible bound, or with no `start`, `end` or `epoch`, and names an absent
   `date_col`. Before, a partial bound gave a null EPOCH on each row.
-- SDTM-F18: `condition_add` stops when `then_value` is text for a numeric
-  target, or a number for a text target. `notsubmitted` keeps the type of an
-  existing column and gives text for a new one. `element_boundaries` with no
+- SDTM-F18: `condition_add` stops when the type of the target cannot hold
+  `then_value`: text for a numeric or a date target, a number for a text
+  target, `89.5` for an integer target. A target of type `Null` takes the type
+  of the value. `notsubmitted` keeps the type of an existing column and gives
+  text for a new one or for one of type `Null`. `element_boundaries` with no
   milestone and `epoch_assign` with no range give text columns. Before, the
   type changed, or was `Null`, with no message.
 

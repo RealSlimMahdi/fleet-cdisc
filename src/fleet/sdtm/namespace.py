@@ -35,7 +35,14 @@ from fleet.core._flag_mixin import FlagCriterionMixin
 from fleet.core._pin_mixin import PinMixin
 from fleet.core._verb_mixin import SharedVerbsMixin
 from fleet.core.define_spec import load_define_spec
-from fleet.core.dtc import clock_part, date_part, datetime_part, refuse_number, warn_on_collect
+from fleet.core.dtc import (
+    clock_part,
+    date_part,
+    datetime_part,
+    refuse_number,
+    to_day,
+    warn_on_collect,
+)
 from fleet.core.exceptions import DerivationError
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
@@ -82,19 +89,31 @@ def _check_supp_meta(meta: list[NSVMeta]) -> None:
             )
 
 
-def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> None:
-    """Raise when the SUPPQUAL key repeats (SDTMIG 3.4 section 8.4)."""
+def _check_supp_keys(supp: pl.DataFrame, idvar: str | None) -> pl.DataFrame:
+    """Return *supp* with one record for each key; raise when a key repeats.
+
+    An IDVAR other than ``--SEQ`` (``--GRPID``) names a group of parent
+    records, so the records of one group with the same QVAL are one SUPP
+    record.  Two values for one key, or a ``--SEQ`` that repeats, raise
+    (SDTMIG 3.4 section 8.4).
+    """
     from fleet.core.joins import repeated_keys
 
     keys = ["STUDYID", "USUBJID", "IDVARVAL", "QNAM"]
+    grouped = idvar is not None and not idvar.endswith("SEQ")
+    if grouped:
+        supp = supp.unique(subset=[*keys, "QVAL"], keep="first", maintain_order=True)
     labels = repeated_keys(supp, keys)
     if labels:
         parent = f"USUBJID and {idvar}" if idvar else "USUBJID"
+        differ = ", with a different value" if grouped else ""
         raise DerivationError(
             f"export_supp(): {len(labels)} SUPPQUAL key(s) have more than one record "
             f"({'; '.join(labels[:5])}). The key STUDYID, RDOMAIN, USUBJID, IDVAR, IDVARVAL, "
-            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}."
+            f"QNAM is unique (SDTMIG 3.4 section 8.4): two parent records share {parent}"
+            f"{differ}."
         )
+    return supp
 
 
 @pl.api.register_dataframe_namespace("sdtm")
@@ -635,7 +654,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True)
             ref_col_name = _ref_tmp
             if ref_col in df.columns:
-                n_diff = df.filter(pl.col(ref_col).ne_missing(pl.col(_ref_tmp))).height
+                frame_ref, pin_ref = pl.col(ref_col), pl.col(_ref_tmp)
+                if df.schema[ref_col] != df.schema[_ref_tmp]:
+                    # A date against a text: the two agree when the day is the same.
+                    frame_ref = to_day(frame_ref, df.schema[ref_col], verb="baseline_flag()")
+                    pin_ref = to_day(pin_ref, df.schema[_ref_tmp], verb="baseline_flag()")
+                n_diff = df.filter(frame_ref.ne_missing(pin_ref)).height
                 if n_diff:
                     source = "dm=" if dm is not None else f"the pinned {ref_pin.upper()}"
                     warnings.warn(
@@ -788,9 +812,13 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 ``.to_frame()`` to materialise.
 
         Raises:
-            DerivationError: When *target* exists and *then_value* is text
-                for a numeric *target*, or a number for a text *target*.
-                The type of a column does not change with no message.
+            DerivationError: When *target* exists and its type cannot hold
+                *then_value*: text for a numeric or a date *target*, a
+                number for a text *target*, ``89.5`` for an integer
+                *target*.  The type of a column does not change with no
+                message.  A *target* of type ``Null`` (all null, made with
+                ``pl.lit(None)``) has no type yet and takes the type of
+                *then_value*.
 
         References:
             SAS ``if AGE > 89 then AGE = ">89";`` on a numeric AGE gives a
@@ -812,12 +840,26 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         cond_expr = condition if isinstance(condition, pl.Expr) else parse_expression(condition)
         schema = self._lazy.collect_schema()
-        if target in schema and then_value is not None and not isinstance(then_value, pl.Expr):
-            old, new = schema[target], pl.select(pl.lit(then_value)).dtypes[0]
-            if old.is_numeric() != new.is_numeric():
+        # A target of dtype Null (all null, no type yet) takes the type of the value.
+        typed = target in schema and schema[target] != pl.Null
+        if typed and then_value is not None and not isinstance(then_value, pl.Expr):
+            old = schema[target]
+            new = pl.select(pl.lit(then_value)).dtypes[0]
+            try:
+                # The type that the column gets: it must be the type that it has.
+                merged = (
+                    pl.LazyFrame(schema={target: old})
+                    .select(pl.when(False).then(pl.lit(then_value)).otherwise(pl.col(target)))
+                    .collect()
+                    .dtypes[0]
+                )
+            except pl.exceptions.PolarsError:
+                merged = None
+            if merged != old or old.is_numeric() != new.is_numeric():
                 raise DerivationError(
                     f"condition_add('{target}'): {target} is {old} and then_value is "
-                    f"{type(then_value).__name__}. Use a new target, or cast {target} first."
+                    f"{type(then_value).__name__} ({then_value!r}), which {old} cannot hold. "
+                    f"Give a value of that type, use a new target, or cast {target} first."
                 )
         current = pl.col(target) if target in schema else pl.lit(None)
         expr = pl.when(cond_expr).then(pl.lit(then_value)).otherwise(current).alias(target)
@@ -1035,7 +1077,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         the SDTM submission.
 
         An existing column keeps its type; a new column is text.  A column
-        of type ``Null`` has no SAS type, so it is never written.
+        of type ``Null`` has no SAS type, so it is never written: an
+        existing column of type ``Null`` becomes text.
 
         Args:
             *targets: One or more variable names to null out.
@@ -1056,7 +1099,12 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         """
         schema = self._lazy.collect_schema()
         # Keep the type of an existing column; a new column is text (SDTM-F18).
-        exprs = [pl.lit(None, dtype=schema.get(t, pl.String)).alias(t) for t in targets]
+        exprs = [
+            pl.lit(None, dtype=pl.String if schema.get(t, pl.Null) == pl.Null else schema[t]).alias(
+                t
+            )
+            for t in targets
+        ]
         return self._chain(*exprs, verb="notsubmitted")
 
     # ------------------------------------------------------------------ #
@@ -1166,7 +1214,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 QORIG, QEVAL.  A null or blank value gives no record.  A
                 float is written with no ``.0`` end and a date as ISO 8601.
                 A frame with no row gives an empty frame, after the column
-                checks.
+                checks; *idvar* is not asked for when the empty frame
+                gives no DOMAIN value and *domain* is not given.
 
         Raises:
             DerivationError: When no source gives qualifier metadata, a
@@ -1178,8 +1227,11 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 first, a QLABEL is not 1 to 40 characters, or the *spec*
                 dataset is not found.  Also when a qualifier is Boolean, a
                 SUPP record comes from a parent record with a null *idvar*,
-                or the SUPPQUAL key repeats.  A QVAL over 200 characters
-                gives a warning.
+                or the SUPPQUAL key repeats.  With an *idvar* that is not
+                ``--SEQ`` (``--GRPID``), the parent records of one group
+                with the same value give one SUPP record; two values for
+                one group raise.  A QVAL over 200 characters gives a
+                warning.
 
         References:
             SDTMIG 3.4 section 8.4 (SUPPQUAL: STUDYID, RDOMAIN and
@@ -1273,7 +1325,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         _check_supp_meta(meta)
         if idvar is not None and idvar not in df.columns:
             raise DerivationError(f"export_supp(): idvar '{idvar}' is not a column of the frame.")
-        if idvar is None and rdomain != "DM":
+        # With no row and no DOMAIN value the domain is not known (it can be DM), so
+        # a missing idvar is not an error: the result is the empty SUPP-- (SDTM-F09).
+        if idvar is None and rdomain not in ("DM", "--"):
             raise DerivationError(
                 f"export_supp(): give idvar= (for example {rdomain}SEQ) for RDOMAIN "
                 f"{rdomain}. Only DM may have no IDVAR (SDTMIG 3.4 section 8.4)."
@@ -1351,7 +1405,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 pl.lit(None, dtype=pl.String).alias("IDVARVAL"),
             )
 
-        _check_supp_keys(supp, idvar)
+        supp = _check_supp_keys(supp, idvar)
         return supp.select(_SUPP_COLUMNS)
 
     def _resolve_supp_meta(

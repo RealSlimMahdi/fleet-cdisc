@@ -193,7 +193,9 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
     either directly or through private helpers).  When found, the
     frame's locals are filtered to the verb's *signature* parameters
     whose current value differs from the declared default, then
-    sanitised via :func:`sanitise_params`.
+    sanitised via :func:`sanitise_params`.  An explicit ``None`` for a
+    parameter with another default is kept, so the call can be written
+    to a spec as given.
 
     This mirrors the existing stack-based verb-name fallback: it keeps
     every namespace verb untouched while still giving ``to_spec_yaml()``
@@ -225,6 +227,7 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
             return None
 
         captured: dict[str, Any] = {}
+        explicit_none: list[str] = []
         for name, param in signature.parameters.items():
             if name == "self" or param.kind in (
                 inspect.Parameter.VAR_POSITIONAL,
@@ -239,6 +242,10 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 # A Polars frame or expression == None warns: test None by identity.
                 if value is default:
                     continue
+                if value is None and default is not inspect.Parameter.empty:
+                    # None in place of another default is a value of its own
+                    # (shift(missing_value=None)): the spec writes it as null.
+                    explicit_none.append(name)
             elif default is not inspect.Parameter.empty and not isinstance(value, _POLARS_OBJECTS):
                 try:
                     if bool(value == default):
@@ -246,7 +253,7 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 except Exception:
                     pass  # rich objects — keep and sanitise
             captured[name] = value
-        return sanitise_params(captured)
+        return {**sanitise_params(captured), **dict.fromkeys(explicit_none)}
     except Exception:
         return None
     finally:
