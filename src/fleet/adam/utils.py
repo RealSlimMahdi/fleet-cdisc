@@ -1166,7 +1166,9 @@ def literal_time_rows(
     A constant clock time that the program adds is an imputation of hours,
     minutes and seconds, so the *TMF* flag of these records is ``H``
     (ADaMIG 1.3 section 3.3.3; ADR-0045).  A record whose source already
-    holds a time keeps it, and its flag.
+    holds a time keeps it, and its flag.  This includes a source with the
+    hour only (``2024-03-16T10``): the hour is collected, so its flag is
+    ``M``, not ``H``.
 
     Args:
         schema: The schema of the frame.
@@ -1184,12 +1186,13 @@ def literal_time_rows(
             stamped = literal_time_rows(schema, source="AEENDTC", time="23:59:59",
                                         verb="date('AENDTM')")
     """
-    from fleet.core.dtc import has_time
+    from fleet.core.dtc import time_groups
     from fleet.sdtm.utils import TIME_LITERAL
 
     if time is None or time in schema or not TIME_LITERAL.match(time):
         return None
-    return ~has_time(source_text(source, schema.get(source), verb=verb)).fill_null(False)
+    text = source_text(source, schema.get(source), verb=verb)
+    return time_groups(text).struct.field("hour").is_null()
 
 
 def refuse_dtm_bounds(
