@@ -16,13 +16,10 @@ on:
       - "GUIDE.md"
       - "STRUCTURE.md"
       - "llms.txt"
+  # No path filter here: the ruleset "Protect Main" requires the "build" check, and a
+  # workflow that a path filter skips reports nothing, so the PR waits with no end.
   pull_request:
     branches: [main, devel]
-    paths:
-      - "docs/**"
-      - "mkdocs.yml"
-      - "pyproject.toml"
-      - "src/**"
   workflow_dispatch: # redeploy main by hand
 
 permissions:
