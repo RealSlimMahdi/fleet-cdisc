@@ -31,7 +31,8 @@ import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
 from fleet.core.dtc import to_day
-from fleet.core.exceptions import DerivationError
+from fleet.core.exceptions import DerivationError, VerbUsageError
+from fleet.core.joins import name_hints, require_columns
 
 
 @pl.api.register_lazyframe_namespace("adsl")
@@ -214,20 +215,34 @@ class ADSLNamespace(SharedADaMVerbsMixin):
         """Create standard Subperiod / Phase variables.
 
         Generates ``AP{nn}SDT``, ``AP{nn}EDT``, and optionally
-        ``TRT{nn:02d}P`` columns for each period.
+        ``TRT{nn:02d}P`` columns for each period.  Each entry is checked
+        at the call, so a typing error in a key (``"treatmnt"``) stops
+        and does not leave ``TRT01P`` out with no message.
 
         Args:
-            periods: List of dicts each with ``"number"``, ``"start"``,
-                ``"end"``, and optionally ``"treatment"`` (a column name)
-                or ``"treatment_value"`` (a literal).
+            periods: List of dicts each with ``"number"`` (a whole number
+                from 1 to 99, one time per period), ``"start"`` and
+                ``"end"`` (``pl.Date`` columns), and optionally
+                ``"treatment"`` (a column name) or ``"treatment_value"``
+                (a literal).  No other key is accepted.
 
         Returns:
             Self: The namespace with period columns appended.
 
         Raises:
+            VerbUsageError: If *periods* is not a list of dictionaries.
+            DerivationError: If an entry has an unknown key (with a
+                did-you-mean suggestion) or no ``"number"``, ``"start"``
+                or ``"end"`` key; if ``"number"`` is not a whole number
+                from 1 to 99 or is given two times; if a ``"start"`` or
+                ``"end"`` column is absent or is not a date.
             DerivationError: If a ``"treatment"`` column is not in the
                 pipeline (with a did-you-mean suggestion), or a period
                 gives both ``"treatment"`` and ``"treatment_value"``.
+
+        References:
+            ADaMIG 1.3 section 3.2 (ADSL variables): ``APxxSDT``,
+            ``APxxEDT`` and ``TRTxxP``, with xx from 01 to 99.
 
         Examples:
             Define two treatment periods::
@@ -245,13 +260,49 @@ class ADSLNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        call = "derive_period()"
+        valid = ("number", "start", "end", "treatment", "treatment_value")
+        if not isinstance(periods, list) or not all(isinstance(p, dict) for p in periods):
+            raise VerbUsageError(
+                f"{call}: periods must be a list of dictionaries, one per period, for example "
+                "[{'number': 1, 'start': 'TR01SDT', 'end': 'TR01EDT'}]."
+            )
         exprs: list[pl.Expr] = []
-        names = self._lazy.collect_schema().names()
+        schema = self._lazy.collect_schema()
+        names = schema.names()
+        seen: set[int] = set()
         for period in periods:
+            unknown = sorted(str(key) for key in set(period) - set(valid))
+            if unknown:
+                raise DerivationError(
+                    f"{call}: unknown key(s) {name_hints(unknown, valid)}. "
+                    f"Valid keys: {list(valid)}."
+                )
+            missing = [key for key in ("number", "start", "end") if key not in period]
+            if missing:
+                raise DerivationError(
+                    f"{call}: a period entry has no {missing} key. Each entry needs 'number', "
+                    "'start' and 'end'."
+                )
             n = period["number"]
+            if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 99:
+                raise DerivationError(
+                    f"{call}: number={n!r} must be a whole number from 1 to 99 "
+                    "(ADaMIG 1.3: APxxSDT, with xx from 01 to 99)."
+                )
+            if n in seen:
+                raise DerivationError(f"{call}: period {n} is given two times.")
+            seen.add(n)
             prefix = f"AP{n:02d}"
             sdt_col = period["start"]
             edt_col = period["end"]
+            for key, col, suffix in (("start", sdt_col, "SDT"), ("end", edt_col, "EDT")):
+                require_columns(f"{call}: period {n} {key}", [col], names, where="the pipeline")
+                if schema[col] != pl.Date:
+                    raise DerivationError(
+                        f"{call}: period {n} {key} column {col!r} is {schema[col]}, but "
+                        f"{prefix}{suffix} needs a date column. Derive it with .date() first."
+                    )
 
             exprs.append(pl.col(sdt_col).alias(f"{prefix}SDT"))
             exprs.append(pl.col(edt_col).alias(f"{prefix}EDT"))

@@ -49,6 +49,13 @@ All notable changes to Fleet are documented here.
   `derive_vars_aage`: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1.
   Before, the result was -2 (SAS `FLOOR(YRDIF(...))`) with no warning, and
   one day before birth gave -1 (now 0) (ADR-0025).
+- DATE-F13: `adsl.derive_period` checks each period entry at the call. A
+  key with a typing error (`treatmnt`) raises with a did-you-mean. Before,
+  TRT01P was left out with no message. A missing `number`, `start` or `end`
+  key, a `number` that is not a whole number from 1 to 99 or is given two
+  times, a `start` or `end` column that is absent or not a `pl.Date`, and
+  a `periods` value that is not a list of dictionaries raise a Fleet error
+  that names `derive_period`.
 - DATE-F14: a wrong argument gives a Fleet error that names the verb and
   the argument, not a raw Polars or Python error (ADR-0032).
   `first_date` and `last_date` refuse an `impute` value that is not

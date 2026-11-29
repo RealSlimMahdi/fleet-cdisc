@@ -6,6 +6,7 @@ DATE-F16, DATE-F17).
 
 from __future__ import annotations
 
+import datetime as dt
 import warnings
 
 import polars as pl
@@ -130,3 +131,55 @@ def test_peds_age_years_follows_the_same_rule() -> None:
         ).to_frame()
 
     assert out["AAGE"].to_list() == [-1, 64, 0, -3]
+
+
+# ── DATE-F13 ──────────────────────────────────────────────────────────────────
+
+_DM_F13 = pl.from_repr("""
+┌─────────┬────────────┬────────────┬────────┬─────────┐
+│ USUBJID ┆ TR01SDT    ┆ TR01EDT    ┆ ARM    ┆ RAWDTC  │
+│ ---     ┆ ---        ┆ ---        ┆ ---    ┆ ---     │
+│ str     ┆ date       ┆ date       ┆ str    ┆ str     │
+╞═════════╪════════════╪════════════╪════════╪═════════╡
+│ S1      ┆ 2024-01-01 ┆ 2024-02-01 ┆ DRUG A ┆ 2024-01 │
+└─────────┴────────────┴────────────┴────────┴─────────┘
+""")
+
+_P1 = {"number": 1, "start": "TR01SDT", "end": "TR01EDT"}
+
+
+def test_derive_period_good_entry_still_works() -> None:
+    """DATE-F13: a correct entry gives AP01SDT, AP01EDT and TRT01P."""
+    out = _DM_F13.adam.adsl.derive_period(periods=[{**_P1, "treatment": "ARM"}]).to_frame()
+
+    assert out["AP01SDT"].to_list() == [dt.date(2024, 1, 1)]
+    assert out["AP01EDT"].to_list() == [dt.date(2024, 2, 1)]
+    assert out["TRT01P"].to_list() == ["DRUG A"]
+
+
+@pytest.mark.parametrize(
+    ("periods", "error", "match"),
+    [
+        (
+            [{**_P1, "treatmnt": "ARM"}],
+            DerivationError,
+            r"unknown key\(s\) 'treatmnt' \(did you mean 'treatment'\?\)",
+        ),
+        ([{"number": 1, "start": "TR01SDT"}], DerivationError, r"has no \['end'\] key"),
+        ([{**_P1, "number": 100}], DerivationError, r"number=100 must be a whole number.*1 to 99"),
+        ([{**_P1, "number": "1"}], DerivationError, r"number='1' must be a whole number"),
+        ([{**_P1, "number": True}], DerivationError, r"number=True must be a whole number"),
+        (
+            [{**_P1, "start": "RAWDTC"}],
+            DerivationError,
+            r"start column 'RAWDTC' is String, but AP01SDT needs a date column.*\.date\(\)",
+        ),
+        ([{**_P1, "end": "TR01EDTT"}], DerivationError, r"'TR01EDTT' \(did you mean 'TR01EDT'\?\)"),
+        ([_P1, _P1], DerivationError, r"period 1 is given two times"),
+        (_P1, VerbUsageError, r"periods must be a list of dictionaries"),
+    ],
+)
+def test_derive_period_checks_each_entry_at_the_call(periods, error, match) -> None:
+    """DATE-F13: a wrong period entry raises at the call and names derive_period."""
+    with pytest.raises(error, match=r"derive_period\(\).*" + match):
+        _DM_F13.adam.adsl.derive_period(periods=periods)
