@@ -84,6 +84,12 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
         ``end_date=None`` when the data hold no event end date; the SAP
         decides the window.
 
+        When *start_date* and *trtsdt* are both date-times (``ASTDTM``,
+        ``TRTSDTM``), case 4 compares the times: an event at 07:00 on the
+        first dose day, with the dose at 08:00, gets null.  With a date or a
+        text on one side, the days are compared.  Cases 1 to 3 and the end
+        window stay at date level.
+
         Args:
             target: Name of the output flag column (default ``"TRTEMFL"``).
             start_date: Event start date column (``ASTDT``).
@@ -106,7 +112,8 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
         References:
             admiral ``derive_var_trtemfl`` (pharmaverse), Details; the admiral
             ADAE template imputes ASTDT with ``min_dates = exprs(TRTSDT)``.
-            CDISC gives no rule for missing dates; check the SAP. ADR-0012.
+            CDISC gives no rule for missing dates; check the SAP. ADR-0012,
+            ADR-0022 (date-time inputs).
 
         Examples:
             TEAE up to 30 days after the last dose::
@@ -138,8 +145,11 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
             return to_day(pl.col(name), schema.get(name), verb="treatment_emergent").cast(pl.Date)
 
         start, trt_start = day(start_date), day(trtsdt)
-        ref = trt_start + pl.duration(days=offset_days) if offset_days else trt_start
-        in_window = start >= ref
+        # Two date-times: the time decides on the first dose day (ADR-0022).
+        timed = all(isinstance(schema.get(c), pl.Datetime) for c in (start_date, trtsdt))
+        start_cmp, trt_cmp = (pl.col(start_date), pl.col(trtsdt)) if timed else (start, trt_start)
+        ref = trt_cmp + pl.duration(days=offset_days) if offset_days else trt_cmp
+        in_window = start_cmp >= ref
         if trtedt is not None:
             last = day(trtedt) + pl.duration(days=end_window)
             in_window = in_window & (last.is_null() | (start <= last))
@@ -214,8 +224,9 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
         """Flag events that started on/after the reference date and have recovered.
 
         Sets *target* to ``"Y"`` when *start_date* >= *ref_date* and
-        *end_date* is not null.  ``--DTC`` text is read by its date portion
-        (a partial or blank start gives no flag); a number raises.
+        *end_date* is not missing.  A blank text end date (``""`` or
+        spaces) is missing, as in SAS.  ``--DTC`` text is read by its date
+        portion (a partial or blank start gives no flag); a number raises.
 
         Args:
             target: Name of the output flag column.
@@ -241,5 +252,6 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
         def day(name: str) -> pl.Expr:
             return to_day(pl.col(name), schema.get(name), verb="onset_recovery").cast(pl.Date)
 
-        cond = (day(start_date) >= day(ref_date)) & pl.col(end_date).is_not_null()
+        has_end = pl.col(end_date).cast(pl.String).str.strip_chars().fill_null("") != ""
+        cond = (day(start_date) >= day(ref_date)) & has_end
         return self._chain(pl.when(cond).then(pl.lit("Y")).otherwise(pl.lit(None)).alias(target))

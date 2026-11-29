@@ -24,11 +24,20 @@ All notable changes to Fleet are documented here.
   written (admiral `derive_vars_dtm`, `highest_imputation = "h"`). Before,
   TRTSDTM could be one week after TRTSDT, or null for a treated subject
   (ADR-0011).
+- DATE-F04: `treatment_emergent` compares the times when `start_date`
+  and `trtsdt` are both date-times (`ASTDTM`, `TRTSDTM`), as admiral
+  `derive_var_trtemfl`. An AE at 07:00 on the first dose day, with the
+  dose at 08:00, gets a null TRTEMFL. Before, the time was dropped and
+  the flag was Y. A date or a text on one side keeps the comparison of
+  days (ADR-0022).
 - DATE-F05: `impute="mid"` on a value with no month gives 30 June, as
   admiral `derive_vars_dt(date_imputation = "mid")`. A value with no day
   still gives day 15. Before, 2024 gave 2024-06-15. This applies to
   `date`, `first_date` and `last_date`, on `*DT` and `*DTM` targets
   (ADR-0045).
+- DATE-F06: `onset_recovery` reads a blank text end date (`""` or
+  spaces) as missing, as SAS does. Before, an ongoing AE with a blank
+  AEENDTC got the recovery flag Y.
 - DATE-F07: `date(time=<column>)` writes the joined date and time text
   one time, then imputes. Before, Polars ran the Python step of the join
   about 80 times: 200,000 records took 58 s (now 1.8 s), and one bad time
