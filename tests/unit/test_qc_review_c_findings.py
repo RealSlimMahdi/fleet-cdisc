@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import polars as pl
 import pytest
 import yaml
@@ -94,3 +96,67 @@ def test_lin_f02_from_callable_of_a_block_that_does_not_run_stops(tmp_path):
     ns.to_spec_yaml(dataset="ADSL", path=path)
     with pytest.raises(SpecError, match=r"WEIGHT: from_callable: 'SAFFL' names a callable"):
         dm.adam.from_spec(path, dataset="ADSL", omit=["SAFFL", "ITTFL"]).to_frame()
+
+
+# ── Defect 2: LIN-F01, a row step is a reader ─────────────────────────────────────────
+
+_ADVS = """\
+┌─────────┬────────┐
+│ USUBJID ┆ AVAL   │
+│ ---     ┆ ---    │
+│ str     ┆ f64    │
+╞═════════╪════════╡
+│ 1       ┆ 120.44 │
+│ 2       ┆ 120.6  │
+└─────────┴────────┘
+"""
+
+
+def _stub_names(text: str) -> list[str]:
+    return [
+        name
+        for name, block in _blocks(text).items()
+        if block and str(block.get("callable", "")).startswith("TODO_")
+    ]
+
+
+def test_lin_f01_a_column_changed_after_a_row_step_read_it_is_a_stub():
+    """LIN-F01: a where on AVAL before a round of AVAL froze to a spec that kept one row."""
+    advs = pl.from_repr(_ADVS)
+    ns = (
+        advs.adam.derivation("F", expression="pl.lit('Y')")
+        .whereclauses(where="AVAL > 120.2")
+        .derivation("AVAL", expression="pl.col('AVAL').round(0)")
+    )
+    assert ns.to_frame().height == 2
+    with pytest.warns(UserWarning, match="AVAL is changed after the row step whereclauses read"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == ["AVAL"]
+
+
+def test_lin_f01_a_row_step_after_the_last_change_is_no_hazard(tmp_path):
+    """LIN-F01: a where that reads the last value of AVAL must freeze with no stub."""
+    advs = pl.from_repr(_ADVS)
+    ns = advs.adam.derivation("AVAL", expression="pl.col('AVAL').round(0)").whereclauses(
+        where="AVAL > 120.2"
+    )
+    path = tmp_path / "advs.yaml"
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        text = ns.to_spec_yaml(dataset="ADVS", path=path)
+    assert _stub_names(text) == []
+    replay = advs.adam.from_spec(path, dataset="ADVS", overwrite=True).to_frame()
+    assert replay.equals(ns.to_frame())
+
+
+def test_lin_f01_a_nodup_key_changed_after_the_step_is_a_stub():
+    """LIN-F01: nodup reads its subset and order_by columns, as a where reads its columns."""
+    advs = pl.from_repr(_ADVS)
+    ns = (
+        advs.adam.derivation("F", expression="pl.lit('Y')")
+        .nodup(subset="F", order_by="AVAL", keep="first")
+        .derivation("AVAL", expression="pl.col('AVAL') * -1")
+    )
+    with pytest.warns(UserWarning, match="AVAL is changed after the row step nodup read"):
+        text = ns.to_spec_yaml(dataset="ADVS")
+    assert _stub_names(text) == ["AVAL"]

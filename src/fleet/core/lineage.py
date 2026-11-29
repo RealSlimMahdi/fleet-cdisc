@@ -510,4 +510,7 @@ def record_row_step(ns: Any, verb: str, params: dict[str, Any]) -> Any:
         step = {"algorithm": "TODO", "verb": verb}
     step["after"] = lineage[-1].name if lineage else None
     ns._row_steps = [*getattr(ns, "_row_steps", []), step]
+    # The count of lineage nodes before the step: the order check of
+    # to_spec_yaml() needs the place of the step, and a name can be derived twice.
+    ns._row_step_at = [*getattr(ns, "_row_step_at", []), len(lineage)]
     return ns

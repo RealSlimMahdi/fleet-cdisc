@@ -358,8 +358,38 @@ def _check_row_steps(steps: list[dict[str, Any]], names: list[str], context: str
             )
 
 
+def _row_step_reads(ns: Any) -> list[tuple[int, str, set[str]]]:
+    """The columns each row step of the chain reads, with the place of the step.
+
+    One entry per step: the count of lineage nodes before it, the verb, and
+    the columns that its ``where`` (``whereclauses``) or its ``subset`` and
+    ``order_by`` (``nodup``) name.  A TODO step gives no column: ``from_spec``
+    refuses it.
+    """
+    from fleet.core.lineage import _expr_sources
+    from fleet.sdtm.utils import parse_expression
+
+    out: list[tuple[int, str, set[str]]] = []
+    steps = getattr(ns, "_row_steps", [])
+    for at, step in zip(getattr(ns, "_row_step_at", []), steps, strict=False):
+        cols: set[str] = set()
+        if step.get("algorithm") == "whereclauses":
+            try:
+                cols.update(_expr_sources(parse_expression(str(step.get("where")))))
+            except Exception:
+                pass
+        elif step.get("algorithm") == "nodup":
+            for key in ("subset", "order_by"):
+                value = step.get(key)
+                cols.update([value] if isinstance(value, str) else value or [])
+        out.append((at, str(step.get("algorithm")), cols))
+    return out
+
+
 def _spec_order_hazards(
-    nodes: list[Any], root_cols: frozenset[str] | set[str] = frozenset()
+    nodes: list[Any],
+    root_cols: frozenset[str] | set[str] = frozenset(),
+    row_reads: list[tuple[int, str, set[str]]] | None = None,
 ) -> dict[str, str]:
     """Targets whose frozen block cannot give the inline value, with the reason.
 
@@ -369,7 +399,9 @@ def _spec_order_hazards(
     earlier step wrote it (``AVAL`` from ``LBSTRESN``, then
     ``AVAL.round(2)``).  A column of the input frame (*root_cols*) counts
     as a write before the first step, so an input ``AVAL`` that a step
-    reads and a later step rounds is a hazard too (LIN-F01).
+    reads and a later step rounds is a hazard too (LIN-F01).  A row step
+    (*row_reads*, from ``_row_step_reads``) is a reader of the columns it
+    names: the frozen step runs on the last value of the column.
     """
     writes: dict[str, list[int]] = {}
     for i, node in enumerate(nodes):
@@ -384,6 +416,14 @@ def _spec_order_hazards(
                 nodes[j].name
                 for j in range(idx[0] + 1, idx[-1])
                 if name in nodes[j].sources and nodes[j].name != name
+            }
+        )
+        # A row step at place `at` runs after node at - 1 and before node at.
+        readers += sorted(
+            {
+                f"the row step {verb}"
+                for at, verb, cols in row_reads or []
+                if name in cols and idx[0] < at <= idx[-1]
             }
         )
         if readers:
@@ -3420,7 +3460,9 @@ class SharedVerbsMixin:
         # or a Predecessor; a column a verb added with no lineage node is a stub.
         root_lazy = getattr(self, "_root_lazy", None)
         root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
-        hazards = _spec_order_hazards(lineage_of(self), root_cols or frozenset())
+        hazards = _spec_order_hazards(
+            lineage_of(self), root_cols or frozenset(), _row_step_reads(self)
+        )
 
         # join_adsl() records a carry_forward pin read and no node: the column is
         # a Predecessor of the pinned dataset, which becomes an input (LIN-F07).
