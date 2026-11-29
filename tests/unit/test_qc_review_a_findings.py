@@ -38,9 +38,10 @@ def test_ta_f04_aval_adis_reads_all_the_text_after_the_sign():
 
     As admiralvaccine ``as.numeric(gsub("^.*?>", "", ISORRES))``: a titre
     ``>1:1280`` or ``>1,280`` is not a number and gives null, not AVAL 1.
+    ``>=1280`` gives 1280, where admiralvaccine gives NA (ADR-0027).
     """
     out = _IS_F04.adam.vaccine.aval_adis("AVAL", uloq_col=None).to_frame()
-    assert out["AVAL"].to_list() == [None, None, 1280.0, 1280.0, None, 5.0]
+    assert out["AVAL"].to_list() == [None, None, 1280.0, 1280.0, 1280.0, 5.0]
 
 
 # ── DATE-F09 ──────────────────────────────────────────────────────────────────

@@ -21,3 +21,4 @@ The alpha audit found three vaccine verbs that did not do what their citations s
 - With `inclusive=False` at 38.0 °C, the 38.0 miss comes back with no warning. QC checks the argument against the SAP.
 - A plan with a third seroconversion rule (MET44, pre < 1:8 and post >= 1:8) may fit neither form. The programmer then writes the rule with `case_when`.
 - `event_flag` can now give null; every denominator states how null is counted.
+- `aval_adis` differs from admiralvaccine in one case (Mahdi, 29 November 2026, QC TA-F04). With no ULOQ column, `>=1280` in ISORRES gives AVAL 1280, the same as `>1280`. admiralvaccine gives NA, because `as.numeric("=1280")` fails; this is a side effect of its code, not a rule. The two texts say that the titre is at or above the last dilution tested. A null AVAL removes the highest titres from the geometric mean titre and makes it too low. QC against admiralvaccine shows a difference on these records.

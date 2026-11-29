@@ -23,6 +23,10 @@ All notable changes to Fleet are documented here.
 - TA-F01: a date stop and a date-time stop of `tte.param` on the same day:
   the date stop wins and covers the full day. This was the behaviour; it is
   now a stated rule with a test (ADR-0043).
+- TA-F04: `vaccine.aval_adis` with no ULOQ column gives AVAL 1280 for
+  `>=1280`, the same as for `>1280`. Before, the result was null, as in
+  admiralvaccine, and the highest titres left the geometric mean titre.
+  This is a recorded difference from admiralvaccine (ADR-0027).
 - TLG-F08: the warning for a subject in an arm that is not its ADSL arm
   says that the counts and the percentages of these arms are probably wrong.
 - TLG-F21: `df.tlg.lb.t_abnormal` makes the same check on BNRIND as on

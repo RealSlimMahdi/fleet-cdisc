@@ -292,8 +292,10 @@ class VaccineNamespace(SharedADaMVerbsMixin):
            - Else if it holds ``">"`` → use the *uloq_col* value, or the
              number after ``">"`` when there is no *uloq_col*
              (``">1280"`` gives 1280, ``">1.28E3"`` gives 1280).  All the
-             text after the first ``">"`` must be one number: ``">1:1280"``,
-             ``">1,280"`` and ``">=1280"`` give null.
+             text after the first ``">"`` must be one number: ``">1:1280"``
+             and ``">1,280"`` give null.  ``">=1280"`` gives 1280: the two
+             signs say that the titre is at or above the last dilution
+             tested (admiralvaccine gives NA here; ADR-0027).
            - Otherwise → null.
         2. If *stresn_col* < *lloq_col* → use *lloq_col* × factor.
         3. If *uloq_col* present and *stresn_col* > *uloq_col* → use *uloq_col*.
@@ -333,6 +335,7 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             admiralvaccine ``derive_var_aval_adis`` (pharmaverse): the rule set this
             verb is based on: ``str_detect(ISORRES, "<")`` for the lower rule, and
             ``as.numeric(gsub("^.*?>", "", ISORRES))`` when there is no upper rule.
+            Override: ``">=1280"`` gives 1280, where admiralvaccine gives NA (ADR-0027).
             No CDISC standard fixes the LLOQ/2 imputation; it is an analysis
             convention. Check the SAP for the rule in force.
         """
@@ -359,14 +362,16 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         # STRESN missing: the sign may be anywhere in ORRES (" <10", "1:<10"), as
         # admiralvaccine str_detect(); "<" wins over ">", and with no ULOQ column
         # all the text after the first ">" must be one number, as as.numeric():
-        # ">1:1280" and ">1,280" give null, not the first digits.
+        # ">1:1280" and ">1,280" give null, not the first digits.  ">=1280" gives
+        # 1280 (Mahdi, 29 November 2026): admiralvaccine gives NA only because
+        # as.numeric("=1280") fails, and a null drops the highest titres from the GMT.
         missing_rule = pl.lit(None, dtype=pl.Float64)
         if orres_col:
             orres_str = pl.col(orres_col).cast(pl.Utf8)
             upper = (
                 pl.col(uloq_col)
                 if uloq_col
-                else orres_str.str.extract(r"(?s)^.*?>(.*)$")
+                else orres_str.str.extract(r"(?s)^.*?>=?(.*)$")
                 .str.strip_chars()
                 .cast(pl.Float64, strict=False)
             )
