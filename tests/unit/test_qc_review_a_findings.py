@@ -250,3 +250,36 @@ def test_date_f02_column_that_starts_with_t_stays_a_column():
         ae.adam.date("ASTDTM", source="AESTDTC", impute_time="T12:00:99")
     with pytest.raises(DerivationError, match="'T1' not found"):
         ae.adam.date("ASTDTM", source="AESTDTC", impute_time="T1")
+
+
+# ── DATE-F14 (merge_adsl) ─────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(("by", "where"), [(["NOPE"], "the pipeline"), (["AETERM"], "ADSL")])
+def test_date_f14_merge_adsl_names_a_wrong_by_with_keep(by, where):
+    """DATE-F14: ``merge_adsl(keep=..., by=...)`` with a wrong key gives the Fleet error."""
+    adsl = pl.from_repr("""
+    ┌─────────┬─────┐
+    │ USUBJID ┆ AGE │
+    │ ---     ┆ --- │
+    │ str     ┆ i64 │
+    ╞═════════╪═════╡
+    │ S1      ┆ 30  │
+    └─────────┴─────┘
+    """)
+    ae = pl.from_repr("""
+    ┌─────────┬────────┐
+    │ USUBJID ┆ AETERM │
+    │ ---     ┆ ---    │
+    │ str     ┆ str    │
+    ╞═════════╪════════╡
+    │ S1      ┆ NAUSEA │
+    └─────────┴────────┘
+    """)
+    with pytest.raises(DerivationError, match=rf"merge_adsl\(by=\.\.\.\).*not found in {where}"):
+        ae.adam.merge_adsl(adsl, keep=["AGE"], by=by)
+    assert ae.adam.merge_adsl(adsl, keep=["AGE"]).to_frame().columns == [
+        "USUBJID",
+        "AETERM",
+        "AGE",
+    ]

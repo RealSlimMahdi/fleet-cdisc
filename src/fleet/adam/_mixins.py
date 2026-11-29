@@ -879,10 +879,12 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             adsl = adsl.collect()
         if keep is not None:
             require_columns("merge_adsl(keep=...)", keep, adsl.columns, where="ADSL")
-            adsl = adsl.select(list(dict.fromkeys(keep + join_keys)))
+        # The checks come before the select, so a wrong by= gives the Fleet error.
         df = self.to_frame()
         require_columns("merge_adsl(by=...)", join_keys, df.columns, where="the pipeline")
         require_columns("merge_adsl(by=...)", join_keys, adsl.columns, where="ADSL")
+        if keep is not None:
+            adsl = adsl.select(list(dict.fromkeys(keep + join_keys)))
         refuse_key_types(
             "merge_adsl()",
             dict(df.schema),
