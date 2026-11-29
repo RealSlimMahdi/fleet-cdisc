@@ -1211,7 +1211,8 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                 QORIG, QEVAL.  A null or blank value gives no record.  A
                 float is written with no ``.0`` end and a date as ISO 8601.
                 A frame with no row gives an empty frame, after the column
-                checks.
+                checks; *idvar* is not asked for when the empty frame
+                gives no DOMAIN value and *domain* is not given.
 
         Raises:
             DerivationError: When no source gives qualifier metadata, a
@@ -1321,7 +1322,9 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         _check_supp_meta(meta)
         if idvar is not None and idvar not in df.columns:
             raise DerivationError(f"export_supp(): idvar '{idvar}' is not a column of the frame.")
-        if idvar is None and rdomain != "DM":
+        # With no row and no DOMAIN value the domain is not known (it can be DM), so
+        # a missing idvar is not an error: the result is the empty SUPP-- (SDTM-F09).
+        if idvar is None and rdomain not in ("DM", "--"):
             raise DerivationError(
                 f"export_supp(): give idvar= (for example {rdomain}SEQ) for RDOMAIN "
                 f"{rdomain}. Only DM may have no IDVAR (SDTMIG 3.4 section 8.4)."

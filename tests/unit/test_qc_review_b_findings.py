@@ -279,3 +279,32 @@ def test_sdtm_f10_export_supp_stops_on_two_values_for_one_group():
     same_seq = ae.with_columns(pl.lit(1).alias("AESEQ"))
     with pytest.raises(DerivationError, match="more than one record"):
         same_seq.sdtm.export_supp(qualifiers=_AETRTEM, idvar="AESEQ")
+
+
+def test_sdtm_f09_export_supp_on_an_empty_domain_with_no_idvar_gives_an_empty_supp():
+    """SDTM-F09: a frame with a DOMAIN column and no row gives the empty SUPP--, with no idvar."""
+    empty = _ae_groups().clear()
+
+    supp = empty.sdtm.export_supp(qualifiers=_AETRTEM)
+    assert supp.height == 0
+    assert supp.columns == [
+        "STUDYID",
+        "RDOMAIN",
+        "USUBJID",
+        "IDVAR",
+        "IDVARVAL",
+        "QNAM",
+        "QLABEL",
+        "QVAL",
+        "QORIG",
+        "QEVAL",
+    ]
+
+    # The column checks still run on the empty frame.
+    with pytest.raises(DerivationError, match="are not columns of the frame"):
+        empty.sdtm.export_supp(qualifiers={"AEXYZ": {"label": "Not a column"}})
+    # A known domain other than DM still needs idvar=, with or without rows.
+    with pytest.raises(DerivationError, match="give idvar="):
+        empty.sdtm.export_supp(qualifiers=_AETRTEM, domain="AE")
+    with pytest.raises(DerivationError, match="give idvar="):
+        _ae_groups().sdtm.export_supp(qualifiers=_AETRTEM)
