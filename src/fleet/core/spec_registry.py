@@ -208,13 +208,16 @@ class SpecVariableBase(BaseModel):
         An explicit ``null`` on an optional key is refused: it reads as the
         key left out, so ``assign`` with ``value: null`` would copy the
         column, while the verb refuses ``assign(value=None)`` (ADR-0007).
-        A required key that takes ``None`` (``end_date: null``) keeps it.
+        A required key that takes ``None`` (``end_date: null``) keeps it, and
+        so does a key with a default that is not ``None``: there ``null`` is
+        a value of its own (``shift`` with ``missing_value: null``).
         """
         algo = type(self)._algo
         nulls = sorted(
             f.name
             for f in algo.params
             if not f.required
+            and f.default is None
             and f.kwarg in self.model_fields_set
             and getattr(self, f.kwarg, None) is None
         )
@@ -841,6 +844,14 @@ def _spec_block(var: SpecVariableBase) -> dict[str, Any]:
     the variable level of a define.yaml.
     """
     data = var.model_dump(by_alias=True, exclude_none=True, exclude_unset=True)
+    # An explicit null on a key with another default is a value: keep it.
+    for f in type(var)._algo.params:
+        if (
+            f.default is not None
+            and f.kwarg in var.model_fields_set
+            and getattr(var, f.kwarg, None) is None
+        ):
+            data[f.name] = None
     data.pop("target", None)
     for meta in _META_FIELDS:
         data.pop(meta, None)
@@ -1186,7 +1197,8 @@ def render_formal_expression(
         args.append(repr(target))
     for f in algo.params:
         value = params.get(f.name)
-        if value is not None:
+        # An explicit null on a key with another default is part of the call.
+        if value is not None or (f.name in params and f.default is not None):
             args.append(f"{f.kwarg}={value!r}")
     return f"{dotted}({', '.join(args)})"
 
