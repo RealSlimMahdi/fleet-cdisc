@@ -69,6 +69,10 @@ All notable changes to Fleet are documented here.
   whose method is `t_summary` passed on each namespace that has this
   method: `dmt01` on `df.tlg.ds` made the disposition table, and the saved
   spec carried `template: dmt01`.
+- TLG-F04: `label_col` raises `SchemaError` when two codes have one label
+  (`DIABP` and `SYSBP` with the `PARAM` "Blood Pressure (mmHg)"). The
+  message names the label and the codes. Before, the ARD had two rows with
+  one key, and the rendered table showed the block of the last code only.
 
 ### QC report of 9 November 2026: lineage and spec
 

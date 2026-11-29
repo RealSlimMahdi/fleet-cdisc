@@ -12,7 +12,7 @@ import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
 from fleet.core.exceptions import SchemaError
-from fleet.tlg import AESocPtSpec, GroupPool, LBAbnormalSpec
+from fleet.tlg import AESocPtSpec, GroupPool, LBAbnormalSpec, Statistic, VSSummarySpec
 from fleet.tlg.render import ard_to_table_model
 
 _ADSL_AB = pl.from_repr("""
@@ -188,3 +188,56 @@ def test_a_template_id_of_the_same_namespace_is_accepted() -> None:
     ard = _ADSL_F03.tlg.ds.template("dst01").to_ard()
 
     assert ard["context"].unique().to_list() == ["t_ds_disposition"]
+
+
+# ── TLG-F04 ───────────────────────────────────────────────────────────────────
+
+_ADVS_F04 = pl.from_repr("""
+┌─────────┬──────┬─────────┬───────────────────────┬────────┬───────┐
+│ USUBJID ┆ TRTA ┆ PARAMCD ┆ PARAM                 ┆ AVISIT ┆ AVAL  │
+│ ---     ┆ ---  ┆ ---     ┆ ---                   ┆ ---    ┆ ---   │
+│ str     ┆ str  ┆ str     ┆ str                   ┆ str    ┆ f64   │
+╞═════════╪══════╪═════════╪═══════════════════════╪════════╪═══════╡
+│ S01     ┆ A    ┆ DIABP   ┆ Blood Pressure (mmHg) ┆ Week 2 ┆ 80.0  │
+│ S02     ┆ A    ┆ DIABP   ┆ Blood Pressure (mmHg) ┆ Week 2 ┆ 90.0  │
+│ S01     ┆ A    ┆ SYSBP   ┆ Blood Pressure (mmHg) ┆ Week 2 ┆ 120.0 │
+│ S02     ┆ A    ┆ SYSBP   ┆ Blood Pressure (mmHg) ┆ Week 2 ┆ 140.0 │
+└─────────┴──────┴─────────┴───────────────────────┴────────┴───────┘
+""")
+
+
+def test_a_label_of_two_parameter_codes_raises() -> None:
+    """TLG-F04: two PARAMCD with one PARAM must not merge into one block."""
+    spec = VSSummarySpec(
+        adsl_group_col="TRT01A",
+        label_col="PARAM",
+        statistics=[Statistic.N_SUBJECTS, Statistic.MEAN],
+    )
+
+    with pytest.raises(SchemaError, match="is the label of 2 PARAMCD values") as err:
+        _ADVS_F04.tlg.vs.t_summary(adsl=_ADSL_AB, spec=spec)
+
+    assert "'Blood Pressure (mmHg)'" in str(err.value)
+    assert "['DIABP', 'SYSBP']" in str(err.value)
+
+
+def test_one_label_for_each_parameter_code_is_accepted() -> None:
+    """TLG-F04: a label for each code still replaces the code in the stub."""
+    advs = _ADVS_F04.with_columns(
+        PARAM=pl.when(pl.col("PARAMCD") == "DIABP")
+        .then(pl.lit("Diastolic BP (mmHg)"))
+        .otherwise(pl.lit("Systolic BP (mmHg)"))
+    )
+    spec = VSSummarySpec(
+        adsl_group_col="TRT01A",
+        label_col="PARAM",
+        statistics=[Statistic.N_SUBJECTS, Statistic.MEAN],
+    )
+
+    ard = advs.tlg.vs.t_summary(adsl=_ADSL_AB, spec=spec)
+
+    means = ard.filter((pl.col("stat_name") == "mean") & (pl.col("group1_level") == "A"))
+    assert dict(zip(means["group2_level"], means["stat"])) == {
+        "Diastolic BP (mmHg)": 85.0,
+        "Systolic BP (mmHg)": 130.0,
+    }

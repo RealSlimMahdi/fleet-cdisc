@@ -1487,6 +1487,8 @@ def summarize_ard(
             field's values (e.g. ``"PARAM"`` for ``"PARAMCD"`` stubs).
             The mapped label replaces the raw value in
             ``variable_level`` / ``group2_level``.
+            One code has one label and one label has one code, else
+            the table raises.
         decimals: Per-statistic format overrides — ARD ``stat_name``
             (e.g. ``"mean"``) to format string (e.g. ``"xx.xx"``).
             ``Row.decimals`` overrides again for that row's leaf level.
@@ -1998,7 +2000,9 @@ def _apply_label_col(
     ``group2_level`` (where it is the parent).  Codes without a label
     pass through unchanged.  ADaM maps one code to one label (PARAMCD to
     PARAM), so a code with two labels raises: a mean over two units
-    must not print under one unit.
+    must not print under one unit.  A label of two codes raises also: the
+    rows of the two codes would have one key in the ARD, and the table
+    would show one of them.
     """
     pairs = (
         df.select(pl.col(field), pl.col(label_col).cast(pl.Utf8))
@@ -2016,6 +2020,18 @@ def _apply_label_col(
             f"{field} {level_text(code)!r} has {len(labels)} {label_col} labels: "
             f"{labels}. ADaM maps one {field} to one {label_col}: give each "
             f"label its own {field}."
+        )
+    shared = (
+        pairs.group_by(label_col, maintain_order=True)
+        .agg(pl.col(field))
+        .filter(pl.col(field).list.len() > 1)
+    )
+    if shared.height:
+        label, codes = shared.row(0)
+        raise SchemaError(
+            f"{label_col} {label!r} is the label of {len(codes)} {field} values: "
+            f"{[level_text(c) for c in codes]}. Their rows would merge in the table: "
+            f"give each {field} its own {label_col}, or remove label_col."
         )
     mapping = {
         level_text(code): label
