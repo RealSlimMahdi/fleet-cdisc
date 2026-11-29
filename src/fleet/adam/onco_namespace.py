@@ -81,8 +81,28 @@ def _check_columns(verb: str, names: list[str], cols: list[str]) -> None:
         raise DerivationError(f"{verb}(): column(s) {missing} not found. Available: {names[:25]}")
 
 
-def _check_responses(verb: str, values: pl.Series, extra: list[str] | None = None) -> None:
-    """Raise on a non-null response value that is not a known RECIST code or in *extra*."""
+def _is_number(value: object) -> bool:
+    """True for an int or a float; a bool is not a number here."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _check_responses(verb: str, values: pl.Series, extra: list | None = None) -> None:
+    """Raise on a non-null response value that is not a known RECIST code or in *extra*.
+
+    A numeric column with numeric *extra* values is compared as numbers:
+    the known values are *extra* and the AVAL codes 1 to 7 of ``aval_resp``.
+    As text, 1.0 is not equal to ``"1"``, so each number was unknown.
+    """
+    if extra and values.dtype.is_numeric() and all(_is_number(v) for v in extra):
+        codes = {float(v) for v in [*extra, *_NUM_TO_RESP]}
+        numbers = values.cast(pl.Float64).drop_nulls().unique().sort().to_list()
+        unknown_codes = [v for v in numbers if v not in codes]
+        if unknown_codes:
+            raise DerivationError(
+                f"{verb}(): unknown response values {unknown_codes}; known: the values of "
+                f"responses= ({extra}) and the AVAL codes 1 to 7 of aval_resp. Recode them first."
+            )
+        return
     known = set(_RESP_TO_NUM) | _NO_RESPONSE | set(extra or [])
     unknown = sorted({v for v in values.cast(pl.String).drop_nulls() if v not in known})
     if unknown:
@@ -213,7 +233,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
         self._check_source("aval_resp", source)
         return self._chain(_resp_num_expr(source).cast(pl.Float64).alias(target))
 
-    def _check_source(self, verb: str, source: str, extra: list[str] | None = None) -> None:
+    def _check_source(self, verb: str, source: str, extra: list | None = None) -> None:
         """Read the distinct values of *source* and raise on an unknown response."""
         if source in self._lazy.collect_schema().names():
             values = self._lazy.select(pl.col(source).unique()).collect().get_column(source)
@@ -228,18 +248,22 @@ class OncoNamespace(SharedADaMVerbsMixin):
         target: str,
         *,
         source: str,
-        responses: list[str] | None = None,
+        responses: list[str] | list[float] | None = None,
         flag_value: str = "Y",
     ) -> Self:
         """Flag records where *source* matches a target response.
 
         The values of *source* must be known response codes (RECIST 1.1,
         ``ND``, ``UNK``) or values of *responses*; another value raises.
+        A numeric *source* (``AVAL``) with numeric *responses* is compared
+        as numbers: the known values are *responses* and the AVAL codes
+        1 to 7 of ``aval_resp``.
 
         Args:
             target: Name of the output flag column.
-            source: Column containing response text.
-            responses: Values to flag (default ``["CR", "PR"]``).
+            source: Column containing response text, or the numeric code.
+            responses: Values to flag (default ``["CR", "PR"]``).  Give
+                numbers for a numeric *source* (``[1, 2]``).
             flag_value: Value to assign for matching records (default ``"Y"``).
 
         Returns:

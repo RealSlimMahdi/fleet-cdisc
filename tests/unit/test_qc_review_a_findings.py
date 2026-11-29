@@ -13,6 +13,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401  (registers the namespaces)
+from fleet.core.exceptions import DerivationError
 
 # ── TA-F04 ────────────────────────────────────────────────────────────────────
 
@@ -161,3 +162,49 @@ def test_ta_f02_bcva_criterion_on_a_small_letter_score():
     assert out["ETDRS"].to_list() == [5.0, 4.0]
     assert out["CRIT5FL"].to_list() == ["Y", None]
     assert out["CRIT4FL"].to_list() == ["Y", "Y"]
+
+
+# ── TA-F06 ────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("dtype", [pl.Float64, pl.Int64])
+@pytest.mark.parametrize("responses", [[1.0, 2.0], [1, 2]])
+def test_ta_f06_numeric_source_with_numeric_responses(dtype, responses):
+    """TA-F06: a numeric AVAL with numeric ``responses=`` gives the flag, not an error.
+
+    AVAL 3 (SD) is a known code of ``aval_resp``, so its flag is null.
+    """
+    adrs = pl.from_repr("""
+    ┌─────────┬──────┐
+    │ USUBJID ┆ AVAL │
+    │ ---     ┆ ---  │
+    │ str     ┆ f64  │
+    ╞═════════╪══════╡
+    │ S1      ┆ 1.0  │
+    │ S2      ┆ 2.0  │
+    │ S3      ┆ 3.0  │
+    │ S4      ┆ null │
+    └─────────┴──────┘
+    """).with_columns(pl.col("AVAL").cast(dtype))
+    out = adrs.adam.onco.tumor_response_flag("RSPFL", source="AVAL", responses=responses)
+    assert out.to_frame()["RSPFL"].to_list() == ["Y", "Y", None, None]
+
+
+def test_ta_f06_unknown_value_still_raises():
+    """TA-F06: an unknown number, and a number against response text, raise."""
+    adrs = pl.from_repr("""
+    ┌──────┬───────┐
+    │ AVAL ┆ AVALC │
+    │ ---  ┆ ---   │
+    │ f64  ┆ str   │
+    ╞══════╪═══════╡
+    │ 1.0  ┆ CR    │
+    │ 9.0  ┆ pr    │
+    └──────┴───────┘
+    """)
+    with pytest.raises(DerivationError, match=r"unknown response values \[9\.0\]"):
+        adrs.adam.onco.tumor_response_flag("RSPFL", source="AVAL", responses=[1, 2])
+    with pytest.raises(DerivationError, match=r"unknown response values \['1\.0', '9\.0'\]"):
+        adrs.adam.onco.tumor_response_flag("RSPFL", source="AVAL")
+    with pytest.raises(DerivationError, match=r"unknown response values \['pr'\]"):
+        adrs.adam.onco.tumor_response_flag("RSPFL", source="AVALC")
