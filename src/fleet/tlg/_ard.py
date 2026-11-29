@@ -729,6 +729,57 @@ def warn_null_arm(
         )
 
 
+def warn_arm_mismatch(
+    df: pl.DataFrame,
+    group_col: str,
+    adsl: pl.DataFrame,
+    adsl_col: str,
+    adsl_filter: Any | None = None,
+) -> None:
+    """Warn when a subject counts in an arm that is not its ADSL arm.
+
+    The numerator of a cell comes from the arm of the analysis record
+    (``TRTA``) and the big N from the arm of ADSL (``TRT01A``).  A
+    subject with ``TRTA = A`` and ``TRT01A = B`` counts in n of arm A
+    and in N of arm B, so n can be larger than N.  In a parallel study
+    this is a data error; in a crossover the SAP must support the
+    period 1 N (ADR-0046).  The table does not stop: one
+    ``UserWarning`` gives the count of subjects and the first subjects.
+
+    Args:
+        df: The analysis records that count, after every filter.
+        group_col: Arm column of *df*.
+        adsl: The population source.
+        adsl_col: Arm column of *adsl*.
+        adsl_filter: The population filter.
+
+    References:
+        ADaMIG v1.3, TRTxxA on ADSL and TRTA on OCCDS/BDS; ADR-0046.
+
+    Examples:
+        ``warn_arm_mismatch(adae, "TRTA", adsl, "TRT01A")``
+    """
+    filter_expr = resolve_filter(adsl_filter)
+    population = adsl.filter(filter_expr) if filter_expr is not None else adsl
+    adsl_arms = population.select(
+        pl.col("USUBJID"), pl.col(adsl_col).cast(pl.Utf8).alias(group_col)
+    ).unique()
+    moved = (
+        df.select(pl.col("USUBJID"), pl.col(group_col).cast(pl.Utf8))
+        .drop_nulls()
+        .unique(maintain_order=True)
+        .join(adsl_arms, on=["USUBJID", group_col], how="anti")
+    )
+    if moved.height:
+        ids = moved["USUBJID"].unique(maintain_order=True)
+        warnings.warn(
+            f"{ids.len()} subject(s) count in a {group_col} arm that is not their ADSL "
+            f"arm ({adsl_col}): {ids.head(5).to_list()}. n can be larger than N in that arm.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
 def restrict_to_population(
     df: pl.DataFrame,
     adsl: pl.DataFrame,
@@ -1508,6 +1559,9 @@ def summarize_ard(
         adsl_group_col: Arm column of *adsl* when it differs from
             *group_col* (an ADAE with ``TRTA``, an ADSL with
             ``TRT01A``).  The arm values must match.
+            A subject whose analysis arm is not its ADSL arm counts in
+            n of one arm and in N of the other: one ``UserWarning``
+            gives the count of these subjects (ADR-0046).
 
     Returns:
         pl.DataFrame: Validated ARD in the {cards} long layout.
@@ -1650,6 +1704,8 @@ def summarize_ard(
         known_arms=known_arms,
         categories=categories,
     )
+    if adsl is not None:
+        warn_arm_mismatch(df, group_col, adsl, adsl_col, adsl_filter)
 
     df, missing_notes = _apply_missing(df, missing)
     missing_label = missing.label if missing is not None else None

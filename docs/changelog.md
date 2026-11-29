@@ -91,6 +91,13 @@ All notable changes to Fleet are documented here.
   `0.13` and 2.675 prints `2.68`. Before, the Python rule printed `0.12`
   and `2.67`. A format with a width or a sign (`{:8.2f}`, `{:+.1f}`) keeps
   the Python rule (ADR-0037).
+- TLG-F08: a summary table with an ADSL gives one `UserWarning` when a
+  subject counts in an analysis arm that is not its ADSL arm (`TRTA = A`
+  on ADAE, `TRT01A = B` on ADSL). The warning gives the count of subjects
+  and up to five USUBJIDs. Before, the subject counted in n of one arm and
+  in N of the other with no message, and a cell could print `3 (150.0%)`.
+  The table does not stop and the cells do not change: a crossover SAP can
+  accept the period 1 N (ADR-0046).
 
 ### QC report of 9 November 2026: lineage and spec
 

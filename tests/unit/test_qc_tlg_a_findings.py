@@ -14,6 +14,7 @@ import fleet  # noqa: F401  (registers the namespaces)
 from fleet.core.exceptions import SchemaError
 from fleet.tlg import (
     AEListingSpec,
+    AEOverviewSpec,
     AESocPtSpec,
     Column,
     EGSummarySpec,
@@ -391,3 +392,48 @@ def test_a_listing_number_rounds_a_tie_half_away_from_zero() -> None:
     assert listing["AVAL"].to_list()[:4] == [
         apply_fmt_fn(v, "xx.xx") for v in _ADAE_F07["AVAL"].head(4)
     ]
+
+
+# ── TLG-F08 ───────────────────────────────────────────────────────────────────
+
+_ADAE_F08 = pl.from_repr("""
+┌─────────┬──────┬──────────┐
+│ USUBJID ┆ TRTA ┆ AEDECOD  │
+│ ---     ┆ ---  ┆ ---      │
+│ str     ┆ str  ┆ str      │
+╞═════════╪══════╪══════════╡
+│ S01     ┆ A    ┆ HEADACHE │
+│ S02     ┆ A    ┆ HEADACHE │
+│ S03     ┆ A    ┆ HEADACHE │
+└─────────┴──────┴──────────┘
+""")
+_SPEC_F08 = AEOverviewSpec(
+    adsl_group_col="TRT01A",
+    header_rows=[OverallStat(label="Subjects with at least one adverse event")],
+    required_columns=["USUBJID", "TRTA"],
+)
+
+
+def test_a_subject_in_an_arm_that_is_not_its_adsl_arm_gives_one_warning() -> None:
+    """TLG-F08: S03 is in arm B on ADSL and in arm A on ADAE; the table says so."""
+    with pytest.warns(UserWarning, match="arm that is not their ADSL arm") as caught:
+        ard = _ADAE_F08.tlg.ae.t_overview(adsl=_ADSL_AB, spec=_SPEC_F08)
+
+    assert len(caught) == 1
+    message = str(caught[0].message)
+    assert message.startswith("1 subject(s) count in a TRTA arm")
+    assert "['S03']" in message
+    # The table does not stop and the cells do not change: n = 3, N = 2.
+    assert _stat(ard, "A", "Subjects with at least one adverse event", "n") == 3
+    assert _stat(ard, "A", "Subjects with at least one adverse event", "pct") == 150.0
+
+
+def test_matching_arms_give_no_warning() -> None:
+    """TLG-F08: a subject in its ADSL arm gives a clean log."""
+    adae = _ADAE_F08.with_columns(
+        TRTA=pl.when(pl.col("USUBJID") == "S03").then(pl.lit("B")).otherwise(pl.col("TRTA"))
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        adae.tlg.ae.t_overview(adsl=_ADSL_AB, spec=_SPEC_F08)
