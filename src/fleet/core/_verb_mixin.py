@@ -1489,7 +1489,8 @@ class SharedVerbsMixin:
                 ``"inner"``, ``"full"``, ``"right"``, ``"semi"`` or ``"anti"``.
             keep: Optional columns of *dataset* to bring in, besides the
                 *on* key(s).  When ``None``, every column of *dataset* is
-                brought in.
+                brought in.  An empty list brings in no column, as in
+                ``merge_adsl``.
             where: Optional filter expression applied to *dataset*
                 before the join; it may use a column that *keep* leaves
                 out.
@@ -1502,7 +1503,8 @@ class SharedVerbsMixin:
 
         Raises:
             VerbUsageError: When *dataset* or *on* is missing, or *how* is
-                not one of the six joins.
+                not one of the six joins (for ``"outer"`` the message names
+                ``"full"``).
             DerivationError: When a key is text on one side and numeric, or
                 Float on one side and Integer, on the other.
             DerivationError: When a *keep* entry is absent from *dataset*
@@ -1544,8 +1546,9 @@ class SharedVerbsMixin:
         where: str | pl.Expr | None = None,
         validate: Literal["m:1", "1:m", "1:1"] | None = None,
         verb: str = "merge",
+        note: str = "",
     ) -> Self:
-        """Implementation behind ``merge``."""
+        """Implementation behind ``merge``; *note* is added to the ``validate=`` error."""
         from fleet.sdtm.utils import parse_expression
 
         if isinstance(dataset, pl.LazyFrame):
@@ -1560,9 +1563,13 @@ class SharedVerbsMixin:
         if on is None:
             raise VerbUsageError(f"{verb}() requires on= (join key column(s)).")
         if how not in _MERGE_HOWS:
+            hint = (
+                "Use how='full': it gives one key column, as SAS MERGE."
+                if how == "outer"
+                else "A cross join has no key; SAS MERGE has none either."
+            )
             raise VerbUsageError(
-                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. A cross join "
-                "has no key; SAS MERGE has none either."
+                f"{verb}(how={how!r}): how is one of {', '.join(_MERGE_HOWS)}. {hint}"
             )
         on_list = [on] if isinstance(on, str) else list(on)
         self._require_columns(f"{verb}(on=...)", on_list, where="the pipeline")
@@ -1580,7 +1587,7 @@ class SharedVerbsMixin:
                 f"{verb}(where=...)", where_expr, frame=right, where="the right dataset"
             )
             right = right.filter(where_expr)
-        if keep:
+        if keep is not None:
             right_names = right.collect_schema().names()
             require_columns(f"{verb}(keep=...)", keep, right_names, where="the right dataset")
             right = right.select(list(dict.fromkeys(on_list + list(keep))))
@@ -1606,7 +1613,7 @@ class SharedVerbsMixin:
         )
         new = self._with_lazy(joined)
         if adds_columns:
-            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate)
+            check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate, note)
             new._pending_join_checks = [*getattr(self, "_pending_join_checks", []), check]
         return new
 
@@ -1934,6 +1941,9 @@ class SharedVerbsMixin:
         day-based units and by its date-time for hours, minutes and
         seconds; a partial value gives null, and for hours, minutes and
         seconds a warning gives the count of text values with no time.
+        A ``pl.Date`` column has no time either: for hours, minutes and
+        seconds it gives null and a warning at the call, and is not read
+        as midnight.  Derive a ``*DTM`` variable with ``.date()`` first.
 
         The ``add_one`` parameter controls inclusive counting:
 
@@ -2049,6 +2059,17 @@ class SharedVerbsMixin:
             refuse_number(
                 col.meta.output_name(raise_if_undetermined=False) or "the column", dtype, verb=call
             )
+            if dtype == pl.Date:
+                # A date has no time: nothing is invented (ADR-0011, ADR-0022).
+                name = col.meta.output_name(raise_if_undetermined=False) or "the column"
+                warnings.warn(
+                    f"{call}: {name} is a date with no time, so {target} is null. A date "
+                    f"read as midnight can be wrong by up to 24 hours. To impute a time with "
+                    f"a flag, derive a *DTM variable with .date() first.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                return pl.lit(None, dtype=pl.Datetime("us"))
             if dtype != pl.String:
                 return col
             name = col.meta.output_name(raise_if_undetermined=False) or "the text"

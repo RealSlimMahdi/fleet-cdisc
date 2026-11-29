@@ -51,10 +51,28 @@ All notable changes to Fleet are documented here.
   `H` to a record with no collected time, as the literal is an imputed
   time (ADaMIG 1.3 section 3.3.3). Before, the flag was null, so the data
   said that the time was collected (ADR-0045).
+- DATE-F10: `merge(how="outer")` names the fix in its error: use
+  `how="full"`, which gives one key column as SAS MERGE. A whole-number key
+  (Int64) against a decimal key (Float64) stops at the `merge` call and the
+  message gives the cast to write. It no longer cites the SAS rule for a
+  character key. The stop itself came with SDTM-F12.
 - DATE-F11: `first_date` and `last_date` raise `DerivationError` for a
   numeric date column (a SAS date), as the other date verbs do (ADR-0022).
   A `pl.Date` column for a `*DTM` target gives a `pl.Datetime`. Before, the
   verb wrote the minimum number, or a `pl.Date` named `*DTM`.
+- DATE-F12: `adsl.age_from_dates` and `peds.age_years` give a warning with
+  the count of records whose reference date is before the birth date. Such a
+  record counts the completed years and keeps the sign, as admiral
+  `derive_vars_aage`: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1.
+  Before, the result was -2 (SAS `FLOOR(YRDIF(...))`) with no warning, and
+  one day before birth gave -1 (now 0) (ADR-0025).
+- DATE-F13: `adsl.derive_period` checks each period entry at the call. A
+  key with a typing error (`treatmnt`) raises with a did-you-mean. Before,
+  TRT01P was left out with no message. A missing `number`, `start` or `end`
+  key, a `number` that is not a whole number from 1 to 99 or is given two
+  times, a `start` or `end` column that is absent or not a `pl.Date`, and
+  a `periods` value that is not a list of dictionaries raise a Fleet error
+  that names `derive_period`.
 - DATE-F14: a wrong argument gives a Fleet error that names the verb and
   the argument, not a raw Polars or Python error (ADR-0032).
   `first_date` and `last_date` refuse an `impute` value that is not
@@ -66,6 +84,31 @@ All notable changes to Fleet are documented here.
   other. `merge_adsl` and `study_day` accept an ADSL `pl.LazyFrame`.
   `date()` gives null for a column with no value, and reads a
   `min_date=`/`max_date=` text column that holds a time.
+- DATE-F15: small differences between verbs and in messages are removed.
+  `merge(keep=[])` brings no column of the right dataset, as
+  `merge_adsl(keep=[])`; before, it brought each column (ADR-0032).
+  `date(..., flag="MYF")` on a `*DTM` target raises: the name must hold
+  `DTF`, and the time flag takes `TMF`. Before, no TMF column was written.
+  A `min_date` or `max_date` literal that is not a real date (`2024-02-30`)
+  raises; before, the bound was dropped with no message. On a `*DT` target
+  a good date with a bad time (`2024-03-15T24:00`) keeps its date, and the
+  warning says so. On a `*DTM` target second 60 gives null, as the warning
+  says; before, `10:30:60` gave 10:31:00. `date(time=<column>)` warns with
+  the count of records whose source already holds another time; the time
+  of the source is kept. `first_date` and `last_date` with `impute=` no
+  longer say "Pass impute=" for a value that is not a real date.
+  `adsl.age_years` counts an age with no AGEU in its warning (ADR-0045).
+- DATE-F16: `merge` on `df.adam.adsl` raises at `to_frame()` when a key
+  occurs more than one time in the right dataset, and names the keys, as
+  `merge_adsl` does (ADaMIG 1.3 section 3.2: one record per subject).
+  Before, a DS frame with two records for one subject gave two ADSL records
+  with no message. Filter the right dataset with `where=` first. The
+  generic `merge` on the other namespaces does not change (ADR-0032).
+- DATE-F17: `duration` in hours, minutes or seconds on a `pl.Date` column
+  gives null and a warning at the call. Before, the date was read as
+  00:00:00, so a 23:00 dose and a sample date of the next day gave 1.0 hour
+  with no imputation flag. Derive a `*DTM` variable with `.date()` first
+  (ADR-0011, ADR-0022).
 
 ### QC report of 9 November 2026: lineage and spec
 

@@ -11,7 +11,7 @@ The alpha audit of 4 November 2026 (findings c1-4, c1-5, c1-7, c1-78, c1-117, c1
 - **`on_treatment` keeps the time of the start comparison** when the analysis date and the treatment start are both date-times; the end comparison stays at date level, as admiral `derive_var_ontrtfl` does by default. Date, text and mixed inputs stay at date level, because a date read as midnight would fall before a 09:00 dose.
 - **`treatment_emergent` keeps the time of the start comparison** by the same rule (QC report of 9 November 2026, DATE-F04): when the start date and the treatment start are both date-times, an event before the dose on the first dose day gets null, as admiral `derive_var_trtemfl`. The end date and the end window stay at date level.
 - **`aval()` takes each row from its own columns:** the end is the date of `ADTM`, else `ADT`; the start the date of `STARTDTM`, else `STARTDT`.
-- **A sub-day duration on text with no time gives null and one warning** with the column and the count, and a hint to `.date()` for an imputed time with a flag (finding c1-5).
+- **A sub-day duration on text with no time gives null and one warning** with the column and the count, and a hint to `.date()` for an imputed time with a flag (finding c1-5). A `pl.Date` column has no time either: `duration` in hours, minutes or seconds gives null and one warning at the call, and does not read the date as midnight (DATE-F17).
 - **An ISO 8601 duration keeps the sign and adds one only on request** (Mahdi, c1-7 A). `-PT15M` for a pre-dose sample; `PT1H30M` for 90 minutes; `P9D` from 1 to 10 January, an elapsed time; `add_one=True` gives `P10D`. Months and years raise, because they have no fixed length; weeks that are not whole give null with a warning.
 
 ## Considered options

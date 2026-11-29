@@ -388,25 +388,53 @@ def age_between(
     ``"years"`` is SAS ``FLOOR(YRDIF(birth, reference, 'AGE'))``: the year
     difference, minus 1 when the birthday of the reference year is not yet
     reached.  A 29 February birthday is reached on 1 March in a non-leap
-    year.  A reference date before birth gives a negative age.
-    ``"decimal"`` is days / 365.25, rounded only with *round_digits*.
+    year.  ``"decimal"`` is days / 365.25, rounded only with *round_digits*.
+
+    A reference date before birth is a data error.  It gives a negative
+    age and one warning at collect.  ``"years"`` then counts the completed
+    years of the span and keeps the sign, as admiral ``derive_vars_aage``:
+    one year and one day before birth gives -1 (SAS ``FLOOR`` gives -2).
     """
+
+    def negative_warned(age: pl.Expr, dtype: pl.DataType) -> pl.Expr:
+        return warn_on_collect(
+            age,
+            reference < birth,
+            lambda n, values: (
+                f"{verb}: {n} record(s) have a reference date before the birth date, so the "
+                f"age is negative. Check the two dates. Reference dates: {values}"
+            ),
+            dtype=dtype,
+            shown=reference,
+        )
+
     if unit == "years":
         if round_digits is not None:
             raise VerbUsageError(
                 f"{verb}: round_digits applies to unit='decimal' only; "
                 "unit='years' gives whole completed years."
             )
-        before_birthday = (reference.dt.month() < birth.dt.month()) | (
-            (reference.dt.month() == birth.dt.month()) & (reference.dt.day() < birth.dt.day())
+
+        def completed(start: pl.Expr, end: pl.Expr) -> pl.Expr:
+            """Completed years from *start* to *end*, for *end* on or after *start*."""
+            not_reached = (end.dt.month() < start.dt.month()) | (
+                (end.dt.month() == start.dt.month()) & (end.dt.day() < start.dt.day())
+            )
+            return (
+                end.dt.year().cast(pl.Int64)
+                - start.dt.year().cast(pl.Int64)
+                - not_reached.cast(pl.Int64)
+            )
+
+        years = (
+            pl.when(reference >= birth)
+            .then(completed(birth, reference))
+            .otherwise(-completed(reference, birth))
         )
-        return (
-            reference.dt.year().cast(pl.Int64)
-            - birth.dt.year().cast(pl.Int64)
-            - before_birthday.cast(pl.Int64)
-        )
+        return negative_warned(years, pl.Int64())
     if unit == "decimal":
-        return sas_round((reference - birth).dt.total_days() / 365.25, round_digits)
+        decimal = sas_round((reference - birth).dt.total_days() / 365.25, round_digits)
+        return negative_warned(decimal, pl.Float64())
     raise VerbUsageError(f"{verb}: unit={unit!r} is not supported. Use 'years' or 'decimal'.")
 
 
@@ -550,7 +578,8 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
 
     A text column is read by ``date_part``, so a time part does not stop the
     cast; a date-time gives its date.  A date literal and ``None`` stay as
-    they are.
+    they are.  A literal that is not a real date (``2024-02-30``) raises,
+    so a typing error in a cut-off date does not remove the bound.
 
     Args:
         bound: A column name, a ``YYYY-MM-DD`` literal, or ``None``.
@@ -561,14 +590,22 @@ def bound_day(bound: str | None, schema: pl.Schema, *, verb: str) -> str | pl.Ex
         str | pl.Expr | None: A ``pl.Date`` expression for a column, else *bound*.
 
     Raises:
-        DerivationError: When the column is not in the frame, or holds numbers.
+        DerivationError: When the column is not in the frame, or holds
+            numbers, or a literal is not a real date.
 
     Examples:
         Read RFSTDTC with a time as the lower bound::
 
             lower = bound_day("RFSTDTC", ae.collect_schema(), verb="date('ASTDT')")
     """
-    if bound is None or _is_date_literal(bound):
+    if bound is None:
+        return bound
+    if _is_date_literal(bound):
+        if _parse_date_literal(bound) is None:
+            raise DerivationError(
+                f"{verb}: '{bound}' is not a real date, so the bound cannot be applied. "
+                "Give a YYYY-MM-DD date or a column name."
+            )
         return bound
     if bound not in schema:
         from fleet.core.joins import require_columns
@@ -760,8 +797,9 @@ def impute_dtc_to_datetime(
       needs more is null.  ``None`` is ``"M"``, as on a *DT target.
 
     A fraction of a second is kept.  A ``Z`` or an offset is dropped, so
-    the value is the wall clock.  A missing year gives null.  A flag is
-    null where the value is null.
+    the value is the wall clock.  A missing year gives null, and so does
+    second 60 (the range is 00 to 59).  A flag is null where the value is
+    null.
 
     Args:
         source: Name of the ``--DTC`` column (``pl.String``), or a text expression.
@@ -813,7 +851,10 @@ def impute_dtc_to_datetime(
             .otherwise(pl.concat_str(hour, minute, second, separator=":"))
         )
     text = pl.concat_str(date.dt.to_string("%Y-%m-%d"), pl.lit("T"), clock)
-    value = pl.when(level >= ceiling).then(
+    # Polars reads second 60 as a leap second and moves to the next minute; ISO 8601
+    # text of SDTMIG 3.4 holds seconds 00 to 59, so such a value is not read.
+    in_range = ~clock.str.contains(r":60(?:\.\d+)?$").fill_null(False)
+    value = pl.when((level >= ceiling) & in_range).then(
         text.str.to_datetime("%Y-%m-%dT%H:%M:%S%.f", time_unit="us", strict=False)
     )
     dtf = pl.when(value.is_not_null()).then(
@@ -903,14 +944,21 @@ def _resolve_flag_names(
 ) -> tuple[str | None, str | None]:
     """Resolve (dtf_name, tmf_name) from the *flag* parameter.
 
-    Returns ``(None, None)`` when flags are suppressed.
+    Returns ``(None, None)`` when flags are suppressed.  A custom name on
+    a *DTM target must hold ``DTF``, so that the time flag has a name too
+    (ADaMIG 1.3 section 3.3.3); a name with no ``DTF`` raises.
     """
     if flag is False:
         return None, None
     if isinstance(flag, str):
-        dtf = flag
-        tmf = flag.replace("DTF", "TMF") if "DTF" in flag and output_type == "dtm" else None
-        return dtf, tmf
+        if output_type != "dtm":
+            return flag, None
+        if "DTF" not in flag:
+            raise DerivationError(
+                f"date('{target}'): flag='{flag}' names the date flag only. On a *DTM target "
+                "give a name that holds DTF (the time flag takes TMF), or flag=True."
+            )
+        return flag, flag.replace("DTF", "TMF")
     # flag is True → auto-name from prefix
     try:
         prefix = _extract_prefix(target)
@@ -1156,14 +1204,20 @@ def refuse_dtm_bounds(
 
 
 def warn_unread(source: str | pl.Expr, target: str, value: pl.Expr, dtype: pl.DataType) -> pl.Expr:
-    """*value*, warning at collect on source text that is not ISO 8601 or carries an offset."""
+    """*value*, warning at collect on source text that is not ISO 8601 or carries an offset.
+
+    A *DT target reads the date part only, so a value with a good date and
+    a bad time (``2024-03-15T24:00``) keeps its date; the warning says so.
+    """
     text = _col(source).cast(pl.String)
     if not isinstance(source, str):
         source = source.meta.output_name(raise_if_undetermined=False) or "the source"
     given = text.str.strip_chars().fill_null("") != ""
+    unread = given & ~is_iso8601(text).fill_null(True)
+    raw = value
     value = warn_on_collect(
         value,
-        given & ~is_iso8601(text).fill_null(True),
+        unread & raw.is_null(),
         lambda n, values: (
             f"date('{target}'): {n} value(s) of {source} are not ISO 8601, so {target} is "
             f"null for them. Values: {values}"
@@ -1172,7 +1226,16 @@ def warn_unread(source: str | pl.Expr, target: str, value: pl.Expr, dtype: pl.Da
         shown=text,
     )
     if dtype == pl.Date:
-        return value
+        return warn_on_collect(
+            value,
+            unread & raw.is_not_null(),
+            lambda n, values: (
+                f"date('{target}'): the time part of {n} value(s) of {source} is not "
+                f"ISO 8601; the date is kept in {target}. Values: {values}"
+            ),
+            dtype=dtype,
+            shown=text,
+        )
     return warn_on_collect(
         value,
         time_groups(text).struct.field("zone").is_not_null(),
@@ -1201,6 +1264,8 @@ def dtm_source_text(
     give ``2024-03-15T08:15``; a partial date takes a hyphen for each
     missing part (``2024-03--T08:15``); a blank time leaves the date alone.
     A time in another layout (``0815``) is left out, with one warning.
+    A date that already holds a time keeps it; one warning gives the count
+    of records where the time column holds another time.
 
     Args:
         schema: The schema of the frame.
@@ -1223,7 +1288,8 @@ def dtm_source_text(
                                    target="ASTDTM", time="AESTTIM")
             astdtm, astdtf, asttmf = impute_dtc_to_datetime(text, "ASTDTM")
     """
-    from fleet.sdtm.utils import TIME_LITERAL, bad_time, dtc_text, dtc_with_time
+    from fleet.core.dtc import clock_part
+    from fleet.sdtm.utils import TIME_LITERAL, _clock, bad_time, dtc_text, dtc_with_time
 
     call = f"date('{target}')"
     if isinstance(schema.get(source), pl.Datetime):
@@ -1240,7 +1306,7 @@ def dtm_source_text(
         source_text(source, schema.get(source), verb=call), input_format=input_format
     )
     raw_time = pl.lit(time) if time_is_literal else pl.col(time)
-    return warn_on_collect(
+    joined = warn_on_collect(
         dtc_with_time(date_text, pl.col(source), raw_time),
         bad_time(raw_time),
         lambda n, values: (
@@ -1249,4 +1315,18 @@ def dtm_source_text(
         ),
         dtype=pl.String,
         shown=raw_time.cast(pl.String),
+    )
+    if time_is_literal:
+        return joined.alias(source)
+    # The source already holds a time: it wins, and the time column is not used.
+    other = clock_part(pl.concat_str(date_text.str.slice(0, 10), pl.lit("T"), _clock(raw_time)))
+    return warn_on_collect(
+        joined,
+        (clock_part(date_text) != other).fill_null(False),
+        lambda n, values: (
+            f"{call}: {n} value(s) of {source} already hold a time that differs from {time}. "
+            f"{target} keeps the time of {source}; {time} is not used. Values: {values}"
+        ),
+        dtype=pl.String,
+        shown=date_text,
     ).alias(source)
