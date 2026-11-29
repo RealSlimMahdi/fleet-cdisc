@@ -2077,7 +2077,7 @@
 <li><strong>Duration adds one day only when the end is on or after the start,</strong> before the division for weeks, months and years, and never for hours, minutes and seconds by default (admiral <code>compute_duration</code>; Q3 A).</li>
 <li><strong>A date-time keeps every collected part.</strong> Only missing parts are imputed, by position; a fraction stays; an offset is dropped with a warning, so the wall clock stays (admiral).</li>
 <li><strong>A bound moves only an imputed date</strong> whose possible range holds it; a complete date never moves (admiral <code>derive_vars_dt</code>).</li>
-<li><strong>First and last dates compare dates.</strong> A partial value is left out with a warning unless <code>impute=</code> states the SAP rule, which then writes the <code>*DTF</code> flag of the winning record.</li>
+<li><strong>First and last dates compare dates.</strong> A partial value is left out with a warning unless <code>impute=</code> states the SAP rule, which then writes the <code>*DTF</code> flag of the winning record. A <code>*DTM</code> target reads the text as admiral <code>derive_vars_dtm</code> with <code>highest_imputation = "h"</code>: a complete date with no time takes 00:00:00 in <code>first_date</code> and 23:59:59 in <code>last_date</code>, and the <code>*TMF</code> flag of the winning record is written. So TRTSDT and TRTSDTM come from the same record (DATE-F03). A <code>*DTC</code> target sorts the records of one day by the collected time: the earliest (<code>first_date</code>) or latest (<code>last_date</code>) time wins, a record with no time comes after the timed records, and the text breaks a last tie. So the row order never decides (DATE-F08).</li>
 <li><strong><code>select(spec=)</code> never casts <code>--DTC</code> and never imputes.</strong> SDTM columns stay text; ADaM <code>*DT</code> and <code>*DTM</code> are read from text, and a value that is not complete becomes null with a warning. <code>DatasetChecker</code> expects text for every <code>*DTC</code>.</li>
 </ul>
 <h2 id="considered-options">Considered options<a class="headerlink" href="#considered-options" title="Permanent link">&para;</a></h2>
@@ -2114,7 +2114,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 2, 2026 20:08:21 UTC">November 2, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 28, 2026 15:22:43 UTC">November 28, 2026</span>
   </span>
 
     

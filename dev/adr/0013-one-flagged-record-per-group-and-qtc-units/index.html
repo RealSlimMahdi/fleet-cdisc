@@ -2071,6 +2071,8 @@
 <li><strong>A baseline needs a result.</strong> <code>baseline_flag</code> takes a record only when its result is not null or blank and <code>--STAT</code> is not NOT DONE. The result is <code>--STRESC</code> when present, else <code>--ORRES</code>, or the new <code>result_col=</code>. When <code>--ORRES</code> is present and is not the result, it must hold a value too, unless <code>--DRVFL</code> is Y (CG0553). With no result column the verb stops. SDTMIG 3.4 defines <code>--LOBXFL</code> as the last non-missing value prior to RFXSTDTC.</li>
 <li><strong>One record on a tie, as SAS <code>LAST.</code></strong> (Mahdi, Q1 A). A tie on the last date and time goes to the last record by the new <code>order_by=</code>, default <code>--SEQ</code>, then input order, with a warning when <code>order_by=</code> is not given. This is the admiral <code>ad_advs.R</code> order and the result a SAS QC program with PROC SORT and <code>LAST.</code> gives. CORE FB2603 and FB2604 expect one flag per group.</li>
 <li><strong><code>where</code> filters first.</strong> In <code>flag(criteria="first"/"last")</code> a record that fails <code>where</code> takes no part, even on a tie. On a tie among candidates, <code>last</code> takes the last input record and <code>first</code> the first, as SAS PROC SORT with EQUALS and admiral. <code>flag_all=True</code> takes the extreme over candidates only.</li>
+<li><strong><code>flag_extreme</code> flags one record per group with <code>order_by=</code></strong> (QC report of 9 November 2026, BDS-F05; Mahdi, Q3, 27 November 2026). ADaMIG 1.3, section 3.3.8: an analysis flag selects one record. The records at the extreme value compete on <code>order_by</code>, as <code>first</code> does (a missing value last, then input order), as admiral <code>derive_var_extreme_flag(order = exprs(desc(AVAL), AVISITN), mode = "first")</code>. With a tie and no <code>order_by</code>, each tied record keeps the flag, as before, and the verb warns with the count of tied groups (Q3-a).</li>
+<li><strong><code>bmi</code> and <code>bsa</code> stop on a height in metres</strong> (QC report of 9 November 2026, BDS-F16). The rule of <code>qtc</code> extends to them: a height above 0 and under 3 cannot be in cm, so the verb stops and names the column. A weight or a height that is not above 0 gives null, not NaN, 0 or a negative BMI. admiral <code>compute_bmi</code> and <code>compute_bsa</code> have no guard; this is a Fleet rule.</li>
 <li><strong>QTc reads RR in ms by default</strong> (Mahdi, Q2 A), as admiral <code>compute_qtc</code>. <code>rr_unit=</code> takes <code>ms</code>, <code>msec</code>, <code>s</code> or <code>sec</code>. The verb stops when a value cannot be in its unit: an RR under 10 in ms, an RR of 10 or more in seconds, or a QT under 10 ms.</li>
 </ul>
 <h2 id="considered-options">Considered options<a class="headerlink" href="#considered-options" title="Permanent link">&para;</a></h2>
@@ -2085,6 +2087,7 @@
 <li><code>baseline_flag</code> on a frame with no <code>--STRESC</code> or <code>--ORRES</code> stops: give <code>result_col=</code>.</li>
 <li>Date-only data with replicates on the last date get one flag, not one per replicate, and a warning.</li>
 <li><code>qtc</code> on RR in seconds stops until the call gives <code>rr_unit="s"</code>.</li>
+<li>A worst-value flag with no <code>order_by</code> warns on each tie; give <code>order_by=</code> (for example <code>["ASTDT", "AESEQ"]</code>) to flag one record.</li>
 </ul>
 
 
@@ -2108,7 +2111,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 3, 2026 11:00:10 UTC">November 3, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 27, 2026 20:25:14 UTC">November 27, 2026</span>
   </span>
 
     

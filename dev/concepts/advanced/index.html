@@ -2685,8 +2685,12 @@
 <p>A string may use Polars expression constructors (<code>pl.col</code>, <code>pl.lit</code>, <code>pl.when</code>, ...), data types and expression methods. Fleet refuses anything else before evaluation: file and module access such as <code>pl.read_csv</code>, and methods that take a function or (de)serialise, such as <code>pipe</code> and <code>map_elements</code>. A <code>callable:</code> or <code>derivations_module:</code> in a <code>define.yaml</code> imports Python code, so review a received spec that holds them as a program.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">adsl</span> <span class="o">=</span> <span class="n">dm</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">adsl</span><span class="o">.</span><span class="n">derivation</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="s2">&quot;AGEGR1&quot;</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">expression</span><span class="o">=</span><span class="s2">&quot;pl.when(pl.col(&#39;AGE&#39;) &lt; 65).then(pl.lit(&#39;&lt;65 yrs&#39;)).otherwise(pl.lit(&#39;&gt;=65 yrs&#39;))&quot;</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="c1"># Two branches: a missing AGE stays missing (an otherwise() branch would take it).</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">expression</span><span class="o">=</span><span class="p">(</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        <span class="s2">&quot;pl.when(pl.col(&#39;AGE&#39;) &lt; 65).then(pl.lit(&#39;&lt;65 yrs&#39;))&quot;</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="s2">&quot;.when(pl.col(&#39;AGE&#39;) &gt;= 65).then(pl.lit(&#39;&gt;=65 yrs&#39;))&quot;</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="p">),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
 </span></code></pre></div>
 <p><strong>Direct <code>pl.Expr</code> (full Polars power):</strong></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
@@ -2698,9 +2702,10 @@
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">&quot;&lt;18&quot;</span><span class="p">))</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;AGE&quot;</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">65</span><span class="p">)</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">&quot;18-65&quot;</span><span class="p">))</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">&quot;&gt;65&quot;</span><span class="p">))</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="p">),</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;AGE&quot;</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">65</span><span class="p">)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">&quot;&gt;65&quot;</span><span class="p">))</span>  <span class="c1"># a missing AGE stays missing</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="p">),</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
 </span></code></pre></div>
 <p><strong>Date differences are durations, not days.</strong> In Polars, <code>TRTEDT - TRTSDT</code> gives a Duration, not a number of days as in SAS. In a string expression, <code>flag</code>, <code>case_when</code> and <code>derivation</code> refuse <code>TRTEDT - TRTSDT &gt; 10</code> and name the correct form, <code>(TRTEDT - TRTSDT).dt.total_days() &gt; 10</code>. A direct <code>pl.Expr</code> is not checked: write <code>(pl.col("TRTEDT") - pl.col("TRTSDT")).dt.total_days()</code> yourself, or <code>&gt; 10</code> compares with 10 microseconds.</p>
 <p><strong>Lambda returning <code>pl.Expr</code> (inline, IDE auto-complete, no string sandbox):</strong></p>
@@ -2788,6 +2793,11 @@ set_values_to=...)</code> raises <code>VerbUsageError</code>.</p>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">&quot;Y&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">&quot;ITTFL&quot;</span><span class="p">),</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="p">)</span>
 </span></code></pre></div>
+<p>Fleet compares the frame before and after the call. A column that the
+function changes and that is not in <code>targets=</code> gets a warning, and lineage
+records it as written by the derivation. A change in the number of rows is
+refused unless the function is declared <code>changes_rows=True</code>; filter records
+with <code>.whereclauses()</code> instead (ADR-0055).</p>
 <h3 id="a-new-parameter-row-derive_param">A new parameter row: <code>derive_param</code><a class="headerlink" href="#a-new-parameter-row-derive_param" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">advs</span> <span class="o">=</span> <span class="n">vs</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">derive_param</span><span class="p">(</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;USUBJID&quot;</span><span class="p">,</span> <span class="s2">&quot;ADT&quot;</span><span class="p">],</span>
@@ -2847,6 +2857,14 @@ as in ADaM — both dispatch through the shared core registry.</p>
 </span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
 </span></code></pre></div>
 <p>This pattern ensures you are never bottlenecked by the package API: if you can write it in Polars, you can execute it in Fleet.</p>
+<p>The escape has a limit. <code>to_frame()</code> returns a plain Polars frame, and the
+lineage stays on the old namespace. The new <code>.adam</code> namespace sees CUSTFL as
+a column of its input. When the study freezes this chain with
+<code>to_spec_yaml(predecessor="DM")</code>, pin DM (<code>.pin("DM", dm)</code>) or pass
+<code>predecessor=("DM", dm)</code>: a column that DM does not hold then gets a TODO
+stub, not a false <code>predecessor: DM.CUSTFL</code> (LIN-F04). The first choice for
+logic that must go into the define is a <code>@derivation</code> function, which the
+spec names with <code>callable:</code>.</p>
 <h2 id="subclassing-namespaces">Subclassing Namespaces<a class="headerlink" href="#subclassing-namespaces" title="Permanent link">&para;</a></h2>
 <p>If your organisation uses standard proprietary derivations across multiple datasets, you can extend Fleet namespaces by subclassing them. Every Fleet verb returns <code>Self</code>, so a chain of Fleet verbs keeps the subclass type.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Self</span>
@@ -3088,7 +3106,7 @@ an explicit frame and defaults <code>by=</code> to <code>["USUBJID"]</code>.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 13:49:50 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:28:00 UTC">November 29, 2026</span>
   </span>
 
     

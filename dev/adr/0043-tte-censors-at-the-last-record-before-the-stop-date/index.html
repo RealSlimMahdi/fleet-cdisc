@@ -2119,7 +2119,7 @@
 </span></code></pre></div>
 <ul>
 <li><strong>Sources are plain frames.</strong> Each event or censor value is a Polars frame with the subject keys and <code>ADT</code>. The key of <code>events=</code> is the EVNTDESC. The key of <code>censors=</code> is the CNSR (an integer &gt;= 1). A frame may carry <code>SRCDOM</code>, <code>SRCVAR</code>, <code>SRCSEQ</code>, <code>CNSDTDSC</code> and, for a censor, <code>EVNTDESC</code>; a censor without <code>EVNTDESC</code> gets null and a warning (see "EVNTDESC of a censor"). <code>SRCSEQ</code> breaks a tie on one date.</li>
-<li><strong>Stop date.</strong> <code>stop_at=</code> maps an ADSL date column to <code>(CNSR, EVNTDESC)</code>. The stop date of a subject is the earliest non-null <code>stop_at</code> date. Event and censor records after it are dropped; a record on the stop date stays. This is the admiral rule for both event types.</li>
+<li><strong>Stop date.</strong> <code>stop_at=</code> maps an ADSL date column to <code>(CNSR, EVNTDESC)</code>. The stop date of a subject is the earliest non-null <code>stop_at</code> date. Event and censor records after it are dropped; a record on the stop date stays. This is the admiral rule for both event types. A date stop covers the full day: with <code>create_datetime=True</code>, a record at 15:00 on the stop date stays (QC TA-F01, 27 November 2026). When a date stop and a date-time stop fall on the same day, the date stop wins and covers the full day (Mahdi, 29 November 2026). A date-time stop keeps its time.</li>
 <li><strong>Selection.</strong> The first event left wins: CNSR 0, EVNTDESC its key. Without an event, the last censor record left gives the date (ADT, CNSDTDSC). On a censor date tie, the frame given last wins (admiral: the last source in <code>censor_conditions</code>). CNSR and EVNTDESC follow "Reason of the censoring" below. A date before <code>start</code> is set to <code>start</code> (admiral: ADT = max(ADT, STARTDT)). This applies to events and censors; the CNSR does not change (Mahdi: keep the admiral rule).</li>
 <li><strong>No record left.</strong> The subject drops, with a warning that names the count and the first USUBJIDs. A censor frame on the start date (CNSR 3 above) keeps such a subject; <code>retain="censor_at_start"</code> is the other way.</li>
 <li><strong>Positive events.</strong> No <code>event_type</code> argument. For a favorable event (time to response), add a censor frame on the stop date, for example <code>{1: adsl.select("USUBJID", ADT=pl.min_horizontal("EOSDT", "NACTDT"))}</code>. It is the last record in the window, so a subject without the event is censored at the stop date, as admiral <code>event_type = "positive"</code>. The stop gives the CNSR and EVNTDESC of that row.</li>
@@ -2198,7 +2198,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 6, 2026 08:25:06 UTC">November 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 20:16:37 UTC">November 29, 2026</span>
   </span>
 
     

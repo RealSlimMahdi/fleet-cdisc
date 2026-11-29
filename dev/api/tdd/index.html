@@ -7355,7 +7355,8 @@ message gives the cause (for example a missing API key).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Optional <code>TrialElements</code> for FK validation (ETCD ∈ TE.ETCD).</p>
+                <p>Optional <code>TrialElements</code> for FK validation (ETCD ∈ TE.ETCD,
+and ELEMENT is the TE name of that ETCD).</p>
               </div>
             </td>
             <td>
@@ -7388,6 +7389,37 @@ message gives the cause (for example a missing API key).</p>
       </tbody>
     </table>
 
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When an ETCD is not in <em>te</em>, or its ELEMENT is not
+the TE name.  EPOCH may differ from the TE design epoch
+(ADR-0036).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>SDTMIG 3.4 section 7.2 (TA: ELEMENT is the name of the element
+in TE); <code>docs/adr/0063-trial-design-models-check-the-sdtmig-rules.md</code>.</p>
+</details>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Add trial arms with FK validation::</p>
@@ -8004,7 +8036,9 @@ frame must hold the study day in a <code>VISITDY</code> column.</p>
                 <p>Optional <code>{"before": n, "after": n}</code> window in
 study days, boundaries inclusive: the actual study day may
 precede the planned <code>VISITDY</code> by up to <em>before</em> and
-follow it by up to <em>after</em>.</p>
+follow it by up to <em>after</em>.  Each value is a whole number,
+0 or more.  A key that is not given has no limit on that
+side (<code>{"before": 3}</code> is a one-sided window).</p>
               </div>
             </td>
             <td>
@@ -8053,6 +8087,30 @@ follow it by up to <em>after</em>.</p>
             </td>
             <td>
               <div class="doc-md-description">
+                <p>When <em>tolerance</em> is not a dict with the keys
+<code>before</code> and <code>after</code> only, or a value is not a whole
+number of 0 or more (SDTM-F03).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            DerivationError (fleet.core.exceptions.DerivationError)" href="../core/#fleet.core.exceptions.DerivationError">DerivationError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the pinned DM has two rows with different
+<em>ref_date</em> values for one subject, as <code>study_day</code> (ADR
+0032, SDTM-F07).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            DerivationError (fleet.core.exceptions.DerivationError)" href="../core/#fleet.core.exceptions.DerivationError">DerivationError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
                 <p>When <em>date_col</em> or <em>ref_date</em> cannot be found,
 when TV has arm-specific visits and the frame has no
 <code>ARMCD</code>, or when an unscheduled number would repeat a
@@ -8070,7 +8128,9 @@ planned <code>VISITNUM</code> or reach the next whole number.</p>
 <code>VISITNUM</code> is Req, a null TV <code>ARMCD</code> means all arms.  The
 decimal number of an unscheduled visit is a sponsor convention
 (the CDISC pilot uses <code>UNSCHEDULED 5.1</code>); see
-<code>docs/adr/0035-visit-map-numbers-an-unscheduled-visit.md</code>.</p>
+<code>docs/adr/0035-visit-map-numbers-an-unscheduled-visit.md</code>.
+A SAS step stops on an unknown option, so a wrong <em>tolerance</em>
+key stops the verb (QC report of 9 November 2026, SDTM-F03).</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -8354,7 +8414,9 @@ gives the count and the rule:</p>
             <td>
               <div class="doc-md-description">
                 <p>A list of <code>{"start": date, "end": date,
-"epoch": str}</code> dicts, or a DataFrame with those columns.</p>
+"epoch": str}</code> dicts, or a DataFrame with those columns.
+Each bound is a complete date (<code>YYYY-MM-DD</code>), both
+inclusive.</p>
               </div>
             </td>
             <td>
@@ -8473,9 +8535,28 @@ has no <code>EPOCH</code>.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            DerivationError (fleet.core.exceptions.DerivationError)" href="../core/#fleet.core.exceptions.DerivationError">DerivationError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <em>date_col</em> is not a column, or a range
+has no <code>start</code>, <code>end</code> or <code>epoch</code>, or a bound is not a
+complete date (SDTM-F17): a partial bound matches no row.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>SDTMIG 3.4, EPOCH: the epoch of the start or collection
+date/time; SDTMIG 3.4 section 4.4 (a partial date has no day
+to compare); QC report of 9 November 2026, SDTM-F17.</p>
+</details>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Stamp EPOCH onto any domain from the subject's SE intervals::</p>

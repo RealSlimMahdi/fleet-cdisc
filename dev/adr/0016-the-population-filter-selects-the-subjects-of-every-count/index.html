@@ -2077,7 +2077,7 @@
 <h2 id="the-decision">The decision<a class="headerlink" href="#the-decision" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The population filter selects subjects</strong> (Mahdi, Q1 A). The filter selects the ADSL subjects for N, and the engine keeps only the analysis records of those subjects for n. A subject in ADSL but outside the filter is left out with an INFO note on the <code>fleet</code> logger. A subject not in ADSL at all is left out with a warning, because that is a data issue. This is the SAS idiom <code>where saffl = 'Y'</code> on both datasets. An <code>adsl_filter</code> with no ADSL stops.</li>
-<li><strong>Continuous n is PROC MEANS N</strong> (Mahdi, Q2 A). On a table with continuous statistics, n is the count of non-missing values in the cell. A null value never counts. There is no warning: the programmer selects the analysis records (for example with <code>ANL01FL</code>). Q1 and Q3 follow SAS QNTLDEF=5 (R type 2).</li>
+<li><strong>Continuous n is PROC MEANS N</strong> (Mahdi, Q2 A). On a table with continuous statistics, n is the count of non-missing values in the cell. A null value never counts. There is no warning: the programmer selects the analysis records (for example with <code>ANL01FL</code>). Q1 and Q3 follow SAS QNTLDEF=5 (R type 2). A percentage does not apply to such an n: <code>n_pct</code> in one statistic list with a continuous statistic stops the table, because the count of values of a subject with replicate records can pass N (TLG-F05).</li>
 <li><strong>An unknown value stops the worst-case table</strong> (Mahdi, Q3 A). <code>relationship_order</code> keeps its default <code>['N', 'Y']</code>, and a value outside the order stops the table with the name of the spec field to set. A null or blank value still ranks below every listed value.</li>
 <li><strong>The post-baseline rule is a stated prefilter</strong> (Mahdi, Q4 A). <code>LBShiftSpec</code> and <code>LBAbnormalSpec</code> default to <code>ONTRTFL = 'Y'</code> and not the <code>ABLFL</code> record. Without these columns the table stops and proposes a SAP rule, for example <code>pl.col("ADY") &gt; 1</code>. <code>prefilter=None</code> survives a YAML round trip.</li>
 <li><strong>QTc percentages use the visit base</strong> (Mahdi, Q5 A). One block per parameter and visit, with an n row: the subjects with a non-missing AVALCAT1 in the arm, parameter and visit. <code>percent_base="adsl"</code> selects the big N instead. Two records of one subject in one block stop the table.</li>
@@ -2120,7 +2120,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 3, 2026 16:35:01 UTC">November 3, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:05:10 UTC">November 29, 2026</span>
   </span>
 
     

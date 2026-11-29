@@ -2087,7 +2087,9 @@
 <li><code>.sdtm.date("ASTDTM", ...)</code> on a partial date now gives an imputed value with its flags, not null.</li>
 <li>With <code>time=</code>, a partial date now gives an imputed value; the collected time is not kept. An <code>hh:mm</code> time takes seconds 00, or 59 with <code>impute_time="last"</code>, and TMF <code>S</code>.</li>
 <li>A null time with <code>time=</code> takes <code>impute_time</code>, else <code>impute</code> (it took <code>"first"</code> before).</li>
-<li><code>impute="mid"</code> on a missing month gives June 15, and admiral gives June 30. That is a separate defect and is out of the grid.</li>
+<li>A <code>time=</code> literal (<code>time="23:59:59"</code>) is an imputed time: a record with no collected time gets TMF <code>H</code> (ADaMIG 1.3 section 3.3.3). A record whose source holds a time keeps it and its flag (DATE-F09).</li>
+<li><code>impute="mid"</code> on a missing month gives June 30, as admiral; a missing day only gives day 15 (DATE-F05).</li>
+<li>A custom <code>flag=</code> name on a <code>*DTM</code> target must hold <code>DTF</code>, so the time flag gets the name with <code>TMF</code>; another name raises. Second 60 gives null, as the range of ISO 8601 text is 00 to 59. A source that already holds a time keeps it, and one warning counts the records where the <code>time=</code> column holds another time (DATE-F15).</li>
 <li>An <code>hh:mm</code> time (<code>2021-03-15T10:30</code>) gives TMF <code>S</code>. admiral <code>derive_vars_dtm</code> gives NA by default, because <code>ignore_seconds_flag = TRUE</code>. The <code>date</code> docstring says so; a SAP that follows admiral drops or nulls the TMF column (c1-73).</li>
 </ul>
 
@@ -2112,7 +2114,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 13:03:22 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:02:05 UTC">November 29, 2026</span>
   </span>
 
     

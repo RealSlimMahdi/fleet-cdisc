@@ -2073,8 +2073,8 @@
 <p>We decided to exclude a null arm with a warning, and to count a null category in a "Missing" row (Mahdi, 4 November 2026, answers A and A).</p>
 <h2 id="the-decision">The decision<a class="headerlink" href="#the-decision" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>A null arm is in no column.</strong> <code>compute_big_n</code> leaves the subjects out of every N, a <code>"*"</code> pool included, and raises one <code>UserWarning</code> that names the arm column, the count and up to five USUBJIDs. This is the nearest to SAS: PROC FREQ leaves out a missing class level and prints a frequency-missing count. A <code>"*"</code> pool pools every arm present; a null is not an arm.</li>
-<li><strong>A null category counts in a "Missing" row</strong>, last in its block, only when a null exists. The percent base is big N. A blank string counts as null, so an XPT file and a Parquet file give the same table.</li>
+<li><strong>A null arm is in no column.</strong> <code>compute_big_n</code> leaves the subjects out of every N, a <code>"*"</code> pool included, and raises one <code>UserWarning</code> that names the arm column, the count and up to five USUBJIDs. This is the nearest to SAS: PROC FREQ leaves out a missing class level and prints a frequency-missing count. A <code>"*"</code> pool pools every arm present; a null is not an arm. An analysis record with a null arm (a null TRTA on ADAE) is left out in the same way, with one <code>UserWarning</code> that names the column, the count of records and subjects and up to five USUBJIDs (TLG-F01).</li>
+<li><strong>A null category counts in a "Missing" row</strong>, last in its block, only when a null exists. The percent base is big N. A blank string counts as null, so an XPT file and a Parquet file give the same table. The uncoded rule (<code>uncoded</code>, "No Coding Available") reads a blank coding term in the same way (QC finding TLG-F13). The shift table (<code>lbt03</code>) follows the rule with no spec field: a null or blank BNRIND gives a "Missing to <ANRIND>" cell (TLG-F06).</li>
 <li><strong>The rule is a spec field, <code>missing: MissingLevel(columns, label)</code></strong>, with a default per template, not per row: DM (SEX, AGEGR1, RACE, ETHNIC), AET03, AET04 and the relationship table (the ranked level), DST01 (EOSSTT), ENT01 (SITEID), PDT01 (DVDECOD). DCSREAS (completers), DTHCAT (it has "Unknown"), PARAMCD and AVISIT get no Missing row. The builder verb is <code>.missing()</code>.</li>
 <li><strong><code>missing: null</code> switches the rule off. <code>label: null</code> adds no row</strong>: the count goes to the ARD <code>warning</code> column of that variable, with one <code>UserWarning</code>.</li>
 <li><strong>In a worst-case table a ranked value beats a null.</strong> A subject with MILD and a null intensity counts under MILD; a subject with only a null counts under Missing.</li>
@@ -2115,7 +2115,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 4, 2026 22:39:56 UTC">November 4, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:07:35 UTC">November 29, 2026</span>
   </span>
 
     

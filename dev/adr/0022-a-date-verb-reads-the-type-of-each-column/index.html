@@ -2068,13 +2068,14 @@
 <p>The alpha audit of 4 November 2026 (findings c1-4, c1-5, c1-7, c1-78, c1-117, c1-141, c1-143, c1-371) found date verbs that cast every input to a date. A SAS date stored as a number became a date counted from 1970, 10 years off, with no message. A <code>pl.Date</code> source to <code>.date("ADT")</code> stopped with a raw Polars error. <code>on_treatment</code> dropped the time, so a pre-dose record on the first dose day was on treatment. <code>duration()</code> read a <code>pl.Expr</code> as 24-hour periods and wrote ISO 8601 durations with no sign.</p>
 <h2 id="the-decision">The decision<a class="headerlink" href="#the-decision" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>A number raises.</strong> Every verb that reads a date (<code>.date()</code>, <code>duration</code>, <code>study_day</code>, <code>on_treatment</code>, <code>treatment_emergent</code>, <code>onset_recovery</code>, <code>age_from_dates</code>, the <code>peds</code> ages, <code>aval</code>) checks the dtype in the lazy schema. A numeric column raises <code>DerivationError</code> with the column name and the conversion: <code>pl.date(1960, 1, 1) + pl.duration(days=pl.col(...))</code> for a SAS date, <code>pl.datetime(1960, 1, 1) + pl.duration(seconds=...)</code> for a SAS date-time. Fleet does not guess the origin. The check lives in <code>fleet.core.dtc.to_day</code>, so each date verb gets it.</li>
+<li><strong>A number raises.</strong> Every verb that reads a date (<code>.date()</code>, <code>duration</code>, <code>study_day</code>, <code>on_treatment</code>, <code>treatment_emergent</code>, <code>onset_recovery</code>, <code>age_from_dates</code>, the <code>peds</code> ages, <code>aval</code>, <code>first_date</code>, <code>last_date</code>) checks the dtype in the lazy schema. A numeric column raises <code>DerivationError</code> with the column name and the conversion: <code>pl.date(1960, 1, 1) + pl.duration(days=pl.col(...))</code> for a SAS date, <code>pl.datetime(1960, 1, 1) + pl.duration(seconds=...)</code> for a SAS date-time. Fleet does not guess the origin. The check lives in <code>fleet.core.dtc.to_day</code>, so each date verb gets it. <code>first_date</code> and <code>last_date</code> call <code>refuse_number</code> directly, and a <code>pl.Date</code> source for a <code>*DTM</code> target is cast to <code>pl.Datetime</code> (DATE-F11).</li>
 <li><strong>A date or a date-time converts.</strong> <code>.date()</code> reads a <code>pl.Date</code> or <code>pl.Datetime</code> source as its ISO 8601 text and sends it through the one engine, so the flags follow the same rules.</li>
 <li><strong><code>--DTC</code> text is read by its date portion</strong> in every day count (ADR-0011). A partial value gives null.</li>
 <li><strong>A <code>pl.Expr</code> input is read by its type</strong>, as a column name is.</li>
 <li><strong><code>on_treatment</code> keeps the time of the start comparison</strong> when the analysis date and the treatment start are both date-times; the end comparison stays at date level, as admiral <code>derive_var_ontrtfl</code> does by default. Date, text and mixed inputs stay at date level, because a date read as midnight would fall before a 09:00 dose.</li>
+<li><strong><code>treatment_emergent</code> keeps the time of the start comparison</strong> by the same rule (QC report of 9 November 2026, DATE-F04): when the start date and the treatment start are both date-times, an event before the dose on the first dose day gets null, as admiral <code>derive_var_trtemfl</code>. The end date and the end window stay at date level.</li>
 <li><strong><code>aval()</code> takes each row from its own columns:</strong> the end is the date of <code>ADTM</code>, else <code>ADT</code>; the start the date of <code>STARTDTM</code>, else <code>STARTDT</code>.</li>
-<li><strong>A sub-day duration on text with no time gives null and one warning</strong> with the column and the count, and a hint to <code>.date()</code> for an imputed time with a flag (finding c1-5).</li>
+<li><strong>A sub-day duration on text with no time gives null and one warning</strong> with the column and the count, and a hint to <code>.date()</code> for an imputed time with a flag (finding c1-5). A <code>pl.Date</code> column has no time either: <code>duration</code> in hours, minutes or seconds gives null and one warning at the call, and does not read the date as midnight (DATE-F17).</li>
 <li><strong>An ISO 8601 duration keeps the sign and adds one only on request</strong> (Mahdi, c1-7 A). <code>-PT15M</code> for a pre-dose sample; <code>PT1H30M</code> for 90 minutes; <code>P9D</code> from 1 to 10 January, an elapsed time; <code>add_one=True</code> gives <code>P10D</code>. Months and years raise, because they have no fixed length; weeks that are not whole give null with a warning.</li>
 </ul>
 <h2 id="considered-options">Considered options<a class="headerlink" href="#considered-options" title="Permanent link">&para;</a></h2>
@@ -2087,6 +2088,7 @@
 <ul>
 <li>A frame with a numeric SAS date column now stops at the verb call. Convert the column at the IO boundary.</li>
 <li><code>on_treatment</code> on two date-time columns can now give null for a record on the first dose day, before the dose.</li>
+<li><code>treatment_emergent</code> on two date-time columns can now give null for an event on the first dose day, before the dose.</li>
 <li><code>duration(out="iso8601")</code> now writes <code>-</code> for a negative span and hours with minutes, and refuses months and years.</li>
 </ul>
 
@@ -2111,7 +2113,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 4, 2026 22:04:26 UTC">November 4, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:02:06 UTC">November 29, 2026</span>
   </span>
 
     

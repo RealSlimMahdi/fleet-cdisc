@@ -2044,6 +2044,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-of-27-november-2026-qc-report-of-9-november-2026-ta-f02-and-ta-f05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment of 27 November 2026 (QC report of 9 November 2026, TA-F02 and TA-F05)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amendment-of-29-november-2026-qc-report-of-9-november-2026-date-f12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment of 29 November 2026 (QC report of 9 November 2026, DATE-F12)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2084,6 +2106,15 @@
 <li>A SAP that defines a decimal age (a PK covariate) needs <code>unit="decimal"</code>.</li>
 <li>Outputs of existing pipelines change: BMI, BSA, MAP, QTc and AAGE gain decimals, and AAGE from dates becomes an integer that can be one year lower.</li>
 </ul>
+<h2 id="amendment-of-27-november-2026-qc-report-of-9-november-2026-ta-f02-and-ta-f05">Amendment of 27 November 2026 (QC report of 9 November 2026, TA-F02 and TA-F05)<a class="headerlink" href="#amendment-of-27-november-2026-qc-report-of-9-november-2026-ta-f02-and-ta-f05" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Six more verbs keep full precision by default</strong> (Mahdi, QC question Q4): <code>ophtha.logmar_to_etdrs</code>, <code>ophtha.etdrs_to_logmar</code>, <code>neuro.centiloid</code>, <code>metabolic.body_fat_pct</code>, <code>metabolic.waist_hip_ratio</code> and <code>metabolic.waist_height_ratio</code>. The default of <code>round_digits</code> is <code>None</code>, as admiralneuro <code>compute_centiloid</code> and admiralophtha, which do not round. Before, they rounded to 1, 4, 2, 1, 3 and 3 decimals, so logMAR 0.301 (69.95 letters) was stored as 70.0 and met "70 letters or more". A QC program that rounds compares with <code>fleet compare --abs-tol</code> (PROC COMPARE <code>METHOD=ABSOLUTE CRITERION=</code>).</li>
+<li><strong>The 15-digit rule applies to each verb that compares a derived value with a bound.</strong> <code>metabolic.bmi_category_adult</code> and <code>ophtha.bcva_criterion</code> compare at 15 significant digits, as <code>nrind</code>. 64 kg and 160 cm give a stored BMI of 24.999999999999996, which is now Overweight (WHO TRS 894), and logMAR 0.40 gives 64.99999999999999 letters, which now meets "65 or more". The stored value does not change. This differs from an admiral <code>derive_vars_cat</code> double program, which compares the raw value, on such subjects only.</li>
+</ul>
+<h2 id="amendment-of-29-november-2026-qc-report-of-9-november-2026-date-f12">Amendment of 29 November 2026 (QC report of 9 November 2026, DATE-F12)<a class="headerlink" href="#amendment-of-29-november-2026-qc-report-of-9-november-2026-date-f12" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A reference date before the birth date follows admiral.</strong> admiral <code>derive_vars_aage</code> and SAS <code>FLOOR(YRDIF(b, r, 'AGE'))</code> agree for each correct record. They differ for a reference date before birth, which is a data error: BRTHDT 2001-03-01 and TRTSDT 2000-02-29 give -1 in admiral and -2 in SAS. <code>age_between</code> counts the completed years of the span and keeps the sign (-1), and <code>adsl.age_from_dates</code> and <code>peds.age_years</code> give one warning at <code>to_frame()</code> with the count of such records. Before, the result was -2 with no warning.</li>
+</ul>
 
 
 
@@ -2106,7 +2137,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 4, 2026 22:15:52 UTC">November 4, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 10:02:03 UTC">November 29, 2026</span>
   </span>
 
     
