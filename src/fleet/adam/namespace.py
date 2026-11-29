@@ -92,9 +92,14 @@ _GRADES = frozenset({"0", "1", "2", "3", "4"})
 
 
 def _constant(name: str, value: Any, schema: pl.Schema, verb: str) -> pl.Expr:
-    """A ``set_values_to`` constant, in the dtype of the existing column (BDS-F13)."""
+    """A ``set_values_to`` constant, in the dtype of the existing column (BDS-F13).
+
+    A column of dtype Null (made with ``pl.lit(None)``) has no type yet, so
+    the constant keeps its own.  A value that the column type cannot hold (a
+    code that an Enum does not list, 300 for Int8) gives a ``DerivationError``.
+    """
     dtype = schema.get(name)
-    if dtype is None or value is None:
+    if dtype is None or dtype == pl.Null or value is None:
         return pl.lit(value).alias(name)
     is_text = dtype in (pl.String, pl.Categorical) or isinstance(dtype, pl.Enum)
     is_number = dtype.is_numeric()
@@ -110,6 +115,14 @@ def _constant(name: str, value: Any, schema: pl.Schema, verb: str) -> pl.Expr:
             f"{verb}(): set_values_to gives {value!r} ({type(value).__name__}) for {name}, "
             f"which is {dtype} in the dataset. Give a value of that type."
         )
+    try:
+        pl.select(pl.lit(value).cast(dtype))
+    except (pl.exceptions.InvalidOperationError, pl.exceptions.ComputeError) as err:
+        raise DerivationError(
+            f"{verb}(): set_values_to gives {value!r} for {name}, which is {dtype} in the "
+            "dataset, and this type cannot hold the value. Give a value that the type can "
+            f"hold, or change the type of {name} first."
+        ) from err
     return pl.lit(value).cast(dtype).alias(name)
 
 
