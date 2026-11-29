@@ -25,6 +25,7 @@ from ._ard import (
     summarize_ard,
     summarize_spec,
     validate_ard,
+    warn_null_arm,
     worst_case,
 )
 from ._builder import BuilderVerbsMixin
@@ -560,6 +561,7 @@ class LBTLGNamespace(BuilderVerbsMixin):
         post = post.with_columns(pl.col("ANRIND").str.to_uppercase().alias("__anrind"))
         _check_anrind_codes(post, spec)
 
+        warn_null_arm(post, group_col, adsl, adsl_col)
         context = spec.context
         arms, big_n = resolve_arms(
             set(post[group_col].drop_nulls().unique().to_list()),

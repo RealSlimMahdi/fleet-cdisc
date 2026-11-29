@@ -50,6 +50,15 @@ All notable changes to Fleet are documented here.
   `date()` gives null for a column with no value, and reads a
   `min_date=`/`max_date=` text column that holds a time.
 
+### QC report of 9 November 2026: tables, listings and graphs
+
+- TLG-F01: a summary table gives one `UserWarning` when analysis records
+  have a null arm (a null `TRTA` on ADAE). The warning names the column,
+  the count of records and subjects, and up to five USUBJIDs. Before, the
+  records were left out of every column and of a `"*"` pool with no
+  message, and a `TRTA` that was null on every record gave a table of
+  zeros with a clean log. The cells do not change (ADR-0038).
+
 ### QC report of 9 November 2026: lineage and spec
 
 - LIN-F01: `to_spec_yaml` counts a column of the input frame as the first

@@ -689,6 +689,45 @@ def compute_big_n(
     return big_n
 
 
+def warn_null_arm(
+    df: pl.DataFrame, group_col: str, adsl: pl.DataFrame | None = None, adsl_col: str | None = None
+) -> None:
+    """Warn when analysis records have a null arm.
+
+    A record with a null arm is in no column, a ``"*"`` pool included,
+    as PROC FREQ leaves out a missing class level.  It must not be left
+    out without a sign: one ``UserWarning`` names the column, the count
+    of records and subjects, and the first subjects (ADR-0038).  A
+    subject whose ADSL arm is null also is not named again: the
+    population warning of :func:`compute_big_n` names it.
+
+    Args:
+        df: The analysis records that count, after every filter.
+        group_col: Treatment-arm column of *df*.
+        adsl: The population source, or ``None``.
+        adsl_col: Arm column of *adsl*.
+
+    References:
+        SAS PROC FREQ, "Frequency Missing"; ADR-0038.
+
+    Examples:
+        ``warn_null_arm(adae, "TRTA", adsl, "TRT01A")``
+    """
+    no_arm = df.filter(pl.col(group_col).is_null())
+    if no_arm.height and adsl is not None and adsl_col in adsl.columns:
+        adsl_null = adsl.filter(pl.col(adsl_col).is_null())["USUBJID"].drop_nulls()
+        no_arm = no_arm.filter(~pl.col("USUBJID").is_in(adsl_null.implode()).fill_null(False))
+    if no_arm.height:
+        ids = no_arm["USUBJID"].unique(maintain_order=True)
+        warnings.warn(
+            f"{group_col} is null for {no_arm.height} record(s) of {ids.len()} subject(s) "
+            f"in the analysis dataset; they are in no column: {ids.head(5).to_list()}. "
+            "Set a dataset filter or correct the arm.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
 def restrict_to_population(
     df: pl.DataFrame,
     adsl: pl.DataFrame,
@@ -1416,7 +1455,8 @@ def summarize_ard(
             the dataset has it (AVISIT by AVISITN), else as text.
         stats: Statistics computed per arm × level.
         context: ARD context tag written to every row.
-        group_col: Treatment-arm column.
+        group_col: Treatment-arm column.  A record with a null arm is
+            in no column, with one ``UserWarning`` (ADR-0038).
         pools: Composite arms; ``None`` for none.
         column_order: Explicit arm ordering; remaining arms keep their
             order: arms first (Enum category order, else text order),
@@ -1583,6 +1623,7 @@ def summarize_ard(
             f"Available: {sorted(df.columns)}"
         )
 
+    warn_null_arm(df, group_col, adsl, adsl_col)
     data_arms = set(df[group_col].drop_nulls().unique().to_list())
     arms, big_n = resolve_arms(
         data_arms,
