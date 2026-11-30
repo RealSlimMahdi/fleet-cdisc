@@ -85,6 +85,8 @@ def _scan_existing_ids(directory: Path) -> set[str]:
     ids: set[str] = set()
     if not directory.is_dir():
         return ids
+    # A SQL rule file is named by its rule ID (fleet.validation.sql_rules).
+    ids.update(f.stem for f in directory.glob("*.sql"))
     for f in sorted([*directory.glob("*.yaml"), *directory.glob("*.yml")]):
         ids.add(f.stem)
         try:
@@ -109,6 +111,76 @@ def _next_sequence(directory: Path, prefix: str, domain: str) -> int:
         if m:
             max_seq = max(max_seq, int(m.group(1)))
     return max_seq + 1
+
+
+def _new_rule_id(output_dir: Path, domain: str, prefix: str, rule_id: str | None) -> str:
+    """Check the ID parts, create *output_dir*, and give the ID of the new rule.
+
+    Without *rule_id*, the ID is the next free ``<prefix>-<DOMAIN>-<NNN>``.
+    YAML and SQL rules share one sequence, so an ID names one rule.
+
+    Raises:
+        FileExistsError: If a rule with the ID, or a file with its name, exists.
+        ValueError: If a part holds a character other than a letter, a
+            digit, ``_`` or ``-``.
+    """
+    for label, value in (("domain", domain), ("prefix", prefix), ("rule ID", rule_id)):
+        if value is not None and not _ID_PART.fullmatch(value):
+            raise ValueError(f"Invalid {label} {value!r}: use only letters, digits, '_' and '-'.")
+    if not output_dir.exists():
+        output_dir.mkdir(parents=True, exist_ok=True)
+    if rule_id is None:
+        seq = _next_sequence(output_dir, prefix, domain.upper())
+        rule_id = f"{prefix}-{domain.upper()}-{seq:03d}"
+    if rule_id in _scan_existing_ids(output_dir):
+        raise FileExistsError(
+            f"Rule ID '{rule_id}' already exists in {output_dir}. "
+            "Use a different ID or remove the existing rule."
+        )
+    return rule_id
+
+
+def scaffold_sql_rule(
+    *,
+    domain: str,
+    description: str,
+    output_dir: Path,
+    prefix: str = "FLEET",
+    rule_id: str | None = None,
+) -> Path:
+    """Write a new SQL rule file with a placeholder query.
+
+    A SQL rule is one ``SELECT`` that returns the records that break the
+    rule; Fleet runs it on Polars SQL (ADR-0078).  The file is named by
+    its rule ID.
+
+    Args:
+        domain: Dataset the rule checks (``"AE"``, ``"ADSL"``).
+        description: The message of each finding.
+        output_dir: The custom rules directory.
+        prefix: Rule ID prefix (default ``"FLEET"``).
+        rule_id: Explicit rule ID; skips the auto-increment.
+
+    Returns:
+        Path: The written ``.sql`` file.
+
+    Raises:
+        FileExistsError: If a rule with the same ID, or a file with its
+            name, already exists.  An existing file is never replaced.
+        ValueError: If *rule_id*, *prefix* or *domain* holds a character
+            other than a letter, a digit, ``_`` or ``-``.
+
+    Examples:
+        ``scaffold_sql_rule(domain="AE", description="AESEV is missing for a serious AE",
+        output_dir=Path("metadata/custom_rules"))`` writes ``FLEET-AE-001.sql``.
+    """
+    from fleet.validation.sql_rules import sql_rule_text
+
+    output_dir = Path(output_dir)
+    rule_id = _new_rule_id(output_dir, domain, prefix, rule_id)
+    out_file = output_dir / f"{rule_id}.sql"
+    out_file.write_text(sql_rule_text(rule_id, domain, description), encoding="utf-8")
+    return out_file
 
 
 def scaffold_rule(
@@ -141,25 +213,8 @@ def scaffold_rule(
         ValueError: If *rule_id*, *prefix* or *domain* holds a character
             other than a letter, a digit, ``_`` or ``-``.
     """
-    for label, value in (("domain", domain), ("prefix", prefix), ("rule ID", rule_id)):
-        if value is not None and not _ID_PART.fullmatch(value):
-            raise ValueError(f"Invalid {label} {value!r}: use only letters, digits, '_' and '-'.")
     output_dir = Path(output_dir)
-    if not output_dir.exists():
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-    existing_ids = _scan_existing_ids(output_dir)
-
-    # Determine rule ID
-    if rule_id is None:
-        seq = _next_sequence(output_dir, prefix, domain.upper())
-        rule_id = f"{prefix}-{domain.upper()}-{seq:03d}"
-
-    if rule_id in existing_ids:
-        raise FileExistsError(
-            f"Rule ID '{rule_id}' already exists in {output_dir}. "
-            "Use a different ID or remove the existing rule."
-        )
+    rule_id = _new_rule_id(output_dir, domain, prefix, rule_id)
 
     # Build the rule from template
     import copy
@@ -352,20 +407,29 @@ _SCHEMA_PATH = Path(__file__).parent / "schemas" / "cdisc_rule_schema.json"
 
 
 def check_rule(rule_path: Path) -> list[str]:
-    """Validate a custom rule YAML file against the CDISC schema.
+    """Validate a custom rule file: a CORE rule YAML, or a SQL rule (``.sql``).
 
-    Performs three levels of checking:
+    A YAML rule gets three levels of checking:
       1. YAML syntax — can the file be parsed?
       2. Structure — does the parsed dict have required top-level keys?
       3. Schema — full JSON Schema validation against the CDISC rule schema.
 
+    A SQL rule gets the checks of
+    :func:`fleet.validation.sql_rules.read_sql_rule`: the header, one
+    ``SELECT`` only, the SQL syntax and the table names.
+
     Args:
-        rule_path: Path to the rule YAML file.
+        rule_path: Path to the rule file.
 
     Returns:
         List of error messages. Empty list means the rule is valid.
     """
     import json
+
+    if Path(rule_path).suffix.lower() == ".sql":
+        from fleet.validation.sql_rules import read_sql_rule
+
+        return read_sql_rule(Path(rule_path))[1]
 
     errors: list[str] = []
 

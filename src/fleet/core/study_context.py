@@ -123,8 +123,9 @@ class ValidationConfig(_ConfigModel):
     custom_rules: str | None = Field(
         default=None,
         description=(
-            "Directory containing custom validation rule YAML files. "
-            "Passed to the engine via -lr flag. Absolute or relative to study root."
+            "Directory of custom validation rules: CORE rule YAML files, passed to the "
+            "engine via the -lr flag, and SQL rules (.sql), run by Fleet. "
+            "Absolute or relative to study root."
         ),
     )
     timeout: float | None = Field(

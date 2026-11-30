@@ -112,6 +112,8 @@ class RuleRun:
     """
 
     source: RuleSource = "official"
+    #: What ran the rules: the CORE engine, or Fleet for the SQL rules (ADR-0078).
+    runner: Literal["engine", "sql"] = "engine"
     #: Rules with status ``SUCCESS`` or ``ISSUE_REPORTED``.
     executed: int = 0
     #: Rules with status ``SKIPPED``: no dataset in scope, or a variable absent.
@@ -123,8 +125,9 @@ class RuleRun:
 
     def count_line(self) -> str:
         """One line of counts, the line the verb prints."""
+        runner = "SQL" if self.runner == "sql" else "engine"
         line = (
-            f"Rules (engine run, {self.source}): {self.executed} executed, "
+            f"Rules ({runner} run, {self.source}): {self.executed} executed, "
             f"{self.skipped} skipped, {len(self.could_not_run)} could not run"
         )
         if self.source == "custom":

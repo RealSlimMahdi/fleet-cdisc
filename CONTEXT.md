@@ -33,8 +33,12 @@ The outcome of a validation that never reached the rules, because its run setup 
 _Avoid_: error, fail, skipped
 
 **Custom rule**:
-A sponsor rule written in the CORE rule schema and kept in the study's custom rules directory. Custom rules run in their own engine run next to the official CDISC rules, and each finding says which of the two it came from.
+A sponsor rule kept in the study's custom rules directory: a rule in the CORE rule schema (YAML), or a SQL rule. Custom rules run next to the official CDISC rules, and each finding says which of the two it came from. The YAML rules run in their own engine run; Fleet runs the SQL rules.
 _Avoid_: local rule, sponsor check, SOP rule
+
+**SQL rule**:
+A custom rule written as one `.sql` file: a comment header (`id`, `message`, `datasets`) and one `SELECT` that returns the records that break the rule. Fleet runs it on Polars SQL, not the CORE engine, and blank text reads as NULL.
+_Avoid_: SQL check, query rule, CORE SQL rule
 
 **Sweep**:
 A validation of every dataset in the study's data directories, in one engine run per standard (two with custom rules), so that rules spanning several datasets of that standard can execute. The SDTM and ADaM results are joined into one report with one verdict. The verb validates one dataset and cannot run those rules.

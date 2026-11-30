@@ -8,6 +8,13 @@ Technical Conformance Guide (TCG) gap, a protocol-specific range check, or
 ADaM checks while the official ADaMIG rule set remains unpublished — you
 author **custom rules** and run them next to the official rules.
 
+A custom rule is one of two kinds, and both can be in the same directory:
+
+| Kind | File | Runs in | Use it for |
+| ---- | ---- | ------- | ---------- |
+| CORE rule | `<ID>.yaml` | the CORE engine (`-lr`) | a rule that you want in the CORE rule language, for example to contribute it to CDISC |
+| [SQL rule](#sql-rules) | `<ID>.sql` | Fleet, on Polars SQL | a rule that you can write as a `PROC SQL` step: a condition, a join of two domains, a count per subject |
+
 ## Official and custom rules both run
 
 CORE runs only the `-lr` rules when it gets a rules directory: one AE file
@@ -51,7 +58,8 @@ validation:
   custom_rules: metadata/custom_rules  # directory for your .yaml rule files
 ```
 
-`fleet init cfg` sets this up by default. The engine loads **all `.yaml` files** in this directory.
+`fleet init cfg` sets this up by default. The engine loads **all `.yaml` files** in this
+directory, and Fleet runs **all `.sql` files** in it (see [SQL rules](#sql-rules)).
 
 ### 2. Scaffold a new rule
 
@@ -136,6 +144,134 @@ Rule problems in the sdtmig engine run (not data findings; exit code kept):
 
 Rule problems do not change the status or the exit code. A true finding is
 always kept, whatever its message says.
+
+---
+
+## SQL rules
+
+A SQL rule is one `.sql` file. Its `SELECT` returns the records that break
+the rule, as a `PROC SQL` step does. CORE has no SQL rule type (the proposal
+is open upstream), so Fleet runs these rules itself, with Polars SQL, after
+the engine runs (ADR-0078).
+
+### 1. Scaffold the file
+
+```bash
+uv run fleet add-rule --sql --domain AE --prefix ACME \
+    --description "AESEV is missing for a serious AE"
+```
+
+This writes `ACME-AE-001.sql` in the custom rules directory. SQL and YAML
+rules share one sequence of IDs, so an ID names one rule.
+
+### 2. Write the SELECT
+
+```sql
+-- id: ACME-AE-001
+-- message: AESEV is missing for a serious AE
+-- datasets: AE
+
+SELECT USUBJID, AESEQ, AESER, AESEV
+FROM ae
+WHERE AESER = 'Y'
+  AND AESEV IS NULL
+```
+
+The header is the block of `--` comment lines at the top of the file:
+
+| Key | Required | Meaning |
+| --- | -------- | ------- |
+| `id` | yes | The rule ID. The file name must be `<id>.sql`. |
+| `message` | yes | The message of each finding. |
+| `datasets` | yes | The datasets that the query reads, with a comma between them. The first one owns the findings. |
+| `description` | no | A longer text for the reader of the file. |
+
+A comment line of the form `-- word: text` is a header key. Fleet refuses
+a key that it does not know (`-- mesage:`), so that a typing error cannot
+hide a message. Other comment lines are free text.
+
+The rules for the query:
+
+- **One `SELECT`** (or `WITH ... SELECT`). Fleet refuses another statement
+  and a function that reads a file (`read_csv(...)`): a rule reads only the
+  datasets of the run.
+- **The tables are the datasets of `datasets`**, in lower or upper case
+  (`ae` or `AE`). Column names are as in the dataset (`AESEV`, not `aesev`).
+- **Blank text is NULL**, as in SAS. `AESEV IS NULL` finds an AESEV that is
+  null, empty, or only spaces. Do not write `AESEV = ''`: it finds nothing.
+- **Return the columns that locate the record**: `USUBJID` and the `--SEQ`
+  variable of the first dataset. Each other column that you return is shown
+  with its value in the report.
+
+### 3. Join a second dataset
+
+Name each dataset in `datasets`, then join:
+
+```sql
+-- id: ACME-AE-002
+-- message: The subject of an AE record is not in DM
+-- datasets: AE, DM
+
+SELECT ae.USUBJID, ae.AESEQ, ae.AETERM
+FROM ae
+LEFT JOIN dm ON ae.USUBJID = dm.USUBJID
+WHERE dm.USUBJID IS NULL
+```
+
+The findings belong to AE, the first dataset. Run this rule with a sweep
+(`fleet validate`), which gives all the datasets of the standard to the
+rules. The verb `.validate("AE")` gives one dataset, so the rule could not
+run there, and the report says: `the dataset DM is not in this run`.
+
+Polars SQL has joins, `GROUP BY ... HAVING`, `EXISTS`, `IN (SELECT ...)`,
+`WITH`, `CASE`, `LIKE`, and window functions such as
+`LAG(...) OVER (PARTITION BY USUBJID ORDER BY VISITNUM)`. The
+[Polars SQL reference](https://docs.pola.rs/api/python/stable/reference/sql/index.html)
+lists the functions.
+
+### 4. Check, then run
+
+```bash
+uv run fleet check-rule metadata/custom_rules/ACME-AE-001.sql
+uv run fleet validate
+```
+
+`fleet check-rule` checks the header, that the query is one `SELECT`, the
+SQL syntax, and that each table is in `datasets`. It has no data, so it
+does not check the column names: an unknown column shows when the rule
+runs. `fleet check` makes the same checks on every rule file.
+
+The findings are in the same report as the CORE findings, with the source
+`custom`:
+
+```text
+Rules (engine run, official): 114 executed, 400 skipped, 48 could not run
+Rules (SQL run, custom): 2 executed, 0 skipped, 0 could not run, 0 not loaded
+...
+12. [ACME-AE-001] (custom) AESEV is missing for a serious AE
+   Variable: AESER, AESEV
+   Occurrences: 2
+```
+
+The HTML report (`fleet validate --report`) shows each record:
+`S1-001 seq 1: Y, (missing)`.
+
+The count line of the SQL run reads as the line of an engine run:
+
+- **Skipped**: the first dataset of the rule is not in the run.
+- **Could not run**: another dataset of the rule is not in the run, or the
+  query failed (an unknown column). The message gives the reason.
+- **Not loaded**: Fleet cannot read the file (a header key is missing or
+  unknown, or the query is not one `SELECT`). The message gives the reason.
+
+### Limits
+
+- The validation still needs the CORE engine to start, because the
+  official rules run first.
+- A finding of a SQL rule has no row number: a query can return grouped
+  records.
+- The SQL dialect is that of Polars. When CORE gets a SQL rule type, a
+  rule may need an edit.
 
 ---
 
@@ -263,9 +399,10 @@ Place custom rule files in the configured directory (default: `metadata/custom_r
 my_study/
   study_config.yaml
   metadata/
-    custom_rules/          ← Your sponsor-specific rules (all .yaml files loaded)
+    custom_rules/          ← Your sponsor-specific rules (all .yaml and .sql files loaded)
       FLEET-AE-001.yaml
       FLEET-AE-002.yaml
+      ACME-AE-003.sql
       ACME-VS-001.yaml
     sdtm/
       rules/               ← CDISC CORE rules (from fleet init rules)
@@ -290,10 +427,11 @@ rules in the target directory to determine the next available sequence number.
 
 ### Uniqueness guarantee
 
-`fleet add-rule` checks all existing `.yaml` and `.yml` files in the target directory. It
-refuses to create a rule if the `Core.Id` or the file name already exists, so it never replaces
+`fleet add-rule` checks all existing `.yaml`, `.yml` and `.sql` files in the target directory.
+It refuses to create a rule if the rule ID or the file name already exists, so it never replaces
 a file. The engine loads `.yml` files too. `fleet check` fails when two rule files hold the
-same `Core.Id`, because the engine keeps only one of them.
+same rule ID: the engine keeps only one of two YAML rules, and the findings of a YAML rule and
+a SQL rule with one ID cannot be told apart.
 
 `fleet check-rule` fails on a scaffold whose `Check` block still holds the placeholder
 `VARIABLE_NAME`. The scaffold has no `yaml-language-server` line, because that path is

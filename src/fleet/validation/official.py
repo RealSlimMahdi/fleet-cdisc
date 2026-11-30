@@ -22,6 +22,7 @@ from fleet.validation.models import (
     ValidationIssue,
     ValidationResult,
 )
+from fleet.validation.sql_rules import run_sql_rules, sql_rule_files
 
 #: ``Rules_Report`` statuses of a rule the engine executed.
 _EXECUTED_STATUSES = frozenset({"SUCCESS", "ISSUE_REPORTED"})
@@ -242,6 +243,7 @@ class OfficialCDISCValidator:
 
         With *custom_rules*, the official and the custom rules run in two
         engine runs, because CORE runs only the ``-lr`` rules when given.
+        The SQL rules of the directory run in Fleet (ADR-0078).
         """
         name = domain or "unknown"
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -251,7 +253,7 @@ class OfficialCDISCValidator:
             outcomes = self._run_sources(
                 ["-dp", str(dataset_path)], standard, version, custom_rules, timeout, tmpdir_path
             )
-        return _join_sources(
+        runs: list[tuple[RuleSource, dict[str, ValidationResult]]] = [
             (
                 source,
                 {name: self._parse_validation_result(outcome, data, domain)}
@@ -259,7 +261,9 @@ class OfficialCDISCValidator:
                 else {name: _could_not_run_result(name, standard, version, outcome)},
             )
             for source, outcome in outcomes
-        )[name]
+        ]
+        runs.extend(_sql_source(custom_rules, {name: data}, standard, version))
+        return _join_sources(runs)[name]
 
     def validate_datasets(
         self,
@@ -275,7 +279,8 @@ class OfficialCDISCValidator:
         All datasets are written to one directory, so rules that span
         several datasets can execute.  The one engine report is split into
         one result per dataset.  With *custom_rules*, a second engine run
-        executes the custom rules, and its findings join the same results.
+        executes the custom YAML rules and Fleet runs the SQL rules
+        (ADR-0078); their findings join the same results.
 
         Args:
             datasets: Dataset name (``"AE"``) to its frame.
@@ -318,7 +323,7 @@ class OfficialCDISCValidator:
                 timeout,
                 tmpdir_path,
             )
-        return _join_sources(
+        runs: list[tuple[RuleSource, dict[str, ValidationResult]]] = [
             (
                 source,
                 _split_validation_result(outcome, names)
@@ -328,7 +333,9 @@ class OfficialCDISCValidator:
                 },
             )
             for source, outcome in outcomes
-        )
+        ]
+        runs.extend(_sql_source(custom_rules, datasets, standard, version))
+        return _join_sources(runs)
 
     def _run_sources(
         self,
@@ -339,9 +346,13 @@ class OfficialCDISCValidator:
         timeout: float,
         workdir: Path,
     ) -> list[tuple[RuleSource, dict | _CouldNotRun]]:
-        """Run the official rules, then the custom rules when given: one engine run each."""
+        """Run the official rules, then the custom rules when given: one engine run each.
+
+        A directory that holds SQL rules and no CORE rule file gets no
+        custom engine run: CORE 1.0 stops on a directory without a rule.
+        """
         runs: list[tuple[RuleSource, Path | None]] = [("official", None)]
-        if custom_rules is not None:
+        if custom_rules is not None and not _sql_rules_only(custom_rules):
             runs.append(("custom", custom_rules))
         return [
             (
@@ -607,10 +618,42 @@ def _not_loaded(rules_dir: Path, rules_report: list[dict]) -> list[str]:
     return missing
 
 
+def _sql_rules_only(rules_dir: Path) -> bool:
+    """Whether *rules_dir* holds SQL rules and no CORE rule file."""
+    core_files = (f for pattern in ("*.yaml", "*.yml", "*.json") for f in rules_dir.glob(pattern))
+    return bool(sql_rule_files(rules_dir)) and next(core_files, None) is None
+
+
+def _sql_source(
+    custom_rules: Path | None,
+    datasets: Mapping[str, pl.DataFrame],
+    standard: str,
+    version: str,
+) -> list[tuple[RuleSource, dict[str, ValidationResult]]]:
+    """The SQL rules of *custom_rules* as one more run to join, or ``[]`` without SQL rules.
+
+    The counts of the SQL run go to every dataset of the run, as the
+    counts of an engine run do.
+    """
+    outcome = run_sql_rules(custom_rules, datasets) if custom_rules is not None else None
+    if outcome is None:
+        return []
+    found, run = outcome
+    return [
+        (
+            "custom",
+            {
+                name: _result_from_issues(name, standard, version, found.get(name, []), [run])
+                for name in datasets
+            },
+        )
+    ]
+
+
 def _join_sources(
     runs: Iterable[tuple[RuleSource, dict[str, ValidationResult]]],
 ) -> dict[str, ValidationResult]:
-    """Join the results of the official and custom runs, tagging each finding with its run.
+    """Join the results of the official, custom and SQL runs, tagging each finding with its run.
 
     The type and version of a dataset come from its first run, the official one.
     The rule runs of both sources are kept; a run that could not run makes the

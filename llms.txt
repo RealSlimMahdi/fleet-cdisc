@@ -2090,7 +2090,7 @@ For sponsor-specific checks not covered by CDISC CORE, see the **Custom Validati
 
 ## Custom Validation Rules
 
-Sponsors can author rules in the same YAML schema as CDISC CORE and run them alongside official rules via the `-lr` flag in the CDISC Rules Engine.
+Sponsors can author rules in the same YAML schema as CDISC CORE and run them alongside official rules via the `-lr` flag in the CDISC Rules Engine. A rule can also be a SQL rule: one `.sql` file with one `SELECT` that returns the bad records. Fleet runs SQL rules itself, on Polars SQL (CORE has no SQL rule type).
 
 ### CLI
 
@@ -2109,7 +2109,30 @@ uv run fleet add-rule --domain VS --description "VSORRES range check" --output .
 
 # Validate a rule YAML (YAML syntax + structure + JSON Schema)
 uv run fleet check-rule my_rules/FLEET-AE-001.yaml
+
+# SQL rule: scaffold <ID>.sql, then check its header, its one SELECT and the SQL syntax
+uv run fleet add-rule --sql --domain AE --prefix ACME --description "AESEV is missing for a serious AE"
+uv run fleet check-rule metadata/custom_rules/ACME-AE-001.sql
 ```
+
+### SQL rules
+
+```sql
+-- id: ACME-AE-001
+-- message: AESEV is missing for a serious AE
+-- datasets: AE
+
+SELECT USUBJID, AESEQ, AESER, AESEV
+FROM ae
+WHERE AESER = 'Y' AND AESEV IS NULL
+```
+
+- The header keys are `id` (also the file name), `message` and `datasets`; `description` is optional.
+- Each dataset of `datasets` is a table (`ae` or `AE`). The first one owns the findings. To join a second dataset, name it: `-- datasets: AE, DM`.
+- The query is one `SELECT` (or `WITH ... SELECT`) and reads no file.
+- Blank text is NULL, as in SAS: `AESEV IS NULL` finds a blank AESEV.
+- Return `USUBJID` and the `--SEQ` column to locate the record, then the checked variables.
+- The report line is `Rules (SQL run, custom): 1 executed, 0 skipped, 0 could not run, 0 not loaded`.
 
 `fleet add-rule` auto-increments the sequence number by scanning existing rules in the target directory, checks uniqueness of `Core.Id` across all files in that directory, and writes a fully schema-valid skeleton with a TODO `Check:` block the programmer fills in.
 
@@ -2124,7 +2147,7 @@ Set a team-wide default rules directory:
 
 ```yaml
 validation:
-  custom_rules: metadata/custom_rules  # all .yaml files here are loaded via -lr
+  custom_rules: metadata/custom_rules  # .yaml rules run in CORE (-lr), .sql rules run in Fleet
 ```
 
 `fleet init cfg` creates this directory and sets the config field automatically.

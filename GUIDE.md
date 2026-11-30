@@ -1374,7 +1374,8 @@ validation:
   custom_rules: metadata/custom_rules  # directory containing your .yaml rule files
 ```
 
-`fleet init cfg` scaffolds this by default. The engine picks up **all `.yaml` files**
+`fleet init cfg` scaffolds this by default. Fleet also runs each SQL rule (`.sql`) of this
+directory: see [Custom Validation Rules](docs/concepts/custom-rules.md#sql-rules). The engine picks up **all `.yaml` files**
 in the configured directory.
 
 #### Scaffold a new rule with the CLI

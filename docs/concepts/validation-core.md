@@ -259,7 +259,8 @@ These facts come from runs of the same DM and AE on both engines
   uses a removed operator now fails the check, as it fails in the engine.
 - **A custom rules folder without a rule stops the engine.** 0.15.0 gave an
   empty report; 1.0.0 stops with "No rules were selected". Fleet reads that
-  as a note.
+  as a note, and it does not start the engine for a folder that holds
+  [SQL rules](custom-rules.md#sql-rules) only.
 - **No ADaM rules**, as before: an ADaM run is `NOT ASSESSED` unless custom
   rules run.
 

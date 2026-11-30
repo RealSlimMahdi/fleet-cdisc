@@ -66,7 +66,7 @@ class TestAddRuleKeepsFiles:
                 main()
 
         assert exc.value.code == 1
-        assert "duplicate Core.Id FLEET-AE-001" in capsys.readouterr().out
+        assert "duplicate rule ID FLEET-AE-001" in capsys.readouterr().out
 
 
 # ── c1-529 c1-530: check_rule placeholder and Exclude scope ──
