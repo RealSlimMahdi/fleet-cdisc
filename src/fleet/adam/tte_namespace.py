@@ -492,6 +492,7 @@ class TTENamespace(SharedADaMVerbsMixin):
                 on=list(join_on),
                 how="left",
                 nulls_equal=True,
+                maintain_order="left",
             )
 
         null_aval = df.filter(pl.col("AVAL").is_null())

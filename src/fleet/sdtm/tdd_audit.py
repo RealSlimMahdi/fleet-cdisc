@@ -167,15 +167,29 @@ def audit(
             )
             for etcd in unbounded["ETCD"].to_list():
                 add("SD0089", "error", "TE", f"Element '{etcd}' has neither TEENRL nor TEDUR")
-        dup = te.group_by("ETCD").len().filter(pl.col("len") > 1)["ETCD"].to_list()
+        dup = (
+            te.group_by("ETCD", maintain_order=True)
+            .len()
+            .filter(pl.col("len") > 1)["ETCD"]
+            .to_list()
+        )
         for etcd in dup:
             add("SD1271", "error", "TE", f"Duplicate ETCD '{etcd}' in TE")
 
     # -- TA structural ------------------------------------------------- #
     if ta is not None:
-        for armcd in ta.filter(pl.col("ARMCD").str.len_chars() > 20)["ARMCD"].unique().to_list():
+        for armcd in (
+            ta.filter(pl.col("ARMCD").str.len_chars() > 20)["ARMCD"]
+            .unique(maintain_order=True)
+            .to_list()
+        ):
             add("SD1004", "error", "TA", f"ARMCD '{armcd}' exceeds 20 characters")
-        dup_ord = ta.group_by("ARMCD", "TAETORD").len().filter(pl.col("len") > 1)["ARMCD"].unique()
+        dup_ord = (
+            ta.group_by("ARMCD", "TAETORD", maintain_order=True)
+            .len()
+            .filter(pl.col("len") > 1)["ARMCD"]
+            .unique(maintain_order=True)
+        )
         for armcd in dup_ord.to_list():
             add("SD1052", "error", "TA", f"TAETORD values not unique within ARMCD '{armcd}'")
         for col, rule in (("ARMCD", "SD1033"), ("ARM", "SD1034")):
@@ -199,7 +213,12 @@ def audit(
                 )
                 .select("ETCD", "ELEMENT")
                 .unique()
-                .join(te.select("ETCD", "ELEMENT").unique(), on=["ETCD", "ELEMENT"], how="anti")
+                .join(
+                    te.select("ETCD", "ELEMENT").unique(),
+                    on=["ETCD", "ELEMENT"],
+                    how="anti",
+                    maintain_order="left",
+                )
             )
             for row in stray.sort("ETCD").iter_rows(named=True):
                 add(
@@ -208,7 +227,9 @@ def audit(
                     "TA",
                     f"(ETCD '{row['ETCD']}', ELEMENT '{row['ELEMENT']}') in TA does not match TE",
                 )
-        unused = te.join(ta.select("ETCD").unique(), on="ETCD", how="anti")["ETCD"].to_list()
+        unused = te.join(ta.select("ETCD").unique(), on="ETCD", how="anti", maintain_order="left")[
+            "ETCD"
+        ].to_list()
         for etcd in unused:
             add("SD1378", "warning", "TE", f"Element '{etcd}' defined in TE but used by no arm")
 
@@ -260,7 +281,12 @@ def audit(
                 "and underscores, no digit first",
             )
         vers = ["TIVERS"] if "TIVERS" in ti.columns else []
-        dup = ti.group_by("IETESTCD", *vers).len().filter(pl.col("len") > 1)["IETESTCD"].to_list()
+        dup = (
+            ti.group_by("IETESTCD", *vers, maintain_order=True)
+            .len()
+            .filter(pl.col("len") > 1)["IETESTCD"]
+            .to_list()
+        )
         for code in dup:
             add("SD1286", "error", "TI", f"Duplicate IETESTCD '{code}' within protocol version")
 

@@ -434,7 +434,7 @@ def _qualifiers(entry: DatasetEntry) -> tuple[str, ...]:
 def _carry(dataset: str, name: str, base: pl.DataFrame, extra: pl.DataFrame) -> pl.DataFrame:
     """Join carry-through columns from *extra*, refusing a second record per USUBJID."""
     try:
-        return base.join(extra, on="USUBJID", how="left", validate="m:1")
+        return base.join(extra, on="USUBJID", how="left", validate="m:1", maintain_order="left")
     except pl.exceptions.ComputeError:
         repeated = extra.group_by("USUBJID").len().filter(pl.col("len") > 1).sort("USUBJID").row(0)
         raise StudyRunError(
