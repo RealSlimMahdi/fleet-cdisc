@@ -3,6 +3,8 @@
 ## Requirements
 
 - Python 3.12 to 3.14
+- Polars 2.2 or later (installed with Fleet). A project that must stay on Polars 1.x
+  must stay on the previous Fleet release.
 - [uv](https://github.com/astral-sh/uv) (recommended) or pip
 
 ## Install
