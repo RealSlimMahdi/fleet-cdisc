@@ -29,6 +29,9 @@ _EXECUTED_STATUSES = frozenset({"SUCCESS", "ISSUE_REPORTED"})
 #: What CORE says when its rule cache has nothing for the standard and version.
 _NO_RULES = "No rules were selected"
 
+#: CORE 1.0 templates of CORE-000334 and CORE-000355: the list of the missing variables.
+_MISSING_VARIABLE_TEMPLATES = ("$missing_expected_variables", "$missing_required_variables")
+
 _ERROR_LINE = re.compile(r"^[A-Za-z_.]*(Error|Exception)\b.*")
 
 
@@ -88,8 +91,10 @@ def _resolve_variable_field(item: dict) -> str | None:
 
     The engine returns template parameter names (e.g. ``$dataset_variables``)
     in ``variables`` and actual values in a parallel ``values`` list.
-    For missing-variable rules (CORE-000334, CORE-000355) we compute the
-    set difference.  A template name, a metadata column name
+    For missing-variable rules (CORE-000334, CORE-000355) CORE 1.0 gives
+    the missing variables themselves (``$missing_expected_variables``,
+    ``$missing_required_variables``); for CORE 0.15 we compute the set
+    difference.  A template name, a metadata column name
     (``variable_name``) and a value are never shown as a variable: a list
     that holds only those gives ``None``.
     """
@@ -116,6 +121,9 @@ def _resolve_variable_field(item: dict) -> str | None:
 
     # Missing-variable rules: the expected variables the dataset lacks
     resolved = dict(zip(raw_vars, raw_vals))
+    for template in _MISSING_VARIABLE_TEMPLATES:  # CORE 1.0 names them itself
+        if template in resolved:
+            return ", ".join(sorted(_parse_list_string(resolved[template]))) or None
     dataset_vars = _parse_list_string(resolved.get("$dataset_variables", ""))
     expected_key = (
         "$expected_variables" if "$expected_variables" in resolved else "$required_variables"
@@ -393,8 +401,16 @@ class OfficialCDISCValidator:
         if result.returncode != 0:
             error = _error_line(result.stderr)
             if error is not None and _NO_RULES in error:
-                # CORE 0.16+ stops when its cache has no rule for the standard.
-                return {"Rules_Report": [], "_fleet_note": error}
+                # CORE 0.16+ stops when its cache has no rule for the standard, and
+                # writes no report: the header still names the standard of the run.
+                return {
+                    "Conformance_Details": {
+                        "Standard": standard.upper(),
+                        "Version": f"V{version.replace('-', '.')}",
+                    },
+                    "Rules_Report": [],
+                    "_fleet_note": error,
+                }
             tail = error or result.stderr.strip()[-500:]
             return _CouldNotRun(
                 f"the engine exited with code {result.returncode}" + (f": {tail}" if tail else ".")

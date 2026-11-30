@@ -291,7 +291,7 @@ adae = (
 ```
 
 The report printed to stdout makes conformance issues immediately visible.
-`examples/r2r_ae_example.py` gives this report (CORE engine 0.15.0). The
+`examples/r2r_ae_example.py` gives this report (CORE engine 1.0.0). The
 example sends a copy of AE with a planted AESER `"YES"` to the SDTM check
 only, so CORE-000087 reports it; ADAE and the table use the clean AE.
 
@@ -301,20 +301,29 @@ CDISC Validation Report: AE
 ======================================================================
 Dataset Type: sdtmig v3.4
 Status: FAIL
-Rules (engine run, official): 82 executed, 334 skipped, 14 could not run
-Total Issues: 13
-  Errors: 11, Warnings (accepted): 0, Info: 2
+Rules (engine run, official): 101 executed, 420 skipped, 41 could not run
+Total Issues: 35
+  Errors: 32, Warnings (accepted): 0, Info: 3
 ----------------------------------------------------------------------
 
-ERRORS (11):
-  [CORE-000087] (official) AESER: AESER is completed, but not equal to "N" or "Y"
-  [CORE-000266] (official) AESER, AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD, AESMIE: If AESER = "N" then none of the seriousness criteria (AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD, AESMIE) could be equal to "Y".
-  [CORE-000328] (official) AESTDTC: The Study Day of Start of Observation (AESTDY) is not present in the dataset when Start Date/Time of Observation (AESTDTC) is present.
-  [CORE-000334] (official) AEBDSYCD, AEBODSYS, AEHLGT, AEHLGTCD, AEHLT, AEHLTCD, AELLT, AELLTCD, AEPTCD, AESOC, AESOCCD: At least one expected variable is missing from dataset
-  [CORE-000355] (official) AEDECOD: At least one required variable is missing from dataset
+ERRORS (32):
+  [CORE-000087] (official) AETERM, AESER: AESER is populated, but not equal to 'N' or 'Y'.
+  [CORE-000266] (official) AETERM, AESER, AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD, AESMIE: AESER is not equal to 'N', but none of the seriousness events categories (AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD, AESMIE) are flagged as 'Y'.
+  [CORE-000328] (official) AESTDY, AESTDTC: Study Day of Start of Observation (AESTDY) variable is missing when Start Date/Time of Observation (AESTDTC) is present.
+  [CORE-000334] (official) AEBDSYCD, AEBODSYS, AEHLGT, AEHLGTCD, AEHLT, AEHLTCD, AELLT, AELLTCD, AEPTCD, AESOC, AESOCCD: Expected variable is missing from the dataset.
+  [CORE-000355] (official) AEDECOD: Required variable is missing from the dataset.
+  [CORE-000510] (official) Split dataset name is not 3 or 4 characters in length.
   [CORE-000701] (official) EPOCH: EPOCH is missing for clinical subject-level observation.
   ... (CORE-000701 once per record, 5 in total)
-  [CORE-000776] (official) AEENDTC: Study Day of End of Observation (AEENDY) variable is missing when End Date/Time of Observation (AEENDTC) is present.
+  [CORE-000766] (official) RELREC.FAOBJ, AEDECOD, AETERM: Related record is present in the parent events domain dataset with AEDECOD not populated or not present, but FAOBJ is not equal to the AETERM in the parent domain dataset.
+  ... (CORE-000766 once per record, 5 in total)
+  [CORE-000776] (official) AEENDY, AEENDTC: Study Day of End of Observation (AEENDY) variable is missing when End Date/Time of Observation (AEENDTC) is present.
+  [CORE-002034] (official) AETERM, AESTDTC, AETRTEM: Missing treatment-emergent flag (AETRTEM) for the Adverse Event.
+  ... (CORE-002034 once per record, 5 in total)
+  [CORE-002056] (official) At least one Trial Design Dataset is missing.
+  ... (CORE-002056 once per record, 5 in total)
+  [CORE-002084] (official) define.xml: Missing Define-XML document.
+  ... (CORE-002084 once per record, 5 in total)
 
 ======================================================================
   Planted AESER 'YES' reported by CORE-000087: yes
@@ -325,11 +334,13 @@ CDISC Validation Report: ADAE
 Dataset Type: adamig v1.3
 Status: NOT ASSESSED
 Rules (engine run, official): 0 executed, 0 skipped, 0 could not run
-Total Issues: 0
-  Errors: 0, Warnings (accepted): 0, Info: 0
+Total Issues: 1
+  Errors: 0, Warnings (accepted): 0, Info: 1
 ----------------------------------------------------------------------
 
-  No rule executed, so nothing was assessed.
+INFO (1):
+
+1. [Info] NOT-ASSESSED (official): CORE: ValueError: No rules were selected for this standard/version — nothing to execute, aborting before report generation
 
 ======================================================================
 ```

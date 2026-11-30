@@ -14,10 +14,12 @@ uv run fleet install-engine     # downloads the CORE binary to ~/.fleet
 uv run fleet doctor             # confirms engine + extras are healthy
 ```
 
-`fleet install-engine` installs CORE 0.15.0 (GitHub tag `v0.15`), the
-version that Fleet is tested with. `--version latest` installs the newest
-CORE release, but Fleet prints a warning, because that version is not
-tested with Fleet. Newer releases can fail on data that 0.15.0 validates.
+`fleet install-engine` installs CORE 1.0.0 (GitHub tag `v1.0.0`), the
+newest version that Fleet is tested with. Fleet is also tested with CORE
+0.15.0: `fleet install-engine --version 0.15.0 --force` installs it.
+`--version latest` installs the newest CORE release, but Fleet prints a
+warning, because that version is not tested with Fleet. Newer releases can
+fail on data that 1.0.0 validates.
 
 `fleet doctor` prints the engine that validation will use, where it came
 from, and its version. It takes them from the same run setup as the verb and
@@ -47,9 +49,9 @@ Every report header prints the engine version, so a QC programmer can check
 that two runs used the same rule build. Fleet takes the version from the
 first source that gives it:
 
-1. the engine's own `core version` command (`0.15.0`),
+1. the engine's own `core version` command (`1.0.0`),
 2. the `fleet-release-tag.txt` file that `fleet install-engine` writes next
-   to the managed binary (tag `v0.15`, printed as `0.15`),
+   to the managed binary (tag `v1.0.0`, printed as `1.0.0`),
 3. else `unknown`.
 
 ## Running validation
@@ -184,7 +186,7 @@ Standard:     SDTMIG (namespace)
 IG version:   3.3 (study config)
 Custom rules: /study/metadata/custom_rules (study config)
 Engine:       /study/tools/core/core (study config)
-CORE version: 0.15.0
+CORE version: 1.0.0
 Study config: /study/study_config.yaml
 ```
 
@@ -219,9 +221,47 @@ checks a value against its codelist at the line that assigns it
 Example: a DM with `SEX = "X"`, `AGEU = "DECADES"`, `RACE = "MARTIAN"` and
 `ETHNIC = "UNKNOWN ETHNIC"`, and an AE with `AESER = "YES"`,
 `AESEV = "HORRIBLE"`, `AEOUT = "BETTER"` and `AESTDTC = "2020-13-45"`.
-`fleet validate` (CORE 0.15.0) reports only CORE-000087 and CORE-000266
-(AESER) and CORE-000726 (ETHNIC) for these values. It names no finding for
-SEX, AGEU, RACE, AESEV, AEOUT or the bad ISO 8601 date.
+`fleet validate` (CORE 1.0.0) reports only CORE-000087 and CORE-000266
+(AESER) for these values. It names no finding for SEX, AGEU, RACE, ETHNIC,
+AESEV, AEOUT or the bad ISO 8601 date. CORE 0.15.0 also reports CORE-000726
+(ETHNIC); CORE 1.0.0 cannot run that rule (see the next section).
+
+## What changes from CORE 0.15.0 to CORE 1.0.0
+
+These facts come from runs of the same DM and AE on both engines
+(SDTMIG 3.4, November 2026).
+
+- **More rules.** CORE 1.0.0 holds 562 rules for SDTMIG 3.4, and 189 of them
+  carry an FDA rule ID. A study that passed on 0.15.0 can fail on 1.0.0. The
+  new findings on a small study are for example CORE-002034 (no AETRTEM),
+  CORE-002056 (no trial design dataset), CORE-002084 (no Define-XML) and
+  CORE-002095 (no TS).
+- **CORE-000510 reports each dataset that is not split.** The message is
+  "Split dataset name is not 3 or 4 characters in length", and the value is
+  the name of a dataset such as `AE` or `DM`. This is a defect of the
+  1.0.0 rule. Fleet keeps the finding. Accept it with its reason in
+  `validation.accepted`.
+- **CORE-000767 is no longer reported** for an AE with AEDECOD and no FA
+  domain.
+- **17 rules of 1.0.0 cannot run on any data.** 13 use an operator that the
+  engine removed (CORE-002008 to CORE-002015, CORE-002031, CORE-002047,
+  CORE-002073, CORE-002074, CORE-002121). 4 use a rule type that the engine
+  removed (CORE-000726, CORE-002061, CORE-002093, CORE-002116). Fleet lists
+  them under "Could not run (official)". They are not findings, and they
+  do not change the exit code. CORE-000726 is the check of ETHNIC values,
+  so 1.0.0 does not make that check.
+- **The rule language changed.** 1.0.0 removes 6 operators
+  (`references_correct_codelist`, `does_not_reference_correct_codelist`,
+  `conformant_value_data_type`, `non_conformant_value_data_type`,
+  `conformant_value_length`, `non_conformant_value_length`) and 4 rule
+  types, and adds 10 operators (the `..._case_insensitive` family and
+  `numeric`). `fleet check-rule` follows the 1.0.0 schema: a custom rule that
+  uses a removed operator now fails the check, as it fails in the engine.
+- **A custom rules folder without a rule stops the engine.** 0.15.0 gave an
+  empty report; 1.0.0 stops with "No rules were selected". Fleet reads that
+  as a note.
+- **No ADaM rules**, as before: an ADaM run is `NOT ASSESSED` unless custom
+  rules run.
 
 ## Which rules actually exist upstream
 

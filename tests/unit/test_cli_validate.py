@@ -380,7 +380,7 @@ class TestCheck:
         assert engine.calls == []
 
 
-# ── Frozen real CORE 0.15.0 reports (c1-842) ────────────────────────────────
+# ── Frozen real CORE 0.15.0 and 1.0.0 reports (c1-842) ──────────────────────
 #
 # tests/fixtures/core holds reports the real engine wrote, trimmed to a few rows:
 #   dirty_report.json   DM and AE, official rules: 2 executed (SUCCESS), 3 with findings,
@@ -388,6 +388,8 @@ class TestCheck:
 #   clean_report.json   AE with AESEV filled, custom rule FLEET-AE-001: SUCCESS, no finding.
 #   custom_report.json  AE with one AESEV null, custom rules: FLEET-AE-001 and -004 fire,
 #                       -002 has a bad operator (EXECUTION_ERROR), -003 names AESERR (SKIPPED).
+#   dirty_report_1_0_0.json  The same kind of report from CORE 1.0.0: DM without SUBJID and
+#                       SEX, AE without AETERM; 2 rules that 1.0.0 itself cannot run.
 
 _CORE = Path(__file__).parents[1] / "fixtures" / "core"
 
@@ -425,6 +427,41 @@ class TestFrozenCoreReports:
         result = _split_validation_result(_frozen("clean_report.json"), ["AE"])["AE"]
 
         assert (result.status, result.is_valid, result.rules_executed) == ("PASS", True, 1)
+
+    def test_the_core_1_0_report_names_the_missing_variables(self) -> None:
+        """dirty_report_1_0_0.json: a real CORE 1.0.0 report of a DM and an AE.
+
+        DM lacks SUBJID and SEX, AE lacks AETERM.  CORE 1.0.0 gives the missing
+        variables under ``$missing_required_variables``; CORE 0.15.0 gave the
+        dataset and the required variables, and Fleet took the difference.
+        """
+        from fleet.validation.official import _split_validation_result
+
+        results = _split_validation_result(_frozen("dirty_report_1_0_0.json"), ["DM", "AE"])
+
+        missing = {
+            (name, i.rule_id): i.variable
+            for name, r in results.items()
+            for i in r.errors
+            if i.rule_id in ("CORE-000334", "CORE-000355")
+        }
+        assert missing[("DM", "CORE-000355")] == "SEX, SUBJID"
+        assert missing[("AE", "CORE-000355")] == "AETERM"
+        assert missing[("AE", "CORE-000334")].startswith("AEACN, AEBDSYCD, AEBODSYS, AEENDTC")
+
+    def test_the_core_1_0_report_counts_its_own_rules_that_could_not_run(self) -> None:
+        """CORE 1.0.0 holds rules it cannot run: a removed operator, a removed rule type."""
+        from fleet.validation.official import _split_validation_result
+
+        run = _split_validation_result(_frozen("dirty_report_1_0_0.json"), ["DM", "AE"])[
+            "AE"
+        ].rule_runs[0]
+
+        assert (run.executed, run.skipped) == (7, 2)
+        assert run.could_not_run == {
+            "CORE-000726": "Invalid Rule Type Entered: 'Define Item Metadata Check'",
+            "CORE-002008": "Rule contains invalid operator",
+        }
 
     def test_a_status_spelled_with_a_space_is_the_same_status(self) -> None:
         """CORE 0.16 writes EXECUTION ERROR and ISSUE REPORTED."""

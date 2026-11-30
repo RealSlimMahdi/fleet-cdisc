@@ -394,7 +394,7 @@ Generate Define-XML 2.1 from a define.yaml specification. This imports the spec'
 
 | Option | Default | Description |
 | ------ | ------- | ----------- |
-| `--version` | `v0.15` | Release tag to download (default: v0.15, the CORE release that Fleet is tested with). 'latest' gets the newest release and warns. |
+| `--version` | `v1.0.0` | Release tag to download (default: v1.0.0, the CORE release that Fleet is tested with). 'latest' gets the newest release and warns. |
 | `--force` | _(none)_ | Re-download even if already installed. |
 
 ---

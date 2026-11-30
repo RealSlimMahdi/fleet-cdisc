@@ -299,22 +299,21 @@ IG version:   3.4 (default)
 ...
 Dataset Type: sdtmig v3.4
 Status: FAIL
-Rules (engine run, official): 75 executed, 340 skipped, 15 could not run
-Total Issues: 19
-  Errors: 17, Warnings (accepted): 0, Info: 2
+Rules (engine run, official): 91 executed, 429 skipped, 42 could not run
+Total Issues: 23
+  Errors: 20, Warnings (accepted): 0, Info: 3
 ----------------------------------------------------------------------
 
-ERRORS (9 unique, 17 total):
+ERRORS (11 unique, 20 total):
 
 1. [CORE-000182] (official) Variable name length is greater than 8.
-   Variable: variable_name
 ...
-3. [CORE-000355] (official) At least one required variable is missing from dataset
+3. [CORE-000355] (official) Required variable is missing from the dataset.
    Variable: AESEQ, AETERM
 ...
 ```
 
-This is a real run (CORE 0.15.0). The toy AE has no `AESEQ` and no
+This is a real run (CORE 1.0.0). The toy AE has no `AESEQ` and no
 `AETERM`, and it keeps the raw columns (`subject_id` is longer than 8
 characters), so CORE reports them. The report is a warning: the chain
 continues.

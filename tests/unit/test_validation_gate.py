@@ -297,6 +297,9 @@ class TestCouldNotRun:
         out = capsys.readouterr().out
         assert "Status: NOT ASSESSED" in out
         assert "No rules were selected" in out
+        # CORE wrote no report: the header still names the standard of the run.
+        assert "Dataset Type: sdtmig v3.4" in out
+        assert "unknown unknown" not in out
 
     def test_a_crash_names_the_error_line(
         self, study: Path, engine: FakeEngine, capsys: pytest.CaptureFixture

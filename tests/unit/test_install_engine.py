@@ -21,7 +21,7 @@ def fake_github(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(eng, "ENGINE_DIR", tmp_path / "cdisc-rules-engine")
     keyword = eng._platform_asset_keywords()[0]
     release = {
-        "tag_name": "v0.15",
+        "tag_name": "v1.0.0",
         "assets": [{"name": f"core-{keyword}.zip", "browser_download_url": "https://x"}],
     }
     urls: list[str] = []
@@ -46,15 +46,15 @@ def fake_github(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def test_default_tag_is_the_core_release_fleet_is_tested_with() -> None:
-    # CORE 0.15.0 is published on GitHub under the tag "v0.15".
-    assert eng.DEFAULT_ENGINE_TAG == "v0.15"
+    # CORE 1.0.0 is published on GitHub under the tag "v1.0.0".
+    assert eng.DEFAULT_ENGINE_TAG == "v1.0.0"
 
 
 def test_install_engine_downloads_the_pinned_tag_by_default(fake_github: list[str]) -> None:
     eng.install_engine()
 
     assert fake_github == [
-        "https://api.github.com/repos/cdisc-org/cdisc-rules-engine/releases/tags/v0.15"
+        "https://api.github.com/repos/cdisc-org/cdisc-rules-engine/releases/tags/v1.0.0"
     ]
 
 
@@ -77,7 +77,7 @@ def test_latest_downloads_the_newest_release_and_warns(
     err = capsys.readouterr().err
     assert "Warning:" in err
     assert "not tested with Fleet" in err
-    assert "v0.15" in err
+    assert "v1.0.0" in err
 
 
 def test_cli_default_version_is_the_pinned_tag(monkeypatch: pytest.MonkeyPatch) -> None:
