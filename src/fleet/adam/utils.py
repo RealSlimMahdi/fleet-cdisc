@@ -1360,12 +1360,24 @@ def dtm_source_text(
         raise DerivationError(
             f"time='{time}' column not found in the DataFrame. Available columns: {schema.names()}"
         )
-    date_text = dtc_text(
-        source_text(source, schema.get(source), verb=call), input_format=input_format
-    )
+    raw_date = source_text(source, schema.get(source), verb=call)
+    date_text = dtc_text(raw_date, input_format=input_format)
     raw_time = pl.lit(time) if time_is_literal else pl.col(time)
+    # dtc_text makes an unreadable date null before the join, so warn_unread
+    # sees no value to report: check the raw date here (#216).
+    given = raw_date.str.strip_chars().fill_null("") != ""
     joined = warn_on_collect(
         dtc_with_time(date_text, pl.col(source), raw_time),
+        given & date_text.is_null(),
+        lambda n, values: (
+            f"{call}: {n} value(s) of {source} are not ISO 8601, so {target} is null for "
+            f"them. Values: {values}"
+        ),
+        dtype=pl.String,
+        shown=raw_date,
+    )
+    joined = warn_on_collect(
+        joined,
         bad_time(raw_time),
         lambda n, values: (
             f"{call}: {n} time value(s) of {time} are not hh:mm[:ss], so {target} takes an "
