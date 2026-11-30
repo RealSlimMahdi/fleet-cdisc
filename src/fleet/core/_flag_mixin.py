@@ -744,21 +744,15 @@ class FlagCriterionMixin:
             raise DerivationError(f"flag criteria='{criteria_lower}' requires order_by.")
         last = criteria_lower == "last"
         eligible = pl.lit(True) if where_expr is None else where_expr.fill_null(False)
-        # is_null() before each key puts a missing value last: Polars 1.x ignores
-        # nulls_last when a window order_by has more than one key.
-        null_keys = [
-            k
-            for i, c in enumerate(order_cols)
-            for k in (pl.col(c).is_null().alias(f"__null_{i}"), pl.col(c))
-        ]
 
         if flag_all:
             # "last" reads admiral's order backwards: descending, so missing values come first.
             def ordered(expr: pl.Expr) -> pl.Expr:
                 return expr.over(
                     grps,
-                    order_by=[*null_keys, pl.int_range(pl.len()).alias("__tie")],
+                    order_by=[*order_cols, pl.int_range(pl.len()).alias("__tie")],
                     descending=last,
+                    nulls_last=not last,
                 )
 
             # Every candidate whose keys equal the winner's, a missing value equal to a missing one.
@@ -770,6 +764,12 @@ class FlagCriterionMixin:
             # One global sort instead of an ordered window: a window is slow with many
             # small groups (issue #207). Candidates go to the end of their group for
             # "last", to the front for "first"; a tie keeps input order.
+            # is_null() before each key puts a missing value last, whatever the key type.
+            null_keys = [
+                k
+                for i, c in enumerate(order_cols)
+                for k in (pl.col(c).is_null().alias(f"__null_{i}"), pl.col(c))
+            ]
             position = pl.int_range(pl.len())
             sort_keys = [*grps, eligible if last else ~eligible, *null_keys, position]
             group = pl.struct(grps).sort_by(sort_keys)
