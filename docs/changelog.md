@@ -7,9 +7,8 @@ All notable changes to Fleet are documented here.
 ### Polars 2
 
 - **Fleet now needs Polars 2.2 or later**: the requirement is `polars>=2.2,<3`,
-  and the lock is on Polars 2.2.0. An environment that must stay on Polars 1.x
-  must stay on the previous Fleet release: this release does not install
-  there.
+  and the lock is on Polars 2.2.0. Fleet does not install in an environment
+  that must stay on Polars 1.x.
 - Polars 2 runs a lazy pipeline on the streaming engine, which keeps the row
   order of a join only when the join asks for it. Fleet keeps that engine, and
   each join in Fleet now states its order. A record order is a tie-break for
