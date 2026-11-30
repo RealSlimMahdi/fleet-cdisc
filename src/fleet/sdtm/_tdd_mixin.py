@@ -294,6 +294,7 @@ class TrialDesignMixin:
     # These attributes are set lazily; their absence means "not in TDD mode"
     _tdd_stage: int
     _tdd_domain: str
+    _tdd_header: dict[str, str]
     _domain_meta: dict[str, Any]
     _reconciliation_report: list[str]
 
@@ -477,6 +478,8 @@ class TrialDesignMixin:
             pl.lit(domain.upper()).alias("DOMAIN"),
         )
         new._tdd_stage = 2
+        # Kept apart from the rows: an empty frame has no row to hold a literal.
+        new._tdd_header = {"STUDYID": study_id, "DOMAIN": domain.upper()}
         return new  # type: ignore[return-value]
 
     # ------------------------------------------------------------------ #
@@ -820,7 +823,9 @@ class TrialDesignMixin:
             )
 
         crossed = df.select("__row_idx__", "__actual_dy__", *(["ARMCD"] if arm_specific else []))
-        crossed = crossed.join(tv_slim, how="cross").filter(pl.col("__actual_dy__").is_not_null())
+        crossed = crossed.join(tv_slim, how="cross", maintain_order="left").filter(
+            pl.col("__actual_dy__").is_not_null()
+        )
         if arm_specific:
             crossed = crossed.filter(
                 pl.col("__tv_arm__").is_null() | (pl.col("__tv_arm__") == pl.col("ARMCD"))
@@ -1057,7 +1062,7 @@ class TrialDesignMixin:
             best = _epoch_from_se(df, se, target, date_col, subject_col, rule, same_day)
             out = (
                 df.drop(target, strict=False)
-                .join(best, on="__row_idx__", how="left")
+                .join(best, on="__row_idx__", how="left", maintain_order="left")
                 .drop("__row_idx__")
             )
             return self._materialise_then(out)  # type: ignore[attr-defined]
@@ -1093,12 +1098,8 @@ class TrialDesignMixin:
             raise ValueError(
                 f"{verb}() does not build {domain}: fetch_structure('{domain}') needs {expected}()."
             )
-        # Collect current header columns (STUDYID, DOMAIN)
-        current = self._lazy.collect()  # type: ignore[attr-defined]
-        header_cols = {}
-        for col in ("STUDYID", "DOMAIN"):
-            if col in current.columns and current.height > 0:
-                header_cols[col] = current[col][0]
+        # The header of study_header(): STUDYID and DOMAIN
+        header_cols: dict[str, str] = dict(getattr(self, "_tdd_header", {}))
 
         # Broadcast the header onto the collection rows, in SDTMIG column order
         if header_cols:

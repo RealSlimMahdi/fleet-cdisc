@@ -332,10 +332,12 @@ ex_with_adsl = fleet.frame(ex).adam.merge(dataset=_adsl_ex, on="USUBJID", how="l
 # STUDYID already exists on the SDTM EX frame — keep it, skip the spec's copy.
 adex_s1 = ex_with_adsl.adam.from_spec(ADAM_SPEC, dataset="ADEX", omit=["STUDYID"]).to_frame()
 adex = (
-    adex_s1.adam.occds.derivation(  # admiral: derive_var_dur (inclusive end-date convention)
-        "EXDURD",  # shared verb on occds via mixin
-        expression="(pl.col('AENDT').cast(pl.Date) - pl.col('ASTDT').cast(pl.Date))"
-        ".dt.total_days() + 1",
+    adex_s1.adam.occds.duration(  # admiral: derive_var_dur (inclusive end-date convention)
+        "EXDURD",  # shared verb on occds via mixin; reads the text dates of from_spec
+        start="ASTDT",
+        end="AENDT",
+        unit="days",
+        add_one=True,
     )
     # admiral: derive_var_obs_number
     .seq("ASEQ", by=["USUBJID"])  # occds-specific verb
