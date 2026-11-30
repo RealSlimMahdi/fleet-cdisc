@@ -241,7 +241,7 @@ unavoidable on the GitHub landing page — exactly backwards.
 | `STRUCTURE.md` | 414 | **Move to `docs/`** | Stale (§3.5); belongs in nav |
 | `BRIDGE-PLAN.md` | 327 | **Move to `.github/prompts/`** | Self-described "design, pre-implementation" |
 | `EXTENSION-PLAN.md` | 323 | **Move to `.github/prompts/`** | Self-described "approved design, not yet implemented" |
-| `DEFINE-METHODS-PLAN.md` | 291 | **Move to `.github/prompts/`** | Self-described "Status: implemented" — historical record |
+| `DEFINE-METHODS-PLAN.md` | 291 | **Deleted on 2026-11-29** | Implemented on 2026-07-28; git keeps the history |
 | `DX-REVIEW.md` | 383 | **Move to `.github/prompts/`** | Backlog document, already cross-references `.github/prompts/` |
 
 The four planning documents are precisely what `.github/prompts/*.prompt.md` is for,
@@ -251,7 +251,7 @@ carries a `> **Status (date): …**` header. Rename on move:
 ```
 BRIDGE-PLAN.md          → .github/prompts/plan-interactiveTlgBridge.prompt.md
 EXTENSION-PLAN.md       → .github/prompts/plan-companyExtensions.prompt.md
-DEFINE-METHODS-PLAN.md  → .github/prompts/plan-defineMethodsConformance.prompt.md
+DEFINE-METHODS-PLAN.md  → deleted on 2026-11-29 (implemented)
 DX-REVIEW.md            → .github/prompts/review-developerExperience.prompt.md
 ```
 
@@ -317,7 +317,7 @@ detailed section, unlike every other therapeutic-area namespace.
 
 | Path | Tracked | Assessment |
 |---|---|---|
-| `outputs/cdiscpilot01/*.xml`, `.pdf`, `.xsl` | **4 files tracked** | **Intentional** — `test_define_semantics.py` asserts these match generated output, per [DEFINE-METHODS-PLAN.md](DEFINE-METHODS-PLAN.md#L5-L12). Keep, but the `outputs/` name implies scratch space. Move to `tests/golden/` |
+| `outputs/cdiscpilot01/*.xml`, `.pdf`, `.xsl` | **4 files tracked** | **Intentional** — `test_define_semantics.py` asserts these match generated output, per `DEFINE-METHODS-PLAN.md` (deleted on 2026-11-29, see the git history). Keep, but the `outputs/` name implies scratch space. Move to `tests/golden/` |
 | `benchmark/data/*.csv` (3 files) | **tracked** | Timestamped filenames (`ae_raw_20260418_214047.csv`) suggest a one-off dump, not a fixture. Confirm intent or generate them |
 | `tmp_lineage_probe.py` | **tracked** | Scratch file at repo root. Delete or move to `scripts/` |
 | `.env`, `dist/`, `site/`, `tmp-clones/`, `my_rules/`, `.claude/` | not tracked | Correct (`papers/` was here too; it moved to the fleet-talks repository on 2026-11-09) |
@@ -330,7 +330,8 @@ detailed section, unlike every other therapeutic-area namespace.
 `.github/pull_request_template.md`.
 
 `.github/ISSUE_TEMPLATE/` **[verified]** contains only `feature_request.md` and
-`feature_request.yml`. **There is no bug report template** — inverted priorities for a
+`feature_request.yml` (`feature_request.md` was a duplicate, deleted on 2026-11-29).
+**There is no bug report template** — inverted priorities for a
 pre-alpha, where bug reports are the entire point.
 
 `CHANGELOG.md` does not exist at root; [docs/changelog.md](docs/changelog.md) holds real,
