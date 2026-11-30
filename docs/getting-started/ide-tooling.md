@@ -134,7 +134,7 @@ configured data directory that holds the file names it, else the file stem
     "ig_version": {"value": "1.3", "source": "study config"},
     "custom_rules": {"value": "/study/metadata/custom_rules", "source": "study config"},
     "engine": {"value": "/home/me/.fleet/cdisc-rules-engine/core/core", "source": "default"},
-    "engine_version": "0.15.0",
+    "engine_version": "1.0.0",
     "study_config": "/study/study_config.yaml"
   },
   "issues": []

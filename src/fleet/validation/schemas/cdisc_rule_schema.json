@@ -80,12 +80,17 @@
             "ALL",
             "AP--",
             "APRELSUB",
+            "APRELSPEC",
             "POOLDEF",
             "RELREC",
             "RELREF",
             "RELSPEC",
             "RELSUB",
-            "SUPP--"
+            "SQ--",
+            "SUPP--",
+            "TUMOR",
+            "SPLIT DATASETS",
+            "AP SPLIT DATASETS"
           ],
           "type": "string"
         },
@@ -151,10 +156,24 @@
       "additionalProperties": false,
       "properties": {
         "Left": {
-          "$ref": "#/$defs/VariableName"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableName"
+            },
+            {
+              "$ref": "#/$defs/USDMFieldName"
+            }
+          ]
         },
         "Right": {
-          "$ref": "#/$defs/VariableName"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableName"
+            },
+            {
+              "$ref": "#/$defs/USDMFieldName"
+            }
+          ]
         }
       },
       "required": [
@@ -163,10 +182,13 @@
       ],
       "type": "object"
     },
+    "EntityName": {
+      "pattern": "^[A-Z](([a-z]+[A-Z]?)*)$",
+      "type": "string"
+    },
     "PascalCases": {
       "items": {
-        "pattern": "^[A-Z](([a-z]+[A-Z]?)*)$",
-        "type": "string"
+        "$ref": "#/$defs/EntityName"
       },
       "minItems": 1,
       "type": "array"
@@ -193,6 +215,19 @@
       "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]*$",
       "type": "string"
     },
+    "USDMFieldName": {
+      "pattern": "^[a-z][a-zA-Z0-9_]*(\\.([a-z][a-zA-Z0-9_]*|[A-Z][a-zA-Z0-9_]*))*$",
+      "type": "string"
+    },
+    "USDMPrimitiveType": {
+      "enum": [
+        "string",
+        "integer",
+        "boolean",
+        "decimal",
+        "date"
+      ]
+    },
     "VariableReference": {
       "anyOf": [
         {
@@ -200,6 +235,9 @@
         },
         {
           "$ref": "#/$defs/OperationResultId"
+        },
+        {
+          "$ref": "#/$defs/USDMFieldName"
         }
       ],
       "description": "Can reference either a dataset variable name or an operation result"
@@ -260,6 +298,12 @@
           "const": "define_dataset_structure"
         },
         {
+          "const": "define_dataset_variables"
+        },
+        {
+          "const": "define_dataset_variable_order"
+        },
+        {
           "const": "define_variable_allowed_terms"
         },
         {
@@ -279,6 +323,9 @@
         },
         {
           "const": "define_variable_has_comment"
+        },
+        {
+          "const": "define_variable_has_method"
         },
         {
           "const": "define_variable_has_no_data"
@@ -368,6 +415,12 @@
           "const": "library_variable_core"
         },
         {
+          "const": "library_variable_has_codelist"
+        },
+        {
+          "const": "library_variable_ccode"
+        },
+        {
           "const": "library_variable_data_type"
         },
         {
@@ -399,6 +452,9 @@
         },
         {
           "const": "variable_label"
+        },
+        {
+          "const": "variable_max_size"
         },
         {
           "const": "variable_name"
@@ -498,6 +554,18 @@
         {
           "properties": {
             "operator": {
+              "const": "related_domain_is_custom"
+            }
+          },
+          "required": [
+            "id",
+            "operator"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "domain_label"
             }
           },
@@ -554,9 +622,7 @@
           "required": [
             "id",
             "operator",
-            "name",
-            "ct_attribute",
-            "version"
+            "ct_attribute"
           ],
           "type": "object"
         },
@@ -645,6 +711,20 @@
             "operator",
             "key_name",
             "key_value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "intersect"
+            }
+          },
+          "required": [
+            "id",
+            "operator",
+            "name",
+            "subtract"
           ],
           "type": "object"
         },
@@ -742,6 +822,20 @@
         {
           "properties": {
             "operator": {
+              "const": "minus"
+            }
+          },
+          "required": [
+            "id",
+            "operator",
+            "name",
+            "subtract"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "name_referenced_variable_metadata"
             }
           },
@@ -773,6 +867,19 @@
           "required": [
             "id",
             "operator"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "referenced_domain_variable_names"
+            }
+          },
+          "required": [
+            "id",
+            "operator",
+            "name"
           ],
           "type": "object"
         },
@@ -1067,6 +1174,43 @@
         "ct_attribute": {
           "type": "string"
         },
+        "ct_conditions": {
+          "items": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "boolean",
+                "null"
+              ]
+            },
+            "minProperties": 1,
+            "propertyNames": {
+              "enum": [
+                "Codelist Code",
+                "Codelist CCODE",
+                "Codelist Value",
+                "Codelist Name",
+                "Extensible",
+                "Term CCODE",
+                "Term Value",
+                "Term Submission Value",
+                "Term Preferred Term",
+                "Definition",
+                "Synonyms",
+                "Codelist_Code",
+                "Codelist_CCODE",
+                "Codelist_Value",
+                "Codelist_Name",
+                "Term_CCODE",
+                "Term_Value",
+                "Term_Submission_Value",
+                "Term_Preferred_Term"
+              ]
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
         "ct_package_type": {
           "type": "string",
           "enum": [
@@ -1119,6 +1263,9 @@
             },
             {
               "$ref": "#/$defs/DataStructure"
+            },
+            {
+              "$ref": "#/$defs/EntityName"
             }
           ]
         },
@@ -1212,6 +1359,9 @@
         "source": {
           "type": "string"
         },
+        "subtract": {
+          "type": "string"
+        },
         "term_value": {
           "type": "string"
         },
@@ -1222,6 +1372,9 @@
           "type": "string"
         },
         "value_is_reference": {
+          "type": "boolean"
+        },
+        "order_insensitive": {
           "type": "boolean"
         },
         "version": {
@@ -1252,28 +1405,6 @@
           "properties": {
             "operator": {
               "const": "additional_columns_not_empty"
-            }
-          },
-          "required": [
-            "operator"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "operator": {
-              "const": "conformant_value_data_type"
-            }
-          },
-          "required": [
-            "operator"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "operator": {
-              "const": "conformant_value_length"
             }
           },
           "required": [
@@ -1416,6 +1547,9 @@
           "properties": {
             "operator": {
               "const": "does_not_equal_string_part"
+            },
+            "type_insensitive": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -1436,18 +1570,6 @@
             "ordering",
             "value",
             "within"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "operator": {
-              "const": "does_not_reference_correct_codelist"
-            }
-          },
-          "required": [
-            "operator",
-            "value"
           ],
           "type": "object"
         },
@@ -1498,7 +1620,7 @@
               "type": "boolean"
             },
             "type_insensitive": {
-              "type": "boolean"
+              "$ref": "#/$defs/Operator/properties/type_insensitive"
             }
           },
           "required": [
@@ -1519,7 +1641,7 @@
               "type": "boolean"
             },
             "type_insensitive": {
-              "type": "boolean"
+              "$ref": "#/$defs/Operator/properties/type_insensitive"
             }
           },
           "required": [
@@ -1532,6 +1654,9 @@
           "properties": {
             "operator": {
               "const": "equals_string_part"
+            },
+            "type_insensitive": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -1814,6 +1939,19 @@
           "properties": {
             "operator": {
               "const": "is_inconsistent_across_dataset"
+            },
+            "regex": {
+              "type": "string"
+            },
+            "where_populated": {
+              "type": "boolean"
+            },
+            "where_populated_columns": {
+              "items": {
+                "$ref": "#/$defs/VariableName"
+              },
+              "minItems": 1,
+              "type": "array"
             }
           },
           "required": [
@@ -1896,22 +2034,12 @@
         {
           "properties": {
             "operator": {
-              "const": "non_conformant_value_data_type"
+              "const": "matches_regex_case_insensitive"
             }
           },
           "required": [
-            "operator"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "operator": {
-              "const": "non_conformant_value_length"
-            }
-          },
-          "required": [
-            "operator"
+            "operator",
+            "value"
           ],
           "type": "object"
         },
@@ -1961,7 +2089,7 @@
               "type": "boolean"
             },
             "type_insensitive": {
-              "type": "boolean"
+              "$ref": "#/$defs/Operator/properties/type_insensitive"
             }
           },
           "required": [
@@ -1982,7 +2110,7 @@
               "type": "boolean"
             },
             "type_insensitive": {
-              "type": "boolean"
+              "$ref": "#/$defs/Operator/properties/type_insensitive"
             }
           },
           "required": [
@@ -2017,7 +2145,45 @@
         {
           "properties": {
             "operator": {
+              "const": "not_matches_regex_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "not_prefix_matches_regex"
+            }
+          },
+          "required": [
+            "operator",
+            "prefix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "prefix_matches_regex_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "prefix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "not_prefix_matches_regex_case_insensitive"
             }
           },
           "required": [
@@ -2094,6 +2260,32 @@
         {
           "properties": {
             "operator": {
+              "const": "prefix_is_contained_by_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "prefix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "prefix_is_not_contained_by_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "prefix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "prefix_matches_regex"
             }
           },
@@ -2126,18 +2318,6 @@
           "required": [
             "operator",
             "within"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "operator": {
-              "const": "references_correct_codelist"
-            }
-          },
-          "required": [
-            "operator",
-            "value"
           ],
           "type": "object"
         },
@@ -2264,6 +2444,19 @@
         {
           "properties": {
             "operator": {
+              "const": "suffix_is_contained_by_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "suffix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "suffix_is_not_contained_by"
             }
           },
@@ -2277,7 +2470,33 @@
         {
           "properties": {
             "operator": {
+              "const": "suffix_is_not_contained_by_case_insensitive"
+            }
+          },
+          "required": [
+            "operator",
+            "suffix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
               "const": "suffix_matches_regex"
+            }
+          },
+          "required": [
+            "operator",
+            "suffix",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "operator": {
+              "const": "suffix_matches_regex_case_insensitive"
             }
           },
           "required": [
@@ -2304,6 +2523,9 @@
           "properties": {
             "operator": {
               "const": "target_is_not_sorted_by"
+            },
+            "strict_incremental_ordering": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -2317,6 +2539,9 @@
           "properties": {
             "operator": {
               "const": "target_is_sorted_by"
+            },
+            "strict_incremental_ordering": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -2518,6 +2743,13 @@
                   "name": {
                     "$ref": "#/$defs/Operator/properties/name"
                   },
+                  "null_position": {
+                    "enum": [
+                      "first",
+                      "last"
+                    ],
+                    "type": "string"
+                  },
                   "order": {
                     "$ref": "#/$defs/Operator/properties/order"
                   }
@@ -2535,7 +2767,14 @@
           "type": "boolean"
         },
         "type_insensitive": {
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "numeric"
+            }
+          ]
         },
         "round_values": {
           "type": "boolean"
@@ -2556,6 +2795,19 @@
         },
         "regex": {
           "type": "string"
+        },
+        "where_populated": {
+          "type": "boolean"
+        },
+        "where_populated_columns": {
+          "items": {
+            "$ref": "#/$defs/VariableName"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "strict_incremental_ordering": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3329,10 +3581,6 @@
     "Rule_Type": {
       "anyOf": [
         {
-          "const": "Dataset Contents Check against Define XML and Library Metadata",
-          "title": "Content data at record level, define xml metadata at variable level, and library metadata at variable level"
-        },
-        {
           "const": "Dataset Contents Check against Define XML",
           "title": "Content data at record level, dataset metadata at dataset level, and define xml metadata at dataset level"
         },
@@ -3343,14 +3591,6 @@
         {
           "const": "Dataset Metadata Check against Define XML",
           "title": "Content metadata at dataset level and define xml metadata at dataset level"
-        },
-        {
-          "const": "Define Item Group Metadata Check",
-          "title": "Define xml metadata at dataset level"
-        },
-        {
-          "const": "Define Item Metadata Check",
-          "title": "Define xml metadata at variable level"
         },
         {
           "const": "Define Item Metadata Check against Library Metadata",
@@ -3385,8 +3625,8 @@
           "title": "Content data at value level and define xml metadata at value level"
         },
         {
-          "const": "Value Level Metadata Check against Define XML",
-          "title": "Content data at record level and define xml metadata at value level"
+          "const": "Value Check against Library Metadata",
+          "title": "Content data at value level and Library Metadata at value level"
         },
         {
           "const": "Variable Metadata Check",
@@ -3694,6 +3934,12 @@
               },
               {
                 "$ref": "#/$defs/DataStructure"
+              },
+              {
+                "$ref": "#/$defs/EntityName"
+              },
+              {
+                "$ref": "#/$defs/USDMPrimitiveType"
               }
             ]
           },
@@ -3705,6 +3951,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/VariableName"
+                },
+                {
+                  "$ref": "#/$defs/USDMFieldName"
                 },
                 {
                   "$ref": "#/$defs/LeftRightKeys"
@@ -3842,10 +4091,32 @@
               "additionalProperties": false,
               "properties": {
                 "Exclude": {
-                  "$ref": "#/$defs/PascalCases"
+                  "items": {
+                    "anyOf": [
+                      {
+                        "const": "ALL"
+                      },
+                      {
+                        "$ref": "#/$defs/PascalCases/items"
+                      }
+                    ]
+                  },
+                  "minItems": 1,
+                  "type": "array"
                 },
                 "Include": {
-                  "$ref": "#/$defs/PascalCases"
+                  "items": {
+                    "anyOf": [
+                      {
+                        "const": "ALL"
+                      },
+                      {
+                        "$ref": "#/$defs/PascalCases/items"
+                      }
+                    ]
+                  },
+                  "minItems": 1,
+                  "type": "array"
                 }
               },
               "anyOf": [
@@ -3932,5 +4203,5 @@
     ]
   },
   "type": "object",
-  "$comment": "Bundled by scripts/refresh_rule_schema.py from CORE 0.15.0."
+  "$comment": "Bundled by scripts/refresh_rule_schema.py from CORE 1.0.0."
 }

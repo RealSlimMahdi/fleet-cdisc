@@ -55,8 +55,8 @@ Run `fleet <command> --help` for the authoritative, always-current usage.
 | [`fleet define-xml`](#fleet-define-xml) | Generate Define-XML 2.1 from a define.yaml specification. |
 | [`fleet add-acrf`](#fleet-add-acrf) | Declare the annotated CRF document (study.documents block) in define.yaml. |
 | [`fleet add-ct`](#fleet-add-ct) | Add domains to an existing codelists.py (preserves existing). |
-| [`fleet add-rule`](#fleet-add-rule) | Scaffold a new custom validation rule YAML. |
-| [`fleet check-rule`](#fleet-check-rule) | Validate a custom rule YAML (syntax, structure, schema). |
+| [`fleet add-rule`](#fleet-add-rule) | Scaffold a new custom validation rule: a CORE rule YAML, or a SQL rule with --sql. |
+| [`fleet check-rule`](#fleet-check-rule) | Validate a custom rule file: a YAML rule (syntax, structure, schema) or a SQL rule (header, one SELECT, SQL syntax). |
 | [`fleet install-engine`](#fleet-install-engine) | Download the CDISC Rules Engine binary for validation. |
 | [`fleet uninstall-engine`](#fleet-uninstall-engine) | Remove the managed CDISC Rules Engine binary. |
 | [`fleet doctor`](#fleet-doctor) | Check Fleet setup: engine, API key, codelists.py, optional extras. |
@@ -373,11 +373,12 @@ Generate Define-XML 2.1 from a define.yaml specification. This imports the spec'
 
 | Option | Default | Description |
 | ------ | ------- | ----------- |
+| `--sql` | _(none)_ | Write a SQL rule (<ID>.sql): one SELECT that returns the bad records. Fleet runs it with Polars SQL, next to the CORE rules. |
 | `--domain` | _(required)_ | SDTM/ADaM domain code (e.g. AE, DM, VS). |
 | `--description` | _(required)_ | Human-readable description of the rule. |
 | `--prefix` | `FLEET` | Rule ID prefix (default: FLEET). |
 | `--id` | _(none)_ | Explicit rule ID (e.g. ACME-AE-042). Skips auto-increment. |
-| `--output` / `-o` | _(none)_ | Output directory for the rule YAML. Defaults to validation.custom_rules from study_config.yaml. |
+| `--output` / `-o` | _(none)_ | Output directory for the rule file. Defaults to validation.custom_rules from study_config.yaml. |
 | `--config` / `-c` | _(none)_ | Path to study_config.yaml. Default: discovered by walking up from the current directory (git-style). |
 
 ---
@@ -386,7 +387,7 @@ Generate Define-XML 2.1 from a define.yaml specification. This imports the spec'
 
 | Argument | Description |
 | -------- | ----------- |
-| `rule_file` | Path to the custom rule YAML file to validate. |
+| `rule_file` | Path to the custom rule file to validate (.yaml or .sql). |
 
 ---
 
@@ -394,7 +395,7 @@ Generate Define-XML 2.1 from a define.yaml specification. This imports the spec'
 
 | Option | Default | Description |
 | ------ | ------- | ----------- |
-| `--version` | `v0.15` | Release tag to download (default: v0.15, the CORE release that Fleet is tested with). 'latest' gets the newest release and warns. |
+| `--version` | `v1.0.0` | Release tag to download (default: v1.0.0, the CORE release that Fleet is tested with). 'latest' gets the newest release and warns. |
 | `--force` | _(none)_ | Re-download even if already installed. |
 
 ---

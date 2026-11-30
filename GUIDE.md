@@ -1251,7 +1251,7 @@ Fleet integrates with the official CDISC Rules Engine for regulatory-grade valid
 Before running validation, install the engine binary:
 
 ```bash
-# Download CDISC Rules Engine v0.15 (CORE 0.15.0), the version Fleet is tested with
+# Download CDISC Rules Engine v1.0.0 (CORE 1.0.0), the newest version Fleet is tested with
 uv run fleet install-engine
 
 # Verify installation
@@ -1264,7 +1264,7 @@ Expected output (excerpt):
 Fleet Doctor
 ====================================================
   ✓ rules engine ....... /Users/you/.fleet/cdisc-rules-engine/core/core (default)
-      version: 0.15.0 (tested with Fleet)
+      version: 1.0.0 (tested with Fleet)
       type: binary
   ✓ engine status ...... OK — validate command available
 ```
@@ -1275,7 +1275,7 @@ The engine is stored at:
 - **Windows:** `%LOCALAPPDATA%\fleet\cdisc-rules-engine\core\core.exe`
 
 By default, `fleet install-engine` installs the CORE release that Fleet is tested with
-(tag `v0.15`, CORE 0.15.0). You can ask for another release or force a re-download:
+(tag `v1.0.0`, CORE 1.0.0). You can ask for another release or force a re-download:
 
 ```bash
 uv run fleet install-engine --version latest   # newest release, not tested with Fleet: prints a warning
@@ -1374,7 +1374,8 @@ validation:
   custom_rules: metadata/custom_rules  # directory containing your .yaml rule files
 ```
 
-`fleet init cfg` scaffolds this by default. The engine picks up **all `.yaml` files**
+`fleet init cfg` scaffolds this by default. Fleet also runs each SQL rule (`.sql`) of this
+directory: see [Custom Validation Rules](docs/concepts/custom-rules.md#sql-rules). The engine picks up **all `.yaml` files**
 in the configured directory.
 
 #### Scaffold a new rule with the CLI

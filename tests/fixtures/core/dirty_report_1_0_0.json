@@ -1,0 +1,349 @@
+{
+ "Conformance_Details": {
+  "Report_Generation": "2026-11-30T11:58:21",
+  "Total_Runtime": "8.99 seconds",
+  "CORE_Engine_Version": "1.0.0",
+  "Issue_Limit_Per_Rule": "None",
+  "Issue_Limit_Per_Dataset": "None",
+  "Issue_Limit_Per_Sheet": null,
+  "Standard": "SDTMIG",
+  "Version": "V3.4",
+  "CT_Version": "",
+  "Define_XML_Version": null
+ },
+ "Dataset_Details": [
+  {
+   "filename": "AE",
+   "label": "AE dataset",
+   "path": "data",
+   "modification_date": "2026-11-30T10:58:10Z",
+   "size_kb": 0.965,
+   "length": 1
+  },
+  {
+   "filename": "DM",
+   "label": "DM dataset",
+   "path": "data",
+   "modification_date": "2026-11-30T10:58:10Z",
+   "size_kb": 1.062,
+   "length": 1
+  }
+ ],
+ "Issue_Summary": [
+  {
+   "dataset": "AE",
+   "core_id": "CORE-000334",
+   "message": "Expected variable is missing from the dataset.",
+   "issues": 1
+  },
+  {
+   "dataset": "AE",
+   "core_id": "CORE-000355",
+   "message": "Required variable is missing from the dataset.",
+   "issues": 1
+  },
+  {
+   "dataset": "AE",
+   "core_id": "CORE-000510",
+   "message": "Split dataset name is not 3 or 4 characters in length.",
+   "issues": 1
+  },
+  {
+   "dataset": "AE",
+   "core_id": "CORE-000701",
+   "message": "EPOCH is missing for clinical subject-level observation.",
+   "issues": 1
+  },
+  {
+   "dataset": "AE",
+   "core_id": "CORE-002008",
+   "message": "rule execution error",
+   "issues": 1
+  },
+  {
+   "dataset": "DM",
+   "core_id": "CORE-000334",
+   "message": "Expected variable is missing from the dataset.",
+   "issues": 1
+  },
+  {
+   "dataset": "DM",
+   "core_id": "CORE-000355",
+   "message": "Required variable is missing from the dataset.",
+   "issues": 1
+  },
+  {
+   "dataset": "DM",
+   "core_id": "CORE-000510",
+   "message": "Split dataset name is not 3 or 4 characters in length.",
+   "issues": 1
+  },
+  {
+   "dataset": "DM",
+   "core_id": "CORE-000726",
+   "message": "rule execution error",
+   "issues": 1
+  },
+  {
+   "dataset": "STUDY",
+   "core_id": "CORE-000739",
+   "message": "EX dataset is not present in the study. In case there is a valid reason for not having EX dataset, rule output must be explained.",
+   "issues": 1
+  },
+  {
+   "dataset": "STUDY",
+   "core_id": "CORE-000739",
+   "message": "EX dataset is not present in the study. In case there is a valid reason for not having EX dataset, rule output must be explained.",
+   "issues": 1
+  }
+ ],
+ "Issue_Details": [
+  {
+   "core_id": "CORE-000334",
+   "message": "Expected variable is missing from the dataset.",
+   "executability": "fully executable",
+   "dataset": "AE",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "$missing_expected_variables"
+   ],
+   "values": [
+    "['AELLT', 'AELLTCD', 'AEPTCD', 'AEHLT', 'AEHLTCD', 'AEHLGT', 'AEHLGTCD', 'AEBODSYS', 'AEBDSYCD', 'AESOC', 'AESOCCD', 'AESER', 'AEACN', 'AEREL', 'AEENDTC']"
+   ]
+  },
+  {
+   "core_id": "CORE-000334",
+   "message": "Expected variable is missing from the dataset.",
+   "executability": "fully executable",
+   "dataset": "DM",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "$missing_expected_variables"
+   ],
+   "values": [
+    "['RFSTDTC', 'RFENDTC', 'RFXSTDTC', 'RFXENDTC', 'RFICDTC', 'RFPENDTC', 'DTHDTC', 'DTHFL', 'AGE', 'AGEU', 'RACE', 'ACTARMCD', 'ACTARM', 'ARMNRS', 'ACTARMUD']"
+   ]
+  },
+  {
+   "core_id": "CORE-000355",
+   "message": "Required variable is missing from the dataset.",
+   "executability": "fully executable",
+   "dataset": "AE",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "$missing_required_variables"
+   ],
+   "values": [
+    "['AETERM']"
+   ]
+  },
+  {
+   "core_id": "CORE-000355",
+   "message": "Required variable is missing from the dataset.",
+   "executability": "fully executable",
+   "dataset": "DM",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "$missing_required_variables"
+   ],
+   "values": [
+    "['SUBJID', 'SEX']"
+   ]
+  },
+  {
+   "core_id": "CORE-000510",
+   "message": "Split dataset name is not 3 or 4 characters in length.",
+   "executability": "fully executable",
+   "dataset": "AE",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "dataset_name"
+   ],
+   "values": [
+    "AE"
+   ]
+  },
+  {
+   "core_id": "CORE-000510",
+   "message": "Split dataset name is not 3 or 4 characters in length.",
+   "executability": "fully executable",
+   "dataset": "DM",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "dataset_name"
+   ],
+   "values": [
+    "DM"
+   ]
+  },
+  {
+   "core_id": "CORE-000701",
+   "message": "EPOCH is missing for clinical subject-level observation.",
+   "executability": "partially executable - possible overreporting",
+   "dataset": "AE",
+   "USUBJID": "S1-001",
+   "row": 1,
+   "SEQ": 1,
+   "variables": [
+    "EPOCH"
+   ],
+   "values": [
+    "Not in dataset"
+   ]
+  },
+  {
+   "core_id": "CORE-000726",
+   "message": "rule execution error - An unknown exception has occurred",
+   "executability": "fully executable",
+   "dataset": "DM",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": "",
+   "values": "Invalid Rule Type Entered: 'Define Item Metadata Check'"
+  },
+  {
+   "core_id": "CORE-000739",
+   "message": "EX dataset is not present in the study. In case there is a valid reason for not having EX dataset, rule output must be explained.",
+   "executability": "partially executable - possible overreporting",
+   "dataset": "STUDY",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "EX"
+   ],
+   "values": [
+    "Not in dataset"
+   ]
+  },
+  {
+   "core_id": "CORE-000739",
+   "message": "EX dataset is not present in the study. In case there is a valid reason for not having EX dataset, rule output must be explained.",
+   "executability": "partially executable - possible overreporting",
+   "dataset": "STUDY",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": [
+    "EX"
+   ],
+   "values": [
+    "Not in dataset"
+   ]
+  },
+  {
+   "core_id": "CORE-002008",
+   "message": "rule execution error - Rule format error",
+   "executability": "fully executable",
+   "dataset": "AE",
+   "USUBJID": "",
+   "row": "",
+   "SEQ": "",
+   "variables": "",
+   "values": "Rule contains invalid operator"
+  }
+ ],
+ "Rules_Report": [
+  {
+   "core_id": "CORE-000001",
+   "version": "1",
+   "cdisc_rule_id": "CG0176, TIG0405",
+   "fda_rule_id": "",
+   "message": "IECAT equals 'INCLUSION', but IEORRES is not equal to 'N'.",
+   "status": "SKIPPED"
+  },
+  {
+   "core_id": "CORE-000002",
+   "version": "1",
+   "cdisc_rule_id": "CG0208",
+   "fda_rule_id": "",
+   "message": "SESTDTC is not populated.",
+   "status": "SKIPPED"
+  },
+  {
+   "core_id": "CORE-000010",
+   "version": "1",
+   "cdisc_rule_id": "CG0153, TIG0394",
+   "fda_rule_id": "",
+   "message": "ARMCD value length should be <= 20.",
+   "status": "SUCCESS"
+  },
+  {
+   "core_id": "CORE-000012",
+   "version": "1",
+   "cdisc_rule_id": "CG0040, TIG0319",
+   "fda_rule_id": "",
+   "message": "AEOCCUR should not be present in AE dataset.",
+   "status": "SUCCESS"
+  },
+  {
+   "core_id": "CORE-000334",
+   "version": "1",
+   "cdisc_rule_id": "CG0016, SEND13, TIG0065, TIG0301",
+   "fda_rule_id": "",
+   "message": "Expected variable is missing from the dataset.",
+   "status": "ISSUE REPORTED"
+  },
+  {
+   "core_id": "CORE-000355",
+   "version": "1",
+   "cdisc_rule_id": "CG0014, SEND12, TIG0057, TIG0299",
+   "fda_rule_id": "",
+   "message": "Required variable is missing from the dataset.",
+   "status": "ISSUE REPORTED"
+  },
+  {
+   "core_id": "CORE-000510",
+   "version": "1",
+   "cdisc_rule_id": "CG0017",
+   "fda_rule_id": "",
+   "message": "Split dataset name is not 3 or 4 characters in length.",
+   "status": "ISSUE REPORTED"
+  },
+  {
+   "core_id": "CORE-000701",
+   "version": "1",
+   "cdisc_rule_id": "",
+   "fda_rule_id": "FB2201",
+   "message": "EPOCH is missing for clinical subject-level observation.",
+   "status": "ISSUE REPORTED"
+  },
+  {
+   "core_id": "CORE-000726",
+   "version": "1",
+   "cdisc_rule_id": "",
+   "fda_rule_id": "FB5701",
+   "message": "Ethnicity is collected, but one of the following ethnicity options are not offered: 'HISPANIC OR LATINO' or 'NOT HISPANIC OR LATINO'.\n",
+   "status": "EXECUTION ERROR"
+  },
+  {
+   "core_id": "CORE-000739",
+   "version": "1",
+   "cdisc_rule_id": "CG0407",
+   "fda_rule_id": "",
+   "message": "EX dataset is not present in the study. In case there is a valid reason for not having EX dataset, rule output must be explained.",
+   "status": "ISSUE REPORTED"
+  },
+  {
+   "core_id": "CORE-002008",
+   "version": "1",
+   "cdisc_rule_id": "CG0377",
+   "fda_rule_id": "FB1707",
+   "message": "--LLT is not a valid MedDRA lowest level TERM.",
+   "status": "EXECUTION ERROR"
+  }
+ ]
+}

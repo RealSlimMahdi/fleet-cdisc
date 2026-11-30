@@ -66,7 +66,7 @@ class TestAddRuleKeepsFiles:
                 main()
 
         assert exc.value.code == 1
-        assert "duplicate Core.Id FLEET-AE-001" in capsys.readouterr().out
+        assert "duplicate rule ID FLEET-AE-001" in capsys.readouterr().out
 
 
 # ── c1-529 c1-530: check_rule placeholder and Exclude scope ──
@@ -997,10 +997,10 @@ class TestRunOverwrite:
             list(_cli_spec_hints(built()))
 
 
-# ── c1-837: the bundled rule schema follows CORE 0.15.0 ──
+# ── c1-837: the bundled rule schema follows CORE 1.0.0 ──
 
 
-def test_check_rule_accepts_a_core_0_15_operator(tmp_path: Path) -> None:
+def test_check_rule_accepts_a_core_1_0_operator(tmp_path: Path) -> None:
     import json
 
     from fleet.validation.rule_scaffolder import _SCHEMA_PATH
@@ -1009,9 +1009,9 @@ def test_check_rule_accepts_a_core_0_15_operator(tmp_path: Path) -> None:
     _edit_check(out)
     rule = yaml.safe_load(out.read_text(encoding="utf-8"))
     rule["Check"] = {
-        "all": [{"name": "AESEV", "operator": "references_correct_codelist", "value": "C66769"}]
+        "all": [{"name": "AESEV", "operator": "matches_regex_case_insensitive", "value": "^mild$"}]
     }
     out.write_text(yaml.safe_dump(rule, sort_keys=False), encoding="utf-8")
 
     assert check_rule(out) == []
-    assert "CORE 0.15.0" in json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))["$comment"]
+    assert "CORE 1.0.0" in json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))["$comment"]

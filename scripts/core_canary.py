@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     problems = []
     if run.returncode == 2 or "Status: COULD NOT RUN" in out:
         problems.append("a dataset could not run (exit 2)")
-    executed = [int(n) for n in re.findall(r"Rules executed: (\d+)", out)]
+    executed = [int(n) for n in re.findall(r"Rules \(engine run, official\): (\d+) executed", out)]
     if not executed or max(executed) == 0:
         problems.append("no rule executed")
     if problems:

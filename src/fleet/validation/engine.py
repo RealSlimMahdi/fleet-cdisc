@@ -45,7 +45,7 @@ TESTED_ENGINE_VERSIONS: dict[str, str] = {"0.15.0": "v0.15", "1.0.0": "v1.0.0"}
 
 #: GitHub release tag that ``fleet install-engine`` installs unless the user
 #: asks for another one: the newest tested version.
-DEFAULT_ENGINE_TAG = TESTED_ENGINE_VERSIONS["0.15.0"]
+DEFAULT_ENGINE_TAG = TESTED_ENGINE_VERSIONS["1.0.0"]
 
 
 def untested_note(version: str) -> str:
@@ -165,14 +165,14 @@ def engine_version(executable: Path) -> str:
         executable: The engine binary, or the legacy ``core.py``.
 
     Returns:
-        str: The version (``"0.15.0"``), or ``"unknown"``.
+        str: The version (``"1.0.0"``), or ``"unknown"``.
 
     Examples:
         The version that the report header prints for the managed install::
 
             from fleet.validation.engine import engine_path, engine_version
 
-            engine_version(engine_path())  # "0.15.0"
+            engine_version(engine_path())  # "1.0.0"
     """
     try:
         key = (executable, executable.stat().st_mtime_ns)
@@ -268,7 +268,7 @@ def install_engine(*, version: str = DEFAULT_ENGINE_TAG, force: bool = False) ->
 
     Args:
         version: Release tag to download, or the version the engine prints
-            (``"0.15.0"``), which :data:`TESTED_ENGINE_VERSIONS` maps to its
+            (``"1.0.0"``), which :data:`TESTED_ENGINE_VERSIONS` maps to its
             tag. The default is
             ``DEFAULT_ENGINE_TAG``, the CORE release that Fleet is tested
             with. ``"latest"`` downloads the newest release and prints a

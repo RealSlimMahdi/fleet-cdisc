@@ -4,6 +4,49 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### SQL rules
+
+- A custom rule can be a SQL rule: one `.sql` file with a comment header
+  (`id`, `message`, `datasets`) and one `SELECT` that returns the records
+  that break the rule. Fleet runs it with Polars SQL, after the engine runs,
+  and the findings join the same report with the source `custom`. CORE has
+  no SQL rule type, so these rules do not go to the engine. The CORE YAML
+  rules work as before, and both kinds can be in one directory (ADR-0078).
+- Blank text is NULL in a SQL rule, as in SAS: `AESEV IS NULL` finds an
+  AESEV that is null, empty or only spaces.
+- `fleet add-rule --sql` writes the file, and `fleet check-rule` checks its
+  header, that the query is one `SELECT`, the SQL syntax and the table
+  names. `fleet check` makes the same checks and now reports "duplicate rule
+  ID" (before: "duplicate Core.Id"), because the ID can be in a SQL file.
+- The report has one more count line when SQL rules run:
+  `Rules (SQL run, custom): 2 executed, 0 skipped, 0 could not run, 0 not loaded`.
+  `RuleRun.runner` is `"sql"` for that run and `"engine"` for an engine run.
+
+### CORE 1.0.0
+
+- `fleet install-engine` installs CORE 1.0.0 (tag `v1.0.0`). Before, it
+  installed 0.15.0. Fleet is still tested with 0.15.0:
+  `fleet install-engine --version 0.15.0 --force` installs it. An engine
+  that is already installed is not replaced without `--force`.
+- CORE 1.0.0 holds more rules (562 for SDTMIG 3.4, 189 of them with an FDA
+  rule ID), so a study that passed on 0.15.0 can fail on 1.0.0.
+  [Validation with CORE](concepts/validation-core.md) lists the differences
+  that we measured, among them: CORE-000510 reports each dataset that is not
+  split, and 17 rules of 1.0.0 cannot run on any data (CORE-000726, the
+  check of ETHNIC values, is one of them).
+- The report names the missing variables of CORE-000334 and CORE-000355 on
+  CORE 1.0.0. That version gives them under a new name, and Fleet showed
+  the finding with no variable.
+- `fleet check-rule` follows the rule schema of CORE 1.0.0. It refuses the 6
+  operators and the 4 rule types that 1.0.0 removed (for example
+  `references_correct_codelist`), and it accepts the 10 new operators.
+- An engine that stops with "No rules were selected" (ADaM, or an empty
+  custom rules directory on 1.0.0) still gives the standard and the version
+  in the report header. Before, the header said `unknown unknown`.
+- The weekly CORE canary works again. It looked for a report line that
+  Fleet no longer prints, so it failed for every engine version since
+  9 November 2026.
+
 ### Fixes
 
 - The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`

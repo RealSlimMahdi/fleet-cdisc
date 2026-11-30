@@ -615,7 +615,11 @@ def _run_add_ct(args: argparse.Namespace) -> None:
 
 
 def _run_add_rule(args: argparse.Namespace) -> None:
-    from fleet.validation.rule_scaffolder import scaffold_rule, schema_directive
+    from fleet.validation.rule_scaffolder import (
+        scaffold_rule,
+        scaffold_sql_rule,
+        schema_directive,
+    )
 
     # Resolve config (optional here — only needed when --output is absent
     # or to pick up the organization name).
@@ -653,14 +657,23 @@ def _run_add_rule(args: argparse.Namespace) -> None:
             organization = company
 
     try:
-        out_file = scaffold_rule(
-            domain=args.domain,
-            description=args.description,
-            output_dir=output_dir,
-            prefix=args.prefix,
-            rule_id=args.rule_id,
-            organization=organization,
-        )
+        if args.sql:
+            out_file = scaffold_sql_rule(
+                domain=args.domain,
+                description=args.description,
+                output_dir=output_dir,
+                prefix=args.prefix,
+                rule_id=args.rule_id,
+            )
+        else:
+            out_file = scaffold_rule(
+                domain=args.domain,
+                description=args.description,
+                output_dir=output_dir,
+                prefix=args.prefix,
+                rule_id=args.rule_id,
+                organization=organization,
+            )
     except (FileExistsError, ValueError) as exc:
         _fail(str(exc))
         return
@@ -670,6 +683,11 @@ def _run_add_rule(args: argparse.Namespace) -> None:
     print(f"  Domain:  {args.domain.upper()}")
     print()
     print("Next steps:")
+    if args.sql:
+        print(f"  1. Write the SELECT in {out_file.name}: it returns the bad records")
+        print(f"  2. Validate:  uv run fleet check-rule {out_file}")
+        print('  3. Run in pipeline: .validate(..., custom_rules="<dir>"), or fleet validate')
+        return
     print(f"  1. Edit the Check block in {out_file.name}")
     print(f"  2. Validate:  uv run fleet check-rule {out_file}")
     print('  3. Run in pipeline: .validate(..., custom_rules="<dir>")')
@@ -690,7 +708,19 @@ def _run_check_rule(args: argparse.Namespace) -> None:
 
     errors = check_rule(rule_path)
 
-    if not errors:
+    if not errors and rule_path.suffix.lower() == ".sql":
+        from fleet.validation.sql_rules import read_sql_rule
+
+        sql_rule, _ = read_sql_rule(rule_path)
+        assert sql_rule is not None  # no error means the rule was read
+        print(f"  Rule ID:   {sql_rule.rule_id}")
+        print("  Type:      SQL (run by Fleet)")
+        print(f"  Datasets:  {', '.join(sql_rule.datasets)}")
+        print()
+        print("  ✓ Header OK")
+        print("  ✓ One SELECT statement")
+        print("  ✓ SQL syntax OK (column names are checked when the rule runs)")
+    elif not errors:
         # Also print a summary of what was found
         import yaml as _yaml
 
@@ -1664,7 +1694,9 @@ def _run_check(args: argparse.Namespace) -> None:
 
             from fleet.validation.rule_scaffolder import check_rule
 
-            rule_files = sorted([*rules_dir.glob("*.yaml"), *rules_dir.glob("*.yml")])
+            rule_files = sorted(
+                [*rules_dir.glob("*.yaml"), *rules_dir.glob("*.yml"), *rules_dir.glob("*.sql")]
+            )
             bad = 0
             ids: dict[str, list[str]] = {}
             for rf in rule_files:
@@ -1673,13 +1705,17 @@ def _run_check(args: argparse.Namespace) -> None:
                     bad += 1
                     rows.append(("FAIL", "custom rule", f"{rf.name}: {errors[0]}"))
                     continue
+                if rf.suffix.lower() == ".sql":
+                    ids.setdefault(rf.stem, []).append(rf.name)  # a SQL file is named by its ID
+                    continue
                 rule = yaml.safe_load(rf.read_text(encoding="utf-8"))
                 ids.setdefault(str(rule["Core"]["Id"]), []).append(rf.name)
-            # The engine keeps one rule of an ID: the other file never runs.
+            # The engine keeps one rule of an ID: the other file never runs. A YAML and
+            # a SQL rule of one ID both run, and their findings cannot be told apart.
             for rule_id, names in ids.items():
                 if len(names) > 1:
                     bad += 1
-                    detail = f"duplicate Core.Id {rule_id} in {', '.join(names)}"
+                    detail = f"duplicate rule ID {rule_id} in {', '.join(names)}"
                     rows.append(("FAIL", "custom rule", detail))
             if not bad:
                 rows.append(("PASS", "custom rules", f"{len(rule_files)} rule file(s) valid"))
@@ -2796,7 +2832,15 @@ def _add_rule_parsers(sub: argparse._SubParsersAction) -> None:
     # -- add-rule -------------------------------------------------------- #
     add_rule = sub.add_parser(
         "add-rule",
-        help="Scaffold a new custom validation rule YAML.",
+        help="Scaffold a new custom validation rule: a CORE rule YAML, or a SQL rule with --sql.",
+    )
+    add_rule.add_argument(
+        "--sql",
+        action="store_true",
+        help=(
+            "Write a SQL rule (<ID>.sql): one SELECT that returns the bad records. "
+            "Fleet runs it with Polars SQL, next to the CORE rules."
+        ),
     )
     add_rule.add_argument(
         "--domain",
@@ -2823,7 +2867,7 @@ def _add_rule_parsers(sub: argparse._SubParsersAction) -> None:
         "--output",
         "-o",
         default=None,
-        help="Output directory for the rule YAML. Defaults to validation.custom_rules from study_config.yaml.",
+        help="Output directory for the rule file. Defaults to validation.custom_rules from study_config.yaml.",
     )
     _add_config_flag(add_rule)
     add_rule.set_defaults(func=_run_add_rule)
@@ -2831,11 +2875,14 @@ def _add_rule_parsers(sub: argparse._SubParsersAction) -> None:
     # -- check-rule ------------------------------------------------------ #
     check_rule_parser = sub.add_parser(
         "check-rule",
-        help="Validate a custom rule YAML (syntax, structure, schema).",
+        help=(
+            "Validate a custom rule file: a YAML rule (syntax, structure, schema) "
+            "or a SQL rule (header, one SELECT, SQL syntax)."
+        ),
     )
     check_rule_parser.add_argument(
         "rule_file",
-        help="Path to the custom rule YAML file to validate.",
+        help="Path to the custom rule file to validate (.yaml or .sql).",
     )
     check_rule_parser.set_defaults(func=_run_check_rule)
 

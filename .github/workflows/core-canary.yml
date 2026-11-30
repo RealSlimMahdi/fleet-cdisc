@@ -54,11 +54,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --extra dev
 
-      - name: Install the pinned CORE release
+      - name: Install the default CORE release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          uv run fleet install-engine --version v0.15 --force
+          uv run fleet install-engine --force
           test -x ~/.fleet/cdisc-rules-engine/core/core
 
       - name: Run each shipped sdtmchecks rule on a bad and a good record
