@@ -65,6 +65,10 @@ uv run python scripts/build_llms.py
 uv run python scripts/build_llms.py --check
 ```
 
+## Git Worktrees
+
+Create every worktree under `.worktrees/` in the repository root, for example `git worktree add .worktrees/qc-tlg -b wip/qc-tlg`. A worktree outside the repository is outside the VS Code workspace, so each edit there asks for approval, even with Allow all.
+
 ## Data Samples
 
 Prefer `pl.from_repr()` over `pl.DataFrame({...})` for inline sample data:
