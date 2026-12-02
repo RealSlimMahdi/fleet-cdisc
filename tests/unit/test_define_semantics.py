@@ -676,8 +676,10 @@ class TestPredecessorPopulate:
 └─────────┴─────┴─────────┴─────┴────────────────┘
 """)
         )
+        # DM is pinned, so to_spec_yaml(predecessor="DM") can check its columns (ADR-0077).
         return (
-            dm.adam.assign("AGE", source="AGE")
+            dm.adam.pin("DM", dm)
+            .assign("AGE", source="AGE")
             .assign("TRT01P", source="ARM")
             .assign("SUBJID", source="patient_number")
         )
@@ -723,7 +725,7 @@ class TestPredecessorPopulate:
         assert "predecessor" not in entries["TRTSDT"]
         assert "origin" not in entries["TRTSDT"]
         assert entries["TRTSDT"]["derivation"]["callable"] == "TODO_TRTSDT"
-        assert "# TODO: column TRTSDT was added by a verb that records no lineage" in text
+        assert "# TODO: verb 'merge' (sources: USUBJID) is not spec-expressible" in text
         assert entries["COUNTRY"]["predecessor"] == "DM.COUNTRY"
 
     def test_a_new_column_with_no_node_gets_no_predecessor(self):
@@ -760,7 +762,7 @@ class TestPredecessorPopulate:
             "NUMAE", from_dataset=ae
         )
         with pytest.warns(UserWarning, match="TRTSDT, NUMAE"):
-            text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+            text = ns.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         entries = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
 
         for name in ("TRTSDT", "NUMAE"):
@@ -963,6 +965,17 @@ class TestPredecessorColumnsAreChecked:
             text = custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         assert "predecessor" not in self._entries(text)["BMIBL"]
 
-    def test_an_unknown_predecessor_is_named_as_not_checked(self, custom):
-        with pytest.warns(UserWarning, match="Predecessor origins were not checked"):
+    def test_a_predecessor_that_cannot_be_checked_is_refused(self, custom):
+        """ADR-0077: with no pin and no frame, Fleet cannot check, so the call stops."""
+        from fleet.core.exceptions import VerbUsageError
+
+        with pytest.raises(VerbUsageError, match=r"DM is not pinned.*predecessor=\('DM', frame\)"):
             custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM")
+
+    def test_the_refusal_writes_no_file(self, custom, tmp_path):
+        from fleet.core.exceptions import VerbUsageError
+
+        path = tmp_path / "adsl.yaml"
+        with pytest.raises(VerbUsageError):
+            custom.adam.adsl.to_spec_yaml(dataset="ADSL", predecessor="DM", path=path)
+        assert not path.exists()

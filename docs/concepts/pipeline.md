@@ -65,7 +65,9 @@ define replays without it. Put a record filter in the chain with
 `.whereclauses()`.
 
 When you freeze the second chain with `to_spec_yaml(predecessor=...)`, pin the
-predecessor, so Fleet checks that it holds each column it names (LIN-F04).
+predecessor or give its frame (`predecessor=("DM", dm)`), so Fleet checks that it
+holds each column it names (LIN-F04). With no pin and no frame, Fleet cannot
+check, and the call stops with a `VerbUsageError` (ADR-0077).
 
 ---
 

@@ -1172,11 +1172,20 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             .list.eval(pl.element().str.strip_chars())
             .list.eval(pl.element().filter(pl.element() != ""))
         )
-        return self._with_lazy(
-            self._lazy.with_columns(tokens.alias("__split__"))
-            .explode("__split__", empty_as_null=True)
-            .with_columns(pl.col("__split__").alias(target))
-            .drop("__split__")
+        from fleet.core.lineage import append_verb_node
+
+        params = {"target": target, "source": source, "delimiter": delimiter}
+        return append_verb_node(
+            self._with_lazy(
+                self._lazy.with_columns(tokens.alias("__split__"))
+                .explode("__split__", empty_as_null=True)
+                .with_columns(pl.col("__split__").alias(target))
+                .drop("__split__")
+            ),
+            target,
+            "multiple_responses",
+            [source],
+            params,
         )
 
     # ------------------------------------------------------------------ #

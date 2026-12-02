@@ -20,6 +20,15 @@ All notable changes to Fleet are documented here.
 - `trail()` shows a `Chain` column when the chain carries the records of an
   earlier chain.
 
+### Changed
+
+- `to_spec_yaml(predecessor="DM")` with DM not pinned and no frame given
+  raises `VerbUsageError`. Before, each carried column was written as
+  `predecessor: DM.<name>` with a warning that the origins were not checked,
+  so the define could name a variable that DM does not hold. Pin DM
+  (`.pin("DM", dm)`) or pass `predecessor=("DM", dm)`: Fleet then checks each
+  column (LIN-F04, ADR-0077, #218).
+
 ### Fixes
 
 - The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`

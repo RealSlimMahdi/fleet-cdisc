@@ -1825,8 +1825,20 @@ class SharedVerbsMixin:
         )
         new = self._with_lazy(joined)
         if adds_columns:
+            from fleet.core.lineage import append_verb_node, record_frame_reads
+
             check = JoinCheck(verb, tuple(on_list), self._lazy, right, validate, note)
             new._pending_join_checks = [*getattr(self, "_pending_join_checks", []), check]
+            params = {"dataset": dataset, "on": on, "keep": keep, "where": where}
+            if how != "left":
+                params["how"] = how
+            for col in right.collect_schema().names():
+                if col in on_list:
+                    continue
+                append_verb_node(new, col, verb, on_list, params)
+                record_frame_reads(
+                    new, col, verb, dataset, [col], on_list, relationship="carry_forward"
+                )
         return new
 
     def keep(self, *columns: str | list[str]) -> Self:
@@ -3540,8 +3552,9 @@ class SharedVerbsMixin:
         not spec-expressible (or whose arguments cannot be serialised,
         e.g. inline Polars expressions) emit an ``algorithm: derivation``
         stub with a ``callable:`` placeholder and a ``# TODO`` comment carrying the verb name and
-        sources, and a warning names them.  A column that a verb added
-        with no lineage node (``merge``) also gets a stub.  A column that
+        sources, and a warning names them (``merge`` from an inline
+        frame is one).  A column that a verb added with no lineage node
+        also gets a stub.  A column that
         ``join_adsl`` carried from a pin is written with no derivation, as
         ``origin: Predecessor`` of the pinned dataset, which goes to the
         dataset ``inputs:`` (ADR-0006); a ``study_day`` on a ``*DY`` target
@@ -3587,22 +3600,24 @@ class SharedVerbsMixin:
                 stays the explicit, reviewable source of truth; Fleet
                 never infers Predecessor at Define-XML generation time.
                 Only a column present at the start of the chain can be a
-                Predecessor: a column a verb added with no lineage (for
-                example ``merge()``) gets a TODO stub and the warning.
+                Predecessor: a column a verb added (for example
+                ``merge()``) gets a TODO stub and the warning.
                 Fleet checks that the predecessor holds each column: it
                 reads the columns of the pin of that name, or of the frame
                 given as ``predecessor=("DM", dm)``.  A column that the
                 predecessor does not hold and that no chain derived (one
                 added in native Polars after ``to_frame()``) gets a TODO
-                stub that names ``.resume()``.  With no pin and
-                no frame, a warning says the origins were not checked
-                (LIN-F04).  ADaM pipelines only.
+                stub that names ``.resume()``.  With no pin and no frame,
+                Fleet cannot check, so the call raises (LIN-F04, ADR-0077).
+                ADaM pipelines only.
 
         Returns:
             str: The define.yaml document.
 
         Raises:
-            VerbUsageError: When *dataset* is not a valid dataset name.
+            VerbUsageError: When *dataset* is not a valid dataset name, or
+                when *predecessor* names a dataset that is not pinned and
+                no frame is given.
 
         Examples:
             Freeze an inline DM prototype to a spec::
@@ -3615,9 +3630,10 @@ class SharedVerbsMixin:
                 yaml_text = ns.to_spec_yaml(dataset="DM", path="specs/define_dm.yaml")
                 dm = raw_df.sdtm.from_spec("specs/define_dm.yaml", dataset="DM").to_frame()
 
-            Freeze an ADSL prototype, labelling DM carry-throughs::
+            Freeze an ADSL prototype, labelling DM carry-throughs.  Give the
+            DM frame (or pin DM), so that Fleet checks each column::
 
-                adsl_ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+                adsl_ns.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         """
         from fleet.core import spec_registry
         from fleet.core.lineage import (
@@ -3664,12 +3680,11 @@ class SharedVerbsMixin:
             elif pred_ds in pinned:
                 pred_cols = set(pinned[pred_ds][0].columns)
             else:
-                warnings.warn(
-                    f"to_spec_yaml: Predecessor origins were not checked: {pred_ds} is not "
-                    f"pinned. Pin it (.pin({pred_ds!r}, ...)) or pass "
-                    f"predecessor=({pred_ds!r}, frame), so a column that {pred_ds} does "
-                    "not hold is not written as a Predecessor.",
-                    stacklevel=2,
+                raise VerbUsageError(
+                    f"to_spec_yaml(predecessor={pred_ds!r}): {pred_ds} is not pinned, so "
+                    f"Fleet cannot check that {pred_ds} holds each column it would name "
+                    f"as a Predecessor. Pin it (.pin({pred_ds!r}, frame)) or pass "
+                    f"predecessor=({pred_ds!r}, frame)."
                 )
 
         try:
@@ -3730,7 +3745,7 @@ class SharedVerbsMixin:
             elif node is None and root_cols is not None and col not in root_cols:
                 comment = (
                     f"TODO: column {col} was added by a verb that records no lineage "
-                    "(for example merge) — replace this stub with a registered "
+                    "— replace this stub with a registered "
                     "derivation (algorithm: derivation, callable: <name>)."
                 )
                 entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}

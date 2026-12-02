@@ -1753,8 +1753,8 @@ Registered on every `pl.DataFrame` **and** `pl.LazyFrame` (so `pl.scan_parquet(.
 
 - `df.sdtm` — SDTM derivation verbs (domain mapping, CT via `assign(ct=)`, date normalisation, study day, TDD)
 - `df.adam` — ADaM BDS verbs (date/datetime parsing, elapsed time, baseline, change, flags, BSA, MAP, QTc, LOCF, summary records, derived parameters, toxicity grading)
-- `df.adam.adsl` — patient-level verbs (treatment dates, duration, population flags, AE counts, age conversion, periods)
-- `df.adam.occds` — occurrence verbs (treatment-emergent flag, worst severity, onset/recovery dates, sequence number)
+- `df.adam.adsl` — subject-level verbs (age conversion, periods). Treatment dates (`first_date`, `last_date`), event counts (`count_events`) and `seq` are shared ADaM verbs, on every ADaM namespace
+- `df.adam.occds` — occurrence verbs (treatment-emergent flag, onset/recovery dates)
 
 ### Trial Design Domain extensions (via `df.sdtm`)
 
@@ -1777,23 +1777,49 @@ Registered on every `pl.DataFrame` **and** `pl.LazyFrame` (so `pl.scan_parquet(.
 
 ## SDTM verbs
 
-`assign` is the one assignment verb (the pre-alpha `assign_no_ct`/`assign_ct`/`hardcode_no_ct`/`hardcode_ct`/`dataset_level` spellings were removed); `case_when` replaces `if_then_else`.
+Available on `df.sdtm`; the Trial Design verbs follow in the next section. `assign` is the one assignment verb (the pre-alpha `assign_no_ct`/`assign_ct`/`hardcode_no_ct`/`hardcode_ct`/`dataset_level` spellings were removed); `case_when` replaces `if_then_else`.
 
-- `assign(target: str, *, source: str | None = None, value: Any | None = None, ct: str | type | None = None, ct_map: dict[str, str] | None = None, ct_validator: CTValidator | None = None, validate_values: bool | None = None) -> Self` — Assign *target* from a source column or a literal value.
-- `case_when(target: str, *, when: list[CaseWhenBranch], else_: Any = None) -> Self` — Multi-branch conditional derivation (first matching branch wins).
-- `date(target: str, *, source: str | None = None, value: str | None = None, output: str | None = None, time: str | None = None, impute: str = 'first', impute_time: str | None = None, highest: str | None = None, flag: bool | str = True, min_date: str | None = None, max_date: str | None = None, format: str | None = None) -> Self` — Parse, convert, impute, and flag a date or datetime column.
-- `duration(target: str, *, start: str | pl.Expr, end: str | pl.Expr, unit: "Literal['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years']" = 'days', add_one: bool | None = None, out: "Literal['numeric', 'iso8601']" = 'numeric') -> Self` — Compute the duration between two date/datetime columns.
-- `derivation(target: str | Derivation | None = None, *, expression: str | pl.Expr | Callable[[], pl.Expr] | None = None) -> Self` — Derive *target* using an expression, lambda, or ``Derivation`` object.
-- `condition_add(target: str, *, condition: str | pl.Expr, then_value: Any) -> Self` — Set *target* to *then_value* where *condition* is true.
 - `ae_aerel(target: str = 'AEREL', *, source: str = 'ae_relationship', aerel_map: dict[str, str] | None = None) -> Self` — Map free-text AE causality strings to ``AEREL`` values.
-- `merge(dataset: pl.DataFrame | pl.LazyFrame | None = None, *, on: str | list[str] | None = None, how: str = 'left', keep: list[str] | None = None, where: str | pl.Expr | None = None, validate: "Literal['m:1', '1:m', '1:1'] | None" = None) -> Self` — Join *dataset* into the pipeline using key column(s) *on*.
-- `keep(*columns: str | list[str]) -> Self` — Restrict the frame to *columns*, in the given order.
-- `nodup(*, subset: str | list[str], order_by: str | list[str] | None = None, keep: "Literal['first', 'last'] | None" = None, descending: bool | list[bool] = False) -> Self` — Detect duplicate rows and optionally deduplicate after sorting.
-- `group_by(*, by: list[str], agg: list[pl.Expr]) -> Self` — Group by *by* and apply *agg* aggregations (lazily).
-- `notsubmitted(*targets: str) -> Self` — Mark one or more variables as not submitted (set to null).
-- `multiple_responses(target: str, *, source: str, delimiter: str = '|') -> Self` — Explode a delimited multi-response field into separate rows.
+- `assign(target: str, *, source: str | None = None, value: Any | None = None, ct: str | type | None = None, ct_map: dict[str, str] | None = None, ct_validator: CTValidator | None = None, validate_values: bool | None = None) -> Self` — Assign *target* from a source column or a literal value.
+- `baseline_flag(target: str, *, date_col: str, testcd_col: str | None, ref_col: str, ref_pin: str = 'DM', dm: pl.DataFrame | None = None, by: list[str] | None = None, result_col: str | None = None, order_by: str | list[str] | None = None) -> Self` — Flag the last observation with a result before the reference date as baseline.
+- `case_when(target: str, *, when: list[CaseWhenBranch], else_: Any = None) -> Self` — Multi-branch conditional derivation (first matching branch wins).
+- `compare(base: pl.DataFrame | pl.LazyFrame, *, keys: str | Sequence[str], by: str | Sequence[str] | None = None, pairs: Mapping[str, str] | None = None, variables: str | Sequence[str] | None = None, abs_tol: float = 0.0, rel_tol: float = 0.0, ignore_trailing_whitespace: bool = False, blank_is_missing: bool = False, allow_duplicates: bool = False, max_print: MaxPrint = 50, base_name: str | None = None, candidate_name: str | None = None, on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Compare the chain against a base dataset, PROC COMPARE style.
+- `condition_add(target: str, *, condition: str | pl.Expr, then_value: Any) -> Self` — Set *target* to *then_value* where *condition* is true.
+- `criterion(number: int, *, condition: str | pl.Expr, description: str) -> Self` — Derive criterion flag triple: CRITy, CRITyFL, CRITyFN.
+- `date(target: str, *, source: str | None = None, value: str | None = None, output: str | None = None, time: str | None = None, impute: str = 'first', impute_time: str | None = None, highest: str | None = None, flag: bool | str = True, min_date: str | None = None, max_date: str | None = None, format: str | None = None) -> Self` — Parse, convert, impute, and flag a date or datetime column.
+- `derivation(target: str | Derivation | None = None, *, expression: str | pl.Expr | Callable[[], pl.Expr] | None = None) -> Self` — Derive *target* using an expression, lambda, or ``Derivation`` object.
+- `duration(target: str, *, start: str | pl.Expr, end: str | pl.Expr, unit: "Literal['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years']" = 'days', add_one: bool | None = None, out: "Literal['numeric', 'iso8601']" = 'numeric') -> Self` — Compute the duration between two date/datetime columns.
+- `explain() -> Self` — Log the current Polars query plan without materialising.
+- `export_supp(*, qualifiers: dict[str, dict[str, str]] | None = None, spec: str | Path | None = None, dataset: str | None = None, idvar: str | None = None, domain: str | None = None) -> pl.DataFrame` — Export Non-Standard Variables as a vertical SUPPQUAL DataFrame.
+- `fk_policy(severity: str) -> Self` — Set the FK-check severity for this pipeline.
 - `flag(target: str, *, criteria: str | pl.Expr, by: str | list[str] | None = None, order_by: str | list[str] | None = None, value_col: str | None = None, where: str | pl.Expr | None = None, from_dataset: pl.DataFrame | list[pl.DataFrame] | None = None, on: list[str] | None = None, source_filter: str | pl.Expr | None = None, condition: str | pl.Expr | None = None, inclusive: bool = True, flag_no_ref_groups: bool = True, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Set *target* to *flag_value* for records matching *criteria*.
+- `flag_exists(target: str, *, from_dataset: pl.DataFrame | list[pl.DataFrame], on: list[str], source_filter: str | pl.Expr | None = None, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag records with a match in external dataset(s) (``criteria="exists"``).
+- `flag_extreme(target: str, *, value_col: str, mode: "Literal['max', 'min']" = 'max', by: str | list[str] | None = None, order_by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the extreme-valued record per group (``criteria="max"/"min"``).
+- `flag_first(target: str, *, order_by: str | list[str], by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the first record per group (``flag(criteria="first")``).
+- `flag_last(target: str, *, order_by: str | list[str], by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the last record per group (``flag(criteria="last")``).
+- `flag_relative(target: str, *, when: "Literal['before', 'after']", condition: str | pl.Expr, order_by: str | list[str], by: str | list[str] | None = None, inclusive: bool = True, flag_no_ref_groups: bool = True, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag records before/after a landmark (``criteria="before"/"after"``).
+- `from_spec(spec_path: str | Path, *, dataset: str | None = None, only: list[str] | None = None, omit: list[str] | None = None, strict: bool = True, overwrite: bool = False) -> Self` — Build a derivation pipeline from a YAML specification file.
+- `group_by(*, by: list[str], agg: list[pl.Expr]) -> Self` — Group by *by* and apply *agg* aggregations (lazily).
+- `inspect(prefix: str = 'DEBUG') -> Self` — Materialise the pipeline at this point and log its state.
+- `keep(*columns: str | list[str]) -> Self` — Restrict the frame to *columns*, in the given order.
+- `merge(dataset: pl.DataFrame | pl.LazyFrame | None = None, *, on: str | list[str] | None = None, how: str = 'left', keep: list[str] | None = None, where: str | pl.Expr | None = None, validate: "Literal['m:1', '1:m', '1:1'] | None" = None) -> Self` — Join *dataset* into the pipeline using key column(s) *on*.
+- `multiple_responses(target: str, *, source: str, delimiter: str = '|') -> Self` — Explode a delimited multi-response field into separate rows.
+- `nodup(*, subset: str | list[str], order_by: str | list[str] | None = None, keep: "Literal['first', 'last'] | None" = None, descending: bool | list[bool] = False) -> Self` — Detect duplicate rows and optionally deduplicate after sorting.
+- `notsubmitted(*targets: str) -> Self` — Mark one or more variables as not submitted (set to null).
+- `nsv(target: str, *, source: str | None = None, value: Any | None = None, label: str, origin: str = 'Derived', evaluator: str | None = None) -> Self` — Derive a Non-Standard Variable with qualifier metadata.
+- `pin(domain: str | None = None, df: pl.DataFrame | None = None, /, *, join_on: str | list[str] = 'USUBJID', **frames: pl.DataFrame) -> Self` — Attach one or more reference domains to this pipeline.
+- `pins() -> dict[str, dict[str, Any]]` — Inspect currently pinned domains.
+- `repin(domain: str, df: pl.DataFrame, *, join_on: str | list[str] = 'USUBJID') -> Self` — Replace an existing pin explicitly (no warning).
+- `resume(earlier: SharedVerbsMixin | pl.DataFrame) -> Self` — Continue the lineage of an earlier chain on this frame.
+- `select(columns: str | list[str] | None = None, *, spec: str | Path | None = None, dataset: str | None = None, drop_pattern: str | None = '^_') -> Self` — Select and reorder columns (lazily — nothing is materialised).
+- `seq(target: str, *, order_by: list[str] | None = None, by: list[str] | None = None, start_at: int = 1, check_uniqueness: bool = False) -> Self` — Derive the ``--SEQ`` sequence number variable.
+- `study_day(target: str, *, date_col: str, ref_col: str | None = None, ref_pin: str | None = None, ref_df: pl.DataFrame | pl.LazyFrame | None = None, dm: pl.DataFrame | pl.LazyFrame | None = None, adsl: pl.DataFrame | pl.LazyFrame | None = None) -> Self` — Derive a CDISC study day variable from a date column and reference date.
+- `to_dataset_json(path: str | Path, *, domain: str, label: str | None = None) -> Path` — Materialise the pipeline and write a CDISC Dataset-JSON v1.1 file.
 - `to_frame() -> DataFrame` — Materialise the accumulated pipeline into a Polars DataFrame.
+- `to_spec_yaml(*, dataset: str | None = None, path: str | Path | None = None, predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None) -> str` — Serialise the pipeline's lineage into a define.yaml spec.
+- `trail() -> Self` — Log a table of each derived variable's origin in the pipeline.
+- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
+- `write_parquet(path: str | Path, *, mkdir: bool = True) -> DataFrame` — Materialise the pipeline, write to Parquet, and return the DataFrame.
 
 ## Trial Design Domain (TDD) verbs
 
@@ -1829,79 +1855,104 @@ Row models: `TrialElement`, `TrialArm`, `TrialVisit`, `TrialParameter`, `TrialCr
 
 ## Shared ADaM verbs (available on all sub-namespaces)
 
-These verbs are defined once in `SharedADaMVerbsMixin` (`src/fleet/adam/_mixins.py`) and inherited by every ADaM sub-namespace: `adsl`, `occds`, `onco`, `ophtha`, `peds`, `vaccine`, `metabolic`, `neuro`, `pk`. Call them directly on any sub-namespace without switching back to the base `adam` namespace. (`assign` replaced the removed `assigned`/`rename`; `case_when` replaced `condderivation`; `merge` replaced `lookup`.)
+Every ADaM namespace has these verbs: `adam` and its sub-namespaces `adsl`, `occds`, `onco`, `ophtha`, `peds`, `vaccine`, `metabolic`, `neuro`, `pk`, `tte`. Call them directly on any sub-namespace without switching back to the base `adam` namespace. (`assign` replaced the removed `assigned`/`rename`; `case_when` replaced `condderivation`; `merge` replaced `lookup`.)
 
-- `source(*targets: str) -> Self` — Carry one or more source columns into the ADaM dataset.
 - `assign(target: str, *, source: str | None = None, value: Any | None = None, ct: str | type | None = None, ct_map: dict[str, str] | None = None, ct_validator: CTValidator | None = None, validate_values: bool | None = None) -> Self` — Assign *target* from a source column or a literal value.
 - `case_when(target: str, *, when: list[CaseWhenBranch], else_: Any = None) -> Self` — Multi-branch conditional derivation (first matching branch wins).
-- `derivation(target: str | Derivation | None = None, *, expression: str | pl.Expr | Callable[[], pl.Expr] | None = None) -> Self` — Derive *target* using an expression, lambda, or ``Derivation`` object.
-- `recode(target: str, *, source: str, recode_map: dict[Any, Any], default: Any = None) -> Self` — Map values in *source* to recoded values in *target*.
-- `merge(dataset: pl.DataFrame | pl.LazyFrame | None = None, *, on: str | list[str] | None = None, how: str = 'left', keep: list[str] | None = None, where: str | pl.Expr | None = None, validate: "Literal['m:1', '1:m', '1:1'] | None" = None) -> Self` — Join *dataset* into the pipeline using key column(s) *on*.
-- `keep(*columns: str | list[str]) -> Self` — Restrict the frame to *columns*, in the given order.
-- `whereclauses(*, where: str | pl.Expr) -> Self` — Filter records by a *where* expression.
-- `merge_adsl(adsl: pl.DataFrame | pl.LazyFrame, *, by: str | list[str] | None = None, keep: list[str] | None = None) -> Self` — Left-join ADSL columns onto the current dataset.
+- `compare(base: pl.DataFrame | pl.LazyFrame, *, keys: str | Sequence[str], by: str | Sequence[str] | None = None, pairs: Mapping[str, str] | None = None, variables: str | Sequence[str] | None = None, abs_tol: float = 0.0, rel_tol: float = 0.0, ignore_trailing_whitespace: bool = False, blank_is_missing: bool = False, allow_duplicates: bool = False, max_print: MaxPrint = 50, base_name: str | None = None, candidate_name: str | None = None, on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Compare the chain against a base dataset, PROC COMPARE style.
+- `count_events(target: str, *, from_dataset: pl.DataFrame, where: str | pl.Expr | None = None, by: list[str] | None = None) -> Self` — Derive *target* as the count of matching records in *from_dataset*.
+- `criterion(number: int, *, condition: str | pl.Expr, description: str) -> Self` — Derive criterion flag triple: CRITy, CRITyFL, CRITyFN.
 - `date(target: str, *, source: str | None = None, value: str | None = None, output: str | None = None, time: str | None = None, impute: str = 'first', impute_time: str | None = None, highest: str | None = None, flag: bool | str = True, min_date: str | None = None, max_date: str | None = None) -> Self` — Parse, convert, impute, and flag a date or datetime column.
+- `derivation(target: str | Derivation | None = None, *, expression: str | pl.Expr | Callable[[], pl.Expr] | None = None) -> Self` — Derive *target* using an expression, lambda, or ``Derivation`` object.
 - `duration(target: str, *, start: str | pl.Expr, end: str | pl.Expr, unit: "Literal['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years']" = 'days', add_one: bool | None = None, out: "Literal['numeric', 'iso8601']" = 'numeric') -> Self` — Compute the duration between two date/datetime columns.
+- `explain() -> Self` — Log the current Polars query plan without materialising.
+- `first_date(target: str, *, from_dataset: pl.DataFrame, date_col: str, where: str | pl.Expr | None = None, by: list[str] | None = None, impute: str | None = None) -> Self` — Derive *target* as the earliest date in *date_col* from *from_dataset*.
+- `fk_policy(severity: str) -> Self` — Set the FK-check severity for this pipeline.
 - `flag(target: str, *, criteria: str | pl.Expr, by: str | list[str] | None = None, order_by: str | list[str] | None = None, value_col: str | None = None, where: str | pl.Expr | None = None, from_dataset: pl.DataFrame | list[pl.DataFrame] | None = None, on: list[str] | None = None, source_filter: str | pl.Expr | None = None, condition: str | pl.Expr | None = None, inclusive: bool = True, flag_no_ref_groups: bool = True, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Set *target* to *flag_value* for records matching *criteria*.
+- `flag_exists(target: str, *, from_dataset: pl.DataFrame | list[pl.DataFrame], on: list[str], source_filter: str | pl.Expr | None = None, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag records with a match in external dataset(s) (``criteria="exists"``).
+- `flag_extreme(target: str, *, value_col: str, mode: "Literal['max', 'min']" = 'max', by: str | list[str] | None = None, order_by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the extreme-valued record per group (``criteria="max"/"min"``).
+- `flag_first(target: str, *, order_by: str | list[str], by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the first record per group (``flag(criteria="first")``).
+- `flag_last(target: str, *, order_by: str | list[str], by: str | list[str] | None = None, where: str | pl.Expr | None = None, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag the last record per group (``flag(criteria="last")``).
+- `flag_relative(target: str, *, when: "Literal['before', 'after']", condition: str | pl.Expr, order_by: str | list[str], by: str | list[str] | None = None, inclusive: bool = True, flag_no_ref_groups: bool = True, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Flag records before/after a landmark (``criteria="before"/"after"``).
+- `from_spec(spec_path: str | Path, *, dataset: str | None = None, only: list[str] | None = None, omit: list[str] | None = None, strict: bool = True, overwrite: bool = False) -> Self` — Build a derivation pipeline from a YAML specification file.
+- `inspect(prefix: str = 'DEBUG') -> Self` — Materialise the pipeline at this point and log its state.
+- `join_adsl(*cols: str) -> Self` — Pull columns from pinned ADSL into this pipeline.
+- `keep(*columns: str | list[str]) -> Self` — Restrict the frame to *columns*, in the given order.
+- `last_date(target: str, *, from_dataset: pl.DataFrame, date_col: str, where: str | pl.Expr | None = None, by: list[str] | None = None, impute: str | None = None) -> Self` — Derive *target* as the latest date in *date_col* from *from_dataset*.
+- `merge(dataset: pl.DataFrame | pl.LazyFrame | None = None, *, on: str | list[str] | None = None, how: str = 'left', keep: list[str] | None = None, where: str | pl.Expr | None = None, validate: "Literal['m:1', '1:m', '1:1'] | None" = None) -> Self` — Join *dataset* into the pipeline using key column(s) *on*.
+- `merge_adsl(adsl: pl.DataFrame | pl.LazyFrame, *, by: str | list[str] | None = None, keep: list[str] | None = None) -> Self` — Left-join ADSL columns onto the current dataset.
+- `nodup(*, subset: str | list[str], order_by: str | list[str] | None = None, keep: "Literal['first', 'last'] | None" = None, descending: bool | list[bool] = False) -> Self` — Detect duplicate rows and optionally deduplicate after sorting.
 - `pick(targets: str | list[str], *, events: list[dict[str, Any]], by: str | list[str] | None = None, order_by: str | list[str] | None = None, mode: str = 'first') -> Self` — Derive targets from one event per group, chosen across the events.
+- `pin(domain: str | None = None, df: pl.DataFrame | None = None, /, *, join_on: str | list[str] = 'USUBJID', **frames: pl.DataFrame) -> Self` — Attach one or more reference domains to this pipeline.
+- `pins() -> dict[str, dict[str, Any]]` — Inspect currently pinned domains.
+- `recode(target: str, *, source: str, recode_map: dict[Any, Any], default: Any = None) -> Self` — Map values in *source* to recoded values in *target*.
+- `repin(domain: str, df: pl.DataFrame, *, join_on: str | list[str] = 'USUBJID') -> Self` — Replace an existing pin explicitly (no warning).
+- `resume(earlier: SharedVerbsMixin | pl.DataFrame) -> Self` — Continue the lineage of an earlier chain on this frame.
+- `select(columns: str | list[str] | None = None, *, spec: str | Path | None = None, dataset: str | None = None, drop_pattern: str | None = '^_') -> Self` — Select and reorder columns (lazily — nothing is materialised).
+- `seq(target: str = 'ASEQ', *, order_by: str | list[str] | None = None, by: str | list[str] | None = None, start_at: int = 1, check_uniqueness: bool = False) -> Self` — Derive a 1-based sequence number within each group.
+- `source(*targets: str) -> Self` — Carry one or more source columns into the ADaM dataset.
+- `study_day(target: str, *, date_col: str, ref_col: str | None = None, ref_pin: str | None = None, ref_df: pl.DataFrame | pl.LazyFrame | None = None, dm: pl.DataFrame | pl.LazyFrame | None = None, adsl: pl.DataFrame | pl.LazyFrame | None = None) -> Self` — Derive a CDISC study day variable from a date column and reference date.
+- `to_dataset_json(path: str | Path, *, domain: str, label: str | None = None) -> Path` — Materialise the pipeline and write a CDISC Dataset-JSON v1.1 file.
+- `to_frame() -> DataFrame` — Materialise the accumulated pipeline into a Polars DataFrame.
+- `to_spec_yaml(*, dataset: str | None = None, path: str | Path | None = None, predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None) -> str` — Serialise the pipeline's lineage into a define.yaml spec.
+- `trail() -> Self` — Log a table of each derived variable's origin in the pipeline.
+- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
+- `whereclauses(*, where: str | pl.Expr) -> Self` — Filter records by a *where* expression.
+- `write_parquet(path: str | Path, *, mkdir: bool = True) -> DataFrame` — Materialise the pipeline, write to Parquet, and return the DataFrame.
 
 ## ADaM verbs
 
-Available on `df.adam` (BDS base namespace). Shared verbs (source, assign, case_when, derivation, recode, merge, keep, whereclauses, merge_adsl, date, duration, flag) are also available here via the shared mixin.
+`df.adam` has these verbs, besides the shared ADaM verbs above.
 
-- `flag(target: str, *, criteria: str | pl.Expr, by: str | list[str] | None = None, order_by: str | list[str] | None = None, value_col: str | None = None, where: str | pl.Expr | None = None, from_dataset: pl.DataFrame | list[pl.DataFrame] | None = None, on: list[str] | None = None, source_filter: str | pl.Expr | None = None, condition: str | pl.Expr | None = None, inclusive: bool = True, flag_no_ref_groups: bool = True, flag_all: bool = False, flag_value: str = 'Y', false_value: str | None = None) -> Self` — Set *target* to *flag_value* for records matching *criteria*.
+- `atoxgr(target: str, *, system: str = 'ctcae_v5', direction: "Literal['L', 'H']", term_var: str, unit_var: str, signif_dig: int = 15, indicators: dict[str, list[str]] | None = None, missing_base: "Literal['null', 'uln']" = 'null') -> Self` — Derive a toxicity grade, as admiral ``derive_var_atoxgr_dir``.
 - `baseline(target: str, *, aval: str = 'AVAL', baseline_flag: str = 'ABLFL', by: str | list[str] | None = None, strict: bool = True) -> Self` — Derive BASE as the AVAL where the baseline flag equals ``"Y"``.
-- `chg(target: str, *, aval: str = 'AVAL', base: str = 'BASE', post_baseline: str | pl.Expr | None = None) -> Self` — Compute change from baseline: ``CHG = AVAL - BASE``.
-- `pchg(target: str, *, aval: str = 'AVAL', base: str = 'BASE', post_baseline: str | pl.Expr | None = None) -> Self` — Compute percent change from baseline.
 - `bmi(target: str, *, weight: str, height: str, round_digits: int | None = None) -> Self` — Derive Body Mass Index: ``weight_kg / (height_cm / 100) ** 2``.
 - `bsa(target: str, *, weight: str, height: str, method: str = 'Mosteller', round_digits: int | None = None) -> Self` — Derive Body Surface Area in m², at full precision.
-- `map(target: str = 'MAP', *, systolic: str = 'SYSBP', diastolic: str = 'DIABP', round_digits: int | None = None) -> Self` — Derive Mean Arterial Pressure: ``DBP + (SBP - DBP) / 3``, at full precision.
-- `qtc(target: str = 'QTC', *, qt: str = 'QT', rr: str = 'RR', method: str = 'Fridericia', rr_unit: str = 'ms', round_digits: int | None = None) -> Self` — Derive corrected QT interval, as admiral ``compute_qtc``, at full precision.
-- `nrind(target: str, *, value: str, low: str, high: str, signif_dig: int = 15) -> Self` — Categorise *value* relative to normal range: LOW / NORMAL / HIGH.
-- `on_treatment(target: str = 'ONTRTFL', *, adt: str, trtsdt: str, trtedt: str, open_ended: bool = True, missing_adt: "Literal['Y', 'null']" = 'Y') -> Self` — Set *target* to ``"Y"`` when *adt* is within [trtsdt, trtedt].
-- `shift(target: str, *, baseline_cat: str, post_cat: str, sep: str = ' to ', missing_value: str | None = 'NULL') -> Self` — Derive a categorical shift label: ``"<baseline><sep><post>"``.
-- `derive_summary_records(*, by: list[str], analysis_var: str = 'AVAL', set_values_to: dict[str, Any], stat: "Literal['mean', 'sum', 'min', 'max', 'median', 'count']" = 'mean', where: str | pl.Expr | None = None) -> Self` — Compute a summary statistic per group and append the results as new records.
+- `chg(target: str, *, aval: str = 'AVAL', base: str = 'BASE', post_baseline: str | pl.Expr | None = None) -> Self` — Compute change from baseline: ``CHG = AVAL - BASE``.
+- `combine_grades(target: str = 'ATOXGR', *, low_var: str = 'ATOXGRL', high_var: str = 'ATOXGRH', low_desc_var: str = 'ATOXDSCL', high_desc_var: str = 'ATOXDSCH') -> Self` — Combine low and high toxicity grades into a signed grade, as admiral.
 - `derive_locf_records(*, dataset_ref: pl.DataFrame, by: str | list[str], order_by: str | list[str], analysis_var: str = 'AVAL', imputation: "Literal['add', 'update', 'update_add']" = 'add', keep_vars: list[str] | None = None) -> Self` — Add LOCF records for missed visits and for a null *analysis_var*.
 - `derive_param(*, by: str | list[str] | None = None, set_values_to: dict[str, Any], parameter_filter: dict[str, str], analysis_value: pl.Expr | str, from_dataset: pl.DataFrame | None = None, where: str | pl.Expr | None = None, constant_by: str | list[str] | None = None, constant_parameters: dict[str, str] | None = None, keep_nas: bool = False) -> Self` — Derive a new parameter (e.g. BMI) from existing records and append
-- `atoxgr(target: str, *, system: str = 'ctcae_v5', direction: "Literal['L', 'H']", term_var: str, unit_var: str, signif_dig: int = 15, indicators: dict[str, list[str]] | None = None, missing_base: "Literal['null', 'uln']" = 'null') -> Self` — Derive a toxicity grade, as admiral ``derive_var_atoxgr_dir``.
-- `combine_grades(target: str = 'ATOXGR', *, low_var: str = 'ATOXGRL', high_var: str = 'ATOXGRH', low_desc_var: str = 'ATOXDSCL', high_desc_var: str = 'ATOXDSCH') -> Self` — Combine low and high toxicity grades into a signed grade, as admiral.
+- `derive_summary_records(*, by: list[str], analysis_var: str = 'AVAL', set_values_to: dict[str, Any], stat: "Literal['mean', 'sum', 'min', 'max', 'median', 'count']" = 'mean', where: str | pl.Expr | None = None) -> Self` — Compute a summary statistic per group and append the results as new records.
+- `map(target: str = 'MAP', *, systolic: str = 'SYSBP', diastolic: str = 'DIABP', round_digits: int | None = None) -> Self` — Derive Mean Arterial Pressure: ``DBP + (SBP - DBP) / 3``, at full precision.
+- `nrind(target: str, *, value: str, low: str, high: str, signif_dig: int = 15) -> Self` — Categorise *value* relative to normal range: LOW / NORMAL / HIGH.
+- `on_treatment(target: str = 'ONTRTFL', *, adt: str, trtsdt: str, trtedt: str, open_ended: bool = True, missing_adt: "Literal['Y', 'null']" = 'Y') -> Self` — Set *target* to ``"Y"`` when *adt* is within [trtsdt, trtedt].
+- `pchg(target: str, *, aval: str = 'AVAL', base: str = 'BASE', post_baseline: str | pl.Expr | None = None) -> Self` — Compute percent change from baseline.
+- `qtc(target: str = 'QTC', *, qt: str = 'QT', rr: str = 'RR', method: str = 'Fridericia', rr_unit: str = 'ms', round_digits: int | None = None) -> Self` — Derive corrected QT interval, as admiral ``compute_qtc``, at full precision.
+- `shift(target: str, *, baseline_cat: str, post_cat: str, sep: str = ' to ', missing_value: str | None = 'NULL') -> Self` — Derive a categorical shift label: ``"<baseline><sep><post>"``.
 - `transform(fn: str | Callable[[pl.DataFrame], pl.DataFrame], *, label: str | None = None) -> Self` — Apply an arbitrary ``(pl.DataFrame) -> pl.DataFrame`` function.
-- `from_spec(spec_path: str | Path, *, dataset: str | None = None, only: list[str] | None = None, omit: list[str] | None = None, strict: bool = True, overwrite: bool = False) -> Self` — Build a derivation pipeline from a YAML specification file.
 
 ## ADSL verbs
 
-- `first_date(target: str, *, from_dataset: pl.DataFrame, date_col: str, where: str | pl.Expr | None = None, by: list[str] | None = None, impute: str | None = None) -> Self` — Derive *target* as the earliest date in *date_col* from *from_dataset*.
-- `last_date(target: str, *, from_dataset: pl.DataFrame, date_col: str, where: str | pl.Expr | None = None, by: list[str] | None = None, impute: str | None = None) -> Self` — Derive *target* as the latest date in *date_col* from *from_dataset*.
-- `duration(target: str, *, start: str | pl.Expr, end: str | pl.Expr, unit: "Literal['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years']" = 'days', add_one: bool | None = None, out: "Literal['numeric', 'iso8601']" = 'numeric') -> Self` — Compute the duration between two date/datetime columns.
-- `count_events(target: str, *, from_dataset: pl.DataFrame, where: str | pl.Expr | None = None, by: list[str] | None = None) -> Self` — Derive *target* as the count of matching records in *from_dataset*.
+`df.adam.adsl` has these verbs, besides the shared ADaM verbs above.
+
+- `age_from_dates(target: str = 'AAGE', *, birth_date: str = 'BRTHDT', reference_date: str = 'TRTSDT', unit: "Literal['years', 'decimal']" = 'years', round_digits: int | None = None) -> Self` — Compute age from two date columns, in completed years by default.
 - `age_years(target: str = 'AAGE', *, age_col: str = 'AGE', age_unit_col: str = 'AGEU', round_digits: int | None = None) -> Self` — Convert age to years, handling common unit strings.
 - `derive_period(*, periods: list[dict[str, Any]]) -> Self` — Create standard Subperiod / Phase variables.
 
 ## OCCDS verbs
 
-Available on `df.adam.occds` (and `df.adam.pk` for sequence). Shared verbs (source, assign, case_when, derivation, recode, merge, whereclauses, merge_adsl) are also available here via the shared mixin.
+`df.adam.occds` has these verbs, besides the shared ADaM verbs above.
 
-- `treatment_emergent(target: str = 'TRTEMFL', *, start_date: str, end_date: str | None, trtsdt: str, trtedt: str | None = None, end_window: int | None = None, offset_days: int = 0) -> Self` — Set *target* to ``"Y"`` for treatment-emergent events, as admiral ``derive_var_trtemfl``.
 - `onset_recovery(target: str, *, start_date: str, end_date: str, ref_date: str) -> Self` — Flag events that started on/after the reference date and have recovered.
-- `seq(target: str = 'ASEQ', *, order_by: str | list[str] | None = None, by: str | list[str] | None = None, start_at: int = 1, check_uniqueness: bool = False) -> Self` — Derive a 1-based sequence number within each group.
+- `treatment_emergent(target: str = 'TRTEMFL', *, start_date: str, end_date: str | None, trtsdt: str, trtedt: str | None = None, end_window: int | None = None, offset_days: int = 0) -> Self` — Set *target* to ``"Y"`` for treatment-emergent events, as admiral ``derive_var_trtemfl``.
 
 ## Operation → Fleet Verb Mapping
 
 | CDISC Operation | Fleet Verb | Namespace | Notes |
 | --- | --- | --- | --- |
-| Copy column | `assign` (source=) | `sdtm` / `adam` | Direct 1:1 copy/rename, no CT |
+| Copy column | `assign` (source=) | `sdtm` / `adam` / all sub-ns | Direct 1:1 copy/rename, no CT |
 | Copy column | `source` | `adam` / all sub-ns | Variadic pass-through column(s) |
-| Constant value | `assign` (value=) | `sdtm` / `adam` | Same literal for every row |
-| CT recode | `assign` (ct=, ct_map=) | `sdtm` / `adam` | Validate / decode via codelist |
+| Constant value | `assign` (value=) | `sdtm` / `adam` / all sub-ns | Same literal for every row |
+| CT recode | `assign` (ct=, ct_map=) | `sdtm` / `adam` / all sub-ns | Validate / decode via codelist |
 | CT recode | `recode` | `adam` / all sub-ns | Map raw→decoded values |
-| Multi-branch conditional | `case_when` | `sdtm` / `adam` | Ordered `when=[{condition, value}]`, `else_=` |
-| Join reference dataset | `merge` | `sdtm` / `adam` | `on=`, `keep=`, `where=` |
-| Arbitrary expression | `derivation` | `sdtm` / `adam` | Polymorphic: `str`, `pl.Expr`, lambda `() -> pl.Expr`, or `@derivation` object |
+| Multi-branch conditional | `case_when` | `sdtm` / `adam` / all sub-ns | Ordered `when=[{condition, value}]`, `else_=` |
+| Join reference dataset | `merge` | `sdtm` / `adam` / all sub-ns | `on=`, `keep=`, `where=` |
+| Arbitrary expression | `derivation` | `sdtm` / `adam` / all sub-ns | Polymorphic: `str`, `pl.Expr`, lambda `() -> pl.Expr`, or `@derivation` object |
 | ISO 8601 parse (SDTM) | `date` | `sdtm` | Normalises to `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`; preserves partial dates |
 | Date imputation (ADaM) | `date` | `adam` / all sub-ns | Imputes partial --DTC → `pl.Date` or `pl.Datetime` with optional DTF/TMF flags |
-| Study day (ADY) | `duration` | `adam` / `sdtm` | CDISC study-day: +1 if ≥ 0, no day 0 |
-| Elapsed time | `duration` | `adam` / all sub-ns | Supports days, hours, minutes, seconds, weeks, months, years |
-| Baseline flag (ABLFL) | `flag` | `adam` | Per-group boolean flag |
+| Study day (ADY) | `duration` | `sdtm` / `adam` / all sub-ns | CDISC study-day: +1 if ≥ 0, no day 0 |
+| Elapsed time | `duration` | `sdtm` / `adam` / all sub-ns | Supports days, hours, minutes, seconds, weeks, months, years |
+| Baseline flag (ABLFL) | `flag` | `sdtm` / `adam` / all sub-ns | Per-group boolean flag |
 | Baseline value (BASE) | `baseline` | `adam` | Carries AVAL at baseline row |
 | Change from baseline (CHG) | `chg` | `adam` | `CHG = AVAL − BASE` |
 | % change from baseline | `pchg` | `adam` | `PCHG = (AVAL − BASE) / BASE × 100` |
@@ -1915,20 +1966,19 @@ Available on `df.adam.occds` (and `df.adam.pk` for sequence). Shared verbs (sour
 | LOCF imputation records | `derive_locf_records` | `adam` | Add LOCF records (DTYPE "LOCF") for expected visits |
 | Summary records | `derive_summary_records` | `adam` | Aggregate and append summary rows |
 | Derived parameter rows | `derive_param` | `adam` | New parameter rows from existing ones |
-| Join reference dataset | `merge` | `adam` / `sdtm` | Left-join another DataFrame into lazy plan |
 | Merge ADSL columns | `merge_adsl` | `adam` / all sub-ns | Join ADSL onto current dataset |
 | Filter rows | `whereclauses` | `adam` / all sub-ns | Filter by expression (materialises first) |
-| Treatment dates (ADSL) | `first_date` / `last_date` | `adam.adsl` | Earliest/latest event date per subject |
-| Treatment duration (TRTDURD) | `duration` | `adam` / all sub-ns | Elapsed time between two date/datetime columns |
-| Population flag (SAFFL, etc.) | `flag` | `adam` / all sub-ns | `"Y"` / null based on row condition |
-| Event count (NUMAE, NUMSAE) | `count_events` | `adam.adsl` | Integer event count per subject |
-| Age conversion | `age_years` | `adam.adsl` | Unit-aware: YEARS, MONTHS, WEEKS, DAYS |
+| Treatment dates (ADSL) | `first_date` / `last_date` | `adam` / all sub-ns | Earliest/latest event date per subject |
+| Treatment duration (TRTDURD) | `duration` | `sdtm` / `adam` / all sub-ns | Elapsed time between two date/datetime columns |
+| Population flag (SAFFL, etc.) | `flag` | `sdtm` / `adam` / all sub-ns | `"Y"` / null based on row condition |
+| Event count (NUMAE, NUMSAE) | `count_events` | `adam` / all sub-ns | Integer event count per subject |
+| Age conversion | `age_years` | `adam.adsl` / `adam.peds` | Unit-aware: YEARS, MONTHS, WEEKS, DAYS |
 | Period variables | `derive_period` | `adam.adsl` | APxxSDT, APxxEDT, TRTxxP |
-| Sequence number (ASEQ) | `seq` | `adam.occds` / `adam.pk` | Sequential 1-based record number per group |
-| Worst severity | `flag` | `adam` / all sub-ns | Use `criteria="max"` with numeric rank column |
+| Sequence number (ASEQ) | `seq` | `sdtm` / `adam` / all sub-ns | Sequential 1-based record number per group |
+| Worst severity | `flag` | `sdtm` / `adam` / all sub-ns | Use `criteria="max"` with numeric rank column |
 | Treatment-emergent flag | `treatment_emergent` | `adam.occds` | TRTEMFL using TRTSDT/TRTEDT window |
 | Onset/recovery dates | `onset_recovery` | `adam.occds` | Onset and recovery date derivation |
-| Run spec derivations | `from_spec` | `adam` | Execute all derivations defined in define.yaml |
+| Run spec derivations | `from_spec` | `sdtm` / `adam` / all sub-ns | Execute all derivations defined in define.yaml |
 
 ## define.yaml
 

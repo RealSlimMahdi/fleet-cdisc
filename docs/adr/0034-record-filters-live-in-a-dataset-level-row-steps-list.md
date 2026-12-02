@@ -20,3 +20,4 @@ The alpha audit (finding c1-39) found that `to_spec_yaml()` saw only verbs that 
 - A variable-level `algorithm: whereclauses` block still runs; `to_spec_yaml()` no longer writes one.
 - A step anchor moves back to the nearest earlier written variable when its own anchor is not written (a dropped scratch column).
 - `merge` and the other row-adding verbs remain TODO steps or stubs until they record their own node (issue #98).
+- Since issue #98, `merge`, `merge_adsl` and `pick` record one lineage node for each column they add (Mahdi, decision on #98). A column merged from an inline frame is still a TODO stub, but the stub names the verb.

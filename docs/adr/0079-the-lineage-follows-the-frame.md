@@ -58,7 +58,7 @@ Polars keeps the namespace object on the frame after the first `.adam` or `.sdtm
 
 - A program with several chains on the frames of `to_frame()` gets the full trail and the full define with no change.
 - `to_spec_yaml()` of a second chain now writes the blocks of the first chain. The define replays on the frame of the first chain, not on the frame of the second.
-- A chain that builds a new dataset on an ADaM frame, with no dataset name known and no `predecessor=`, writes the records of the first dataset in the define. Name the dataset of the first chain (`.adam("ADAE")`), or give its frame as the predecessor. With `predecessor="ADAE"` as a name only and no pin, Fleet cannot check: the methods are written, and the existing warning says that the origins were not checked.
+- A chain that builds a new dataset on an ADaM frame, with no dataset name known and no `predecessor=`, writes the records of the first dataset in the define. Name the dataset of the first chain (`.adam("ADAE")`), or give its frame as the predecessor. With `predecessor="ADAE"` as a name only and no pin, Fleet cannot check, so the call raises `VerbUsageError` (ADR-0077).
 - A change of the rows in native Polars (`filter`, `join`) is not recorded. The define replays without it. A record filter belongs in `.whereclauses()`, which is a row step (ADR-0034).
 - A chain with no name of its own writes no dataset name in its records. `to_spec_yaml()` with no `dataset=` takes the name of the last named chain.
 - A column that native Polars changed with no change of type keeps its earlier record. `resume` cannot see the change. Derive the column again in the chain, or with a registered `@derivation`.
