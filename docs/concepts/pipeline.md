@@ -44,11 +44,30 @@ final_adsl = base_adsl.adam.adsl.derivation(
 ).to_frame()
 ```
 
-The second chain starts from a plain frame, so its lineage does not know how
-the spec columns were derived. For a variable that the define must document,
-prefer a `callable:` block in the spec. When you freeze the second chain with
-`to_spec_yaml(predecessor=...)`, pin the predecessor, so Fleet checks that it
-holds each column it names (LIN-F04).
+The frame that `to_frame()` returns carries the lineage of its chain. The
+second chain starts on that frame, so it continues the lineage: `.trail()`
+shows the spec columns, then `CUSTOM_FLAG`, and `to_spec_yaml()` keeps the
+method of each one (ADR-0079).
+
+A Polars operation between the two chains (`sort`, `join`, `with_columns`,
+`filter`) returns a new frame with no lineage. Start the second chain with
+`.resume()` to get it back:
+
+```python
+base = dm.adam.from_spec("specs/study01/adam/define.yaml", dataset="ADSL")
+sorted_adsl = base.to_frame().sort("USUBJID").with_columns(SITEGR1=pl.col("SITEID").str.head(1))
+final_adsl = sorted_adsl.adam.resume(base).assign("SAFFL", value="Y").to_frame()
+```
+
+`SITEGR1` was added in native Polars, so `to_spec_yaml()` writes a TODO stub
+for it. A change of the rows in native Polars (`filter`) is not recorded: the
+define replays without it. Put a record filter in the chain with
+`.whereclauses()`.
+
+When you freeze the second chain with `to_spec_yaml(predecessor=...)`, pin the
+predecessor or give its frame (`predecessor=("DM", dm)`), so Fleet checks that it
+holds each column it names (LIN-F04). With no pin and no frame, Fleet cannot
+check, and the call stops with a `VerbUsageError` (ADR-0077).
 
 ---
 

@@ -36,12 +36,40 @@ All notable changes to Fleet are documented here.
   (`POLARS_IDEAL_MORSEL_SIZE=1`), which makes the streaming engine move the
   rows of each join that states no order.
 
+### Features
+
+- The lineage follows the frame (#218, LIN-F04, ADR-0079). The frame that
+  `to_frame()` returns carries the lineage of its chain, and a new `.adam`
+  or `.sdtm` chain on that frame continues it: `trail()`, `to_spec_yaml()`
+  and the define keep the method of each variable of the first chain.
+  Before, the second chain started with no lineage. A record of an earlier
+  chain does not change: `VariableNode` and `PinDependency` are frozen.
+- New verb `resume(earlier)`: after a Polars operation that returns a new
+  frame (`filter`, `sort`, `join`, `with_columns`), it gives the lineage of
+  the earlier chain to the new chain. A column that native Polars added, or
+  changed to another type, gets a record of the verb `polars` and a TODO
+  stub in `to_spec_yaml()`.
+- `trail()` shows a `Chain` column when the chain carries the records of an
+  earlier chain.
+
+### Changed
+
+- `to_spec_yaml(predecessor="DM")` with DM not pinned and no frame given
+  raises `VerbUsageError`. Before, each carried column was written as
+  `predecessor: DM.<name>` with a warning that the origins were not checked,
+  so the define could name a variable that DM does not hold. Pin DM
+  (`.pin("DM", dm)`) or pass `predecessor=("DM", dm)`: Fleet then checks each
+  column (LIN-F04, ADR-0077, #218).
+
 ### Fixes
 
 - The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`
   stay visible after a program sets the level of the `fleet` logger and then
   resets it, as `caplog.at_level` of pytest does. Before, every INFO line was
   lost after the reset, with no error (#224).
+- `.adam.date()` and `.sdtm.date()` to a date-time target with `time=` give
+  one warning for a date that is not ISO 8601, with the same text as without
+  `time=`. Before, the date-time was null with no message (#216).
 
 ### QC report of 9 November 2026: decisions of 29 November 2026
 

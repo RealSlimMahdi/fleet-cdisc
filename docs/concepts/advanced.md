@@ -181,9 +181,8 @@ import polars as pl
 
 # 1. Start by compiling your base ADSL dataset to a Polars DataFrame
 # (Assuming you already have adsl base and adverse events dataframes)
-base_adsl = (
-    adsl_pipeline.to_frame()
-)  # or dm.adam.from_spec("define.yaml", dataset="ADSL").to_frame()
+# adsl_pipeline is the chain, for example dm.adam.from_spec("define.yaml", dataset="ADSL")
+base_adsl = adsl_pipeline.to_frame()
 
 # 2. Compute complex custom logic using pure Polars (e.g. tracking a multi-step clinical event pattern)
 # Here we find patients who had a Severe AE specifically after taking a certain concomitant medication.
@@ -205,20 +204,55 @@ complex_events = (
 # 3. Merge the result natively using Polars
 merged_adsl = base_adsl.join(complex_events, on="USUBJID", how="left")
 
-# 4. Jump back into Fleet if you need to finalize any remaining standard derivations or metadata
-final_adsl = merged_adsl.adam.adsl.derivation(
-    "CUSTFL", expression=pl.col("CUSTFL").fill_null("N")
-).to_frame()
+# 4. Jump back into Fleet if you need to finalize any remaining standard derivations or metadata.
+# The join made a new frame, so .resume() gives the lineage of the first chain to this one.
+final_adsl = (
+    merged_adsl.adam.adsl.resume(adsl_pipeline)
+    .derivation("CUSTFL", expression=pl.col("CUSTFL").fill_null("N"))
+    .to_frame()
+)
 ```
 
 This pattern ensures you are never bottlenecked by the package API: if you can write it in Polars, you can execute it in Fleet.
+
+#### The lineage across two chains
+
+The frame that `to_frame()` returns carries the lineage of its chain. A new
+chain on that same frame continues it, with no special verb. Polars has no
+place for metadata on a frame, so an operation that returns a new frame loses
+the lineage (ADR-0079):
+
+| Operation after `to_frame()` | Lineage | What to do |
+| --- | --- | --- |
+| None: a new chain on the same frame | Kept | Nothing |
+| `filter`, `sort`, `unique`, `head`, `clone` | Lost | `.resume(earlier)` |
+| `with_columns`, `select`, `drop`, `rename`, `cast` | Lost | `.resume(earlier)`; a new or changed column is a TODO stub |
+| `join`, `pl.concat` | Lost | `.resume(earlier)`; each added column is a TODO stub |
+| `group_by().agg()`, `pivot`, `unpivot` | Lost | Do not resume: the columns have another meaning |
+| A write to a file and a read | Lost | The define.yaml is the durable record |
+
+`.resume(earlier)` is the first verb of the new chain. `earlier` is the
+earlier chain, or the frame that its `to_frame()` returned. The records of
+the earlier chain do not change: the new chain adds its records after them.
+Fleet compares the names and the types of the columns, not the values. A
+column that native Polars added, or changed to another type, gets a record
+of the verb `polars`, and `to_spec_yaml()` writes a TODO stub for it. A
+change of the rows in native Polars (`filter`, `join`) is not recorded: put
+a record filter in the chain with `.whereclauses()`.
+
+A dataset built on the frame of another dataset (ADTTE on ADAE) does not
+take its methods. Name the dataset of the first chain (`ae.adam("ADAE")`),
+or give its frame as `predecessor=("ADAE", adae)`: the define then writes
+each ADAE variable as `origin: Predecessor`.
 
 The escape has a limit. `to_frame()` returns a plain Polars frame, and the
 lineage stays on the old namespace. The new `.adam` namespace sees CUSTFL as
 a column of its input. When the study freezes this chain with
 `to_spec_yaml(predecessor="DM")`, pin DM (`.pin("DM", dm)`) or pass
 `predecessor=("DM", dm)`: a column that DM does not hold then gets a TODO
-stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). The first choice for
+stub, not a false `predecessor: DM.CUSTFL` (LIN-F04). With the name only and
+no pin, Fleet cannot check, so the call stops with a `VerbUsageError`
+(ADR-0077). The first choice for
 logic that must go into the define is a `@derivation` function, which the
 spec names with `callable:`.
 
@@ -510,5 +544,22 @@ Variable trail (4 derivation(s)):
 ```
 
 Variables with no source column (e.g. hardcoded constants) are marked `(literal)`; a variable derived more than once appears once per derivation, in pipeline order. Passthrough columns that no verb touched are not listed.
+
+When the chain starts on the frame of an earlier chain, the records of the earlier chain come first, and a `Chain` column gives the number of the chain of each record:
+
+```python
+adsl = dm.adam.bmi("BMIBL", weight="WEIGHT", height="HEIGHT").to_frame()
+adsl.adam.derivation("BMIGR1", expression=bmi_group).trail()
+```
+
+```text
+Variable trail (2 derivation(s)):
+┌───┬──────────┬────────────┬────────────────┬───────┐
+│ # ┆ Variable ┆ Verb       ┆ Origin         ┆ Chain │
+╞═══╪══════════╪════════════╪════════════════╪═══════╡
+│ 1 ┆ BMIBL    ┆ bmi        ┆ WEIGHT, HEIGHT ┆ 1     │
+│ 2 ┆ BMIGR1   ┆ derivation ┆ BMIBL          ┆ 2     │
+└───┴──────────┴────────────┴────────────────┴───────┘
+```
 
 All three verbs are available on `df.sdtm`, `df.adam`, and all ADaM sub-namespaces.

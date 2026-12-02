@@ -37,7 +37,9 @@ Editing guide
 from __future__ import annotations
 
 import argparse
+import functools
 import inspect
+import re
 import sys
 from pathlib import Path
 
@@ -63,8 +65,6 @@ def _verb_signature(cls: type, verb: str) -> str:
     in the standard ``inspect`` form so that the output mirrors what an
     IDE would show.
     """
-    import re
-
     method = getattr(cls, verb)
     sig = inspect.signature(method)
     params = [p for name, p in sig.parameters.items() if name != "self"]
@@ -306,10 +306,10 @@ stays lazy). Call `.verbs()` on any namespace for the always-current list.
 - `df.sdtm` — SDTM derivation verbs (domain mapping, CT via `assign(ct=)`, date normalisation, study day, TDD)
 - `df.adam` — ADaM BDS verbs (date/datetime parsing, elapsed time, baseline, change, flags, BSA, MAP, QTc, LOCF, \
 summary records, derived parameters, toxicity grading)
-- `df.adam.adsl` — patient-level verbs (treatment dates, duration, population flags, AE \
-counts, age conversion, periods)
-- `df.adam.occds` — occurrence verbs (treatment-emergent flag, worst severity, onset/recovery \
-dates, sequence number)
+- `df.adam.adsl` — subject-level verbs (age conversion, periods). Treatment dates \
+(`first_date`, `last_date`), event counts (`count_events`) and `seq` are shared ADaM verbs, \
+on every ADaM namespace
+- `df.adam.occds` — occurrence verbs (treatment-emergent flag, onset/recovery dates)
 
 ### Trial Design Domain extensions (via `df.sdtm`)
 
@@ -336,26 +336,11 @@ dates, sequence number)
 def _sdtm_verbs_section() -> str:
     from fleet.sdtm import SDTMNamespace
 
-    verbs = [
-        "assign",
-        "case_when",
-        "date",
-        "duration",
-        "derivation",
-        "condition_add",
-        "ae_aerel",
-        "merge",
-        "keep",
-        "nodup",
-        "group_by",
-        "notsubmitted",
-        "multiple_responses",
-        "flag",
-        "to_frame",
-    ]
-    bullets = _render_verb_bullets(SDTMNamespace, verbs)
+    _, sdtm, _ = _readme_catalog()
+    bullets = _render_verb_bullets(SDTMNamespace, sdtm)
     return (
         "## SDTM verbs\n\n"
+        "Available on `df.sdtm`; the Trial Design verbs follow in the next section. "
         "`assign` is the one assignment verb (the pre-alpha "
         "`assign_no_ct`/`assign_ct`/`hardcode_no_ct`/`hardcode_ct`/`dataset_level` "
         "spellings were removed); `case_when` replaces `if_then_else`.\n\n" + bullets
@@ -419,149 +404,160 @@ collections from a Mermaid flowchart. Subgraphs → epochs, nodes → elements, 
 
 
 def _shared_adam_verbs_section() -> str:
-    from fleet.adam._mixins import SharedADaMVerbsMixin
+    from fleet.adam import AdamNamespace
 
-    verbs = [
-        "source",
-        "assign",
-        "case_when",
-        "derivation",
-        "recode",
-        "merge",
-        "keep",
-        "whereclauses",
-        "merge_adsl",
-        "date",
-        "duration",
-        "flag",
-        "pick",
-    ]
-    bullets = _render_verb_bullets(SharedADaMVerbsMixin, verbs)
+    shared, _, _ = _readme_catalog()
+    bullets = _render_verb_bullets(AdamNamespace, shared)
     return (
         "## Shared ADaM verbs (available on all sub-namespaces)\n\n"
-        "These verbs are defined once in `SharedADaMVerbsMixin` "
-        "(`src/fleet/adam/_mixins.py`) and inherited by every ADaM "
-        "sub-namespace: `adsl`, `occds`, `onco`, `ophtha`, `peds`, "
-        "`vaccine`, `metabolic`, `neuro`, `pk`. Call them directly "
-        "on any sub-namespace without switching back to the base "
-        "`adam` namespace. (`assign` replaced the removed `assigned`/`rename`; "
-        "`case_when` replaced `condderivation`; `merge` replaced `lookup`.)\n\n" + bullets
+        "Every ADaM namespace has these verbs: `adam` and its sub-namespaces "
+        "`adsl`, `occds`, `onco`, `ophtha`, `peds`, `vaccine`, `metabolic`, "
+        "`neuro`, `pk`, `tte`. Call them directly on any sub-namespace without "
+        "switching back to the base `adam` namespace. (`assign` replaced the "
+        "removed `assigned`/`rename`; `case_when` replaced `condderivation`; "
+        "`merge` replaced `lookup`.)\n\n" + bullets
+    )
+
+
+def _specific_verbs_section(accessor: str, heading: str) -> str:
+    """Render the verbs of the ADaM namespace *accessor* that are not shared."""
+    _, _, specific = _readme_catalog()
+    verbs = next(v for acc, _, v in specific if acc == accessor)
+    ns = _namespace(accessor)
+    bullets = _render_verb_bullets(type(ns), verbs)
+    return (
+        f"## {heading}\n\n"
+        f"`{accessor}` has these verbs, besides the shared ADaM verbs "
+        "above.\n\n" + bullets
     )
 
 
 def _adam_verbs_section() -> str:
-    from fleet.adam import AdamNamespace
-
-    verbs = [
-        "flag",
-        "baseline",
-        "chg",
-        "pchg",
-        "bmi",
-        "bsa",
-        "map",
-        "qtc",
-        "nrind",
-        "on_treatment",
-        "shift",
-        "derive_summary_records",
-        "derive_locf_records",
-        "derive_param",
-        "atoxgr",
-        "combine_grades",
-        "transform",
-        "from_spec",
-    ]
-    bullets = _render_verb_bullets(AdamNamespace, verbs)
-    return (
-        "## ADaM verbs\n\n"
-        "Available on `df.adam` (BDS base namespace). Shared verbs "
-        "(source, assign, case_when, derivation, recode, merge, keep, "
-        "whereclauses, merge_adsl, date, duration, flag) "
-        "are also available here via the shared mixin.\n\n" + bullets
-    )
+    return _specific_verbs_section("df.adam", "ADaM verbs")
 
 
 def _adsl_verbs_section() -> str:
-    from fleet.adam.adsl_namespace import ADSLNamespace
-
-    verbs = [
-        "first_date",
-        "last_date",
-        "duration",
-        "count_events",
-        "age_years",
-        "derive_period",
-    ]
-    bullets = _render_verb_bullets(ADSLNamespace, verbs)
-    return f"## ADSL verbs\n\n{bullets}"
+    return _specific_verbs_section("df.adam.adsl", "ADSL verbs")
 
 
 def _occds_verbs_section() -> str:
-    from fleet.adam.occds_namespace import OCCDSNamespace
+    return _specific_verbs_section("df.adam.occds", "OCCDS verbs")
 
-    verbs = [
-        "treatment_emergent",
-        "onset_recovery",
-        "seq",
-    ]
-    bullets = _render_verb_bullets(OCCDSNamespace, verbs)
-    return (
-        "## OCCDS verbs\n\n"
-        "Available on `df.adam.occds` (and `df.adam.pk` for sequence). "
-        "Shared verbs (source, assign, case_when, derivation, recode, "
-        "merge, whereclauses, merge_adsl) are also available "
-        "here via the shared mixin.\n\n" + bullets
-    )
+
+#: Operation → verb rows: (operation, verb cell, standard filter, notes).  The
+#: Namespace column is read from the live classes; the filter keeps a row that
+#: is about one standard (the SDTM ``date``) to that standard.
+_VERB_MAPPING: list[tuple[str, str, str | None, str]] = [
+    ("Copy column", "`assign` (source=)", None, "Direct 1:1 copy/rename, no CT"),
+    ("Copy column", "`source`", None, "Variadic pass-through column(s)"),
+    ("Constant value", "`assign` (value=)", None, "Same literal for every row"),
+    ("CT recode", "`assign` (ct=, ct_map=)", None, "Validate / decode via codelist"),
+    ("CT recode", "`recode`", None, "Map raw→decoded values"),
+    (
+        "Multi-branch conditional",
+        "`case_when`",
+        None,
+        "Ordered `when=[{condition, value}]`, `else_=`",
+    ),
+    ("Join reference dataset", "`merge`", None, "`on=`, `keep=`, `where=`"),
+    (
+        "Arbitrary expression",
+        "`derivation`",
+        None,
+        "Polymorphic: `str`, `pl.Expr`, lambda `() -> pl.Expr`, or `@derivation` object",
+    ),
+    (
+        "ISO 8601 parse (SDTM)",
+        "`date`",
+        "sdtm",
+        "Normalises to `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`; preserves partial dates",
+    ),
+    (
+        "Date imputation (ADaM)",
+        "`date`",
+        "adam",
+        "Imputes partial --DTC → `pl.Date` or `pl.Datetime` with optional DTF/TMF flags",
+    ),
+    ("Study day (ADY)", "`duration`", None, "CDISC study-day: +1 if ≥ 0, no day 0"),
+    (
+        "Elapsed time",
+        "`duration`",
+        None,
+        "Supports days, hours, minutes, seconds, weeks, months, years",
+    ),
+    ("Baseline flag (ABLFL)", "`flag`", None, "Per-group boolean flag"),
+    ("Baseline value (BASE)", "`baseline`", None, "Carries AVAL at baseline row"),
+    ("Change from baseline (CHG)", "`chg`", None, "`CHG = AVAL − BASE`"),
+    ("% change from baseline", "`pchg`", None, "`PCHG = (AVAL − BASE) / BASE × 100`"),
+    ("BMI", "`bmi`", None, "`weight / (height/100)²`"),
+    ("BSA", "`bsa`", None, "4 methods: Mosteller, DuBois, Haycock, Gehan"),
+    ("Mean arterial pressure (MAP)", "`map`", None, "`(SBP + 2×DBP) / 3`"),
+    ("Corrected QT (QTc)", "`qtc`", None, "Fridericia or Bazett method"),
+    ("Normal range indicator", "`nrind`", None, "Returns `LOW / NORMAL / HIGH`"),
+    ("On-treatment flag", "`on_treatment`", None, "`TRTSDT ≤ ADT ≤ TRTEDT`"),
+    ("Categorical shift", "`shift`", None, '`"BASELINE / POST-BASELINE"` string'),
+    (
+        "LOCF imputation records",
+        "`derive_locf_records`",
+        None,
+        'Add LOCF records (DTYPE "LOCF") for expected visits',
+    ),
+    ("Summary records", "`derive_summary_records`", None, "Aggregate and append summary rows"),
+    ("Derived parameter rows", "`derive_param`", None, "New parameter rows from existing ones"),
+    ("Merge ADSL columns", "`merge_adsl`", None, "Join ADSL onto current dataset"),
+    ("Filter rows", "`whereclauses`", None, "Filter by expression (materialises first)"),
+    (
+        "Treatment dates (ADSL)",
+        "`first_date` / `last_date`",
+        None,
+        "Earliest/latest event date per subject",
+    ),
+    (
+        "Treatment duration (TRTDURD)",
+        "`duration`",
+        None,
+        "Elapsed time between two date/datetime columns",
+    ),
+    ("Population flag (SAFFL, etc.)", "`flag`", None, '`"Y"` / null based on row condition'),
+    ("Event count (NUMAE, NUMSAE)", "`count_events`", None, "Integer event count per subject"),
+    ("Age conversion", "`age_years`", None, "Unit-aware: YEARS, MONTHS, WEEKS, DAYS"),
+    ("Period variables", "`derive_period`", None, "APxxSDT, APxxEDT, TRTxxP"),
+    ("Sequence number (ASEQ)", "`seq`", None, "Sequential 1-based record number per group"),
+    ("Worst severity", "`flag`", None, 'Use `criteria="max"` with numeric rank column'),
+    ("Treatment-emergent flag", "`treatment_emergent`", None, "TRTEMFL using TRTSDT/TRTEDT window"),
+    ("Onset/recovery dates", "`onset_recovery`", None, "Onset and recovery date derivation"),
+    ("Run spec derivations", "`from_spec`", None, "Execute all derivations defined in define.yaml"),
+]
+
+
+def _verb_namespaces(verbs: list[str], only: str | None = None) -> str:
+    """Return the Namespace cell for *verbs*: the namespaces that have them all."""
+    shared, _, specific = _readme_catalog()
+    sdtm = set(_live_verbs("sdtm"))
+    parts: list[str] = []
+    if only != "adam" and all(v in sdtm for v in verbs):
+        parts.append("`sdtm`")
+    if only != "sdtm":
+        if all(v in shared for v in verbs):
+            parts.append("`adam` / all sub-ns")
+        else:
+            parts += [f"`{acc[3:]}`" for acc, _, vs in specific if all(v in vs for v in verbs)]
+    if not parts:
+        raise RuntimeError(f"Operation → verb mapping: no namespace has {verbs}.")
+    return " / ".join(parts)
 
 
 def _verb_mapping_section() -> str:
-    return """\
-## Operation → Fleet Verb Mapping
-
-| CDISC Operation | Fleet Verb | Namespace | Notes |
-| --- | --- | --- | --- |
-| Copy column | `assign` (source=) | `sdtm` / `adam` | Direct 1:1 copy/rename, no CT |
-| Copy column | `source` | `adam` / all sub-ns | Variadic pass-through column(s) |
-| Constant value | `assign` (value=) | `sdtm` / `adam` | Same literal for every row |
-| CT recode | `assign` (ct=, ct_map=) | `sdtm` / `adam` | Validate / decode via codelist |
-| CT recode | `recode` | `adam` / all sub-ns | Map raw→decoded values |
-| Multi-branch conditional | `case_when` | `sdtm` / `adam` | Ordered `when=[{condition, value}]`, `else_=` |
-| Join reference dataset | `merge` | `sdtm` / `adam` | `on=`, `keep=`, `where=` |
-| Arbitrary expression | `derivation` | `sdtm` / `adam` | Polymorphic: `str`, `pl.Expr`, lambda `() -> pl.Expr`, or `@derivation` object |
-| ISO 8601 parse (SDTM) | `date` | `sdtm` | Normalises to `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`; preserves partial dates |
-| Date imputation (ADaM) | `date` | `adam` / all sub-ns | Imputes partial --DTC → `pl.Date` or `pl.Datetime` with optional DTF/TMF flags |
-| Study day (ADY) | `duration` | `adam` / `sdtm` | CDISC study-day: +1 if ≥ 0, no day 0 |
-| Elapsed time | `duration` | `adam` / all sub-ns | Supports days, hours, minutes, seconds, weeks, months, years |
-| Baseline flag (ABLFL) | `flag` | `adam` | Per-group boolean flag |
-| Baseline value (BASE) | `baseline` | `adam` | Carries AVAL at baseline row |
-| Change from baseline (CHG) | `chg` | `adam` | `CHG = AVAL − BASE` |
-| % change from baseline | `pchg` | `adam` | `PCHG = (AVAL − BASE) / BASE × 100` |
-| BMI | `bmi` | `adam` | `weight / (height/100)²` |
-| BSA | `bsa` | `adam` | 4 methods: Mosteller, DuBois, Haycock, Gehan |
-| Mean arterial pressure (MAP) | `map` | `adam` | `(SBP + 2×DBP) / 3` |
-| Corrected QT (QTc) | `qtc` | `adam` | Fridericia or Bazett method |
-| Normal range indicator | `nrind` | `adam` | Returns `LOW / NORMAL / HIGH` |
-| On-treatment flag | `on_treatment` | `adam` | `TRTSDT ≤ ADT ≤ TRTEDT` |
-| Categorical shift | `shift` | `adam` | `"BASELINE / POST-BASELINE"` string |
-| LOCF imputation records | `derive_locf_records` | `adam` | Add LOCF records (DTYPE "LOCF") for expected visits |
-| Summary records | `derive_summary_records` | `adam` | Aggregate and append summary rows |
-| Derived parameter rows | `derive_param` | `adam` | New parameter rows from existing ones |
-| Join reference dataset | `merge` | `adam` / `sdtm` | Left-join another DataFrame into lazy plan |
-| Merge ADSL columns | `merge_adsl` | `adam` / all sub-ns | Join ADSL onto current dataset |
-| Filter rows | `whereclauses` | `adam` / all sub-ns | Filter by expression (materialises first) |
-| Treatment dates (ADSL) | `first_date` / `last_date` | `adam.adsl` | Earliest/latest event date per subject |
-| Treatment duration (TRTDURD) | `duration` | `adam` / all sub-ns | Elapsed time between two date/datetime columns |
-| Population flag (SAFFL, etc.) | `flag` | `adam` / all sub-ns | `"Y"` / null based on row condition |
-| Event count (NUMAE, NUMSAE) | `count_events` | `adam.adsl` | Integer event count per subject |
-| Age conversion | `age_years` | `adam.adsl` | Unit-aware: YEARS, MONTHS, WEEKS, DAYS |
-| Period variables | `derive_period` | `adam.adsl` | APxxSDT, APxxEDT, TRTxxP |
-| Sequence number (ASEQ) | `seq` | `adam.occds` / `adam.pk` | Sequential 1-based record number per group |
-| Worst severity | `flag` | `adam` / all sub-ns | Use `criteria="max"` with numeric rank column |
-| Treatment-emergent flag | `treatment_emergent` | `adam.occds` | TRTEMFL using TRTSDT/TRTEDT window |
-| Onset/recovery dates | `onset_recovery` | `adam.occds` | Onset and recovery date derivation |
-| Run spec derivations | `from_spec` | `adam` | Execute all derivations defined in define.yaml |\
-"""
+    lines = [
+        "## Operation → Fleet Verb Mapping",
+        "",
+        "| CDISC Operation | Fleet Verb | Namespace | Notes |",
+        "| --- | --- | --- | --- |",
+    ]
+    for operation, verb_cell, only, notes in _VERB_MAPPING:
+        verbs = re.findall(r"`([a-z_0-9]+)`", verb_cell)
+        lines.append(f"| {operation} | {verb_cell} | {_verb_namespaces(verbs, only)} | {notes} |")
+    return "\n".join(lines)
 
 
 def _define_yaml_section() -> str:
@@ -1027,18 +1023,25 @@ _README_ADAM_NAMESPACES = [
 ]
 
 
-def _live_verbs(root: str, path: tuple[str, ...] = ()) -> list[str]:
-    """Return ``.verbs()`` of ``pl.DataFrame().<root>.<path...>``."""
+def _namespace(accessor: str) -> object:
+    """Return the namespace object of an accessor such as ``"df.adam.adsl"``."""
     import polars as pl
 
     import fleet  # noqa: F401  (registers the namespaces)
 
-    ns = getattr(pl.DataFrame(), root)
-    for attr in path:
+    ns: object = pl.DataFrame()
+    for attr in accessor.split(".")[1:]:
         ns = getattr(ns, attr)
-    return ns.verbs()["verb"].to_list()
+    return ns
 
 
+def _live_verbs(root: str, path: tuple[str, ...] = ()) -> list[str]:
+    """Return ``.verbs()`` of ``pl.DataFrame().<root>.<path...>``."""
+    ns = _namespace(".".join(("df", root, *path)))
+    return ns.verbs()["verb"].to_list()  # type: ignore[attr-defined]
+
+
+@functools.cache
 def _readme_catalog() -> tuple[list[str], list[str], list[tuple[str, str, list[str]]]]:
     """Return the shared ADaM verbs, the SDTM verbs and the specific verbs per namespace.
 

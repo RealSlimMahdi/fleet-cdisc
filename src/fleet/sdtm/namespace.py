@@ -45,6 +45,7 @@ from fleet.core.dtc import (
     warn_on_collect,
 )
 from fleet.core.exceptions import DerivationError
+from fleet.core.lineage import adopt_lineage
 from fleet.sdtm._tdd_mixin import TrialDesignMixin
 from fleet.sdtm.models import NSVMeta
 from fleet.sdtm.utils import (
@@ -160,6 +161,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
         self._pinned: dict[str, tuple[pl.DataFrame, list[str]]] = {}
         self._pin_lineage: list = []
         self._pending_fk_checks: list[tuple[str, str, str, str]] = []
+        adopt_lineage(self, df)  # a frame of to_frame() carries its lineage (ADR-0079)
 
     # ------------------------------------------------------------------ #
     # assign / case_when are inherited from SharedVerbsMixin.             #
@@ -1170,11 +1172,20 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
             .list.eval(pl.element().str.strip_chars())
             .list.eval(pl.element().filter(pl.element() != ""))
         )
-        return self._with_lazy(
-            self._lazy.with_columns(tokens.alias("__split__"))
-            .explode("__split__", empty_as_null=True)
-            .with_columns(pl.col("__split__").alias(target))
-            .drop("__split__")
+        from fleet.core.lineage import append_verb_node
+
+        params = {"target": target, "source": source, "delimiter": delimiter}
+        return append_verb_node(
+            self._with_lazy(
+                self._lazy.with_columns(tokens.alias("__split__"))
+                .explode("__split__", empty_as_null=True)
+                .with_columns(pl.col("__split__").alias(target))
+                .drop("__split__")
+            ),
+            target,
+            "multiple_responses",
+            [source],
+            params,
         )
 
     # ------------------------------------------------------------------ #

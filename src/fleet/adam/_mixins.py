@@ -90,6 +90,7 @@ from fleet.core.joins import (
     require_columns,
     require_frames,
 )
+from fleet.core.lineage import adopt_lineage
 
 if TYPE_CHECKING:
     from fleet.adam.namespace import AdamNamespace
@@ -164,6 +165,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         self._pinned: dict[str, tuple[pl.DataFrame, list[str]]] = {}
         self._pin_lineage: list = []
         self._pending_fk_checks: list[tuple[str, str, str, str]] = []
+        adopt_lineage(self, df)  # a frame of to_frame() carries its lineage (ADR-0079)
 
     def _sub_namespace(self, cls: type[_SubNS]) -> _SubNS:
         """Hand the whole instance state over to another namespace class.
@@ -599,6 +601,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
 
         # Collect one candidate row per event per group.
         candidate_frames: list[pl.DataFrame] = []
+        # Per target: the pipeline columns it reads, and the event frames it reads.
+        pipeline_reads: dict[str, list[str]] = {t: list(by_vars) for t in target_list}
+        frame_reads: dict[str, list[tuple[pl.DataFrame, list[str]]]] = {t: [] for t in target_list}
 
         valid_event_keys = {"when", "set", "source", "mode", "order_by", "label"}
         for event_nr, event in enumerate(events):
@@ -658,6 +663,11 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 else:
                     # Literal value
                     set_exprs.append(pl.lit(val).alias(tgt))
+                roots = set_exprs[-1].meta.root_names()
+                if "source" in event:
+                    frame_reads[tgt].append((event["source"], roots))
+                else:
+                    pipeline_reads[tgt].extend(roots)
 
             # Apply set expressions + add event priority marker
             try:
@@ -744,7 +754,19 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             df = df.drop(drop_existing)
 
         result = df.join(winners, on=by_vars, how="left", nulls_equal=True, maintain_order="left")
-        return self._materialise_then(result)
+        from fleet.core.lineage import append_verb_node, record_frame_reads
+
+        new = self._materialise_then(result)
+        params = {"events": events, "by": by, "order_by": order_by}
+        if len(target_list) > 1:
+            params["targets"] = target_list
+        if mode != "first":
+            params["mode"] = mode
+        for tgt in target_list:
+            append_verb_node(new, tgt, "pick", pipeline_reads[tgt], params)
+            for frame, cols in frame_reads[tgt]:
+                record_frame_reads(new, tgt, "pick", frame, cols, by_vars)
+        return new
 
     @staticmethod
     def _refuse_pick_text_mix(frames: list[pl.DataFrame], targets: list[str]) -> None:
@@ -877,6 +899,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 )
         """
         join_keys = [by] if isinstance(by, str) else (list(by) if by is not None else ["USUBJID"])
+        adsl_in = adsl
         if isinstance(adsl, pl.LazyFrame):
             adsl = adsl.collect()
         if keep is not None:
@@ -903,7 +926,18 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         )
         adsl = refuse_repeated_keys("merge_adsl()", adsl, join_keys, source="ADSL")
         joined = df.join(adsl, on=join_keys, how="left", nulls_equal=True, maintain_order="left")
-        return self._materialise_then(joined)
+        from fleet.core.lineage import append_verb_node, record_frame_reads
+
+        new = self._materialise_then(joined)
+        params = {"adsl": adsl_in, "by": by, "keep": keep}
+        for col in adsl.columns:
+            if col in join_keys:
+                continue
+            append_verb_node(new, col, "merge_adsl", join_keys, params)
+            record_frame_reads(
+                new, col, "merge_adsl", adsl_in, [col], join_keys, relationship="carry_forward"
+            )
+        return new
 
     # ------------------------------------------------------------------ #
     # Subject-level event aggregations (first_date / last_date / count)    #
@@ -970,7 +1004,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                     .to_frame()
                 )
         """
-        from fleet.core.lineage import append_verb_node
+        from fleet.core.lineage import append_verb_node, record_frame_reads
 
         ns = self._date_agg(
             target,
@@ -983,7 +1017,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         )
         params = {"target": target, "from_dataset": from_dataset, "date_col": date_col}
         params.update(where=where, by=by, impute=impute)
-        return append_verb_node(ns, target, "first_date", [date_col], params)
+        ns = append_verb_node(ns, target, "first_date", [date_col], params)
+        record_frame_reads(ns, target, "first_date", from_dataset, [date_col], by or ["USUBJID"])
+        return ns
 
     def last_date(
         self,
@@ -1031,7 +1067,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                     .to_frame()
                 )
         """
-        from fleet.core.lineage import append_verb_node
+        from fleet.core.lineage import append_verb_node, record_frame_reads
 
         ns = self._date_agg(
             target,
@@ -1044,7 +1080,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         )
         params = {"target": target, "from_dataset": from_dataset, "date_col": date_col}
         params.update(where=where, by=by, impute=impute)
-        return append_verb_node(ns, target, "last_date", [date_col], params)
+        ns = append_verb_node(ns, target, "last_date", [date_col], params)
+        record_frame_reads(ns, target, "last_date", from_dataset, [date_col], by or ["USUBJID"])
+        return ns
 
     def _date_agg(
         self,
@@ -1273,10 +1311,12 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         refuse_shared_columns("count_events()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
         df = df.join(agg_df, on=grps, how="left", nulls_equal=True, maintain_order="left")
         df = df.with_columns(pl.col(target).fill_null(0))
-        from fleet.core.lineage import append_verb_node
+        from fleet.core.lineage import append_verb_node, record_frame_reads
 
         params = {"target": target, "from_dataset": from_dataset, "where": where, "by": by}
-        return append_verb_node(self._materialise_then(df), target, "count_events", grps, params)
+        ns = append_verb_node(self._materialise_then(df), target, "count_events", grps, params)
+        record_frame_reads(ns, target, "count_events", from_dataset, [], grps)
+        return ns
 
     # ------------------------------------------------------------------ #
     # Date derivation verbs                                                #
