@@ -725,7 +725,7 @@ class TestPredecessorPopulate:
         assert "predecessor" not in entries["TRTSDT"]
         assert "origin" not in entries["TRTSDT"]
         assert entries["TRTSDT"]["derivation"]["callable"] == "TODO_TRTSDT"
-        assert "# TODO: column TRTSDT was added by a verb that records no lineage" in text
+        assert "# TODO: verb 'merge' (sources: USUBJID) is not spec-expressible" in text
         assert entries["COUNTRY"]["predecessor"] == "DM.COUNTRY"
 
     def test_a_new_column_with_no_node_gets_no_predecessor(self):

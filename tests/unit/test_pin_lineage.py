@@ -5,7 +5,7 @@ import pytest
 
 import fleet  # noqa: F401 — triggers namespace registration
 from fleet.core.dag import PinDependency, PipelineDAG, PipelineNode
-from fleet.core.lineage import pin_lineage_of
+from fleet.core.lineage import lineage_of, pin_lineage_of
 
 # ── Fixtures ────────────────────────────────────────────────────────────── #
 
@@ -112,6 +112,53 @@ class TestPinLineage:
         # Pin lineage should survive the hardcode_no_ct chain
         pl_entries = pin_lineage_of(ns)
         assert len(pl_entries) == 1
+
+    def test_first_date_cites_the_pin_it_read(self, adsl_df):
+        # from_spec gives the verb the pinned frame: the node names the pin (#98).
+        ex = pl.from_repr("""\
+┌─────────┬────────────┐
+│ USUBJID ┆ EXSTDTC    │
+│ ---     ┆ ---        │
+│ str     ┆ str        │
+╞═════════╪════════════╡
+│ S001    ┆ 2014-01-02 │
+│ S002    ┆ 2014-01-05 │
+└─────────┴────────────┘
+""")
+        dm = adsl_df.select("USUBJID")
+        pinned = dm.adam.adsl.pin("EX", ex).first_date(
+            "TRTSDT", from_dataset=ex, date_col="EXSTDTC"
+        )
+        inline = dm.adam.adsl.first_date("TRTSDT", from_dataset=ex, date_col="EXSTDTC")
+        (node,) = [n for n in lineage_of(pinned) if n.name == "TRTSDT"]
+        assert [(d.source_domain, d.source_cols) for d in node.pin_sources] == [("EX", ["EXSTDTC"])]
+        assert lineage_of(inline)[-1].pin_sources == []
+
+    def test_merge_merge_adsl_and_pick_record_one_node_per_added_column(self, adsl_df):
+        ae_df = pl.from_repr("""\
+┌─────────┬────────┐
+│ USUBJID ┆ AETERM │
+│ ---     ┆ ---    │
+│ str     ┆ str    │
+╞═════════╪════════╡
+│ S001    ┆ HA     │
+│ S002    ┆ NA     │
+└─────────┴────────┘
+""")
+        merged = ae_df.adam.occds("ADAE").merge(adsl_df, on="USUBJID", keep=["TRTSDT", "SAFFL"])
+        via_adsl = ae_df.adam.occds("ADAE").merge_adsl(adsl_df, keep=["SAFFL"])
+        picked = adsl_df.adam.adsl.pick(
+            "LSTALVDT",
+            events=[{"when": 'pl.col("SAFFL") == "Y"', "set": {"LSTALVDT": "TRTSDT"}}],
+        )
+        assert [(n.name, n.verb) for n in lineage_of(merged)] == [
+            ("TRTSDT", "merge"),
+            ("SAFFL", "merge"),
+        ]
+        assert [(n.name, n.verb) for n in lineage_of(via_adsl)] == [("SAFFL", "merge_adsl")]
+        assert [(n.name, n.sources) for n in lineage_of(picked)] == [
+            ("LSTALVDT", ["USUBJID", "TRTSDT"])
+        ]
 
     def test_no_pin_lineage_without_pin(self):
         df = pl.from_repr("""\
