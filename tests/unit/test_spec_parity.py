@@ -30,6 +30,7 @@ from fleet.adam.namespace import AdamNamespace
 from fleet.adam.transforms import clear_transforms
 from fleet.core import spec_registry
 from fleet.core.derivation import derivation
+from fleet.core.lineage import lineage_of
 from fleet.sdtm.namespace import SDTMNamespace
 
 # ──────────────────────────────────────────────────────────────────────
@@ -1151,8 +1152,14 @@ def _run_case(tmp_path, standard: str, case: Case) -> None:
         ns = getattr(frame, standard)
         for pin_name, pin_frame in case.pins.items():
             ns = ns.pin(pin_name, pin_frame())
-        result = ns.from_spec(path).to_frame()
+        ns = ns.from_spec(path)
+        result = ns.to_frame()
         assert case.check(result) is not False, f"check failed for {case.algorithm}:\n{result}"
+        # Each verb that adds a column leaves a lineage node for it (#98).
+        targets = {t for v in case.variables for t in v.get("targets", [v["target"]])}
+        added = (targets & set(result.columns)) - set(frame.columns)
+        missing = added - {node.name for node in lineage_of(ns)}
+        assert not missing, f"{case.algorithm} records no lineage node for {sorted(missing)}"
     finally:
         if case.setup is not None:
             clear_transforms()

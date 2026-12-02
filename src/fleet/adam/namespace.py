@@ -1466,9 +1466,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
                     .to_frame()
                 )
         """
+        from fleet.core.lineage import append_verb_node
+
         from .grading._compiler import grade_dataset
         from .grading._registry import load_criteria
 
+        params = {"target": target, "system": system, "direction": direction}
+        params.update(term_var=term_var, unit_var=unit_var, signif_dig=signif_dig)
+        params.update(indicators=indicators, missing_base=missing_base)
         criteria = load_criteria(system)
         self._require_columns("atoxgr(term_var=...)", [term_var])
         df = self.to_frame()
@@ -1489,7 +1494,9 @@ class AdamNamespace(SharedADaMVerbsMixin):
             indicators=indicators,
             missing_base=missing_base,
         )
-        return self._materialise_then(graded)
+        return append_verb_node(
+            self._materialise_then(graded), target, "atoxgr", [term_var, unit_var], params
+        )
 
     # ------------------------------------------------------------------ #
     # 18. combine_grades — merge low/high toxicity grades                  #

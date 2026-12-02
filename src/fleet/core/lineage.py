@@ -482,9 +482,10 @@ def append_verb_node(
     """Record one ``VariableNode`` for a verb that bypasses ``_chain()``.
 
     Verbs that sort, join or materialise (``seq``, ``first_date``,
-    ``count_events``) call this so that ``to_spec_yaml()`` sees their
-    target: a spec-expressible call writes its block, any other call (an
-    inline ``from_dataset=`` frame) writes a TODO stub with a warning.
+    ``count_events``, ``merge``, ``merge_adsl``, ``pick``) call this so
+    that ``to_spec_yaml()`` sees their target: a spec-expressible call
+    writes its block, any other call (an inline ``from_dataset=`` frame)
+    writes a TODO stub with a warning.
 
     Args:
         ns: The namespace the verb returns.
@@ -511,6 +512,47 @@ def append_verb_node(
     )
     ns._lineage = lineage
     return ns
+
+
+def record_frame_reads(
+    ns: Any,
+    target: str,
+    verb: str,
+    frames: Any,
+    source_cols: list[str],
+    join_key: list[str],
+    relationship: str = "derivation",
+) -> None:
+    """Record a pin read for each frame of *frames* that is a pinned frame.
+
+    ``from_spec`` gives a verb the pinned frame itself (``from_dataset: EX``),
+    so the frame is found by identity.  A frame that is not pinned leaves
+    no pin record: lineage shows what was read through a pin.
+
+    Args:
+        ns: The namespace the verb returns; its target node gets the read.
+        target: The column the verb added.
+        verb: The user-facing verb name.
+        frames: One frame, a list of frames, or ``None``.
+        source_cols: Columns read from the frame.
+        join_key: Join key(s) used to align the frames.
+        relationship: ``"derivation"`` or ``"carry_forward"``.
+    """
+    pinned: dict[str, tuple[Any, list[str]]] = getattr(ns, "_pinned", {})
+    if not pinned or frames is None:
+        return
+    for frame in frames if isinstance(frames, list) else [frames]:
+        name = next((n for n, (df, _) in pinned.items() if df is frame), None)
+        if name is not None:
+            record_pin_lineage(
+                ns,
+                target_col=target,
+                verb=verb,
+                source_domain=name,
+                source_cols=list(source_cols),
+                join_key=list(join_key),
+                relationship=relationship,
+            )
 
 
 #: Row verbs whose call a define.yaml ``row_steps:`` entry can hold (ADR-0034).

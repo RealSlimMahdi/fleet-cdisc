@@ -15,11 +15,10 @@ Checked against `main` at f3506cb.
 | 3 | About 58 builtin `ValueError` / `TypeError` / `LookupError` raises stay in `core`, `adam` and `sdtm`. `except FleetError` does not catch them. | §2.2 | none |
 | 4 | Some `print()` calls stay: `.verbs()` (`core/_verb_mixin.py:1777`), the Define-XML checker, the validation engine, the rules scaffolder. | §2.2 | none |
 | 5 | Lineage takes the verb name from `inspect.stack()` when the caller does not pass it (`core/lineage.py:319`). A wrapped call can get the wrong verb name. | §4.3 | none |
-| 6 | `merge`, `merge_adsl` and `pick` record no lineage node for the columns they add. | §4.3 | #98 |
-| 7 | No inferential statistics (p-values, confidence intervals) and no graphs. | §3.2 | none |
-| 8 | Nested TLG hierarchies deeper than two levels (SOC, then PT, then grade): not checked again. | §3.1 | none |
-| 9 | The `fleet new` and `fleet init` help text does not state all differences. | §5 | #134 |
-| 10 | Upstream typing hook for Polars namespaces. | §7.1 | pola-rs/polars#27795 |
+| 6 | No inferential statistics (p-values, confidence intervals) and no graphs. | §3.2 | none |
+| 7 | Nested TLG hierarchies deeper than two levels (SOC, then PT, then grade): not checked again. | §3.1 | none |
+| 8 | The `fleet new` and `fleet init` help text does not state all differences. | §5 | #134 |
+| 9 | Upstream typing hook for Polars namespaces. | §7.1 | pola-rs/polars#27795 |
 
 > Consolidated audit of Fleet's developer experience for the statistical programmer:
 > verb API, core engine, CLI, TLG engine, YAML schemas (TLG + define.yaml), the dual
@@ -208,7 +207,7 @@ These precede any DX work because they make correct-looking output wrong.
 > YAML file a workflow. `register_template()` opens the registry. `t_relationship` is
 > AET05. AET01 is an overview. Goldens are Parquet. A builder verb that the template
 > does not use raises an error. More than one column in `columns:` is rejected on
-> purpose. Open: item 8 of "Still on the table".
+> purpose. Open: item 7 of "Still on the table".
 
 - **Listings unreachable from the fluent builder** (`template("ael01")` raises); parity tests filter to `OutputType.TABLE`, institutionalizing the gap. (`tlg/_builder.py:153`, `test_tlg_parity.py:60`)
 - **A YAML file alone cannot reproduce a table**: no template id, no method, no schema version in the YAML; `from_yaml` must be called on the *correct* spec class; no `fleet.tlg.load_spec()`, no CLI `--spec`; zero example `.yaml` TLG files in the repo. (`tlg/_specs.py:300-347`)
@@ -228,7 +227,7 @@ These precede any DX work because they make correct-looking output wrong.
 ### 3.2 Missing submission essentials
 
 > **Status: mostly done.** RTF output, pagination and decimal control exist
-> (`src/fleet/tlg/render/rtf.py`, ADR-0039, ADR-0040). Open: item 7 of "Still on the
+> (`src/fleet/tlg/render/rtf.py`, ADR-0039, ADR-0040). Open: item 6 of "Still on the
 > table".
 
 - **No RTF** — the de facto submission/QC format; PPTX shipped before RTF.
@@ -291,7 +290,7 @@ Verb knowledge currently lives in ≥6 places and four already disagree:
 > `derivations_from_source`), and spec to code too (`program_from_spec`).
 > `PipelineDAG.trace()` is recursive. `inject_lineage` warns when a runtime pin is not
 > in the declared `inputs:`. `from_spec` checks controlled terminology. Define-XML is
-> validated against the XSD (`tests/unit/test_define_xsd.py`). Open: items 5 and 6 of
+> validated against the XSD (`tests/unit/test_define_xsd.py`). Open: item 5 of
 > "Still on the table". #138 adds a round-trip test on the pilot data.
 
 - **No code→spec path** despite lineage capturing everything needed (target/verb/sources/method per variable). The natural workflow — prototype inline, freeze to spec — ends in retyping ~900 lines of YAML. Plan: `ns.to_spec_yaml(dataset="ADSL")` emitting `derivation:` blocks from `_lineage` for registry-covered verbs + `algorithm: callable` stubs for the rest; even 80% coverage removes the cliff. (~4 days after §4.1; this is also the foundation for the IDE "convert to spec" action in the tooling plan.)
@@ -307,7 +306,7 @@ Verb knowledge currently lives in ≥6 places and four already disagree:
 > `--watch` and `--version` exist. Errors go to stderr. Config discovery searches the
 > parent folders. `fleet doctor` reads `validation.engine_path` and checks
 > `CDISC_API_KEY`. `[all]` includes the PDF and PPTX extras. `cli.md` is generated from
-> the parser. Open: item 9 of "Still on the table".
+> the parser. Open: item 8 of "Still on the table".
 
 **The gap**: the CLI can scaffold everything but *execute* almost nothing. The three
 daily workflows — run a spec pipeline, validate datasets, render a TLG from spec —
@@ -353,7 +352,7 @@ all have working Python internals and no command.
 > **Status: done, with another design.** `fleet.frame()` (`src/fleet/core/frames.py`)
 > is the typed entry. The functions `fleet.sdtm(df)`, `fleet.adam(df)` and
 > `fleet.tlg(df)` were not built. The examples have no `# type: ignore`. `py.typed`
-> ships. Open: item 10 of "Still on the table".
+> ships. Open: item 9 of "Still on the table".
 
 Registration via `register_dataframe_namespace` is invisible to Pylance/Pyright/mypy —
 Fleet's own examples carry **49 `# type: ignore[attr-defined]`**. The `TYPE_CHECKING`-only
