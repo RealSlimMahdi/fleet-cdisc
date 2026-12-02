@@ -98,6 +98,35 @@ def test_time_column_join_runs_once(namespace: str) -> None:
     assert out["ASTDTM"].to_list() == [dt.datetime(2024, 3, 15, 8, 15), dt.datetime(2024, 3, 16)]
 
 
+@pytest.mark.parametrize("namespace", ["adam", "sdtm"])
+def test_time_column_join_warns_once_for_an_unreadable_date(namespace: str) -> None:
+    """#216: with time=, a bad date gives the same one warning as without time=, not none."""
+    ae = pl.from_repr("""
+┌─────────┬─────────┐
+│ ae_date ┆ ae_time │
+│ ---     ┆ ---     │
+│ str     ┆ str     │
+╞═════════╪═════════╡
+│ 2014-02 ┆ 08:30   │
+│ UNK     ┆ null    │
+└─────────┴─────────┘
+""")
+    texts = []
+    for time in (None, "ae_time"):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            out = getattr(ae, namespace).date("ASTDTM", source="ae_date", time=time).to_frame()
+        assert len(caught) == 1
+        assert out["ASTDTM"][1] is None
+        texts.append(str(caught[0].message))
+
+    expected = (
+        "date('ASTDTM'): 1 value(s) of ae_date are not ISO 8601, so ASTDTM is null for them. "
+        "Values: ['UNK']"
+    )
+    assert texts == [expected, expected]
+
+
 # ── DATE-F09 ──────────────────────────────────────────────────────────────────
 
 

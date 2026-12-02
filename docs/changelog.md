@@ -13,6 +13,16 @@ All notable changes to Fleet are documented here.
   (`.pin("DM", dm)`) or pass `predecessor=("DM", dm)`: Fleet then checks each
   column (LIN-F04, ADR-0077, #218).
 
+### Fixes
+
+- The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`
+  stay visible after a program sets the level of the `fleet` logger and then
+  resets it, as `caplog.at_level` of pytest does. Before, every INFO line was
+  lost after the reset, with no error (#224).
+- `.adam.date()` and `.sdtm.date()` to a date-time target with `time=` give
+  one warning for a date that is not ISO 8601, with the same text as without
+  `time=`. Before, the date-time was null with no message (#216).
+
 ### QC report of 9 November 2026: decisions of 29 November 2026
 
 - BDS-F03: `atoxgr` gives a warning with the count of records that have no
