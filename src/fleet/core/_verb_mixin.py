@@ -1694,6 +1694,9 @@ class SharedVerbsMixin:
         warns at ``to_frame()``, because the join then gives every pair
         of rows.  ``how="full"`` gives one key column, as SAS MERGE.
 
+        The rows keep the order of the pipeline; ``how="right"`` gives
+        the rows in the order of *dataset*.
+
         Args:
             dataset: The ``pl.DataFrame`` / ``pl.LazyFrame`` to merge in.
             on: Key column name(s) for the join.
@@ -1821,7 +1824,8 @@ class SharedVerbsMixin:
             nulls_equal=True,
             coalesce=True if how == "full" else None,
             validate=validate or "m:m",
-            maintain_order="left_right" if how in ("left", "inner", "full") else None,
+            # Rows keep the order of the pipeline; how="right" keeps the order of *dataset*.
+            maintain_order="right_left" if how == "right" else "left_right",
         )
         new = self._with_lazy(joined)
         if adds_columns:
@@ -4129,9 +4133,9 @@ class SharedVerbsMixin:
 
         # Summarise duplicate groups
         dup_groups = (
-            dup_rows.group_by(subset)
+            dup_rows.group_by(subset, maintain_order=True)
             .agg(pl.len().alias("__count"))
-            .sort("__count", descending=True)
+            .sort("__count", descending=True, maintain_order=True)
         )
         n_groups = len(dup_groups)
 

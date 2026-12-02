@@ -655,7 +655,7 @@ class SDTMNamespace(SharedVerbsMixin, PinMixin, FlagCriterionMixin, TrialDesignM
                     source="DM" if dm is not None else ref_pin.upper(),
                 )
             ref_slim = ref_slim.rename({ref_col: _ref_tmp})
-            df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True)
+            df = df.join(ref_slim, on=join_key, how="left", nulls_equal=True, maintain_order="left")
             ref_col_name = _ref_tmp
             if ref_col in df.columns:
                 frame_ref, pin_ref = pl.col(ref_col), pl.col(_ref_tmp)

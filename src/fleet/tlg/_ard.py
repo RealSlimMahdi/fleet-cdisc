@@ -771,7 +771,7 @@ def warn_arm_mismatch(
         df.select(pl.col("USUBJID"), pl.col(group_col).cast(pl.Utf8))
         .drop_nulls()
         .unique(maintain_order=True)
-        .join(adsl_arms, on=["USUBJID", group_col], how="anti")
+        .join(adsl_arms, on=["USUBJID", group_col], how="anti", maintain_order="left")
     )
     if moved.height:
         ids = moved["USUBJID"].unique(maintain_order=True)
