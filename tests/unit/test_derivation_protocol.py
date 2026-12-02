@@ -352,7 +352,7 @@ def test_lin_f03_an_undeclared_changed_column_gets_lineage():
     from fleet.core.lineage import latest_lineage_of
 
     assert [n.name for n in latest_lineage_of(ns)] == ["SAFFL", "WEIGHT"]
-    text = ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+    text = ns.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
     variables = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
     assert "predecessor" not in variables["WEIGHT"]
     assert variables["SAFFL"]["derivation"]["callable"] == safety_pop.dotted_path

@@ -3446,14 +3446,16 @@ class SharedVerbsMixin:
                 given as ``predecessor=("DM", dm)``.  A column that the
                 predecessor does not hold (one added in native Polars
                 after ``to_frame()``) gets a TODO stub.  With no pin and
-                no frame, a warning says the origins were not checked
-                (LIN-F04).  ADaM pipelines only.
+                no frame, Fleet cannot check, so the call raises
+                (LIN-F04, ADR-0077).  ADaM pipelines only.
 
         Returns:
             str: The define.yaml document.
 
         Raises:
-            VerbUsageError: When *dataset* is not a valid dataset name.
+            VerbUsageError: When *dataset* is not a valid dataset name, or
+                when *predecessor* names a dataset that is not pinned and
+                no frame is given.
 
         Examples:
             Freeze an inline DM prototype to a spec::
@@ -3466,9 +3468,10 @@ class SharedVerbsMixin:
                 yaml_text = ns.to_spec_yaml(dataset="DM", path="specs/define_dm.yaml")
                 dm = raw_df.sdtm.from_spec("specs/define_dm.yaml", dataset="DM").to_frame()
 
-            Freeze an ADSL prototype, labelling DM carry-throughs::
+            Freeze an ADSL prototype, labelling DM carry-throughs.  Give the
+            DM frame (or pin DM), so that Fleet checks each column::
 
-                adsl_ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
+                adsl_ns.to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
         """
         from fleet.core import spec_registry
         from fleet.core.lineage import latest_lineage_of, lineage_of, pin_lineage_of
@@ -3505,12 +3508,11 @@ class SharedVerbsMixin:
             elif pred_ds in pinned:
                 pred_cols = set(pinned[pred_ds][0].columns)
             else:
-                warnings.warn(
-                    f"to_spec_yaml: Predecessor origins were not checked: {pred_ds} is not "
-                    f"pinned. Pin it (.pin({pred_ds!r}, ...)) or pass "
-                    f"predecessor=({pred_ds!r}, frame), so a column that {pred_ds} does "
-                    "not hold is not written as a Predecessor.",
-                    stacklevel=2,
+                raise VerbUsageError(
+                    f"to_spec_yaml(predecessor={pred_ds!r}): {pred_ds} is not pinned, so "
+                    f"Fleet cannot check that {pred_ds} holds each column it would name "
+                    f"as a Predecessor. Pin it (.pin({pred_ds!r}, frame)) or pass "
+                    f"predecessor=({pred_ds!r}, frame)."
                 )
 
         try:
