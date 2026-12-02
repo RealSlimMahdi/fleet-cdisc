@@ -58,6 +58,16 @@ _Avoid_: TA verb, domain verb, derivation verb, convenience verb
 The test a new clinical verb must pass before it is added: if the verb were deleted, a programmer who rewrites it inline must be able to get a wrong answer, not only type more. A verb that fails the bar is not added.
 _Avoid_: criteria, guideline, policy
 
+### Lineage
+
+**Lineage**:
+The ordered records of how each variable of a frame was made: the verb, the source columns and the pin reads. A record does not change. The frame that `to_frame()` returns carries the lineage of its chain, and a new chain on that frame continues it.
+_Avoid_: history, provenance, audit trail
+
+**Chain**:
+The verbs called on one namespace, from `df.adam` or `df.sdtm` to `to_frame()`. A program has one chain or several, as a SAS program has several DATA steps.
+_Avoid_: pipeline step, step (a step is a part of a study run)
+
 ### Running a study
 
 **Study run**:

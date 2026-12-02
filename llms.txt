@@ -1810,6 +1810,7 @@ Available on `df.sdtm`; the Trial Design verbs follow in the next section. `assi
 - `pin(domain: str | None = None, df: pl.DataFrame | None = None, /, *, join_on: str | list[str] = 'USUBJID', **frames: pl.DataFrame) -> Self` — Attach one or more reference domains to this pipeline.
 - `pins() -> dict[str, dict[str, Any]]` — Inspect currently pinned domains.
 - `repin(domain: str, df: pl.DataFrame, *, join_on: str | list[str] = 'USUBJID') -> Self` — Replace an existing pin explicitly (no warning).
+- `resume(earlier: SharedVerbsMixin | pl.DataFrame) -> Self` — Continue the lineage of an earlier chain on this frame.
 - `select(columns: str | list[str] | None = None, *, spec: str | Path | None = None, dataset: str | None = None, drop_pattern: str | None = '^_') -> Self` — Select and reorder columns (lazily — nothing is materialised).
 - `seq(target: str, *, order_by: list[str] | None = None, by: list[str] | None = None, start_at: int = 1, check_uniqueness: bool = False) -> Self` — Derive the ``--SEQ`` sequence number variable.
 - `study_day(target: str, *, date_col: str, ref_col: str | None = None, ref_pin: str | None = None, ref_df: pl.DataFrame | pl.LazyFrame | None = None, dm: pl.DataFrame | pl.LazyFrame | None = None, adsl: pl.DataFrame | pl.LazyFrame | None = None) -> Self` — Derive a CDISC study day variable from a date column and reference date.
@@ -1886,6 +1887,7 @@ Every ADaM namespace has these verbs: `adam` and its sub-namespaces `adsl`, `occ
 - `pins() -> dict[str, dict[str, Any]]` — Inspect currently pinned domains.
 - `recode(target: str, *, source: str, recode_map: dict[Any, Any], default: Any = None) -> Self` — Map values in *source* to recoded values in *target*.
 - `repin(domain: str, df: pl.DataFrame, *, join_on: str | list[str] = 'USUBJID') -> Self` — Replace an existing pin explicitly (no warning).
+- `resume(earlier: SharedVerbsMixin | pl.DataFrame) -> Self` — Continue the lineage of an earlier chain on this frame.
 - `select(columns: str | list[str] | None = None, *, spec: str | Path | None = None, dataset: str | None = None, drop_pattern: str | None = '^_') -> Self` — Select and reorder columns (lazily — nothing is materialised).
 - `seq(target: str = 'ASEQ', *, order_by: str | list[str] | None = None, by: str | list[str] | None = None, start_at: int = 1, check_uniqueness: bool = False) -> Self` — Derive a 1-based sequence number within each group.
 - `source(*targets: str) -> Self` — Carry one or more source columns into the ADaM dataset.

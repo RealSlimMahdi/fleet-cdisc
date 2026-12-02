@@ -90,6 +90,7 @@ from fleet.core.joins import (
     require_columns,
     require_frames,
 )
+from fleet.core.lineage import adopt_lineage
 
 if TYPE_CHECKING:
     from fleet.adam.namespace import AdamNamespace
@@ -164,6 +165,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         self._pinned: dict[str, tuple[pl.DataFrame, list[str]]] = {}
         self._pin_lineage: list = []
         self._pending_fk_checks: list[tuple[str, str, str, str]] = []
+        adopt_lineage(self, df)  # a frame of to_frame() carries its lineage (ADR-0079)
 
     def _sub_namespace(self, cls: type[_SubNS]) -> _SubNS:
         """Hand the whole instance state over to another namespace class.
