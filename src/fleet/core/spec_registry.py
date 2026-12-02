@@ -874,9 +874,14 @@ def _attach_spec_lineage(ns: Any, var: SpecVariableBase, start: int) -> None:
     if extra:
         targets.update(extra)
     block = _spec_block(var)
-    for node in lineage[start:]:
-        if node.name in targets:
-            node.spec = dict(block)
+    # A record does not change: the nodes of this variable are replaced by copies.
+    ns._lineage = [
+        *lineage[:start],
+        *(
+            replace(node, spec=dict(block)) if node.name in targets else node
+            for node in lineage[start:]
+        ),
+    ]
 
 
 def execute_variable(ns: Any, var: SpecVariableBase) -> Any:

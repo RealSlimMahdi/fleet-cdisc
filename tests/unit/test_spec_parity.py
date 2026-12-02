@@ -90,6 +90,7 @@ _INFRASTRUCTURE: set[str] = {
     "repin",
     "pins",
     "fk_policy",
+    "resume",  # continues the lineage of an earlier chain; derives nothing
 }
 
 

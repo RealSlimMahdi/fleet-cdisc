@@ -43,9 +43,12 @@ _OUTPUT_FORMAT_EXT: dict[str, str] = {
 # ─────────────────────────────────────────────────────────── data model ── #
 
 
-@dataclass
+@dataclass(frozen=True)
 class PinDependency:
     """A cross-domain dependency recorded when a verb consumes a pinned domain.
+
+    A record does not change: to add to it, make a copy with
+    ``dataclasses.replace`` (ADR-0079).
 
     Attributes:
         target_col: Output column produced by the verb (e.g. ``"AESTDY"``).
@@ -71,9 +74,12 @@ class PinDependency:
     relationship: str = "derivation"
 
 
-@dataclass
+@dataclass(frozen=True)
 class VariableNode:
     """A single derived variable inside a dataset node.
+
+    A record does not change: a later verb adds a new record, or puts a
+    copy made with ``dataclasses.replace`` in its own lineage (ADR-0079).
 
     Captures variable-level lineage so the DAG is navigable down to the
     individual column: each entry records the verb that produced the
@@ -285,9 +291,11 @@ class PipelineDAG:
                 f"inject_lineage: no DAG node named {dataset_name!r}. Nodes: {sorted(self.nodes)}."
             )
 
-        from fleet.core.lineage import lineage_of, pin_lineage_of
+        from fleet.core.lineage import lineage_of, own_lineage, pin_lineage_of
 
         declared = list(node.inputs)
+        # The records of another dataset, carried by the frame, are not of this node.
+        namespace = own_lineage(namespace, dataset_name)
 
         # Merge intra-frame variable lineage (last write wins per target)
         for vnode in lineage_of(namespace):

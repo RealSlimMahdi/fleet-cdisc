@@ -4,6 +4,22 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Features
+
+- The lineage follows the frame (#218, LIN-F04, ADR-0079). The frame that
+  `to_frame()` returns carries the lineage of its chain, and a new `.adam`
+  or `.sdtm` chain on that frame continues it: `trail()`, `to_spec_yaml()`
+  and the define keep the method of each variable of the first chain.
+  Before, the second chain started with no lineage. A record of an earlier
+  chain does not change: `VariableNode` and `PinDependency` are frozen.
+- New verb `resume(earlier)`: after a Polars operation that returns a new
+  frame (`filter`, `sort`, `join`, `with_columns`), it gives the lineage of
+  the earlier chain to the new chain. A column that native Polars added, or
+  changed to another type, gets a record of the verb `polars` and a TODO
+  stub in `to_spec_yaml()`.
+- `trail()` shows a `Chain` column when the chain carries the records of an
+  earlier chain.
+
 ### Fixes
 
 - The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`

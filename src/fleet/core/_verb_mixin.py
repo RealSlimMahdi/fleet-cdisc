@@ -22,6 +22,7 @@ Namespace classes set class-level constants to control default behaviour
 from __future__ import annotations
 
 import copy
+import dataclasses
 import difflib
 import importlib
 import re
@@ -797,6 +798,13 @@ class SharedVerbsMixin:
     def to_frame(self) -> DataFrame:
         """Materialise the accumulated pipeline into a Polars DataFrame.
 
+        The frame carries the lineage of the chain: a new ``.sdtm`` or
+        ``.adam`` chain of the same standard on this frame continues it,
+        so ``trail()`` and ``to_spec_yaml()`` keep the method of each
+        variable.  A Polars operation on the frame (``filter``, ``sort``,
+        ``join``, ``with_columns``) returns a new frame with no lineage:
+        start the next chain with ``.resume()`` (ADR-0079).
+
         Returns:
             DataFrame: The fully materialised result of all chained
                 verbs — a plain ``pl.DataFrame`` at runtime, typed as
@@ -843,9 +851,14 @@ class SharedVerbsMixin:
             raise DerivationError(named) from err
         except pl.exceptions.PolarsError as err:
             raise self._polars_error(err) from err
-        run_checks = getattr(self, "_run_fk_checks", None)
-        if run_checks is not None and not _is_internal_collect():
-            run_checks(df)
+        if not _is_internal_collect():
+            # The frame leaves the chain: it carries the lineage (ADR-0079).
+            from fleet.core.lineage import stamp_frame
+
+            stamp_frame(self, df)
+            run_checks = getattr(self, "_run_fk_checks", None)
+            if run_checks is not None:
+                run_checks(df)
         join_checks = getattr(self, "_pending_join_checks", [])
         # Rebind, never mutate: earlier chain copies keep their own queue.
         self._pending_join_checks = []
@@ -1001,6 +1014,100 @@ class SharedVerbsMixin:
         logger.info("%s", plan)
         return self
 
+    def resume(self, earlier: SharedVerbsMixin | pl.DataFrame) -> Self:
+        """Continue the lineage of an earlier chain on this frame.
+
+        The lineage follows the frame that ``to_frame()`` returns: a new
+        chain on that frame continues it, and this verb is not necessary.
+        A Polars operation (``filter``, ``sort``, ``join``,
+        ``with_columns``, ``select``) returns a new frame that carries no
+        lineage.  Call ``resume`` as the first verb of the chain on that
+        frame, with the earlier chain, to get the lineage back.
+
+        The records of the earlier chain stay as they are, and the records
+        of this chain come after them.  Fleet compares the columns of this
+        frame with the columns of the earlier chain: a column that is new,
+        or that has another type, gets a record of the verb ``polars``,
+        and ``to_spec_yaml()`` writes a TODO stub for it.  Fleet does not
+        compare the values: a column that native Polars changed with no
+        change of type keeps its earlier record.  A change of the rows in
+        native Polars (``filter``, ``join``) is not recorded: the define
+        replays without it, so put a record filter in the chain with
+        ``.whereclauses()``.  The pins are not carried: pin again
+        (ADR-0079).
+
+        Args:
+            earlier: The earlier chain (the namespace before
+                ``to_frame()``), or the frame that its ``to_frame()``
+                returned.
+
+        Returns:
+            Self: A namespace that starts with the lineage of *earlier*.
+
+        Raises:
+            VerbUsageError: When *earlier* carries no lineage or is of the
+                other standard, when ``resume`` is not the first verb of
+                the chain, or when the frame already carries another
+                lineage.
+
+        Examples:
+            Keep the method of BMIBL across a native Polars step::
+
+                base = dm.adam.derivation("BMIBL", expression=bmi)
+                adsl = base.to_frame().with_columns(CUSTFL=pl.lit("Y"))
+                spec = (
+                    adsl.adam
+                    .resume(base)
+                    .derivation("BMIGR1", expression=bmi_group)
+                    .to_spec_yaml(dataset="ADSL", predecessor=("DM", dm))
+                )
+        """
+        from fleet.core.lineage import carry_lineage, frame_lineage_of, snapshot_lineage
+
+        if isinstance(earlier, pl.DataFrame):
+            lineage = frame_lineage_of(earlier)
+            if lineage is None:
+                raise VerbUsageError(
+                    "resume(): this frame carries no lineage. Only the frame that "
+                    "to_frame() returned carries it: a Polars operation (filter, sort, "
+                    "join, with_columns) returns a new frame without it. Give the "
+                    "earlier chain: base = df.adam...; frame = base.to_frame(); then "
+                    "frame.filter(...).adam.resume(base)."
+                )
+        elif isinstance(earlier, SharedVerbsMixin):
+            lineage = snapshot_lineage(earlier)
+        else:
+            raise VerbUsageError(
+                "resume(): give the earlier chain or the frame that its to_frame() "
+                f"returned, not {type(earlier).__name__}."
+            )
+        if lineage.standard != self._VALIDATE_STANDARD:
+            names = {"sdtm": "SDTM", "adam": "ADaM"}
+            raise VerbUsageError(
+                f"resume(): the earlier chain is {names[lineage.standard]} and this chain "
+                f"is {names[self._VALIDATE_STANDARD]}. A chain of another standard starts "
+                "a new dataset: name the earlier dataset as its predecessor."
+            )
+        if self._lazy is not getattr(self, "_root_lazy", None):
+            raise VerbUsageError(
+                "resume() is the first verb of a chain: call it before a verb that "
+                "derives a column or changes the rows."
+            )
+        carried = getattr(self, "_carried", None)
+        if carried is not None:
+            if len(carried.nodes) == len(lineage.nodes) and all(
+                mine is theirs for mine, theirs in zip(carried.nodes, lineage.nodes, strict=True)
+            ):
+                return self  # the frame of to_frame(): the lineage is here already
+            raise VerbUsageError(
+                "resume(): this chain has the lineage of an earlier chain already, from "
+                "the frame that to_frame() returned or from an earlier resume(). Another "
+                "lineage cannot replace it."
+            )
+        new = copy.copy(self)
+        carry_lineage(new, lineage)
+        return new
+
     def trail(self) -> Self:
         """Log a table of each derived variable's origin in the pipeline.
 
@@ -1015,7 +1122,11 @@ class SharedVerbsMixin:
 
         Only *derived* variables appear; columns that pass through untouched
         from the source frame are not listed. When a variable is derived more
-        than once, each derivation is shown in pipeline order. Variables with
+        than once, each derivation is shown in pipeline order. When the frame
+        came from an earlier chain, the records of that chain come first and
+        a ``Chain`` column gives the number of the chain of each record
+        (ADR-0079). A pin read that no record holds (``join_adsl``) is listed
+        after the records, with the number of its chain. Variables with
         no source column (e.g. hardcoded constants) are marked ``(literal)``;
         a frame ``@derivation`` with no ``sources=`` is marked
         ``(not declared)``, because Fleet cannot know what it read.
@@ -1037,13 +1148,16 @@ class SharedVerbsMixin:
                     .to_frame()
                 )
         """
-        from fleet.core.lineage import lineage_of, pin_lineage_of
+        from fleet.core.lineage import chain_numbers, lineage_of, pin_lineage_of
 
         fleet_log.ensure_default_handler()
         nodes = lineage_of(self)
-        # A pin read that made no lineage node (join_adsl) still gets its own row.
-        named = {node.name for node in nodes}
-        nodeless = [dep for dep in pin_lineage_of(self) if dep.target_col not in named]
+        # A pin read that no lineage node holds (join_adsl) still gets its own row.
+        held = {id(dep) for node in nodes for dep in node.pin_sources}
+        pin_reads = pin_lineage_of(self)
+        nodeless = [i for i, dep in enumerate(pin_reads) if id(dep) not in held]
+        # The records of an earlier chain come first, with the number of their chain.
+        numbers = chain_numbers(self)
         if not nodes and not nodeless:
             logger.info("Variable trail: (empty — no derivations recorded yet)")
             return self
@@ -1056,7 +1170,8 @@ class SharedVerbsMixin:
             return label
 
         entries: list[tuple[str, str, list[str], str | None]] = []
-        for node in nodes:
+        chain_of: list[int] = []  # the place of the chain of each entry in the lineage
+        for at, node in enumerate(nodes):
             # Drop bare local sources already attributed to a pinned domain.
             covered = {col for dep in node.pin_sources for col in dep.source_cols}
             local = [src for src in node.sources if src not in covered]
@@ -1064,8 +1179,13 @@ class SharedVerbsMixin:
             if not node.sources_declared and not local and not labels:
                 labels = ["(not declared)"]
             entries.append((node.name, node.verb, [*local, *labels], node.domain))
-        for dep in nodeless:
+            chain_of.append(numbers[0][at] if numbers else 0)
+        for at in nodeless:
+            dep = pin_reads[at]
             entries.append((dep.target_col, dep.verb, [_label(dep)], dep.target_domain))
+            chain_of.append(numbers[1][at] if numbers else 0)
+        # A chain that recorded nothing gets no number: the numbers have no gap.
+        shown_chain = {place: nr for nr, place in enumerate(sorted(set(chain_of)), start=1)}
         has_domain = any(entry[3] for entry in entries)
         rows: list[dict[str, object]] = []
         for i, (name, verb, origins, domain) in enumerate(entries, start=1):
@@ -1078,6 +1198,8 @@ class SharedVerbsMixin:
             }
             if has_domain:
                 row["Domain"] = domain or "—"
+            if numbers:
+                row["Chain"] = shown_chain[chain_of[i - 1]]
             rows.append(row)
 
         table = pl.DataFrame(rows)
@@ -1945,7 +2067,8 @@ class SharedVerbsMixin:
             # Registered derivations round-trip via to_spec_yaml as
             # `algorithm: derivation` blocks with their dotted path as `callable:`.
             if ns._lineage:
-                ns._lineage[-1].spec = {"algorithm": "derivation", "callable": drv.dotted_path}
+                block = {"algorithm": "derivation", "callable": drv.dotted_path}
+                ns._lineage = [*ns._lineage[:-1], dataclasses.replace(ns._lineage[-1], spec=block)]
             return ns
 
         df = self.to_frame()
@@ -3114,6 +3237,13 @@ class SharedVerbsMixin:
         with the study warns once per process (see
         :mod:`fleet.ct.study_codelists`).
 
+        A define is replayed on the frame of its input.  So on the frame
+        of an earlier chain, the lineage of that chain is continued only
+        when the chain has the dataset name of the spec (an earlier
+        ``from_spec`` of the same dataset, ``.adam("ADSL")``, ``.adsl``).
+        If not, the frame is the source of a new dataset, and the records
+        of the earlier chain are left out (ADR-0079).
+
         Args:
             spec_path: Path to the YAML specification file.
             dataset: Dataset to execute from a multi-dataset define.yaml
@@ -3203,6 +3333,12 @@ class SharedVerbsMixin:
         ns._spec_codelists = None
         ns._spec_ct_validator = None
         named_spec = spec.datasets is not None or spec.domain or spec.dataset
+        if named_spec:
+            # The frame of another dataset is the source of this one: its records
+            # are not the lineage of this dataset (ADR-0079).
+            from fleet.core.lineage import own_lineage
+
+            ns = own_lineage(ns, ds_name, named_only=True)
         if named_spec and not getattr(ns, "_domain", None):
             ns._domain = ds_name
 
@@ -3421,13 +3557,25 @@ class SharedVerbsMixin:
         hold is written as ``algorithm: TODO`` and ``from_spec`` refuses
         it until it is edited.
 
+        A chain on the frame of an earlier chain writes the variables of
+        the earlier chain too: the lineage follows the frame (ADR-0079).
+        The file then replays on the frame of the first chain.  A column
+        that native Polars added or changed between two chains gets a
+        TODO stub.  The records of another dataset are not written: those
+        of the frame given or pinned as ``predecessor=``, and those up to
+        the last earlier chain that has another dataset name than
+        *dataset*.  A method of an earlier chain for a column that the
+        predecessor holds too gives a warning: Fleet could not tie the
+        predecessor frame to that chain.
+
         The output validates against Fleet's define-spec JSON schema;
         study-level fields are placeholders to review before use.
 
         Args:
             dataset: Dataset name for the emitted spec.  Defaults to the
                 pipeline's domain context (set by ``assign("DOMAIN",
-                ...)``) or ``"DATASET"``.
+                ...)``), then to the dataset name of an earlier chain on
+                the same frame, then to ``"DATASET"``.
             path: Optional file path — when given, the YAML is also
                 written there (parent directories are created).
             predecessor: Name of the upstream dataset this ADaM pipeline
@@ -3444,8 +3592,9 @@ class SharedVerbsMixin:
                 Fleet checks that the predecessor holds each column: it
                 reads the columns of the pin of that name, or of the frame
                 given as ``predecessor=("DM", dm)``.  A column that the
-                predecessor does not hold (one added in native Polars
-                after ``to_frame()``) gets a TODO stub.  With no pin and
+                predecessor does not hold and that no chain derived (one
+                added in native Polars after ``to_frame()``) gets a TODO
+                stub that names ``.resume()``.  With no pin and
                 no frame, a warning says the origins were not checked
                 (LIN-F04).  ADaM pipelines only.
 
@@ -3471,11 +3620,21 @@ class SharedVerbsMixin:
                 adsl_ns.to_spec_yaml(dataset="ADSL", predecessor="DM")
         """
         from fleet.core import spec_registry
-        from fleet.core.lineage import latest_lineage_of, lineage_of, pin_lineage_of
+        from fleet.core.lineage import (
+            NATIVE_VERB,
+            dataset_name,
+            latest_lineage_of,
+            lineage_of,
+            own_lineage,
+            pin_lineage_of,
+            root_columns,
+        )
         from fleet.validation.run_setup import DEFAULT_IG_VERSIONS
 
         standard = self._VALIDATE_STANDARD
-        ds_name = (dataset or getattr(self, "_domain", None) or "DATASET").upper()
+        # A chain with no name of its own continues the dataset of an earlier chain.
+        known_name = dataset or dataset_name(self)
+        ds_name = (known_name or "DATASET").upper()
         if not re.match(r"^[A-Z_][A-Z0-9_]{0,7}$", ds_name):
             raise VerbUsageError(
                 f"to_spec_yaml(): dataset {dataset!r} is not a valid dataset name "
@@ -3517,21 +3676,26 @@ class SharedVerbsMixin:
             schema = self._lazy.collect_schema()
         except _MISSING_COLUMN_ERRORS as err:
             raise self._enrich_collect_error(err) from err
-        derived = {n.name: n for n in latest_lineage_of(self)}
+        # The lineage follows the frame, so a chain on the frame of another dataset
+        # starts with the records of that dataset: they are not written (ADR-0079).
+        pred_held = pred_frame
+        if pred_held is None and pred_ds:
+            pred_held = getattr(self, "_pinned", {}).get(pred_ds, (None,))[0]
+        own = own_lineage(self, known_name, pred_held)
+        derived = {n.name: n for n in latest_lineage_of(own)}
         name_pattern = re.compile(r"^[A-Z_][A-Z0-9_]{0,7}$")
-        # The columns at the start of the chain: only they can be a carry-through
+        # The columns at the start of the first chain: only they can be a carry-through
         # or a Predecessor; a column a verb added with no lineage node is a stub.
-        root_lazy = getattr(self, "_root_lazy", None)
-        root_cols = set(root_lazy.collect_schema().names()) if root_lazy is not None else None
+        root_cols = root_columns(own)
         hazards = _spec_order_hazards(
-            lineage_of(self), root_cols or frozenset(), _row_step_reads(self)
+            lineage_of(own), root_cols or frozenset(), _row_step_reads(own)
         )
 
         # join_adsl() records a carry_forward pin read and no node: the column is
         # a Predecessor of the pinned dataset, which becomes an input (LIN-F07).
         carried = {
             dep.target_col: dep
-            for dep in pin_lineage_of(self)
+            for dep in pin_lineage_of(own)
             if dep.relationship == "carry_forward" and dep.source_cols
         }
         inputs: list[str] = []
@@ -3543,7 +3707,7 @@ class SharedVerbsMixin:
         # it declares.  Lineage holds the declared targets before the other columns
         # the function changed (ADR-0054, LIN-F02).
         first_target: dict[str, str] = {}
-        for lin_node in lineage_of(self):
+        for lin_node in lineage_of(own):
             shared = (lin_node.spec or {}).get("callable")
             if shared and derived.get(lin_node.name) is lin_node and lin_node.name not in hazards:
                 first_target.setdefault(shared, lin_node.name)
@@ -3568,6 +3732,13 @@ class SharedVerbsMixin:
                     f"TODO: column {col} was added by a verb that records no lineage "
                     "(for example merge) — replace this stub with a registered "
                     "derivation (algorithm: derivation, callable: <name>)."
+                )
+                entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
+            elif node is not None and node.verb == NATIVE_VERB:
+                comment = (
+                    f"TODO: column {col} was added or changed in native Polars between two "
+                    "chains, so Fleet has no method for it — replace this stub with a "
+                    "registered derivation (algorithm: derivation, callable: <name>)."
                 )
                 entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
             elif node is not None and col in hazards:
@@ -3644,7 +3815,11 @@ class SharedVerbsMixin:
                 entry["origin"] = "Predecessor"
                 entry["predecessor"] = f"{pred_ds}.{col}"
             elif pred_ds:
-                comment = f"TODO: {col} is not a column of {pred_ds}. Give its derivation."
+                comment = (
+                    f"TODO: {col} is not a column of {pred_ds}. Give its derivation. If an "
+                    "earlier chain derived it, a Polars step after to_frame() lost the "
+                    "lineage: start this chain with .resume(<the earlier chain>)."
+                )
                 entry["derivation"] = {"algorithm": "derivation", "callable": f"TODO_{col}"}
             entries.append((entry, comment))
 
@@ -3683,6 +3858,29 @@ class SharedVerbsMixin:
                 stacklevel=2,
             )
 
+        # A method of an earlier chain, for a column that the predecessor holds too:
+        # the earlier chain can be the predecessor itself, on a frame that Fleet
+        # cannot tie to it (a copy, a file that was read again; ADR-0079).
+        earlier = getattr(own, "_carried", None)
+        if earlier is not None and pred_cols is not None:
+            carried_ids = {id(n) for n in earlier.nodes}
+            unsure = [
+                entry["name"]
+                for entry, _ in entries
+                if "derivation" in entry
+                and "predecessor" not in entry
+                and entry["name"] in pred_cols
+                and id(derived.get(entry["name"])) in carried_ids
+            ]
+            if unsure:
+                warnings.warn(
+                    f"to_spec_yaml: {', '.join(unsure)} got the method of an earlier chain, "
+                    f"and {pred_ds} holds the same column(s). If the earlier chain built "
+                    f"{pred_ds}, give the frame that its to_frame() returned as "
+                    f"predecessor=({pred_ds!r}, frame): Fleet then writes origin: Predecessor.",
+                    stacklevel=2,
+                )
+
         stubs = [entry["name"] for entry, comment in entries if comment]
         if stubs:
             warnings.warn(
@@ -3695,7 +3893,7 @@ class SharedVerbsMixin:
 
         var_names = [e["name"] for e, _ in entries]
         keys = [k for k in ("STUDYID", "USUBJID") if k in var_names] or var_names[:1]
-        row_steps = _freeze_row_steps(self, var_names)
+        row_steps = _freeze_row_steps(own, var_names)
         todo_steps = [st["verb"] for st in row_steps if st["algorithm"] == "TODO"]
         if todo_steps:
             warnings.warn(

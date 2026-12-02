@@ -198,12 +198,12 @@ uv run python -c "import fleet; print(fleet.__version__)"
 
 <!-- AUTO:NAMESPACES:BEGIN -->
 
-Importing `fleet` registers chainable namespaces on **every** Polars DataFrame. Every ADaM namespace has these **shared verbs**: `assign`, `case_when`, `compare`, `count_events`, `criterion`, `date`, `derivation`, `duration`, `explain`, `first_date`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `inspect`, `join_adsl`, `keep`, `last_date`, `merge`, `merge_adsl`, `nodup`, `pick`, `pin`, `pins`, `recode`, `repin`, `select`, `seq`, `source`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `whereclauses`, `write_parquet`. Each block below lists the verbs that only that namespace has. Call `.verbs()` on a namespace for the live list with summaries.
+Importing `fleet` registers chainable namespaces on **every** Polars DataFrame. Every ADaM namespace has these **shared verbs**: `assign`, `case_when`, `compare`, `count_events`, `criterion`, `date`, `derivation`, `duration`, `explain`, `first_date`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `inspect`, `join_adsl`, `keep`, `last_date`, `merge`, `merge_adsl`, `nodup`, `pick`, `pin`, `pins`, `recode`, `repin`, `resume`, `select`, `seq`, `source`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `whereclauses`, `write_parquet`. Each block below lists the verbs that only that namespace has. Call `.verbs()` on a namespace for the live list with summaries.
 
 <details>
 <summary><b><code>df.sdtm</code></b> — SDTM domains</summary>
 
-`ae_aerel` · `assign` · `baseline_flag` · `case_when` · `compare` · `condition_add` · `criterion` · `date` · `derivation` · `duration` · `explain` · `export_supp` · `fk_policy` · `flag` · `flag_exists` · `flag_extreme` · `flag_first` · `flag_last` · `flag_relative` · `from_spec` · `group_by` · `inspect` · `keep` · `merge` · `multiple_responses` · `nodup` · `notsubmitted` · `nsv` · `pin` · `pins` · `repin` · `select` · `seq` · `study_day` · `to_dataset_json` · `to_frame` · `to_spec_yaml` · `trail` · `validate` · `write_parquet`
+`ae_aerel` · `assign` · `baseline_flag` · `case_when` · `compare` · `condition_add` · `criterion` · `date` · `derivation` · `duration` · `explain` · `export_supp` · `fk_policy` · `flag` · `flag_exists` · `flag_extreme` · `flag_first` · `flag_last` · `flag_relative` · `from_spec` · `group_by` · `inspect` · `keep` · `merge` · `multiple_responses` · `nodup` · `notsubmitted` · `nsv` · `pin` · `pins` · `repin` · `resume` · `select` · `seq` · `study_day` · `to_dataset_json` · `to_frame` · `to_spec_yaml` · `trail` · `validate` · `write_parquet`
 
 </details>
 

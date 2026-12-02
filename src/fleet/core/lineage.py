@@ -17,6 +17,12 @@ order (``trail()`` shows both).  Consumers that need the current state
 of the frame (``to_spec_yaml()``, ``PipelineDAG.inject_lineage``) apply
 last-write-wins via :func:`latest_lineage_of`.
 
+The lineage follows the frame (ADR-0079): ``to_frame()`` gives the frame it
+returns a :class:`FrameLineage`, and a new chain of the same standard on
+that frame continues it (:func:`adopt_lineage`).  A Polars operation
+returns a new frame with no lineage; ``.resume()`` gives it back.  A
+record of an earlier chain is never changed or removed.
+
 Examples:
     Inspect lineage after a pipeline::
 
@@ -33,15 +39,17 @@ Examples:
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import inspect
 import sys
-from typing import TYPE_CHECKING, Any
+import weakref
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import polars as pl
 
 if TYPE_CHECKING:
-    from fleet.core.dag import VariableNode
+    from fleet.core.dag import PinDependency, VariableNode
 
 
 class _Unserialisable:
@@ -354,7 +362,12 @@ def lineage_of(namespace: Any) -> list[VariableNode]:
     The full history is returned: a target derived more than once has
     one entry per derivation, in pipeline order.  Use
     :func:`latest_lineage_of` for the deduplicated current-state view.
+    A frame that ``to_frame()`` returned gives the lineage it carries
+    (ADR-0079).
     """
+    if isinstance(namespace, pl.DataFrame):
+        held = frame_lineage_of(namespace)
+        return list(held.nodes) if held is not None else []
     return list(getattr(namespace, "_lineage", []))
 
 
@@ -421,8 +434,9 @@ def record_pin_lineage(
 
     # Also populate pin_sources on the matching VariableNode in _lineage, on a
     # copy of the node: the parent namespace and sibling branches share it.
+    # A record of an earlier chain is not a candidate: it does not change (ADR-0079).
     existing_lineage: list = list(getattr(owner, "_lineage", []))
-    for idx in range(len(existing_lineage) - 1, -1, -1):  # last-write-wins
+    for idx in range(len(existing_lineage) - 1, _carried_count(owner) - 1, -1):  # last-write-wins
         vnode = existing_lineage[idx]
         if vnode.name == target_col:
             existing_lineage[idx] = dataclasses.replace(
@@ -546,3 +560,334 @@ def record_row_step(ns: Any, verb: str, params: dict[str, Any]) -> Any:
     # to_spec_yaml() needs the place of the step, and a name can be derived twice.
     ns._row_step_at = [*getattr(ns, "_row_step_at", []), len(lineage)]
     return ns
+
+
+# ---------------------------------------------------------------------- #
+# The lineage follows the frame (ADR-0079)                                #
+# ---------------------------------------------------------------------- #
+
+#: The verb of the record for a column that native Polars added or changed
+#: between two chains.  No spec block can hold it: ``to_spec_yaml()`` writes a stub.
+NATIVE_VERB = "polars"
+
+
+class ChainEnd(NamedTuple):
+    """Where one chain ended in a lineage: each ``to_frame()`` adds one.
+
+    Attributes:
+        domain: The dataset name the chain gave itself, or ``None``.
+        nodes: The count of variable records at the end of the chain.
+        pins: The count of pin reads at the end of the chain.
+        row_steps: The count of row steps at the end of the chain.
+        schema: The columns of the frame at the end of the chain.
+    """
+
+    domain: str | None
+    nodes: int
+    pins: int
+    row_steps: int
+    schema: dict[str, pl.DataType]
+
+
+@dataclasses.dataclass(frozen=True)
+class FrameLineage:
+    """The lineage of a chain at one moment: a value that nothing changes.
+
+    ``to_frame()`` gives one to the frame it returns.  A later chain reads
+    it and adds its own records after it; the records it holds stay as they
+    are, so two chains on one frame share no later record.
+
+    Attributes:
+        standard: ``"sdtm"`` or ``"adam"``: only a chain of the same
+            standard continues the lineage.
+        nodes: The variable records, in pipeline order.
+        pin_lineage: The pin reads, in pipeline order.
+        row_steps: The row steps (ADR-0034).
+        row_step_at: The count of records before each row step.
+        codelists: The codelists that CT verbs froze.
+        root_schema: The columns at the start of the first chain.
+        chains: The end of each chain, the last one included.
+    """
+
+    standard: str
+    nodes: tuple[VariableNode, ...]
+    pin_lineage: tuple[PinDependency, ...]
+    row_steps: tuple[dict[str, Any], ...]
+    row_step_at: tuple[int, ...]
+    codelists: dict[str, dict | None]
+    root_schema: dict[str, pl.DataType]
+    chains: tuple[ChainEnd, ...]
+
+    @property
+    def schema(self) -> dict[str, pl.DataType]:
+        """The columns of the frame at this moment."""
+        return self.chains[-1].schema
+
+    @property
+    def domain(self) -> str | None:
+        """The dataset name that the last named chain gave, or ``None``."""
+        return next((end.domain for end in reversed(self.chains) if end.domain), None)
+
+
+class _FrameRegistry:
+    """The lineage of each live frame, by identity.
+
+    A Polars frame has no place for metadata, so the registry holds it
+    apart, keyed on ``id(frame)``.  A weak reference guards the entry: it
+    goes when the frame goes, and a new frame that gets the same ``id``
+    never reads the entry of a dead one.
+    """
+
+    def __init__(self) -> None:
+        self._held: dict[int, tuple[weakref.ref[pl.DataFrame], FrameLineage]] = {}
+
+    def put(self, frame: pl.DataFrame, lineage: FrameLineage) -> None:
+        key = id(frame)
+
+        def _drop(ref: weakref.ref[pl.DataFrame]) -> None:
+            held = self._held.get(key)
+            if held is not None and held[0] is ref:
+                del self._held[key]
+
+        self._held[key] = (weakref.ref(frame, _drop), lineage)
+
+    def get(self, frame: pl.DataFrame) -> FrameLineage | None:
+        held = self._held.get(id(frame))
+        return held[1] if held is not None and held[0]() is frame else None
+
+
+_FRAMES = _FrameRegistry()
+
+
+def frame_lineage_of(frame: pl.DataFrame) -> FrameLineage | None:
+    """Return the lineage that *frame* carries, or ``None``.
+
+    Only the frame object that ``to_frame()`` returned carries one.  A
+    Polars operation on it (``filter``, ``sort``, ``join``,
+    ``with_columns``) returns a new frame that carries none.
+
+    Args:
+        frame: A Polars DataFrame.
+
+    Returns:
+        FrameLineage | None: The lineage, or ``None``.
+
+    Examples:
+        Read the lineage of a collected frame::
+
+            adsl = dm.adam.assign("TRT01P", source="ARM").to_frame()
+            frame_lineage_of(adsl).nodes[0].name
+            # "TRT01P"
+            frame_lineage_of(adsl.filter(pl.col("AGE") > 65)) is None
+            # True
+    """
+    return _FRAMES.get(frame)
+
+
+def _carried_count(ns: Any) -> int:
+    """The count of records that *ns* got from an earlier chain."""
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    return len(carried.nodes) if carried is not None else 0
+
+
+def root_columns(ns: Any) -> set[str] | None:
+    """The columns at the start of the first chain of *ns*.
+
+    Only they can be a carry-through or a Predecessor in ``to_spec_yaml()``.
+    """
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    if carried is not None:
+        return set(carried.root_schema)
+    root = getattr(ns, "_root_lazy", None)
+    return set(root.collect_schema().names()) if root is not None else None
+
+
+def dataset_name(ns: Any) -> str | None:
+    """The dataset name of the chain *ns*: its own, or that of the chain it continues."""
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    return getattr(ns, "_domain", None) or (carried.domain if carried is not None else None)
+
+
+def snapshot_lineage(ns: Any, schema: Any = None) -> FrameLineage:
+    """Return the lineage of the chain *ns* as a :class:`FrameLineage`.
+
+    Args:
+        ns: A namespace instance.
+        schema: The schema of the collected frame, when the caller has it.
+
+    Returns:
+        FrameLineage: The value that ``to_frame()`` gives to its frame.
+    """
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    nodes = tuple(getattr(ns, "_lineage", ()))
+    pins = tuple(getattr(ns, "_pin_lineage", ()))
+    row_steps = tuple(getattr(ns, "_row_steps", ()))
+    end = ChainEnd(
+        domain=getattr(ns, "_domain", None),
+        nodes=len(nodes),
+        pins=len(pins),
+        row_steps=len(row_steps),
+        schema=dict(schema if schema is not None else ns._lazy.collect_schema()),
+    )
+    if carried is not None:
+        root_schema = carried.root_schema
+    else:
+        root_schema = dict(getattr(ns, "_root_lazy", ns._lazy).collect_schema())
+    return FrameLineage(
+        standard=ns._VALIDATE_STANDARD,
+        nodes=nodes,
+        pin_lineage=pins,
+        row_steps=row_steps,
+        row_step_at=tuple(getattr(ns, "_row_step_at", ())),
+        codelists=dict(getattr(ns, "_frozen_codelists", {})),
+        root_schema=root_schema,
+        chains=(*(carried.chains if carried is not None else ()), end),
+    )
+
+
+def stamp_frame(ns: Any, frame: pl.DataFrame) -> None:
+    """Give the lineage of the chain *ns* to *frame*, the frame it collected."""
+    _FRAMES.put(frame, snapshot_lineage(ns, frame.schema))
+
+
+def carry_lineage(ns: Any, lineage: FrameLineage) -> None:
+    """Start the chain *ns* with *lineage*, in place: the caller owns *ns*.
+
+    The records of *lineage* come first, unchanged.  A column of the frame
+    that *lineage* does not hold, or holds with another type, was added or
+    changed in native Polars after ``to_frame()``: it gets a record of
+    :data:`NATIVE_VERB`, so the earlier record is not read as its method.
+    Fleet compares the names and the types, not the values.  The chain
+    does not take the dataset name of *lineage*: a chain with no name of
+    its own belongs to the dataset that is named later.
+    """
+    from fleet.core.dag import VariableNode
+
+    native = [
+        VariableNode(
+            name=name,
+            verb=NATIVE_VERB,
+            sources=[],
+            method=NATIVE_VERB,
+            domain=getattr(ns, "_domain", None),
+            sources_declared=False,
+        )
+        for name, dtype in ns._lazy.collect_schema().items()
+        if lineage.schema.get(name) != dtype
+    ]
+    ns._carried = lineage
+    ns._lineage = [*lineage.nodes, *native]
+    ns._pin_lineage = list(lineage.pin_lineage)
+    ns._row_steps = list(lineage.row_steps)
+    ns._row_step_at = list(lineage.row_step_at)
+    ns._frozen_codelists = dict(lineage.codelists)
+
+
+def adopt_lineage(ns: Any, frame: Any) -> None:
+    """Continue on the chain *ns* the lineage that *frame* carries.
+
+    Each namespace calls this when a chain starts.  Only a chain of the
+    same standard continues the lineage: an ADaM chain on an SDTM frame
+    starts a new dataset, and the SDTM frame is its source.
+    """
+    if not isinstance(frame, pl.DataFrame):
+        return
+    lineage = _FRAMES.get(frame)
+    if lineage is not None and lineage.standard == ns._VALIDATE_STANDARD:
+        carry_lineage(ns, lineage)
+
+
+def chain_numbers(ns: Any) -> tuple[list[int], list[int]] | None:
+    """The chain of each record and of each pin read of *ns*, counted from 0.
+
+    ``None`` when the chain carries nothing from an earlier chain:
+    ``trail()`` then shows no chain column.
+    """
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    if carried is None or not (carried.nodes or carried.pin_lineage):
+        return None
+
+    def _chains(count: int, ends: list[int]) -> list[int]:
+        return [sum(end <= i for end in ends) for i in range(count)]
+
+    return (
+        _chains(len(getattr(ns, "_lineage", ())), [end.nodes for end in carried.chains]),
+        _chains(len(getattr(ns, "_pin_lineage", ())), [end.pins for end in carried.chains]),
+    )
+
+
+def _starts_with(ns: Any, held: FrameLineage) -> bool:
+    """Whether the lineage of *ns* starts with each record, pin read and row step of *held*."""
+    pairs = (
+        (getattr(ns, "_lineage", []), held.nodes),
+        (getattr(ns, "_pin_lineage", []), held.pin_lineage),
+        (getattr(ns, "_row_steps", []), held.row_steps),
+    )
+    return all(
+        len(theirs) <= len(mine) and all(a is b for a, b in zip(mine, theirs, strict=False))
+        for mine, theirs in pairs
+    )
+
+
+def own_lineage(
+    ns: Any, dataset: str | None, predecessor: Any = None, *, named_only: bool = False
+) -> Any:
+    """Return *ns* without the records of another dataset.
+
+    The lineage follows the frame, so a dataset built on the frame of
+    another dataset (ADTTE on ADAE) starts with the records of that
+    dataset.  They are the method of the other dataset, not of this one.
+    Fleet knows where this dataset starts in two ways, and takes the later
+    place:
+
+    * after the last carried chain that has another dataset name than
+      *dataset*.  A chain with no name belongs to this dataset, unless
+      *named_only* is true (``from_spec``: a define is replayed on the
+      frame of its input, so only a chain with the same name is continued);
+    * after the lineage of *predecessor*, when the lineage of *ns* starts
+      with it.
+
+    Args:
+        ns: A namespace instance.
+        dataset: The name of the dataset the chain builds, when known.
+        predecessor: The frame of the predecessor dataset, when known.
+        named_only: Leave out a carried chain with no dataset name too.
+
+    Returns:
+        *ns* when every record is of this dataset; if not, a copy that
+        starts after the records of the other dataset.
+    """
+    carried: FrameLineage | None = getattr(ns, "_carried", None)
+    if carried is None:
+        return ns
+    starts: list[ChainEnd] = []
+    if dataset:
+        for end in reversed(carried.chains):
+            same = end.domain is not None and end.domain.upper() == dataset.upper()
+            if not same and (named_only or end.domain is not None):
+                starts.append(end)
+                break
+    if isinstance(predecessor, pl.DataFrame):
+        held = _FRAMES.get(predecessor)
+        if held is not None and held.standard == carried.standard and _starts_with(ns, held):
+            starts.append(held.chains[-1])
+    if not starts:
+        return ns
+    # Each candidate is the end of a chain of this lineage: the later one wins.
+    start = max(starts, key=lambda end: (end.nodes, end.pins, end.row_steps))
+    new = copy.copy(ns)
+    new._carried = None
+    new._root_lazy = pl.LazyFrame(schema=start.schema)
+    new._lineage = list(getattr(ns, "_lineage", []))[start.nodes :]
+    new._pin_lineage = list(getattr(ns, "_pin_lineage", []))[start.pins :]
+    kept_at = list(getattr(ns, "_row_step_at", []))[start.row_steps :]
+    # A step with no record of this dataset before it has no anchor: the
+    # record it followed is of the other dataset.
+    new._row_steps = [
+        {**step, "after": None} if at == start.nodes else step
+        for step, at in zip(
+            list(getattr(ns, "_row_steps", []))[start.row_steps :], kept_at, strict=True
+        )
+    ]
+    new._row_step_at = [at - start.nodes for at in kept_at]
+    return new
