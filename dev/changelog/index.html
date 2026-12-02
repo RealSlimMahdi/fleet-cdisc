@@ -2041,6 +2041,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2130,7 +2141,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2191,7 +2202,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2230,7 +2241,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2291,7 +2302,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2351,7 +2362,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2412,7 +2423,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_5" class="md-nav__link">
+  <a href="#changed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2513,6 +2524,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2602,7 +2624,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2663,7 +2685,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2702,7 +2724,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2763,7 +2785,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2823,7 +2845,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2884,7 +2906,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_5" class="md-nav__link">
+  <a href="#changed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2961,6 +2983,15 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>All notable changes to Fleet are documented here.</p>
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>to_spec_yaml(predecessor="DM")</code> with DM not pinned and no frame given
+  raises <code>VerbUsageError</code>. Before, each carried column was written as
+  <code>predecessor: DM.&lt;name&gt;</code> with a warning that the origins were not checked,
+  so the define could name a variable that DM does not hold. Pin DM
+  (<code>.pin("DM", dm)</code>) or pass <code>predecessor=("DM", dm)</code>: Fleet then checks each
+  column (LIN-F04, ADR-0077, #218).</li>
+</ul>
 <h3 id="fixes">Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The diagnostics of <code>print_report()</code>, <code>.inspect()</code>, <code>.trail()</code> and <code>nodup</code>
@@ -3333,7 +3364,7 @@
 <li><code>on_treatment(missing_adt=)</code>: <code>"Y"</code> (default) gives Y to a record with no ADT and a treatment start, as admiral <code>derive_var_ontrtfl</code>; <code>"null"</code> keeps a null flag (BDS-F06, ADR-0065).</li>
 <li><code>shift(missing_value=)</code>: a missing category reads as <code>"NULL"</code> (default), as admiral <code>derive_var_shift</code>; <code>None</code> keeps a null shift (BDS-F14, ADR-0065).</li>
 </ul>
-<h4 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h4>
+<h4 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>atoxgr</code>: the CTCAE criteria follow the CTCAE text where admiral differs (ADR-0014). An abnormal BNRIND with no BASE gives a null grade for ALT, AST, ALP, GGT and blood bilirubin in CTCAE v5 and v6, with one warning that gives the count; <code>missing_base="uln"</code> grades these rows against ULN (BDS-F03). Triglycerides of exactly 150 mg/dL (1.71 mmol/L) are grade 1 in CTCAE v4, v5 and v6 (BDS-F08). GGT at exactly 2.0 x an abnormal baseline is grade 1 in CTCAE v5 (BDS-F10). admiral gives grade 0 in the three cases.</li>
 <li><code>atoxgr</code>: the indicator values (BNRIND) match without case, as the term and the unit; before, "High" was read as a normal baseline (BDS-F11, ADR-0014).</li>
@@ -3437,7 +3468,7 @@
 <li><code>optional: true</code> on a define variable with no derivation: <code>fleet run</code> may
   write the dataset without it (ADR 0053).</li>
 </ul>
-<h4 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h4>
+<h4 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>fleet run</code> and <code>run_study</code> stop when a declared variable with no
   derivation is in no input; before, the dataset was written without it and
@@ -3512,7 +3543,7 @@
 <li>c1-355: <code>df.adam.tte.param(keep_reason=[...])</code> names censor keys whose frame keeps its own CNSR and EVNTDESC before a stop (admiral <code>consider_end_dates = FALSE</code>), for example no baseline assessment.</li>
 <li>c1-355: the TTE decision trace (<code>explain=True</code>, <code>select_tte()</code>) has a <code>cnsr_from</code> column that names the rule that gave the CNSR: <code>event</code>, <code>keep_reason</code>, <code>stop_at &lt;column&gt;</code>, <code>censors key</code> or <code>retain</code>.</li>
 </ul>
-<h4 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h4>
+<h4 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h4>
 <ul>
 <li>The Define-XML <code>FormalExpression</code> and <code>VariableNode.method</code> name the public namespace class the verb runs on (<code>fleet.adam.namespace.AdamNamespace.assign(...)</code>), not a private mixin, so the text of an unchanged study does not change when Fleet moves a verb between its mixins. A dotted verb names its sub-namespace class (c1-177, c1-175).</li>
 <li><code>from_spec</code> loads a spec <code>ct: file:</code> into a validator of that spec only, also without <code>validate: true</code>; the global <code>fleet.get_validator()</code> is unchanged, and an ID the file lacks falls back to it. The CT state of one <code>from_spec</code> call no longer reaches the next one (c1-56, c1-37).</li>
@@ -3956,7 +3987,7 @@
 <li>c1-432: <code>fleet tlg export --adsl-groupby</code> names the ADSL arm column for the big N (sets <code>adsl_group_col</code>), as <code>fleet tlg run</code> does.</li>
 <li>c1-432: <code>adsl.tlg.dm.check(groupby=...)</code> and <code>adsl.tlg.ds.check(groupby=...)</code>; <code>TLGSpec.check()</code> takes <code>group_col=</code>. Without it the check reads the arm that the table takes.</li>
 </ul>
-<h4 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h4>
+<h4 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong><code>flag(criteria="first"/"last")</code> is faster with many small groups</strong> (#207). The verb sorts the frame once in place of an ordered window per group. The flags do not change. On the sparse benchmark input (1M AE rows, about 1 record per USUBJID and AETERM) the verb takes 0.2 s in place of 1.2 s, and the ADAE pipeline 0.9 s in place of 2.1 s. With 40 records per subject it takes about the same time. <code>flag_all=True</code> keeps the window.</li>
 <li><strong><code>.date(highest=)</code> follows admiral <code>highest_imputation</code></strong> (c1-67, c1-74; ADR-0021). <code>"n"</code> imputes nothing, <code>"D"</code> the day, <code>"M"</code> the month and the day: <code>highest="M"</code> now imputes <code>2021</code> to 2021-01-01 (flag M), <code>highest="D"</code> imputes <code>2021-03</code> to 2021-03-01. <code>"Y"</code> and the time levels <code>"h"</code>, <code>"m"</code>, <code>"s"</code> raise on a <code>*DT</code> target, and any <code>highest=</code> raises on a <code>*DTM</code> target, in both namespaces.</li>
@@ -4216,7 +4247,7 @@
 <li><code>qtc</code> reads RR in ms by default, as admiral <code>compute_qtc</code>: QT 400 and RR 800 give QTcF 430.89, not 43.09. New <code>rr_unit=</code> (<code>ms</code>, <code>msec</code>, <code>s</code>, <code>sec</code>). The verb stops when a value cannot be in its unit.</li>
 <li><strong>A missing sort key sorts last, as admiral</strong> (ADR-0020). In <code>flag(criteria="first"/"last")</code>, <code>flag_first</code> and <code>flag_last</code> a missing <code>order_by</code> value sorts last in each key, as <code>derive_var_extreme_flag</code>: <code>last</code> now flags an AE with no AESEVN or ASTDT, and <code>first</code> flags a record with a missing key when every record of the group misses it. Before, such records never got the flag. Give <code>where=</code> for the last non-missing record.</li>
 </ul>
-<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
+<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The verb is the algorithm</strong> (ADR-0008, #146) — a <code>derivation:</code> block is the verb call: the <code>algorithm:</code> value is the verb name (<code>assign</code>, <code>case_when</code>, <code>duration</code>, <code>derivation</code>) and the keys are its keyword arguments (<code>ct</code>, <code>ct_map</code>, <code>by</code>, <code>else</code>). The spec registry derives the YAML keys, their types, defaults and required flags from the verb signature; the hand-written <code>Param</code> tables, aliases, legacy keys and the spec-only spellings (<code>assign_ct</code>, <code>hardcode_no_ct</code>, <code>if_then_else</code>, <code>lookup</code>, <code>study_day</code>, <code>callable</code>, <code>ct_codelist</code>, <code>else_value</code>, <code>groups</code>, …) are gone. The dialect is <code>fleet_spec_version: 2</code>; a version 1 file, or an old name, fails at load with a message that names <code>fleet migrate --spec</code>.</li>
 <li><code>ct:</code> defaults to the variable's <code>codelist:</code>, so the id is written once; a <code>ct_map</code> with no codelist anywhere is a load-time error.</li>
@@ -4326,7 +4357,7 @@
 <li>Pre-executed example notebook: ADSL pipeline (CDISCPILOT01)</li>
 <li><code>llms.txt</code> for LLM-friendly documentation</li>
 </ul>
-<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
+<h3 id="changed_6">Changed<a class="headerlink" href="#changed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Polars stays below 2.0</strong>: the requirement is now <code>polars&gt;=1.41,&lt;2</code>. Polars 2.0 runs lazy queries on the streaming engine by default, which does not keep the row order of joins, and it removes the cast from a string to a date. Fleet moves to Polars 2.0 after its tests pass on it.</li>
 <li><strong>Python 3.12 to 3.14, httpx below 1.0</strong>: the requirements are now <code>requires-python = "&gt;=3.12,&lt;3.15"</code> and <code>httpx&gt;=0.27,&lt;1</code>. On Python 3.15, Polars 1.x Series methods return None, so <code>import fleet</code> now stops there with an <code>ImportError</code> that gives a working command. httpx 1.0 pre-releases change the <code>Client</code> constructor, and a <code>--pre</code> install picked them up, so <code>fleet install-engine</code> and the CDISC Library commands stopped with a <code>TypeError</code>.</li>
