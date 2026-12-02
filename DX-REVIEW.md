@@ -1,6 +1,25 @@
 # Fleet DX Review — What's Suboptimal, What's Next
 
-> **Status:** partly done. Open items are tracked in [issue #144](https://github.com/RealSlimMahdi/fleet-cdisc/issues/144) and the ideas tracker.
+> **Status (2 December 2026):** mostly done. The table below lists all the work that is
+> still open. Each section starts with a status line. The text under it is the original
+> review, kept as history: do not read its findings as open.
+
+## Still on the table
+
+Checked against `main` at f3506cb.
+
+| # | Item | Section | Tracked in |
+|---|------|---------|------------|
+| 1 | Register the sub-namespace verbs for the spec path, then extend the parity test and the coverage matrix to them. | §4.1 | #90, then #89 |
+| 2 | About 26 `collect()` calls stay in the verb layer (for example `study_day`, `duration`, `pick`). GUIDE "What is lazy, and what checkpoints" documents them. | §2.3 | none |
+| 3 | About 58 builtin `ValueError` / `TypeError` / `LookupError` raises stay in `core`, `adam` and `sdtm`. `except FleetError` does not catch them. | §2.2 | none |
+| 4 | Some `print()` calls stay: `.verbs()` (`core/_verb_mixin.py:1777`), the Define-XML checker, the validation engine, the rules scaffolder. | §2.2 | none |
+| 5 | Lineage takes the verb name from `inspect.stack()` when the caller does not pass it (`core/lineage.py:319`). A wrapped call can get the wrong verb name. | §4.3 | none |
+| 6 | `merge`, `merge_adsl` and `pick` record no lineage node for the columns they add. | §4.3 | #98 |
+| 7 | No inferential statistics (p-values, confidence intervals) and no graphs. | §3.2 | none |
+| 8 | Nested TLG hierarchies deeper than two levels (SOC, then PT, then grade): not checked again. | §3.1 | none |
+| 9 | The `fleet new` and `fleet init` help text does not state all differences. | §5 | #134 |
+| 10 | Upstream typing hook for Polars namespaces. | §7.1 | pola-rs/polars#27795 |
 
 > Consolidated audit of Fleet's developer experience for the statistical programmer:
 > verb API, core engine, CLI, TLG engine, YAML schemas (TLG + define.yaml), the dual
@@ -13,6 +32,10 @@
 ---
 
 ## 0. Executive summary
+
+> **Status:** history. The five root causes are fixed, except the items in
+> "Still on the table". The PHUSE note below is also history: check a claim against
+> the code before you cite it.
 
 Fleet's compute core is genuinely strong: honest denominator semantics in the ARD
 engine, immutable builder chains, a real golden-test backbone, exemplary error
@@ -48,6 +71,27 @@ readiness → P4 interactive explorer + round-trip → P5 LSP/MCP/IDE tooling.**
 
 ## 1. Correctness first — silent-wrong-answer bugs (P0)
 
+> **Status: all 15 fixed** (audit of #162, 29 November 2026). `tests/unit/test_dx_correctness.py`
+> covers C2, C3, C4, C5, C10, C11 and C12.
+>
+> | # | Fix on `main` |
+> |---|---------------|
+> | C1 | `summarize_ard` then `ard_to_table_model` gives one row for each statistic. |
+> | C2 | `merge(..., keep=[...])` keeps the left columns. `adam.lookup` is now `merge`. |
+> | C3 | A null AVAL or two null limits give a null ANRIND, not NORMAL. |
+> | C4 | An unknown codelist gives a `UserWarning` "copied unvalidated" (a warning, not a stop). |
+> | C5 | `TestAssignCTNoDecode` passes. |
+> | C6 | A key typo in `define.yaml` gives `SpecError ... Extra inputs are not permitted`. |
+> | C7 | `from_spec` on a derived column gives `SpecError ... would overwrite`. |
+> | C8 | The ARD `stat` keeps full precision. Only `stat_fmt` is rounded. |
+> | C9 | `tlg export` has `--groupby`, and `_detect_groupby` checks the data frame. |
+> | C10 | A duplicate ABLFL gives `DerivationError`. |
+> | C11 | `duration(out='iso8601')` on a `*DY` target raises `DerivationError`. |
+> | C12 | `pick()` with `orderby` raises, with "did you mean 'order_by'?". |
+> | C13 | `examples/cdiscpilot01_spec_driven.py` calls `raise_on_errors()`. |
+> | C14 | An unknown algorithm gives `SpecError ... Did you mean 'assign'?`. |
+> | C15 | `MethodOID` is on `ItemRef` only. `ValueListDef` and `WhereClauseDef` are built. |
+
 These precede any DX work because they make correct-looking output wrong.
 
 | # | Bug | Evidence |
@@ -79,6 +123,10 @@ These precede any DX work because they make correct-looking output wrong.
 
 ### 2.1 Naming chaos (one breaking-change budget, spend it before 1.0)
 
+> **Status: done.** The canonical verbs `assign`, `case_when` and `merge` and the `by=`
+> keyword replace the old spellings. `fleet migrate` (`src/fleet/tools/migrate.py`)
+> rewrites old code. ADR-0008 makes the verb name the spec algorithm name.
+
 - **Three names for "input column"**: `assign_no_ct(source=)`, `adam.source(from_col=)`, `adam.rename(source=)` — the last two are the *same implementation*. (`sdtm/namespace.py:80`, `adam/_mixins.py:799,892`)
 - **Five names for "group by"**: `groups=`, `by=`, `by_vars=`, `group_cols=`, `group_by=` — the most-typed kwarg in BDS programming. Plus TLG adds `by()`/`groupby=`/`group_col=`/`columns:` for the same concept.
 - **Duplicated conditional verbs**: `if_then_else(when=)` (SDTM) vs `condderivation(conditions=)` (ADaM) — near-identical bodies maintained twice. (`sdtm/namespace.py:938`, `adam/_mixins.py:914`)
@@ -93,6 +141,12 @@ These precede any DX work because they make correct-looking output wrong.
 - Size: ~1 week + docs regeneration. Do **after** §4.1 so the spec registry names are born canonical.
 
 ### 2.2 Error experience
+
+> **Status: mostly done.** A missing column fails at the verb with "did you mean"
+> (`_validate_chain_exprs`). A `flag()` keyword typo gets a suggestion.
+> `parse_expression("AVAL * 2")` gives `pl.col("AVAL") * 2`. `validate(on_fail=...)`
+> exists. The `fleet` logger exists, and `nodup` gives its report through
+> `last_nodup_report`. Open: items 3 and 4 of "Still on the table".
 
 - **Column typos surface only at `to_frame()`** as raw polars errors with zero verb attribution — in a 30-verb chain nothing says which verb/variable broke. Fleet already has the lineage to say `assign_no_ct('USUBJID', source='patient_numbr') at step 3: column not found; did you mean 'patient_number'?`. **[verified live]** (`core/_verb_mixin.py:84-91`)
 - `flag(criteria="frist")` falls through to expression parsing → blames a nonexistent *column* when the user typo'd a *keyword*; no did-you-mean anywhere in `src/fleet` (grep-verified). (`adam/_mixins.py:221-286`)
@@ -110,6 +164,12 @@ These precede any DX work because they make correct-looking output wrong.
 
 ### 2.3 Laziness & performance
 
+> **Status: mostly done.** The SDTM and ADaM namespaces work on a LazyFrame. The foreign
+> key check runs once, in `to_frame()` (`_run_fk_checks`). `_flag_ranked` uses window
+> expressions, and `_flag_temporal_exists` uses one join, not a scan for each row. No
+> `map_elements` is left. Pins carry over to the sub-namespaces. GUIDE documents the
+> checkpoints. Open: item 2 of "Still on the table".
+
 - **The "nothing executes until `.to_frame()`" claim is false for ~half the verb surface** — ~25 verbs eagerly `collect()` mid-chain (`duration`, `study_day`, `select`, `nodup`, `date` DTC+time, `merge`, `group_by`, `pick`, all `derive_*`, all sub-namespace properties, …). A DM→AE pipeline materializes 3-4×. (`core/_verb_mixin.py:521,683,936,1068`, …)
 - **No LazyFrame namespace** — `pl.scan_parquet(...).sdtm` doesn't exist, so predicate pushdown is impossible for exactly the users (large LB/PC) who need it.
 - **Pinning makes every assign quadratic-ish**: `_auto_fk_check` collects the whole accumulated pipeline on each assign verb when a pin exists. (`core/_pin_mixin.py:268`)
@@ -126,6 +186,12 @@ These precede any DX work because they make correct-looking output wrong.
 
 ### 2.4 Ergonomics & discoverability
 
+> **Status: done.** `source()` takes many columns. `.verbs()` lists the verbs of a
+> namespace. One shared `from_spec` replaces the two dispatchers (ADR-0008). Some
+> enum-like parameters use `Literal`, for example `duration(out=)`. `flag(criteria=)`
+> stays `str`, because it also takes an expression. `flag()` stays one verb, but a typo
+> in its keyword gets a suggestion.
+
 - Carry-through needs one `.source()` line per column — 13 consecutive calls in the flagship example. Fix: variadic `source("STUDYID", "USUBJID", …)` or `keep([...])`.
 - `flag()` is a 15-parameter god-verb, stringly-dispatched, irrelevant params silently ignored. Fix: validate the parameters injected in the function depending on the intent (what the user tries to derive), or more elegant equivalent.
 - **No programmatic verb listing** (`dir()` returns mixin internals); published verb counts contradict each other (`__init__.py` says 14/16/6/5, GUIDE says 14/22/8/5). Fix: per-class verb registry powering `df.sdtm.verbs()` and doc generation — reuse the TLG registry pattern.
@@ -137,6 +203,12 @@ These precede any DX work because they make correct-looking output wrong.
 ## 3. TLG engine
 
 ### 3.1 Dual API is table-only, and the YAML path is not a workflow
+
+> **Status: done.** The builder reaches listings. `load_spec` and `fleet tlg run` make a
+> YAML file a workflow. `register_template()` opens the registry. `t_relationship` is
+> AET05. AET01 is an overview. Goldens are Parquet. A builder verb that the template
+> does not use raises an error. More than one column in `columns:` is rejected on
+> purpose. Open: item 8 of "Still on the table".
 
 - **Listings unreachable from the fluent builder** (`template("ael01")` raises); parity tests filter to `OutputType.TABLE`, institutionalizing the gap. (`tlg/_builder.py:153`, `test_tlg_parity.py:60`)
 - **A YAML file alone cannot reproduce a table**: no template id, no method, no schema version in the YAML; `from_yaml` must be called on the *correct* spec class; no `fleet.tlg.load_spec()`, no CLI `--spec`; zero example `.yaml` TLG files in the repo. (`tlg/_specs.py:300-347`)
@@ -154,6 +226,10 @@ These precede any DX work because they make correct-looking output wrong.
 - `df.tlg.check()` claims "all sub-namespaces", checks only AE. Root `df.tlg` exposes no `catalog()`. Docs cover 2 of 9 namespaces.
 
 ### 3.2 Missing submission essentials
+
+> **Status: mostly done.** RTF output, pagination and decimal control exist
+> (`src/fleet/tlg/render/rtf.py`, ADR-0039, ADR-0040). Open: item 7 of "Still on the
+> table".
 
 - **No RTF** — the de facto submission/QC format; PPTX shipped before RTF.
 - **No pagination anywhere**: `page_by` is documented "(future use)" and never read; no "Page X of Y", no repeated titles; PPTX puts a 300-row table on one slide.
@@ -174,6 +250,13 @@ These precede any DX work because they make correct-looking output wrong.
 
 ### 4.1 The single highest-leverage refactor: one algorithm registry
 
+> **Status: done, with another design.** ADR-0008: the verb signature is the
+> algorithm, so there is no `@spec_algorithm` decorator and no separate enum. Strict
+> spec models, the JSON schema and the parity tests come from the verbs
+> (`src/fleet/core/spec_registry.py`, `tests/unit/test_spec_parity.py`).
+> `fleet_spec_version` exists, with a spec migration tool. Open: item 1 of "Still on
+> the table".
+
 Verb knowledge currently lives in ≥6 places and four already disagree:
 
 - Docs advertise algorithms the engine rejects (`first_date`, `last_date`, `count`) — the docs' flagship TRTSDT YAML example raises `ValidationError`. **[verified live]** (`docs/concepts/define-yaml.md:52-135` vs `adam/models.py:9-41`)
@@ -193,12 +276,23 @@ Verb knowledge currently lives in ≥6 places and four already disagree:
 
 ### 4.2 Spec error context & escape hatch
 
+> **Status: done.** A spec error names the variable. The callable registry warns on
+> overwrite, and `derivations_module:` imports study code. `select(spec=...)` warns on
+> absent and dropped columns. `depends_on` is removed.
+
 - Spec errors carry **no variable/dataset/file context**: a 910-line define.yaml fails with `1 validation error for ADAMVariableSpec / algorithm / Input should be…` and raw polars `TypeError`s leak through. **[verified live]** Fix: wrap per-variable dispatch, re-raise as `SpecError(f"{path} → {dataset} → {variable}: …")`. (~1 day, huge payoff)
 - Callable registry: silent overwrite (two studies' `AGEGR1` shadow each other), import-order footgun. Fix: warn on overwrite; spec-level `derivations_module:` key that `from_spec` imports itself.
 - `select(spec=…)` silently intersects — computed columns dropped (AGEGR1 in the example), spec-declared-but-absent columns unnoticed. Fix: warn on both; golden test asserting inline vs spec-driven example outputs match on the shared variable set (today they diverge by **10 ADSL variables**). **[verified live]**
 - `depends_on` auto-flush is **dead code** (flush condition can never be true; 0 flushes measured) yet documented as a headline feature and missing from the JSON schema. Fix: delete it (sequential lazy `with_columns` already orders correctly) or fix the check against materialized columns. **[verified live]** (`adam/namespace.py:1040`)
 
 ### 4.3 Round-trip, DAG, CT
+
+> **Status: mostly done.** Code to spec exists (`to_spec_yaml`,
+> `derivations_from_source`), and spec to code too (`program_from_spec`).
+> `PipelineDAG.trace()` is recursive. `inject_lineage` warns when a runtime pin is not
+> in the declared `inputs:`. `from_spec` checks controlled terminology. Define-XML is
+> validated against the XSD (`tests/unit/test_define_xsd.py`). Open: items 5 and 6 of
+> "Still on the table". #138 adds a round-trip test on the pilot data.
 
 - **No code→spec path** despite lineage capturing everything needed (target/verb/sources/method per variable). The natural workflow — prototype inline, freeze to spec — ends in retyping ~900 lines of YAML. Plan: `ns.to_spec_yaml(dataset="ADSL")` emitting `derivation:` blocks from `_lineage` for registry-covered verbs + `algorithm: callable` stubs for the rest; even 80% coverage removes the cliff. (~4 days after §4.1; this is also the foundation for the IDE "convert to spec" action in the tooling plan.)
 - `PipelineDAG.trace()` is a stub (returns one hop dressed as a chain); DAG trusts `inputs:` declarations never reconciled with runtime pins (ADVS declares `[VS, ADSL]`, pipeline feeds `vs_raw`); lineage verb attribution via `inspect.stack()[2]` misattributes wrapped calls (spec `study_day` records as `duration`). Fixes: recursive trace; cross-check declared vs runtime edges in `inject_lineage`; pass verb name explicitly from `_chain()`.
@@ -208,6 +302,12 @@ Verb knowledge currently lives in ≥6 places and four already disagree:
 ---
 
 ## 5. CLI
+
+> **Status: done.** `fleet run`, `validate`, `check`, `new`, `tlg run`, `tlg explore`,
+> `--watch` and `--version` exist. Errors go to stderr. Config discovery searches the
+> parent folders. `fleet doctor` reads `validation.engine_path` and checks
+> `CDISC_API_KEY`. `[all]` includes the PDF and PPTX extras. `cli.md` is generated from
+> the parser. Open: item 9 of "Still on the table".
 
 **The gap**: the CLI can scaffold everything but *execute* almost nothing. The three
 daily workflows — run a spec pipeline, validate datasets, render a TLG from spec —
@@ -232,6 +332,11 @@ all have working Python internals and no command.
 
 ## 6. Docs-vs-reality drift (cheap, high-impact)
 
+> **Status: done.** GUIDE no longer teaches the chain breaks.
+> `tests/unit/test_docs_examples.py` runs the GUIDE, README, quickstart and
+> `define-yaml.md` code blocks, and checks the docstring examples. Git does not track
+> `__pycache__`.
+
 - GUIDE teaches `.to_frame()` chain breaks for derived-column dependencies and calls it "a Polars constraint" — **the unbroken chain works**; every reader learns a slower, lineage-destroying pattern. **[verified live]** (`GUIDE.md:492-514`)
 - Docstring examples that throw on copy-paste: `duration(start_date=…)` (real kwargs `start=`/`end=`), `raw_df.sdtm.flag(…)` (SDTM doesn't inherit `FlagCriterionMixin` — `hasattr(df.sdtm,"flag") → False`). **[verified live]**
 - `docs/concepts/define-yaml.md` flagship example unexecutable (§4.1); fabricated error message in CT docs (§1-C6).
@@ -244,6 +349,11 @@ all have working Python internals and no command.
 ## 7. Typing / IDE story
 
 ### 7.1 The entry-point cliff (polars #27795)
+
+> **Status: done, with another design.** `fleet.frame()` (`src/fleet/core/frames.py`)
+> is the typed entry. The functions `fleet.sdtm(df)`, `fleet.adam(df)` and
+> `fleet.tlg(df)` were not built. The examples have no `# type: ignore`. `py.typed`
+> ships. Open: item 10 of "Still on the table".
 
 Registration via `register_dataframe_namespace` is invisible to Pylance/Pyright/mypy —
 Fleet's own examples carry **49 `# type: ignore[attr-defined]`**. The `TYPE_CHECKING`-only
@@ -266,6 +376,10 @@ shouldn't wait.
 
 ### 7.2 LSP / MCP / VS Code (from `plan-fleetIdeTooling.prompt.md`)
 
+> **Status: done.** `fleet mcp --stdio` and `fleet lsp --stdio` exist
+> (`src/fleet/mcp_server.py`, `src/fleet/lsp_server.py`). The VS Code client is in
+> `RealSlimMahdi/fleet-vscode`.
+
 The plan is sound and its core principle (discover Fleet's surface dynamically, never
 hardcode) is exactly right — but it **depends on the registries existing**: the LSP's
 algorithm autocomplete needs §4.1's generated schema/discriminated unions; the "convert
@@ -282,6 +396,11 @@ need §4.3's DAG fixes. Sequence it after P1/P2:
 ---
 
 ## 8. Interactive vs batch TLG — solving the teal drift problem
+
+> **Status: done.** The `interactive:` block, the variant engine, `fleet tlg explore`
+> and the builder `.interactive()` exist. The drift test is
+> `tests/unit/test_tlg_explorer.py::TestAntiDriftGolden`. `fleet tlg serve` was not
+> built.
 
 ### Why teal drifts
 
@@ -370,6 +489,9 @@ explorer size for listings (per-listing variant cap).
 ---
 
 ## 9. Roadmap — natural next steps in order
+
+> **Status:** history. Phases P0 to P5 are done, except the items in "Still on the
+> table".
 
 | Phase | Theme | Contents | Why this order |
 |---|---|---|---|
