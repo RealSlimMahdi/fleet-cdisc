@@ -1192,6 +1192,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Complex Multi-Dataset Derivations (Escaping the Pipeline)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-lineage-across-two-chains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The lineage across two chains
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2465,6 +2482,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Complex Multi-Dataset Derivations (Escaping the Pipeline)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-lineage-across-two-chains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The lineage across two chains
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2827,36 +2861,96 @@ as in ADaM — both dispatch through the shared core registry.</p>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># 1. Start by compiling your base ADSL dataset to a Polars DataFrame</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># (Assuming you already have adsl base and adverse events dataframes)</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">base_adsl</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="n">adsl_pipeline</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">)</span>  <span class="c1"># or dm.adam.from_spec("define.yaml", dataset="ADSL").to_frame()</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># 2. Compute complex custom logic using pure Polars (e.g. tracking a multi-step clinical event pattern)</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="c1"># Here we find patients who had a Severe AE specifically after taking a certain concomitant medication.</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">complex_events</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="n">base_adsl</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="s2">"TRTSDT"</span><span class="p">])</span>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ae_df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AESEV"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"SEVERE"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"inner"</span><span class="p">)</span>
-</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cm_df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CMINDC"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"NAUSEA"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="o">.</span><span class="n">group_by</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">)</span>
-</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="o">.</span><span class="n">agg</span><span class="p">(</span>
-</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>        <span class="p">[</span>
-</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>            <span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AESTDTC"</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CMSTDTC"</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
-</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>            <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"Y"</span><span class="p">))</span>
-</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>            <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"N"</span><span class="p">))</span>
-</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>            <span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"CUSTFL"</span><span class="p">)</span>
-</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>        <span class="p">]</span>
-</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>    <span class="p">)</span>
-</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a><span class="p">)</span>
-</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>
-</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a><span class="c1"># 3. Merge the result natively using Polars</span>
-</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a><span class="n">merged_adsl</span> <span class="o">=</span> <span class="n">base_adsl</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">complex_events</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
-</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>
-</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="c1"># 4. Jump back into Fleet if you need to finalize any remaining standard derivations or metadata</span>
-</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="n">final_adsl</span> <span class="o">=</span> <span class="n">merged_adsl</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">adsl</span><span class="o">.</span><span class="n">derivation</span><span class="p">(</span>
-</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>    <span class="s2">"CUSTFL"</span><span class="p">,</span> <span class="n">expression</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CUSTFL"</span><span class="p">)</span><span class="o">.</span><span class="n">fill_null</span><span class="p">(</span><span class="s2">"N"</span><span class="p">)</span>
-</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># adsl_pipeline is the chain, for example dm.adam.from_spec("define.yaml", dataset="ADSL")</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">base_adsl</span> <span class="o">=</span> <span class="n">adsl_pipeline</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="c1"># 2. Compute complex custom logic using pure Polars (e.g. tracking a multi-step clinical event pattern)</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># Here we find patients who had a Severe AE specifically after taking a certain concomitant medication.</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">complex_events</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="n">base_adsl</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="s2">"TRTSDT"</span><span class="p">])</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ae_df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AESEV"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"SEVERE"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"inner"</span><span class="p">)</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cm_df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CMINDC"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"NAUSEA"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="o">.</span><span class="n">group_by</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">)</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="o">.</span><span class="n">agg</span><span class="p">(</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>        <span class="p">[</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>            <span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AESTDTC"</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CMSTDTC"</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>            <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"Y"</span><span class="p">))</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>            <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"N"</span><span class="p">))</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>            <span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"CUSTFL"</span><span class="p">)</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>        <span class="p">]</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>    <span class="p">)</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="p">)</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a><span class="c1"># 3. Merge the result natively using Polars</span>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a><span class="n">merged_adsl</span> <span class="o">=</span> <span class="n">base_adsl</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">complex_events</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a><span class="c1"># 4. Jump back into Fleet if you need to finalize any remaining standard derivations or metadata.</span>
+</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="c1"># The join made a new frame, so .resume() gives the lineage of the first chain to this one.</span>
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="n">final_adsl</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>    <span class="n">merged_adsl</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">adsl</span><span class="o">.</span><span class="n">resume</span><span class="p">(</span><span class="n">adsl_pipeline</span><span class="p">)</span>
+</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>    <span class="o">.</span><span class="n">derivation</span><span class="p">(</span><span class="s2">"CUSTFL"</span><span class="p">,</span> <span class="n">expression</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"CUSTFL"</span><span class="p">)</span><span class="o">.</span><span class="n">fill_null</span><span class="p">(</span><span class="s2">"N"</span><span class="p">))</span>
+</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>This pattern ensures you are never bottlenecked by the package API: if you can write it in Polars, you can execute it in Fleet.</p>
+<h4 id="the-lineage-across-two-chains">The lineage across two chains<a class="headerlink" href="#the-lineage-across-two-chains" title="Permanent link">&para;</a></h4>
+<p>The frame that <code>to_frame()</code> returns carries the lineage of its chain. A new
+chain on that same frame continues it, with no special verb. Polars has no
+place for metadata on a frame, so an operation that returns a new frame loses
+the lineage (ADR-0079):</p>
+<table>
+<thead>
+<tr>
+<th>Operation after <code>to_frame()</code></th>
+<th>Lineage</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None: a new chain on the same frame</td>
+<td>Kept</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>filter</code>, <code>sort</code>, <code>unique</code>, <code>head</code>, <code>clone</code></td>
+<td>Lost</td>
+<td><code>.resume(earlier)</code></td>
+</tr>
+<tr>
+<td><code>with_columns</code>, <code>select</code>, <code>drop</code>, <code>rename</code>, <code>cast</code></td>
+<td>Lost</td>
+<td><code>.resume(earlier)</code>; a new or changed column is a TODO stub</td>
+</tr>
+<tr>
+<td><code>join</code>, <code>pl.concat</code></td>
+<td>Lost</td>
+<td><code>.resume(earlier)</code>; each added column is a TODO stub</td>
+</tr>
+<tr>
+<td><code>group_by().agg()</code>, <code>pivot</code>, <code>unpivot</code></td>
+<td>Lost</td>
+<td>Do not resume: the columns have another meaning</td>
+</tr>
+<tr>
+<td>A write to a file and a read</td>
+<td>Lost</td>
+<td>The define.yaml is the durable record</td>
+</tr>
+</tbody>
+</table>
+<p><code>.resume(earlier)</code> is the first verb of the new chain. <code>earlier</code> is the
+earlier chain, or the frame that its <code>to_frame()</code> returned. The records of
+the earlier chain do not change: the new chain adds its records after them.
+Fleet compares the names and the types of the columns, not the values. A
+column that native Polars added, or changed to another type, gets a record
+of the verb <code>polars</code>, and <code>to_spec_yaml()</code> writes a TODO stub for it. A
+change of the rows in native Polars (<code>filter</code>, <code>join</code>) is not recorded: put
+a record filter in the chain with <code>.whereclauses()</code>.</p>
+<p>A dataset built on the frame of another dataset (ADTTE on ADAE) does not
+take its methods. Name the dataset of the first chain (<code>ae.adam("ADAE")</code>),
+or give its frame as <code>predecessor=("ADAE", adae)</code>: the define then writes
+each ADAE variable as <code>origin: Predecessor</code>.</p>
 <p>The escape has a limit. <code>to_frame()</code> returns a plain Polars frame, and the
 lineage stays on the old namespace. The new <code>.adam</code> namespace sees CUSTFL as
 a column of its input. When the study freezes this chain with
@@ -3085,6 +3179,18 @@ an explicit frame and defaults <code>by=</code> to <code>["USUBJID"]</code>.</p>
 </span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>└───┴──────────┴────────────────┴─────────────────────┴────────┘
 </span></code></pre></div>
 <p>Variables with no source column (e.g. hardcoded constants) are marked <code>(literal)</code>; a variable derived more than once appears once per derivation, in pipeline order. Passthrough columns that no verb touched are not listed.</p>
+<p>When the chain starts on the frame of an earlier chain, the records of the earlier chain come first, and a <code>Chain</code> column gives the number of the chain of each record:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">adsl</span> <span class="o">=</span> <span class="n">dm</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">bmi</span><span class="p">(</span><span class="s2">"BMIBL"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"WEIGHT"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="s2">"HEIGHT"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="n">adsl</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">derivation</span><span class="p">(</span><span class="s2">"BMIGR1"</span><span class="p">,</span> <span class="n">expression</span><span class="o">=</span><span class="n">bmi_group</span><span class="p">)</span><span class="o">.</span><span class="n">trail</span><span class="p">()</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>Variable trail (2 derivation(s)):
+</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>┌───┬──────────┬────────────┬────────────────┬───────┐
+</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>│ # ┆ Variable ┆ Verb       ┆ Origin         ┆ Chain │
+</span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>╞═══╪══════════╪════════════╪════════════════╪═══════╡
+</span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>│ 1 ┆ BMIBL    ┆ bmi        ┆ WEIGHT, HEIGHT ┆ 1     │
+</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>│ 2 ┆ BMIGR1   ┆ derivation ┆ BMIBL          ┆ 2     │
+</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>└───┴──────────┴────────────┴────────────────┴───────┘
+</span></code></pre></div>
 <p>All three verbs are available on <code>df.sdtm</code>, <code>df.adam</code>, and all ADaM sub-namespaces.</p>
 
 
@@ -3108,7 +3214,7 @@ an explicit frame and defaults <code>by=</code> to <code>["USUBJID"]</code>.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 23:28:20 UTC">November 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 13:38:35 UTC">December 2, 2026</span>
   </span>
 
     

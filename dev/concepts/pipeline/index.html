@@ -2347,13 +2347,25 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="s2">"CUSTOM_FLAG"</span><span class="p">,</span> <span class="n">expression</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AGE"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">80</span><span class="p">)</span><span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"Y"</span><span class="p">))</span><span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"N"</span><span class="p">))</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
 </span></code></pre></div>
-<p>The second chain starts from a plain frame, so its lineage does not know how
-the spec columns were derived. For a variable that the define must document,
-prefer a <code>callable:</code> block in the spec. When you freeze the second chain with
-<code>to_spec_yaml(predecessor=...)</code>, pin the predecessor or give its frame
-(<code>predecessor=("DM", dm)</code>), so Fleet checks that it holds each column it
-names (LIN-F04). With no pin and no frame, Fleet cannot check, and the call
-stops with a <code>VerbUsageError</code> (ADR-0077).</p>
+<p>The frame that <code>to_frame()</code> returns carries the lineage of its chain. The
+second chain starts on that frame, so it continues the lineage: <code>.trail()</code>
+shows the spec columns, then <code>CUSTOM_FLAG</code>, and <code>to_spec_yaml()</code> keeps the
+method of each one (ADR-0079).</p>
+<p>A Polars operation between the two chains (<code>sort</code>, <code>join</code>, <code>with_columns</code>,
+<code>filter</code>) returns a new frame with no lineage. Start the second chain with
+<code>.resume()</code> to get it back:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">base</span> <span class="o">=</span> <span class="n">dm</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">from_spec</span><span class="p">(</span><span class="s2">"specs/study01/adam/define.yaml"</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"ADSL"</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">sorted_adsl</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">)</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">SITEGR1</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"SITEID"</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">final_adsl</span> <span class="o">=</span> <span class="n">sorted_adsl</span><span class="o">.</span><span class="n">adam</span><span class="o">.</span><span class="n">resume</span><span class="p">(</span><span class="n">base</span><span class="p">)</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"SAFFL"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"Y"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span></code></pre></div>
+<p><code>SITEGR1</code> was added in native Polars, so <code>to_spec_yaml()</code> writes a TODO stub
+for it. A change of the rows in native Polars (<code>filter</code>) is not recorded: the
+define replays without it. Put a record filter in the chain with
+<code>.whereclauses()</code>.</p>
+<p>When you freeze the second chain with <code>to_spec_yaml(predecessor=...)</code>, pin the
+predecessor or give its frame (<code>predecessor=("DM", dm)</code>), so Fleet checks that it
+holds each column it names (LIN-F04). With no pin and no frame, Fleet cannot
+check, and the call stops with a <code>VerbUsageError</code> (ADR-0077).</p>
 <hr />
 <h2 id="how-the-pipeline-works-underneath">How the pipeline works underneath<a class="headerlink" href="#how-the-pipeline-works-underneath" title="Permanent link">&para;</a></h2>
 <p>Every Fleet namespace (<code>sdtm</code>, <code>adam</code>, <code>adsl</code>, <code>occds</code>) follows the same pattern:</p>
@@ -2362,12 +2374,12 @@ stops with a <code>VerbUsageError</code> (ADR-0077).</p>
 <li><strong>Chain</strong> verb calls — each returns a new namespace object accumulating <code>pl.Expr</code> objects</li>
 <li><strong>Materialise</strong> with <code>.to_frame()</code> — Polars runs the lazy plan</li>
 </ol>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">raw_df</span><span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"patient_id"</span><span class="p">)</span>  <span class="c1"># 1. access  # 2. chain</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"DOMAIN"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"DM"</span><span class="p">)</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"SEX"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"sex_raw"</span><span class="p">,</span> <span class="n">ct</span><span class="o">=</span><span class="n">SEX</span><span class="p">,</span> <span class="n">ct_map</span><span class="o">=</span><span class="p">{</span><span class="s2">"Male"</span><span class="p">:</span> <span class="s2">"M"</span><span class="p">,</span> <span class="s2">"Female"</span><span class="p">:</span> <span class="s2">"F"</span><span class="p">})</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>  <span class="c1"># 3. materialise</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">raw_df</span><span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"patient_id"</span><span class="p">)</span>  <span class="c1"># 1. access  # 2. chain</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"DOMAIN"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"DM"</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"SEX"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"sex_raw"</span><span class="p">,</span> <span class="n">ct</span><span class="o">=</span><span class="n">SEX</span><span class="p">,</span> <span class="n">ct_map</span><span class="o">=</span><span class="p">{</span><span class="s2">"Male"</span><span class="p">:</span> <span class="s2">"M"</span><span class="p">,</span> <span class="s2">"Female"</span><span class="p">:</span> <span class="s2">"F"</span><span class="p">})</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>  <span class="c1"># 3. materialise</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><code>assign</code> is the one canonical assignment verb (<code>source=</code> copies, <code>value=</code>
 hardcodes, <code>ct=</code>/<code>ct_map=</code> add CT). Most verbs append to one lazy plan. Some
@@ -2381,12 +2393,12 @@ and <code>.explain()</code> (print the Polars query plan). See
 <a href="../advanced/#pipeline-debugging-observability">Advanced Patterns</a> for details.</p>
 <hr />
 <h2 id="lazy-evaluation">Lazy evaluation<a class="headerlink" href="#lazy-evaluation" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>df.sdtm                              one LazyFrame (df.lazy())
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  │
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  ├─ .assign("USUBJID", source=...)  →  plan + with_columns(USUBJID)
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  ├─ .assign("SEX", ct=...)          →  plan + with_columns(SEX)
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  ├─ .explain()                      →  prints the plan, the chain continues
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  └─ .to_frame()                     →  plan.collect(): one Polars query
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>df.sdtm                              one LazyFrame (df.lazy())
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  │
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  ├─ .assign("USUBJID", source=...)  →  plan + with_columns(USUBJID)
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  ├─ .assign("SEX", ct=...)          →  plan + with_columns(SEX)
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  ├─ .explain()                      →  prints the plan, the chain continues
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  └─ .to_frame()                     →  plan.collect(): one Polars query
 </span></code></pre></div>
 <p>Each verb adds one step to the plan of one LazyFrame. Nothing runs until
 <code>to_frame()</code>. Polars then optimises the full plan and runs it once. The steps
@@ -2613,10 +2625,10 @@ laziness table ("What is lazy, and what checkpoints").</p>
 <h2 id="studycontext-workspace-initialisation">StudyContext — workspace initialisation<a class="headerlink" href="#studycontext-workspace-initialisation" title="Permanent link">&para;</a></h2>
 <p>The recommended way to start a new study is the <strong>bootstrapping pipeline</strong> via
 the Fleet CLI:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>fleet<span class="w"> </span>init<span class="w"> </span>cfg<span class="w"> </span>--study-id<span class="w"> </span>STUDY01<span class="w"> </span>--company<span class="w"> </span><span class="s2">"Acme Pharma"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>--domains<span class="w"> </span>DM,AE,VS,EX<span class="w"> </span>--adam-datasets<span class="w"> </span>ADSL,ADVS<span class="w"> </span>--root<span class="w"> </span>./studies/STUDY01
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>fleet<span class="w"> </span>init<span class="w"> </span>define<span class="w"> </span>--config<span class="w"> </span>./studies/STUDY01/study_config.yaml<span class="w">  </span><span class="c1"># queries CDISC Library IG → define.yaml</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>fleet<span class="w"> </span>init<span class="w"> </span>ct<span class="w">     </span>--config<span class="w"> </span>./studies/STUDY01/study_config.yaml<span class="w">  </span><span class="c1"># reads define.yaml → codelists.py</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>fleet<span class="w"> </span>init<span class="w"> </span>cfg<span class="w"> </span>--study-id<span class="w"> </span>STUDY01<span class="w"> </span>--company<span class="w"> </span><span class="s2">"Acme Pharma"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--domains<span class="w"> </span>DM,AE,VS,EX<span class="w"> </span>--adam-datasets<span class="w"> </span>ADSL,ADVS<span class="w"> </span>--root<span class="w"> </span>./studies/STUDY01
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>fleet<span class="w"> </span>init<span class="w"> </span>define<span class="w"> </span>--config<span class="w"> </span>./studies/STUDY01/study_config.yaml<span class="w">  </span><span class="c1"># queries CDISC Library IG → define.yaml</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>fleet<span class="w"> </span>init<span class="w"> </span>ct<span class="w">     </span>--config<span class="w"> </span>./studies/STUDY01/study_config.yaml<span class="w">  </span><span class="c1"># reads define.yaml → codelists.py</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -2627,21 +2639,21 @@ to <code>init define</code> and <code>init ct</code>, or <code>cd</code> into th
 <p><code>StudyContext.init()</code> can also be used programmatically — it creates the folder
 tree and writes <code>study_config.yaml</code>. Define specs and codelists are produced by
 the subsequent pipeline steps (<code>fleet init define</code>, <code>fleet init ct</code>).</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet</span><span class="w"> </span><span class="kn">import</span> <span class="n">StudyContext</span><span class="p">,</span> <span class="n">load_study_context</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.core.study_context</span><span class="w"> </span><span class="kn">import</span> <span class="n">ADAMConfig</span><span class="p">,</span> <span class="n">SDTMConfig</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># ── Once, when starting a new study ──────────────────────────────────────</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">StudyContext</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="s2">"./studies/STUDY01"</span><span class="p">,</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">study_id</span><span class="o">=</span><span class="s2">"STUDY01"</span><span class="p">,</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">company</span><span class="o">=</span><span class="s2">"Acme Pharma"</span><span class="p">,</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="n">sdtm</span><span class="o">=</span><span class="n">SDTMConfig</span><span class="p">(</span><span class="n">ig_version</span><span class="o">=</span><span class="s2">"3-4"</span><span class="p">,</span> <span class="n">domains</span><span class="o">=</span><span class="p">[</span><span class="s2">"DM"</span><span class="p">,</span> <span class="s2">"AE"</span><span class="p">,</span> <span class="s2">"VS"</span><span class="p">,</span> <span class="s2">"EX"</span><span class="p">]),</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="n">adam</span><span class="o">=</span><span class="n">ADAMConfig</span><span class="p">(</span><span class="n">ig_version</span><span class="o">=</span><span class="s2">"1-1"</span><span class="p">,</span> <span class="n">datasets</span><span class="o">=</span><span class="p">[</span><span class="s2">"ADSL"</span><span class="p">,</span> <span class="s2">"ADVS"</span><span class="p">]),</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="p">)</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># ── Every subsequent session ──────────────────────────────────────────────</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">load_study_context</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"./studies/STUDY01/study_config.yaml"</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet</span><span class="w"> </span><span class="kn">import</span> <span class="n">StudyContext</span><span class="p">,</span> <span class="n">load_study_context</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.core.study_context</span><span class="w"> </span><span class="kn">import</span> <span class="n">ADAMConfig</span><span class="p">,</span> <span class="n">SDTMConfig</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># ── Once, when starting a new study ──────────────────────────────────────</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">StudyContext</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="s2">"./studies/STUDY01"</span><span class="p">,</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">study_id</span><span class="o">=</span><span class="s2">"STUDY01"</span><span class="p">,</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">company</span><span class="o">=</span><span class="s2">"Acme Pharma"</span><span class="p">,</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">sdtm</span><span class="o">=</span><span class="n">SDTMConfig</span><span class="p">(</span><span class="n">ig_version</span><span class="o">=</span><span class="s2">"3-4"</span><span class="p">,</span> <span class="n">domains</span><span class="o">=</span><span class="p">[</span><span class="s2">"DM"</span><span class="p">,</span> <span class="s2">"AE"</span><span class="p">,</span> <span class="s2">"VS"</span><span class="p">,</span> <span class="s2">"EX"</span><span class="p">]),</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">adam</span><span class="o">=</span><span class="n">ADAMConfig</span><span class="p">(</span><span class="n">ig_version</span><span class="o">=</span><span class="s2">"1-1"</span><span class="p">,</span> <span class="n">datasets</span><span class="o">=</span><span class="p">[</span><span class="s2">"ADSL"</span><span class="p">,</span> <span class="s2">"ADVS"</span><span class="p">]),</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">)</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="c1"># ── Every subsequent session ──────────────────────────────────────────────</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">load_study_context</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"./studies/STUDY01/study_config.yaml"</span><span class="p">))</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -2683,7 +2695,7 @@ the subsequent pipeline steps (<code>fleet init define</code>, <code>fleet init 
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 29, 2026 23:28:20 UTC">November 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 13:38:35 UTC">December 2, 2026</span>
   </span>
 
     
