@@ -17,9 +17,10 @@ Write to him in ASD-STE100 Simplified Technical English: brief, plain words, one
 
 Ask before deciding on architecture, on clinical logic (study design, SAP, IG version) or when a protocol element is missing; otherwise implement.
 
-When a skill asks a question:
+When you or a skill asks him a question:
 
 - One idea per question, with a concrete clinical-data example (an ADAE row, a USUBJID, a SAS procedure).
+- For a user-facing API choice, show each option as the verb call he writes, in both paths: the inline builder chain and the spec-driven YAML. A class shown alone gives him no context.
 - For each option, one sentence on what goes wrong for a QC programmer if it is chosen.
 - Mark each question **domain** (clinical or SAS knowledge decides; Mahdi answers) or **engineering** (you recommend; "ok" accepts and the ADR records the reason).
 - At most five questions per round.
