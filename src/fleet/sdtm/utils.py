@@ -82,9 +82,12 @@ def _fixed_notation(text: pl.Expr) -> pl.Expr:
     digits = parts.struct.field("2") + parts.struct.field("3").fill_null("")
     exp = parts.struct.field("4").cast(pl.Int64)
     n_digits = digits.str.len_chars().cast(pl.Int64)
-    small = sign + pl.lit("0.") + _ZEROS.str.slice(0, -exp - 1) + digits
+    # Each branch is computed for every row, and Polars 2 refuses a negative length:
+    # clip the length of the branches that the row does not take.
+    int_len = (exp + 1).clip(lower_bound=0)
+    small = sign + pl.lit("0.") + _ZEROS.str.slice(0, (-exp - 1).clip(lower_bound=0)) + digits
     large = sign + digits + _ZEROS.str.slice(0, (exp + 1 - n_digits).clip(lower_bound=0))
-    large_fraction = sign + digits.str.slice(0, exp + 1) + pl.lit(".") + digits.str.slice(exp + 1)
+    large_fraction = sign + digits.str.slice(0, int_len) + pl.lit(".") + digits.str.slice(int_len)
     return (
         pl.when(exp.is_null())
         .then(text)

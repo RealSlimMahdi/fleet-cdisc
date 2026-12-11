@@ -99,7 +99,7 @@ def _candidates(
     ]
     after = pl.DataFrame()
     if stops is not None:
-        df = df.join(stops, on=subject_keys, how="left", nulls_equal=True)
+        df = df.join(stops, on=subject_keys, how="left", nulls_equal=True, maintain_order="left")
         # A date stop covers the full day; a date-time stop keeps the time (ADR-0043).
         after_day = pl.col(_ADT).cast(pl.Date) > pl.col(_STOP).cast(pl.Date)
         after_time = pl.col(_ADT) > pl.col(_STOP)
@@ -267,6 +267,7 @@ def _censor_reason(
             on=subject_keys,
             how="left",
             nulls_equal=True,
+            maintain_order="left",
         )
     censor = pl.col(_KIND) == "censor"
     kept = censor & (pl.col(_CNSR).is_in(keep_reason) if keep_reason else pl.lit(False))
@@ -523,7 +524,9 @@ def select_tte(
         extra = (
             censor_win
             if chosen.is_empty()
-            else censor_win.join(chosen.select(keys), on=keys, how="anti", nulls_equal=True)
+            else censor_win.join(
+                chosen.select(keys), on=keys, how="anti", nulls_equal=True, maintain_order="left"
+            )
         )
         chosen = extra if chosen.is_empty() else pl.concat([chosen, extra], how="diagonal_relaxed")
 
@@ -538,9 +541,9 @@ def select_tte(
         strata = pl.concat([p.select(by) for p in pooled], how="vertical_relaxed").unique(
             maintain_order=True
         )
-        base = base.join(strata, how="cross")
+        base = base.join(strata, how="cross", maintain_order="left")
     rows = (
-        base.join(chosen, on=keys, how="left", nulls_equal=True)
+        base.join(chosen, on=keys, how="left", nulls_equal=True, maintain_order="left")
         if not chosen.is_empty()
         else base.with_columns(
             pl.lit(None, dtype=date_dtype).alias(_ADT),
@@ -639,9 +642,9 @@ def select_tte(
                 f"select_tte(): a subject key {subject_keys} has two STUDYID values in ADSL. "
                 'Give subject_keys=["STUDYID", "USUBJID"].'
             )
-        rows = rows.join(study, on=subject_keys, how="left", nulls_equal=True).select(
-            "STUDYID", pl.exclude("STUDYID")
-        )
+        rows = rows.join(
+            study, on=subject_keys, how="left", nulls_equal=True, maintain_order="left"
+        ).select("STUDYID", pl.exclude("STUDYID"))
     return rows, trace
 
 
@@ -687,7 +690,7 @@ def _cross_strata(
     out = []
     for label, kind, cnsr, frame in sources:
         if kind == "censor" and not set(by) & set(frame.columns):
-            frame = frame.join(strata, how="cross")
+            frame = frame.join(strata, how="cross", maintain_order="left")
         else:
             _check_columns(f"TTE {kind} {label}", frame, by)
         out.append((label, kind, cnsr, frame))
@@ -704,7 +707,7 @@ def _trace(
         pl.lit(True).alias("selected")
     )
     trace = pl.concat(pooled, how="diagonal_relaxed").join(
-        winners, on=keys + [_KIND, _IDX], how="left", nulls_equal=True
+        winners, on=keys + [_KIND, _IDX], how="left", nulls_equal=True, maintain_order="left"
     )
     selected = pl.col("selected")
     event = pl.col(_KIND) == "event"

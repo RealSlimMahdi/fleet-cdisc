@@ -291,11 +291,14 @@ class OncoNamespace(SharedADaMVerbsMixin):
         """
         rsp = responses if responses is not None else ["CR", "PR"]
         self._check_source("tumor_response_flag", source, rsp)
+        value: pl.Expr = pl.col(source)
+        dtype = self._lazy.collect_schema().get(source)
+        if dtype is not None and dtype.is_numeric() and all(_is_number(v) for v in rsp):
+            # Polars 2 does not compare an integer column with float values (or the
+            # reverse); the response codes are small whole numbers, exact as Float64.
+            value, rsp = value.cast(pl.Float64), [float(v) for v in rsp]
         return self._chain(
-            pl.when(pl.col(source).is_in(rsp))
-            .then(pl.lit(flag_value))
-            .otherwise(pl.lit(None))
-            .alias(target)
+            pl.when(value.is_in(rsp)).then(pl.lit(flag_value)).otherwise(pl.lit(None)).alias(target)
         )
 
     # ------------------------------------------------------------------ #
@@ -506,7 +509,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
         )
         _warn_no_date("confirmed_response_flag", work, grps, "__dt")
         scope = (
-            work.join(first_pd, on=grps, how="left", nulls_equal=True)
+            work.join(first_pd, on=grps, how="left", nulls_equal=True, maintain_order="left")
             .filter(pl.col("__pd").is_null() | (pl.col("__dt") <= pl.col("__pd")))
             .filter(pl.col("__dt").is_not_null())
             .drop("__pd")
@@ -608,7 +611,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
             .agg(pl.col("_dt").min().alias("_first_pd"))
         )
 
-        joined = work.join(pd_dates, on=grps, how="left", nulls_equal=True)
+        joined = work.join(pd_dates, on=grps, how="left", nulls_equal=True, maintain_order="left")
         filtered = joined.filter(
             pl.col("_first_pd").is_null() | (pl.col("_dt") <= pl.col("_first_pd"))
         ).drop("_first_pd", "_dt")

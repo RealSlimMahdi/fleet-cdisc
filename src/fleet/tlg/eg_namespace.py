@@ -354,7 +354,7 @@ class EGTLGNamespace(BuilderVerbsMixin):
             den_keys = ["group1_level"]
         pct_fmt = (spec.decimals or {}).get("pct") or default_fmt_fn("pct")
         pct = (
-            leaves.join(den, on=den_keys, how="left")
+            leaves.join(den, on=den_keys, how="left", maintain_order="left")
             .with_columns(
                 stat_name=pl.lit("pct"),
                 stat_label=pl.lit("n (%)"),

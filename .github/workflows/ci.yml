@@ -66,6 +66,15 @@ jobs:
       - name: Run tests
         run: uv run pytest --cov=fleet --cov-report=term-missing
 
+      - name: Run the tests with one-row morsels (row order on the streaming engine)
+        # Polars 2 collects a lazy plan on the streaming engine. With a morsel of one
+        # row, that engine moves the rows of each join that states no order, so a
+        # missing maintain_order fails here and not in a study.
+        if: matrix.python-version == '3.12'
+        env:
+          POLARS_IDEAL_MORSEL_SIZE: "1"
+        run: uv run pytest -q
+
       - name: Run the examples (AGENTS.md, c1-621)
         if: matrix.python-version == '3.12'
         run: |

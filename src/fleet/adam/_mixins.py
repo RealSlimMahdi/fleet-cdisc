@@ -299,7 +299,9 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             source="ADSL",
         )
 
-        df = self._lazy.collect().join(ref_slim, on=join_key, how="left", nulls_equal=True)
+        df = self._lazy.collect().join(
+            ref_slim, on=join_key, how="left", nulls_equal=True, maintain_order="left"
+        )
         new = self._materialise_then(df)
 
         for col in cols:
@@ -751,7 +753,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         if drop_existing:
             df = df.drop(drop_existing)
 
-        result = df.join(winners, on=by_vars, how="left", nulls_equal=True)
+        result = df.join(winners, on=by_vars, how="left", nulls_equal=True, maintain_order="left")
         from fleet.core.lineage import append_verb_node, record_frame_reads
 
         new = self._materialise_then(result)
@@ -923,7 +925,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             hint="Pass keep= to choose the ADSL columns, or add the shared column to by=.",
         )
         adsl = refuse_repeated_keys("merge_adsl()", adsl, join_keys, source="ADSL")
-        joined = df.join(adsl, on=join_keys, how="left", nulls_equal=True)
+        joined = df.join(adsl, on=join_keys, how="left", nulls_equal=True, maintain_order="left")
         from fleet.core.lineage import append_verb_node, record_frame_reads
 
         new = self._materialise_then(joined)
@@ -1150,7 +1152,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
             agg_df = src.group_by(grps).agg(col.alias(target))
             df = self.to_frame()
             refuse_shared_columns(f"{verb}()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
-            df = df.join(agg_df, on=grps, how="left", nulls_equal=True)
+            df = df.join(agg_df, on=grps, how="left", nulls_equal=True, maintain_order="left")
             return self._materialise_then(df)
 
         raw = pl.col(date_col)
@@ -1230,7 +1232,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
                 )
         df = self.to_frame()
         refuse_shared_columns(f"{verb}()", df.columns, winners.columns, grps, hint=_CLASH_HINT)
-        df = df.join(winners, on=grps, how="left", nulls_equal=True)
+        df = df.join(winners, on=grps, how="left", nulls_equal=True, maintain_order="left")
         return self._materialise_then(df)
 
     def _event_source(
@@ -1307,7 +1309,7 @@ class SharedADaMVerbsMixin(SharedVerbsMixin, PinMixin, FlagCriterionMixin):
         agg_df = src.group_by(grps).agg(pl.len().cast(pl.Int64).alias(target))
         df = self.to_frame()
         refuse_shared_columns("count_events()", df.columns, agg_df.columns, grps, hint=_CLASH_HINT)
-        df = df.join(agg_df, on=grps, how="left", nulls_equal=True)
+        df = df.join(agg_df, on=grps, how="left", nulls_equal=True, maintain_order="left")
         df = df.with_columns(pl.col(target).fill_null(0))
         from fleet.core.lineage import append_verb_node, record_frame_reads
 
