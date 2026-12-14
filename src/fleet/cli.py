@@ -2608,9 +2608,13 @@ def _add_init_parsers(sub: argparse._SubParsersAction) -> None:
         help="Bootstrapping pipeline: cfg → define → ct → rules.",
         description=(
             "Run one step of the study bootstrap: cfg, then define, then ct, then rules. "
-            "Use it to continue a study that fleet new started, to run a step again with "
-            "--force, or to build a study one step at a time. For a new study in one "
-            "command, use fleet new."
+            "Each step is a separate command and asks for no confirmation. fleet init cfg "
+            "takes the study ID as --study-id. Use it to continue a study that "
+            "fleet new started, to build a study one step at a time, or to run one step "
+            "again (for example, after you add a domain to study_config.yaml). Only "
+            "fleet init accepts --force (define, ct, rules), --sdtm-only and --adam-only "
+            "(define, rules) and --no-docs (ct). For a new study in one command, use "
+            "fleet new."
         ),
     )
     init_sub = init_parser.add_subparsers(dest="init_command", required=True)
@@ -3318,10 +3322,18 @@ def _add_exec_parsers(sub: argparse._SubParsersAction) -> None:
         "new",
         help="Bootstrap a study: init cfg → define → ct → rules, one confirmation.",
         description=(
-            "Create a new study in the folder ./STUDY_ID: the study_config.yaml and the "
-            "folders, then the define.yaml files, codelists.py and the cached rules from "
-            "the CDISC Library. Use it once, at the start of a study. To run one step "
-            "again, or to continue after a missing CDISC_API_KEY, use fleet init."
+            "Create a new study in the folder ./STUDY_ID. fleet new is a wrapper: it runs "
+            "fleet init cfg, define, ct and rules in sequence, so you get the "
+            "study_config.yaml and the folders, then the define.yaml files, codelists.py "
+            "and the cached rules from the CDISC Library. It shows the steps and asks for "
+            "one confirmation (Proceed? [y/N]); -y/--yes skips it. The study ID is a "
+            "positional argument (fleet init cfg takes it as --study-id). When "
+            "CDISC_API_KEY is not set, it runs step 1 (cfg) only, then prints the fleet "
+            "init define, ct and rules commands that complete the setup. fleet new has no "
+            "--force, --sdtm-only, --adam-only or --no-docs, and it never overwrites a "
+            "file: it stops if study_config.yaml exists, and a later step skips a file "
+            "that exists. Use it once, at the start of a study. To run one step again, "
+            "use fleet init <step> --force."
         ),
     )
     new.add_argument(
