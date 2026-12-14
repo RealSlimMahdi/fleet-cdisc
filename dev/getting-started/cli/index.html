@@ -3034,7 +3034,7 @@ Fleet reads only this key from <code>.env</code>; set <code>CDISC_BASE_URL</code
 </table>
 <hr />
 <h2 id="fleet-init"><code>fleet init</code><a class="headerlink" href="#fleet-init" title="Permanent link">&para;</a></h2>
-<p>Run one step of the study bootstrap: cfg, then define, then ct, then rules. Use it to continue a study that fleet new started, to run a step again with --force, or to build a study one step at a time. For a new study in one command, use fleet new.</p>
+<p>Run one step of the study bootstrap: cfg, then define, then ct, then rules. Each step is a separate command and asks for no confirmation. fleet init cfg takes the study ID as --study-id. Use it to continue a study that fleet new started, to build a study one step at a time, or to run one step again (for example, after you add a domain to study_config.yaml). Only fleet init accepts --force (define, ct, rules), --sdtm-only and --adam-only (define, rules) and --no-docs (ct). For a new study in one command, use fleet new.</p>
 <h3 id="fleet-init-cfg"><code>fleet init cfg</code><a class="headerlink" href="#fleet-init-cfg" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3431,7 +3431,7 @@ Fleet reads only this key from <code>.env</code>; set <code>CDISC_BASE_URL</code
 </table>
 <hr />
 <h2 id="fleet-new"><code>fleet new</code><a class="headerlink" href="#fleet-new" title="Permanent link">&para;</a></h2>
-<p>Create a new study in the folder ./STUDY_ID: the study_config.yaml and the folders, then the define.yaml files, codelists.py and the cached rules from the CDISC Library. Use it once, at the start of a study. To run one step again, or to continue after a missing CDISC_API_KEY, use fleet init.</p>
+<p>Create a new study in the folder ./STUDY_ID. fleet new is a wrapper: it runs fleet init cfg, define, ct and rules in sequence, so you get the study_config.yaml and the folders, then the define.yaml files, codelists.py and the cached rules from the CDISC Library. It shows the steps and asks for one confirmation (Proceed? [y/N]); -y/--yes skips it. The study ID is a positional argument (fleet init cfg takes it as --study-id). When CDISC_API_KEY is not set, it runs step 1 (cfg) only, then prints the fleet init define, ct and rules commands that complete the setup. fleet new has no --force, --sdtm-only, --adam-only or --no-docs, and it never overwrites a file: it stops if study_config.yaml exists, and a later step skips a file that exists. Use it once, at the start of a study. To run one step again, use fleet init <step> --force.</p>
 <table>
 <thead>
 <tr>
@@ -4263,7 +4263,7 @@ Fleet reads only this key from <code>.env</code>; set <code>CDISC_BASE_URL</code
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 6, 2026 14:03:15 UTC">November 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 14, 2026 21:18:27 UTC">December 14, 2026</span>
   </span>
 
     
