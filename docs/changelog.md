@@ -19,6 +19,14 @@ All notable changes to Fleet are documented here.
   stub in `to_spec_yaml()`.
 - `trail()` shows a `Chain` column when the chain carries the records of an
   earlier chain.
+- The frequency order of a table row can count one column (#219, TLG-F17,
+  ADR-0049). `Row(field="AEBODSYS", order_by=Frequency(column="Total"))`, or
+  in YAML `order_by: {frequency: Total}`, sorts the SOC levels by the count of
+  subjects in the `Total` column. The column is an arm value or a pool label,
+  as the table shows it; another label raises `SchemaError`. A tie sorts on
+  the count of all columns, then by name. A PT row with no order of its own
+  takes the frequency order of its SOC row. `order_by="frequency"` does not
+  change: it counts all columns.
 
 ### Changed
 

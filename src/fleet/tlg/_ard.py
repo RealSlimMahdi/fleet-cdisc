@@ -36,9 +36,9 @@ from typing import Any
 import polars as pl
 
 from ._specs import (
-    FREQUENCY_ORDER,
     NO_CODING_LABEL,
     Column,
+    Frequency,
     GroupPool,
     MissingLevel,
     OverallStat,
@@ -47,6 +47,7 @@ from ._specs import (
     Statistic,
     SummarySpecBase,
     TLGSpec,
+    as_frequency,
     blank_filter_columns,
     check_filter_columns,
     check_listing_columns,
@@ -1276,7 +1277,7 @@ def _level_rows(
     fmt_overrides: dict[str, str] | None = None,
     count_values: bool = False,
     missing_label: str | None = None,
-    order_cols: dict[str, str] | None = None,
+    order_cols: dict[str, str | Frequency] | None = None,
 ) -> list[dict[str, Any]]:
     """Stats per arm × level combination of *fields*, with explicit zero cells.
 
@@ -1292,37 +1293,46 @@ def _level_rows(
     with a non-missing value.  A level equal to *missing_label* sorts
     last within its parent.  A field with an order column in
     *order_cols* sorts on the minimum of that column within its parent
-    level (nulls last, ties by text), as SAS sorts BY AVISITN.  The
-    order ``"frequency"`` sorts on the count of subjects of the level in
-    all columns of the table, largest first, ties by text.
+    level (nulls last, ties by text), as SAS sorts BY AVISITN.  A
+    :class:`Frequency` order sorts on the count of subjects of the level
+    in its column (all columns of the table when it names none), largest
+    first, then on the count of all columns, then by text.
     """
     # Deduplicate for select/group_by: a row field may repeat or equal
     # group_col (e.g. a per-arm breakdown) — the lookup tuples below are
     # built from named rows, so duplicates stay consistent either way.
     select_fields = list(dict.fromkeys(fields))
     order_cols = {f: c for f, c in (order_cols or {}).items() if f in select_fields}
-    # Frequency order: the subjects of the level in the columns of the
-    # table, as a negative number so that the largest count sorts first.
-    n_subjects = pl.col("USUBJID").filter(pl.col(group_col).is_in(arms)).n_unique()
-    keyed = frame.drop_nulls(subset=select_fields).with_columns(
-        (
-            -n_subjects.cast(pl.Int64)
-            if order_cols[f] == FREQUENCY_ORDER
-            else pl.col(order_cols[f]).min()
+
+    def n_subjects(columns: list[str]) -> pl.Expr:
+        # Negative, so that the largest count sorts first.
+        n = pl.col("USUBJID").filter(pl.col(group_col).is_in(columns)).n_unique()
+        return -n.cast(pl.Int64)
+
+    ord_exprs: list[list[pl.Expr]] = []
+    for i, f in enumerate(select_fields):
+        order = order_cols.get(f)
+        if order is None:
+            exprs = []
+        elif isinstance(order, Frequency):
+            exprs = [n_subjects(arms)]
+            if order.column is not None:
+                exprs.insert(0, n_subjects([order.column]))
+        else:
+            exprs = [pl.col(order).min()]
+        ord_exprs.append(
+            [e.over(select_fields[: i + 1]).alias(f"__ord_{i}_{k}") for k, e in enumerate(exprs)]
         )
-        .over(select_fields[: i + 1])
-        .alias(f"__ord_{i}")
-        for i, f in enumerate(select_fields)
-        if f in order_cols
+    keyed = frame.drop_nulls(subset=select_fields).with_columns(
+        e for exprs in ord_exprs for e in exprs
     )
     sort_keys: list[Any] = []
     for i, f in enumerate(select_fields):
         if missing_label is not None:
             sort_keys.append(pl.col(f).cast(pl.Utf8).eq_missing(missing_label))
-        if f in order_cols:
-            sort_keys.append(pl.col(f"__ord_{i}"))
+        sort_keys += [pl.col(e.meta.output_name()) for e in ord_exprs[i]]
         sort_keys.append(pl.col(f))
-    ord_names = [f"__ord_{i}" for i, f in enumerate(select_fields) if f in order_cols]
+    ord_names = [e.meta.output_name() for exprs in ord_exprs for e in exprs]
     combos = (
         keyed.select([*select_fields, *ord_names])
         .unique(subset=select_fields)
@@ -1572,8 +1582,10 @@ def summarize_ard(
             ``Row.filter_value``), e.g. ``["AEBODSYS", "AEDECOD"]``.
             Levels sort by ``Row.order_by``, else by ``<field>N`` when
             the dataset has it (AVISIT by AVISITN), else as text.
-            ``order_by="frequency"`` sorts by descending subject count.
-            A text order column raises ``SchemaError``.
+            ``order_by="frequency"`` sorts by descending subject count;
+            ``Frequency(column=...)`` counts one column.  A text order
+            column, or a ``Frequency`` column that is not a column of
+            the table, raises ``SchemaError``.
         stats: Statistics computed per arm × level.  ``n_pct`` with a
             continuous statistic raises: there n counts values, not
             subjects (ADR-0016).
@@ -1674,18 +1686,21 @@ def summarize_ard(
     absent_order = [
         r.order_by
         for r in row_defs
-        if r.order_by and r.order_by != FREQUENCY_ORDER and r.order_by not in df.columns
+        if isinstance(r.order_by, str)
+        and as_frequency(r.order_by) is None
+        and r.order_by not in df.columns
     ]
     if absent_order:
         raise SchemaError(
             f"Row order_by column(s) {absent_order} are not in the analysis dataset. "
             f"Available: {sorted(df.columns)}"
         )
-    order_cols = {}
-    for r in row_defs:
-        order_col = r.order_by or f"{r.field}N"
-        if order_col == FREQUENCY_ORDER:
-            order_cols[r.field] = order_col
+    order_cols: dict[str, str | Frequency] = {}
+    for i, r in enumerate(row_defs):
+        frequency = as_frequency(r.order_by)
+        order_col = (r.order_by if isinstance(r.order_by, str) else None) or f"{r.field}N"
+        if frequency is not None:
+            order_cols[r.field] = frequency
         elif order_col in df.columns:
             dtype = df.schema[order_col]
             if not (dtype.is_numeric() or dtype.is_temporal()):
@@ -1695,6 +1710,15 @@ def summarize_ard(
                     f"numeric. Cast it: pl.col('{order_col}').cast(pl.Float64)"
                 )
             order_cols[r.field] = order_col
+        elif (
+            nested
+            and i > 0
+            and isinstance(order_cols.get(row_defs[i - 1].field), Frequency)
+            and not (leaf_rank is not None and i == len(row_defs) - 1)
+        ):
+            # PT in SOC takes the frequency order of SOC; a ranked level
+            # (severity) keeps the order of its rank.
+            order_cols[r.field] = order_cols[row_defs[i - 1].field]
     check_text_arm(df, group_col, "the analysis dataset")
     adsl_col = adsl_group_col or group_col
     if adsl is not None and adsl_col in adsl.columns:
@@ -1793,6 +1817,18 @@ def summarize_ard(
     )
     if adsl is not None:
         warn_arm_mismatch(df, group_col, adsl, adsl_col, adsl_filter)
+    unknown_sort = sorted(
+        {
+            o.column
+            for o in order_cols.values()
+            if isinstance(o, Frequency) and o.column is not None and o.column not in arms
+        }
+    )
+    if unknown_sort:
+        raise SchemaError(
+            f"Row order_by Frequency column(s) {unknown_sort} are not columns of the "
+            f"table. Columns: {arms}. Name an arm or a pool label as the table shows it."
+        )
 
     df, missing_notes = _apply_missing(df, missing)
     missing_label = missing.label if missing is not None else None

@@ -15,6 +15,8 @@ from fleet.core.exceptions import SchemaError
 from fleet.tlg import (
     AEOverviewSpec,
     AESocPtSpec,
+    Frequency,
+    GroupPool,
     LBAbnormalSpec,
     LBSummarySpec,
     OverallStat,
@@ -142,7 +144,72 @@ def test_soc_and_pt_rows_sort_by_name_by_default() -> None:
     ]
 
 
-# ── TLG-F18 ───────────────────────────────────────────────────────────────────
+# ── #219: the frequency order on one column ───────────────────────────────────
+
+
+def test_frequency_on_one_arm_sorts_soc_and_pt_and_breaks_ties_on_all_columns() -> None:
+    """#219: SOC and PT sort on arm B; PT takes the SOC order; a tie sorts on all columns.
+
+    Arm B: CARDIAC 2, GASTRO 1, NERVOUS 0.  In NERVOUS, HEADACHE and DIZZINESS
+    both have 0 subjects in B; in all columns HEADACHE has 3 and DIZZINESS 1.
+    """
+    inline = AESocPtSpec(
+        adsl_group_col="TRT01A",
+        rows=[Row(field="AEBODSYS", order_by=Frequency(column="B")), Row(field="AEDECOD")],
+    )
+    from_yaml = AESocPtSpec.from_yaml(
+        "adsl_group_col: TRT01A\n"
+        "rows:\n"
+        "  - {field: AEBODSYS, order_by: {frequency: B}}\n"
+        "  - {field: AEDECOD}\n"
+    )
+    assert from_yaml.rows[0].order_by == Frequency(column="B")
+    assert "order_by:\n    frequency: B" in inline.to_yaml()
+    for spec in (inline, from_yaml):
+        ard = _ADAE_2_ARMS.tlg.ae.t_soc_pt(adsl=_ADSL_2_ARMS, spec=spec)
+        assert _row_labels(ard) == [
+            "CARDIAC",
+            "  ANGINA",
+            "  PALPITATIONS",
+            "GASTRO",
+            "  NAUSEA",
+            "NERVOUS",
+            "  HEADACHE",
+            "  DIZZINESS",
+        ]
+
+
+def test_frequency_on_a_pool_label_sorts_on_the_pool() -> None:
+    """#219: Frequency(column="Total") counts the subjects of the pool named Total.
+
+    Total: CARDIAC 3, NERVOUS 3 (a tie in all columns too, so by name), GASTRO 1.
+    """
+    spec = AESocPtSpec(
+        adsl_group_col="TRT01A",
+        rows=[Row(field="AEBODSYS", order_by=Frequency(column="Total")), Row(field="AEDECOD")],
+        pools=[GroupPool(label="Total", arms="*")],
+    )
+    ard = _ADAE_2_ARMS.tlg.ae.t_soc_pt(adsl=_ADSL_2_ARMS, spec=spec)
+    assert _row_labels(ard) == [
+        "CARDIAC",
+        "  ANGINA",
+        "  PALPITATIONS",
+        "NERVOUS",
+        "  HEADACHE",
+        "  DIZZINESS",
+        "GASTRO",
+        "  NAUSEA",
+    ]
+
+
+def test_frequency_on_a_label_that_is_not_a_column_raises() -> None:
+    """#219: "Total" with no pool of that label is not a column of the table."""
+    spec = AESocPtSpec(
+        adsl_group_col="TRT01A",
+        rows=[Row(field="AEBODSYS", order_by=Frequency(column="Total"))],
+    )
+    with pytest.raises(SchemaError, match=r"\['Total'\] are not columns of the table"):
+        _ADAE_2_ARMS.tlg.ae.t_soc_pt(adsl=_ADSL_2_ARMS, spec=spec)
 
 
 def test_rtf_and_html_count_cells_of_a_column_have_one_width() -> None:

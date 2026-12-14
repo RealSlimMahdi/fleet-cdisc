@@ -375,6 +375,14 @@ returns a template's JSON schema for editor auto-complete, and
         show_root_heading: true
         heading_level: 4
 
+### Frequency
+
+::: fleet.tlg.Frequency
+    options:
+        show_root_heading: true
+        heading_level: 4
+        filters: ["!^_"]
+
 ### GroupPool
 
 ::: fleet.tlg.GroupPool

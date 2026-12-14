@@ -57,6 +57,7 @@ from ._runner import (
 from ._specs import (
     ChoiceOption,
     Column,
+    Frequency,
     GroupbyChoice,
     GroupPool,
     InteractiveBlock,
@@ -198,6 +199,7 @@ __all__ = [
     "spec_schema",
     # Building blocks
     "Row",
+    "Frequency",
     "Column",
     "Statistic",
     "GroupPool",

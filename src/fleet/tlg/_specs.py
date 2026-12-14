@@ -18,7 +18,15 @@ from typing import Any, ClassVar, Literal, Self
 
 import polars as pl
 import yaml
-from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from fleet.core.exceptions import SchemaError
 from fleet.sdtm.utils import parse_expression
@@ -196,6 +204,64 @@ def check_decimals(value: dict[str, str] | None) -> dict[str, str] | None:
     return value
 
 
+class Frequency(BaseModel):
+    """The frequency order of a row: levels by descending count of subjects.
+
+    Set it as :attr:`Row.order_by`.  ``Frequency()`` counts the subjects
+    of all columns of the table, as the word ``"frequency"``.
+    ``Frequency(column="Xanomeline High Dose")`` counts the subjects of
+    one column: an arm or a pool label, as the table shows it.  A tie on
+    that count sorts on the count of all columns, then as text.  In a
+    nested table, a child row with no order column of its own (PT in
+    SOC) takes the frequency order of its parent row.
+
+    YAML form: ``order_by: {frequency: Xanomeline High Dose}``, or
+    ``order_by: frequency`` for all columns.
+
+    Examples:
+        ``Row(field="AEDECOD", order_by=Frequency(column="Total"))``
+
+    References:
+        SAP shells of the AE table by SOC and PT (FDA CDER Standard Safety
+        Tables and Figures IG v2.0): "sorted by descending frequency in
+        the <arm> column"; QC finding TLG-F17; ADR-0049.
+    """
+
+    column: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("frequency", "column"),
+        description=(
+            "The column label whose subject count sorts the levels (an arm "
+            "value or a pool label).  ``None`` counts all columns.  A label "
+            "that is not a column of the table raises ``SchemaError``."
+        ),
+    )
+
+    model_config = {"extra": "forbid"}
+
+    @model_serializer
+    def _to_yaml(self) -> str | dict[str, str]:
+        return FREQUENCY_ORDER if self.column is None else {FREQUENCY_ORDER: self.column}
+
+
+def as_frequency(order_by: str | Frequency | None) -> Frequency | None:
+    """Return the frequency order of a ``Row.order_by`` value, else ``None``.
+
+    Args:
+        order_by: The ``Row.order_by`` value.
+
+    Returns:
+        Frequency | None: ``Frequency()`` for the word ``"frequency"``,
+        the object itself, or ``None`` for an order column.
+
+    Examples:
+        ``as_frequency("frequency") == Frequency()``
+    """
+    if isinstance(order_by, Frequency):
+        return order_by
+    return Frequency() if order_by == FREQUENCY_ORDER else None
+
+
 class Row(BaseModel):
     """A row-level field mapping for a summary table.
 
@@ -218,7 +284,7 @@ class Row(BaseModel):
         default=None,
         description="Optional value used to subset the row to a single category.",
     )
-    order_by: str | None = Field(
+    order_by: str | Frequency | None = Field(
         default=None,
         description=(
             "Numeric column that orders the levels of *field* (e.g. "
@@ -230,7 +296,9 @@ class Row(BaseModel):
             "PARAMCD has no default: set ``order_by='PARAMN'`` (ADR-0049).  "
             "The word ``frequency`` is not a column: it sorts the levels by "
             "the count of subjects in all columns of the table, largest "
-            "first, ties by text (the common AE shell for SOC and PT rows)."
+            "first, ties by text (the common AE shell for SOC and PT rows).  "
+            "``Frequency(column=...)`` sorts on the count of one column "
+            "(YAML ``{frequency: <label>}``); see :class:`Frequency`."
         ),
     )
     decimals: dict[str, str] | None = Field(
