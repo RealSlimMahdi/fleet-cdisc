@@ -67,7 +67,7 @@ Each link is a versioned, reviewable artefact stored alongside the study specifi
 
 ### Pillar 2 — Cross-Language Benchmark: `{admiral}` Parity
 
-`{admiral}`[^4] is the R package for ADaM derivations developed by Roche and GSK with the pharmaverse community; it is the de-facto gold standard in R-based clinical programming and is documented in multiple regulatory submissions. Fleet's test suite contains `tests/unit/test_admiral_parity.py`: 39 tests that check selected `{admiral}` formulas and patterns, adapted to Polars, against expected values written into the tests. They do not cover every ADaM verb. The known differences are listed below.
+`{admiral}`[^4] is the R package for ADaM derivations developed by Roche and GSK with the pharmaverse community; it is the de-facto gold standard in R-based clinical programming and is documented in multiple regulatory submissions. Fleet's test suite contains `tests/unit/test_admiral_parity.py`: tests that check selected `{admiral}` formulas and patterns, adapted to Polars, against expected values written into the tests. They do not cover every ADaM verb. The known differences are listed below.
 
 **Coverage as of v0.1.0:**
 
@@ -188,14 +188,11 @@ uv run ruff check              # style and lint (PEP 8, import ordering, type hi
 uv run ruff format --check     # formatting consistency
 ```
 
-In addition, the eight example scripts in `examples/` that CI runs are treated as **integration smoke tests** and must execute without error after every feature change:
+In addition, the example scripts in `examples/` are **integration smoke tests**. They must execute without error after every feature change. The "Run the examples" step of `.github/workflows/ci.yml` lists them and runs each one on every commit, for example:
 
 ```bash
 uv run python examples/full_pipeline_example.py
-uv run python examples/cdiscpilot01_inline.py
 uv run python examples/cdiscpilot01_spec_driven.py
-uv run python examples/adnca_example.py
-uv run python examples/tdd_example.py
 ```
 
 These scripts exercise the complete derivation pipeline end-to-end — from raw CSV ingestion through SDTM and ADaM derivation to final export — against the CDISCPILOT01 reference study.
@@ -250,7 +247,7 @@ Applying the R Validation Hub risk-based framework to Fleet:
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | **Intended use**              | Generates submission-ready SDTM/ADaM datasets included in regulatory packages                                                                    | High intended-use criticality           |
 | **Consequence of inaccuracy** | Incorrect derivations could affect safety/efficacy conclusions; however, CORE validation provides an independent runtime check before submission | Mitigated by Pillar 3                   |
-| **Testability**               | 2,900+ unit tests; 39 parity tests with frozen admiral values and a weekly admiral oracle job; CORE conformance checking; example scripts in CI; ruff static analysis | High testability → lowers residual risk |
+| **Testability**               | The full `pytest` suite; `{admiral}` parity tests with frozen admiral values and a weekly admiral oracle job; CORE conformance checking; example scripts in CI; ruff static analysis | High testability → lowers residual risk |
 | **Open source provenance**    | Public GitHub repository; MIT license; full source inspectable by sponsor QA                                                                     | Transparent                             |
 | **Dependency surface**        | Polars ≥ 1.41 (< 2), Pydantic ≥ 2.0, PyYAML ≥ 6.0, httpx ≥ 0.27 (< 1), jsonschema ≥ 4.26, lxml ≥ 6.1. Advisory scan on 5 Nov 2026 with `pip-audit` over `uv export --frozen --no-dev` (scope: the lock file without the optional extras): 4 packages with known advisories (anyio, certifi, idna, lxml). On 6 Nov 2026 the lock file took the fixed releases (anyio 4.16.0, certifi 2026.10.23, idna 3.20, lxml 6.1.3), and the same scan found no known advisory. The optional extras are outside this scope and some of their packages have known advisories: scan the set that you install. Repeat the scan at installation; see the dependency statement below | Low for the core set at the scan date; scan the extras that you install |
 
@@ -287,9 +284,9 @@ transitive licences in the SBOM against your policy.
 | admiral oracle                     | `scripts/admiral_oracle.py`                     | Study day, duration, TRTEMFL, ANL01FL on real ADAE shapes, run by admiral 1.4.1 | Runs in CI weekly           |
 | SDTM conformance                   | `ValidationService.validate_sdtm()`             | All SDTM domains, SDTMIG 3.4                              | Run at study delivery       |
 | ADaM conformance                   | `ValidationService.validate_adam()`             | ADSL, BDS, OCCDS datasets, ADaMIG 1.3                     | Gives NOT ASSESSED until CORE ships ADaM rules, so it is not a qualification activity today |
-| Unit and integration tests         | `pytest` (2,900+ tests)                         | Namespace verbs, CT validation, Define-XML, TDD workflows | Runs in CI on every commit, Python 3.12 to 3.14 |
+| Unit and integration tests         | `pytest` (the full suite)                       | Namespace verbs, CT validation, Define-XML, TDD workflows | Runs in CI on every commit, Python 3.12 to 3.14 |
 | Static analysis                    | `ruff check` + `ruff format`                    | Full source tree                                          | Runs in CI on every commit  |
-| End-to-end smoke tests             | `examples/*.py` (8 scripts, CDISCPILOT01 study) | Full SDTM + ADaM pipelines and TLGs                       | Runs in CI on every commit  |
+| End-to-end smoke tests             | `examples/*.py` listed in the CI "Run the examples" step (CDISCPILOT01 study) | Full SDTM + ADaM pipelines and TLGs | Runs in CI on every commit  |
 | Validation HTML report             | `ValidationResult.save_html_report()`           | Per-domain, per-delivery, archivable                      | Generated at study delivery |
 
 ---
