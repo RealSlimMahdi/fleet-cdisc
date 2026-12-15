@@ -1178,8 +1178,8 @@ def test_compare_names_each_side_after_its_file(
 
     _run(["compare", str(base), str(candidate), "--keys", "USUBJID"])
 
-    out = capsys.readouterr().out
-    assert f"Base:      {base}" in out
+    out = " ".join(capsys.readouterr().out.split())
+    assert f"Base: {base}" in out
     assert f"Candidate: {candidate}" in out
 
 
