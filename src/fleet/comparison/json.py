@@ -16,13 +16,31 @@ import math
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
-from .report import JSON_KEYS, PrintLimits, VariableDtypes, _cap, _truncate_listing
+from ._shared import PrintLimits, cap, truncate_listing
 
 if TYPE_CHECKING:
-    from .report import ComparisonReport
+    from .report import ComparisonReport, VariableDtypes
+
+#: Top-level keys of the JSON document (:meth:`ComparisonReport.to_json`), in
+#: order.  Additive-only within a major version: keys may be added, never
+#: removed or renamed, because the editor extension consumes them.
+JSON_KEYS: tuple[str, ...] = (
+    "is_equal",
+    "summary",
+    "flags",
+    "warnings",
+    "datasets",
+    "variables",
+    "observations",
+    "values",
+    "statistics",
+    "listing",
+    "settings",
+    "version",
+)
 
 
-def _render_json(report: ComparisonReport, limits: PrintLimits, indent: int | None) -> str:
+def render_json(report: ComparisonReport, limits: PrintLimits, indent: int | None) -> str:
     """Serialise :func:`_render_dict`; strict JSON, so no ``NaN`` or ``Infinity`` literals."""
     return json.dumps(
         _render_dict(report, limits), indent=indent, ensure_ascii=False, allow_nan=False
@@ -71,8 +89,8 @@ def _dtypes(entry: VariableDtypes) -> dict[str, str]:
 def _observations(report: ComparisonReport, limit: int | None) -> dict[str, Any]:
     """Counts and one-sided key values, the key lists capped like the text report."""
     o = report.observations
-    base_keys = _cap(o.base_only_keys, limit)
-    candidate_keys = _cap(o.candidate_only_keys, limit)
+    base_keys = cap(o.base_only_keys, limit)
+    candidate_keys = cap(o.candidate_only_keys, limit)
     return {
         "matched": o.matched,
         "base_only": o.base_only,
@@ -106,7 +124,7 @@ def _values(report: ComparisonReport) -> dict[str, Any]:
 def _listing(report: ComparisonReport, limits: PrintLimits) -> dict[str, Any]:
     """The listing rows within the print limits, with how many exist in all."""
     listing = report.listing
-    shown = _truncate_listing(listing, limits)
+    shown = truncate_listing(listing, limits)
     return {
         "columns": listing.columns,
         "rows": shown.to_dicts(),

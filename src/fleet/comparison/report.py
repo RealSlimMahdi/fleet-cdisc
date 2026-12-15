@@ -13,16 +13,25 @@ comparison ran with, and the Fleet version.  Rendering lives in
 from __future__ import annotations
 
 import dataclasses
-import json
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NamedTuple
 
 import polars as pl
 
 from fleet.core import log as fleet_log
-from fleet.core.exceptions import ComparisonError, VerbUsageError
+
+from ._shared import (
+    MEASURE_LABELS,
+    SIDE_LABELS,
+    MaxPrint,
+    PrintLimits,
+    empty,
+    normalise_max_print,
+    plural,
+)
+from .html import render_html
+from .json import render_json
+from .text import render_text
 
 #: Comparison reports emit through this logger (INFO level, stdout by
 #: default — see :mod:`fleet.core.log` to route or silence them).
@@ -70,25 +79,6 @@ GROUP_VALUES: dict[str, pl.DataType] = {
     "differences": pl.Int64(),
 }
 
-#: What the summary statistics describe, and how the renderers label it: each
-#: side, then the candidate minus the base and that difference as a percentage
-#: of the base.
-_SIDE_LABELS: dict[str, str] = {
-    "base": "Base",
-    "candidate": "Candidate",
-    "difference": "Difference",
-    "percent_difference": "% difference",
-}
-
-#: What is measured of each of them, and how the renderers label it.
-_MEASURE_LABELS: dict[str, str] = {
-    "n": "N",
-    "mean": "Mean",
-    "std": "Std",
-    "min": "Min",
-    "max": "Max",
-}
-
 #: Schema of :attr:`ComparisonReport.statistics`: one row per differing
 #: variable, its count of differing observations, then ``<side>_<measure>``
 #: for every combination above.  Only a numeric variable carries the measures.
@@ -97,135 +87,13 @@ STATISTICS: dict[str, pl.DataType] = {
     "differences": pl.Int64(),
     **{
         f"{side}_{measure}": pl.Int64() if measure == "n" else pl.Float64()
-        for side in _SIDE_LABELS
-        for measure in _MEASURE_LABELS
+        for side in SIDE_LABELS
+        for measure in MEASURE_LABELS
     },
 }
 
 #: Columns of the statistics frame, in order.
 STATISTICS_COLUMNS: tuple[str, ...] = tuple(STATISTICS)
-
-
-def _has_measures(row: Mapping[str, Any]) -> bool:
-    """True when a statistics row carries the measures, which only a numeric variable does."""
-    return row["base_n"] is not None
-
-
-def _empty(schema: dict[str, pl.DataType]) -> pl.DataFrame:
-    """A frame with no rows and the given columns, so renderers never branch on ``None``."""
-    return pl.DataFrame(schema=schema)
-
-
-#: Top-level keys of the JSON document (:meth:`ComparisonReport.to_json`), in
-#: order.  Additive-only within a major version: keys may be added, never
-#: removed or renamed, because the editor extension consumes them.
-JSON_KEYS: tuple[str, ...] = (
-    "is_equal",
-    "summary",
-    "flags",
-    "warnings",
-    "datasets",
-    "variables",
-    "observations",
-    "values",
-    "statistics",
-    "listing",
-    "settings",
-    "version",
-)
-
-#: Default print limits of the renderers: differences per variable, and overall.
-DEFAULT_MAX_PRINT = 50
-DEFAULT_MAX_PRINT_TOTAL = 500
-
-#: What ``max_print`` accepts: a per-variable limit, a ``(per_variable, total)``
-#: pair, or ``None`` to print everything.
-MaxPrint = int | tuple[int, int] | None
-
-
-class PrintLimits(NamedTuple):
-    """Resolved print limits; ``None`` means no limit."""
-
-    per_variable: int | None
-    total: int | None
-
-
-def _normalise_max_print(max_print: MaxPrint) -> PrintLimits:
-    """Resolve a ``max_print`` argument into explicit limits, validating its shape.
-
-    ``None`` lifts both limits.  An integer sets the per-variable limit; the
-    overall limit is then :data:`DEFAULT_MAX_PRINT_TOTAL` or the per-variable
-    limit, whichever is larger.  A pair sets both explicitly.
-    """
-    if max_print is None:
-        return PrintLimits(None, None)
-    if isinstance(max_print, bool):
-        raise VerbUsageError("max_print must be an int, a (per_variable, total) pair or None")
-    if isinstance(max_print, int):
-        if max_print < 0:
-            raise ComparisonError("max_print must not be negative")
-        return PrintLimits(max_print, max(max_print, DEFAULT_MAX_PRINT_TOTAL))
-    if (
-        isinstance(max_print, tuple)
-        and len(max_print) == 2
-        and all(isinstance(n, int) and not isinstance(n, bool) for n in max_print)
-    ):
-        per_variable, total = max_print
-        if per_variable < 0 or total < 0:
-            raise ComparisonError("max_print limits must not be negative")
-        return PrintLimits(per_variable, total)
-    raise VerbUsageError("max_print must be an int, a (per_variable, total) pair or None")
-
-
-def _cap(frame: pl.DataFrame, limit: int | None) -> pl.DataFrame:
-    """The first *limit* rows of *frame*; all of them when *limit* is ``None``."""
-    return frame if limit is None else frame.head(limit)
-
-
-def _truncate_listing(listing: pl.DataFrame, limits: PrintLimits) -> pl.DataFrame:
-    """Keep the first ``per_variable`` differences of each variable within its group, then the first ``total``."""
-    shown = listing
-    if limits.per_variable is not None:
-        rank = pl.int_range(pl.len()).over("group", "variable")
-        shown = shown.filter(rank < limits.per_variable)
-    if limits.total is not None:
-        shown = shown.head(limits.total)
-    return shown
-
-
-def _key_label(keys: Iterable[str], values: Iterable[Any]) -> str:
-    """Render one observation's key values as ``K1=v1, K2=v2``."""
-    return ", ".join(f"{k}={'null' if v is None else v}" for k, v in zip(keys, values))
-
-
-def _plural(count: int, noun: str) -> str:
-    """``1 observation`` / ``2 observations``."""
-    return f"{count} {noun}" + ("" if count == 1 else "s")
-
-
-def _figure(value: float) -> str:
-    """A statistic or a difference with 12 significant digits, as a SAS BEST format prints it."""
-    return f"{value:.12g}"
-
-
-def _shown_value(value: str | None) -> str:
-    """A listed base or candidate value as the reader must see it.
-
-    A value that would read the same as another one is quoted: an empty
-    string, the text ``null``, leading or trailing whitespace, a control
-    character, or a leading double quote.  So ``"M "`` against ``M`` shows
-    the cause of the difference.  A missing value prints ``null``.
-    """
-    if value is None:
-        return "null"
-    if (
-        value in ("", "null")
-        or value != value.strip()
-        or value.startswith('"')
-        or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
-    ):
-        return json.dumps(value, ensure_ascii=False)
-    return value
 
 
 @dataclass(frozen=True)
@@ -294,7 +162,7 @@ class ObservationSummary:
     candidate_duplicates: int = 0
     #: One row per BY group, in group order: ``group`` (str), ``matched``,
     #: ``base_only``, ``candidate_only`` (int).  Empty without BY variables.
-    per_group: pl.DataFrame = dataclasses.field(default_factory=lambda: _empty(GROUP_OBSERVATIONS))
+    per_group: pl.DataFrame = dataclasses.field(default_factory=lambda: empty(GROUP_OBSERVATIONS))
     #: Labels of the groups found on one side only.
     base_only_groups: tuple[str, ...] = ()
     candidate_only_groups: tuple[str, ...] = ()
@@ -310,7 +178,7 @@ class ValuesSummary:
     #: One row per BY group with matched observations, in group order: ``group``
     #: (str), ``variables_with_differences``, ``observations_with_differences``,
     #: ``differences`` (int).  Empty without BY variables.
-    per_group: pl.DataFrame = dataclasses.field(default_factory=lambda: _empty(GROUP_VALUES))
+    per_group: pl.DataFrame = dataclasses.field(default_factory=lambda: empty(GROUP_VALUES))
     #: Matched values equal under the rule in effect (a tolerance, or trailing
     #: whitespace ignored) but not exactly equal; always 0 under the exact rule.
     within_tolerance: int = 0
@@ -492,7 +360,7 @@ class ComparisonReport:
             o = self.observations
             warnings.append(
                 "Duplicate keys were paired by position within each key group: "
-                f"{_plural(o.base_duplicates, 'duplicate observation')} in the base, "
+                f"{plural(o.base_duplicates, 'duplicate observation')} in the base, "
                 f"{o.candidate_duplicates} in the candidate."
             )
         if not self.variables.compared:
@@ -524,9 +392,7 @@ class ComparisonReport:
                 report = fleet.compare(adsl_prod, adsl_qc, keys=["USUBJID"])
                 Path("adsl_compare.txt").write_text(report.to_text(max_print=None))
         """
-        from .text import _render_text
-
-        return _render_text(self, self._print_limits(max_print))
+        return render_text(self, self._print_limits(max_print))
 
     def print_report(self, max_print: MaxPrint | _Unset = _USE_SETTINGS) -> None:
         """Emit :meth:`to_text` through the ``fleet.comparison`` logger.
@@ -553,7 +419,7 @@ class ComparisonReport:
     ) -> str:
         """Render the report as one JSON document for agents, CI jobs and editors.
 
-        Top-level keys, in order: :data:`JSON_KEYS`.  Field names mirror the
+        Top-level keys, in order: :data:`fleet.comparison.JSON_KEYS`.  Field names mirror the
         report attributes and the contract is additive-only within a major
         version (keys are added, never removed or renamed).  The value
         listing and the one-sided key lists are truncated to the print
@@ -576,9 +442,7 @@ class ComparisonReport:
                 document = json.loads(report.to_json())
                 assert document["is_equal"], document["flags"]
         """
-        from .json import _render_json
-
-        return _render_json(self, self._print_limits(max_print), indent)
+        return render_json(self, self._print_limits(max_print), indent)
 
     def save_json(self, path: str | Path, max_print: MaxPrint | _Unset = _USE_SETTINGS) -> None:
         """Write :meth:`to_json` to *path* (UTF-8, trailing newline).
@@ -620,9 +484,7 @@ class ComparisonReport:
                 report = fleet.compare(adae_prod, adae_qc, keys=["USUBJID", "AESEQ"])
                 Path("adae_compare.html").write_text(report.to_html(), encoding="utf-8")
         """
-        from .html import _render_html
-
-        return _render_html(self)
+        return render_html(self)
 
     def save_html_report(self, path: str | Path) -> None:
         """Write :meth:`to_html` to *path* (UTF-8).
@@ -666,7 +528,7 @@ class ComparisonReport:
     def _print_limits(self, max_print: MaxPrint | _Unset) -> PrintLimits:
         """Resolve a renderer's ``max_print`` argument, defaulting to the settings'."""
         limit = self.settings.max_print if isinstance(max_print, _Unset) else max_print
-        return _normalise_max_print(limit)
+        return normalise_max_print(limit)
 
     def __str__(self) -> str:
         """The text report with the settings' print limits, so ``print(report)`` reads."""

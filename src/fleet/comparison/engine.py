@@ -23,6 +23,7 @@ import polars.selectors as cs
 from fleet._version import __version__
 from fleet.core.exceptions import ComparisonError, VerbUsageError
 
+from ._shared import MaxPrint, empty, key_label, normalise_max_print
 from .report import (
     GROUP_OBSERVATIONS,
     GROUP_VALUES,
@@ -31,15 +32,11 @@ from .report import (
     ComparisonReport,
     ComparisonSettings,
     DatasetSummary,
-    MaxPrint,
     ObservationSummary,
     SideSummary,
     ValuesSummary,
     VariableDtypes,
     VariablesSummary,
-    _empty,
-    _key_label,
-    _normalise_max_print,
 )
 
 # Internal column names.  Tests never see them; the listing never carries them.
@@ -193,7 +190,7 @@ def compare(
     candidate_lf = _as_lazy(candidate, "candidate")
     by_list = _normalise_by(by)
     key_list = _normalise_keys(keys, by_list)
-    _normalise_max_print(max_print)  # validate early, before any work
+    normalise_max_print(max_print)  # validate early, before any work
     base_schema = base_lf.collect_schema()
     candidate_schema = candidate_lf.collect_schema()
     _check_keys_present(key_list, base_schema, candidate_schema)
@@ -758,7 +755,7 @@ def _duplicates(
             continue
         dups = rows.select(keys).unique().sort(keys)
         shown = "; ".join(
-            _key_label(keys, row) for row in dups.head(_MAX_REPORTED_DUPLICATES).iter_rows()
+            key_label(keys, row) for row in dups.head(_MAX_REPORTED_DUPLICATES).iter_rows()
         )
         more = (
             f"; ... {dups.height - _MAX_REPORTED_DUPLICATES} more"
@@ -788,7 +785,7 @@ def _observations_per_group(
 ) -> pl.DataFrame:
     """How observations paired within each BY group, in group order."""
     if not by:
-        return _empty(GROUP_OBSERVATIONS)
+        return empty(GROUP_OBSERVATIONS)
     return (
         frame.group_by(by)
         .agg(
@@ -853,7 +850,7 @@ def _values_per_group(matched: pl.DataFrame, by: list[str], compared: list[str])
     instead.
     """
     if not by:
-        return _empty(GROUP_VALUES)
+        return empty(GROUP_VALUES)
     zero = pl.lit(0, pl.Int64)
     unequal = [pl.col(_NEQ + c) for c in compared]
     grouped = (

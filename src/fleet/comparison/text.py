@@ -16,29 +16,28 @@ from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
-from .report import (
-    _MEASURE_LABELS,
-    _SIDE_LABELS,
+from ._shared import (
+    MEASURE_LABELS,
+    SIDE_LABELS,
     PrintLimits,
-    VariableDtypes,
-    _cap,
-    _figure,
-    _has_measures,
-    _key_label,
-    _plural,
-    _shown_value,
-    _truncate_listing,
+    cap,
+    figure,
+    has_measures,
+    key_label,
+    plural,
+    shown_value,
+    truncate_listing,
 )
 
 if TYPE_CHECKING:
-    from .report import ComparisonReport
+    from .report import ComparisonReport, VariableDtypes
 
 _RULE = "-" * 70
 _HEADER_RULE = "=" * 70
 _MIN_VARIABLE_WIDTH = 8
 
 
-def _render_text(report: ComparisonReport, limits: PrintLimits) -> str:
+def render_text(report: ComparisonReport, limits: PrintLimits) -> str:
     """Render *report* as text, capping the listing and the one-sided key lists to *limits*."""
     lines: list[str] = [
         f"Comparison report: {report.base_label} vs {report.candidate_label}",
@@ -165,8 +164,8 @@ def _groups_block(report: ComparisonReport) -> list[str]:
 
 
 def _key_rows(keys: tuple[str, ...], frame: pl.DataFrame, limit: int | None) -> list[str]:
-    shown = _cap(frame, limit)
-    lines = [f"    {_key_label(keys, row)}" for row in shown.iter_rows()]
+    shown = cap(frame, limit)
+    lines = [f"    {key_label(keys, row)}" for row in shown.iter_rows()]
     if shown.height < frame.height:
         lines.append(f"    ... and {frame.height - shown.height} more")
     return lines
@@ -225,18 +224,18 @@ def _statistics_section(report: ComparisonReport) -> list[str]:
         "  Over the matched observations where both sides are finite (not null, NaN or inf)."
     )
     for row in statistics.iter_rows(named=True):
-        count = _plural(row["differences"], "unequal value")
-        if not _has_measures(row):
+        count = plural(row["differences"], "unequal value")
+        if not has_measures(row):
             lines += ["", f"  {row['variable']}  ({count}; not numeric, no statistics)"]
             continue
         lines += [
             "",
             f"  {row['variable']}  ({count})",
             *_table(
-                ["Statistic", *_MEASURE_LABELS.values()],
+                ["Statistic", *MEASURE_LABELS.values()],
                 (
-                    [label, *(_number(row[f"{side}_{m}"]) for m in _MEASURE_LABELS)]
-                    for side, label in _SIDE_LABELS.items()
+                    [label, *(_number(row[f"{side}_{m}"]) for m in MEASURE_LABELS)]
+                    for side, label in SIDE_LABELS.items()
                 ),
                 indent="    ",
             ),
@@ -252,7 +251,7 @@ def _listing_section(report: ComparisonReport, limits: PrintLimits) -> list[str]
         lines += ["  No unequal values.", ""]
         return lines
 
-    shown = _truncate_listing(listing, limits)
+    shown = truncate_listing(listing, limits)
     if shown.height < listing.height:
         lines.append(
             f"  (showing {shown.height} of {listing.height} unequal values; "
@@ -285,7 +284,7 @@ def _listing_section(report: ComparisonReport, limits: PrintLimits) -> list[str]
             group, current = row["group"], None
         key = tuple(row[k] for k in detail_keys)
         if key != current:
-            lines.append(f"  {_key_label(detail_keys, key)}")
+            lines.append(f"  {key_label(detail_keys, key)}")
             current = key
         line = (
             f"    {row['variable']:<{width}}  {_cell(row['base']):<{base_width}}"
@@ -308,11 +307,11 @@ def _verdict_section(report: ComparisonReport) -> list[str]:
 
 
 def _cell(value: str | None) -> str:
-    return _shown_value(value)
+    return shown_value(value)
 
 
 def _number(value: float | None) -> str:
-    return "" if value is None else _figure(value)
+    return "" if value is None else figure(value)
 
 
 def _limit(value: int | None) -> str:
