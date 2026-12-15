@@ -1,5 +1,7 @@
 # Trial Design, Fully Offline
 
+[![Open in Colab](https://img.shields.io/badge/Open_in_Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/RealSlimMahdi/fleet-cdisc/blob/main/notebooks/tdd_pipeline.ipynb)
+
 Trial Design is the one corner of a study you can build **before any data
 exists** — and in Fleet it needs no API key either: SDTMIG 3.4 structures
 for the seven Trial Design domains, plus the subject-level SV and SE, ship
@@ -115,6 +117,8 @@ uv run fleet tdd ctgov NCT04280705 --write   # merge into trial_design.yaml
 Persist the design as YAML next to your study metadata, then let the CLI do
 the rest — inside a study workspace, spec and output paths resolve from
 `study_config.yaml`:
+
+<!-- docs:no-run: writes into the metadata folder of a study -->
 
 ```python
 design.to_yaml("metadata/sdtm/trial_design.yaml")

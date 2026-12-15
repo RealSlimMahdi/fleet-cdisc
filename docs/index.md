@@ -168,6 +168,6 @@ flowchart TD
 - [Trial Design, fully offline](examples/tdd_pipeline.md) — no API key needed
 - [ADTTE in one chain](examples/adtte_pipeline.md) — event/censor frames, stop_at window, decision trace, KM inputs
 - [TLG from a Spec](examples/tlg_pipeline.md) — one YAML → table, explorer, QC trail
-- [Code-driven pipeline (notebook)](examples/01_code_driven_pipeline.ipynb)
+- Run an example in Google Colab: the [Multi-Domain Pipeline](examples/full_pipeline.md), ADTTE and Trial Design pages have an "Open in Colab" badge
 - [API Reference](api/index.md)
 - [Test Status](test-status.md)

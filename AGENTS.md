@@ -66,6 +66,13 @@ uv run python scripts/build_llms.py
 uv run python scripts/build_llms.py --check
 ```
 
+If you edited `docs/examples/full_pipeline.md`, `adtte_pipeline.md` or `tdd_pipeline.md`, regenerate their Colab notebooks. Edit the page, never the notebook:
+
+```bash
+uv run python scripts/gen_notebooks.py
+uv run python scripts/gen_notebooks.py --check
+```
+
 ## Git Worktrees
 
 Create every worktree under `.worktrees/` in the repository root, for example `git worktree add .worktrees/qc-tlg -b wip/qc-tlg`. A worktree outside the repository is outside the VS Code workspace, so each edit there asks for approval, even with Allow all.
