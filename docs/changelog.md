@@ -46,6 +46,9 @@ All notable changes to Fleet are documented here.
 - `.adam.date()` and `.sdtm.date()` to a date-time target with `time=` give
   one warning for a date that is not ISO 8601, with the same text as without
   `time=`. Before, the date-time was null with no message (#216).
+- `ComparisonFailed` is exported at the top level, as `fleet.ComparisonFailed`.
+  The docstring of `ComparisonError` now gives one meaning only: the
+  comparison cannot run (#111).
 
 ### QC report of 9 November 2026: decisions of 29 November 2026
 

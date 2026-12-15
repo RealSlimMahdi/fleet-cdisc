@@ -258,6 +258,8 @@ def test_c1_50_a_difference_raises_comparison_failed():
     candidate = base.with_columns(pl.lit(51).alias("AGE"))
     with pytest.raises(ComparisonFailed):
         candidate.adam.compare(base, keys="USUBJID", on_fail="raise")
+    with pytest.raises(ComparisonError):
+        candidate.adam.compare(base, keys="USUBJID", on_fail="raise")
 
 
 def test_c1_50_a_broken_call_is_not_comparison_failed():

@@ -80,6 +80,7 @@ from .core import (
 )
 from .core.exceptions import (
     ComparisonError,
+    ComparisonFailed,
     DerivationError,
     FleetError,
     PinError,
@@ -207,5 +208,6 @@ __all__ = [
     "SpecError",
     "ValidationError",
     "ComparisonError",
+    "ComparisonFailed",
     "PinError",
 ]
