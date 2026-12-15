@@ -2576,7 +2576,7 @@
 <p>Each link is a versioned, reviewable artefact stored alongside the study specification.</p>
 <hr />
 <h3 id="pillar-2-cross-language-benchmark-admiral-parity">Pillar 2 — Cross-Language Benchmark: <code>{admiral}</code> Parity<a class="headerlink" href="#pillar-2-cross-language-benchmark-admiral-parity" title="Permanent link">&para;</a></h3>
-<p><code>{admiral}</code>[^4] is the R package for ADaM derivations developed by Roche and GSK with the pharmaverse community; it is the de-facto gold standard in R-based clinical programming and is documented in multiple regulatory submissions. Fleet's test suite contains <code>tests/unit/test_admiral_parity.py</code>: 39 tests that check selected <code>{admiral}</code> formulas and patterns, adapted to Polars, against expected values written into the tests. They do not cover every ADaM verb. The known differences are listed below.</p>
+<p><code>{admiral}</code>[^4] is the R package for ADaM derivations developed by Roche and GSK with the pharmaverse community; it is the de-facto gold standard in R-based clinical programming and is documented in multiple regulatory submissions. Fleet's test suite contains <code>tests/unit/test_admiral_parity.py</code>: tests that check selected <code>{admiral}</code> formulas and patterns, adapted to Polars, against expected values written into the tests. They do not cover every ADaM verb. The known differences are listed below.</p>
 <p><strong>Coverage as of v0.1.0:</strong></p>
 <table>
 <thead>
@@ -2750,12 +2750,9 @@ cannot replace the engine the team pinned. An explicit <code>rules_engine_path=<
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w">              </span><span class="c1"># style and lint (PEP 8, import ordering, type hints)</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w">     </span><span class="c1"># formatting consistency</span>
 </span></code></pre></div>
-<p>In addition, the eight example scripts in <code>examples/</code> that CI runs are treated as <strong>integration smoke tests</strong> and must execute without error after every feature change:</p>
+<p>In addition, the example scripts in <code>examples/</code> are <strong>integration smoke tests</strong>. They must execute without error after every feature change. The "Run the examples" step of <code>.github/workflows/ci.yml</code> lists them and runs each one on every commit, for example:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/full_pipeline_example.py
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/cdiscpilot01_inline.py
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/cdiscpilot01_spec_driven.py
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/adnca_example.py
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tdd_example.py
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/cdiscpilot01_spec_driven.py
 </span></code></pre></div>
 <p>These scripts exercise the complete derivation pipeline end-to-end — from raw CSV ingestion through SDTM and ADaM derivation to final export — against the CDISCPILOT01 reference study.</p>
 <hr />
@@ -2812,7 +2809,7 @@ cannot replace the engine the team pinned. An explicit <code>rules_engine_path=<
 </tr>
 <tr>
 <td><strong>Testability</strong></td>
-<td>2,900+ unit tests; 39 parity tests with frozen admiral values and a weekly admiral oracle job; CORE conformance checking; example scripts in CI; ruff static analysis</td>
+<td>The full <code>pytest</code> suite; <code>{admiral}</code> parity tests with frozen admiral values and a weekly admiral oracle job; CORE conformance checking; example scripts in CI; ruff static analysis</td>
 <td>High testability → lowers residual risk</td>
 </tr>
 <tr>
@@ -2907,7 +2904,7 @@ transitive licences in the SBOM against your policy.</p>
 </tr>
 <tr>
 <td>Unit and integration tests</td>
-<td><code>pytest</code> (2,900+ tests)</td>
+<td><code>pytest</code> (the full suite)</td>
 <td>Namespace verbs, CT validation, Define-XML, TDD workflows</td>
 <td>Runs in CI on every commit, Python 3.12 to 3.14</td>
 </tr>
@@ -2919,7 +2916,7 @@ transitive licences in the SBOM against your policy.</p>
 </tr>
 <tr>
 <td>End-to-end smoke tests</td>
-<td><code>examples/*.py</code> (8 scripts, CDISCPILOT01 study)</td>
+<td><code>examples/*.py</code> listed in the CI "Run the examples" step (CDISCPILOT01 study)</td>
 <td>Full SDTM + ADaM pipelines and TLGs</td>
 <td>Runs in CI on every commit</td>
 </tr>
@@ -2960,7 +2957,7 @@ transitive licences in the SBOM against your policy.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 27, 2026 20:40:36 UTC">November 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 15:21:57 UTC">December 15, 2026</span>
   </span>
 
     
