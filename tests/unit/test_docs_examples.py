@@ -577,22 +577,20 @@ def test_tdd_page_blocks_execute(tmp_path, monkeypatch):
     assert ns["ae"]["EPOCH"].to_list() == ["SCREENING", "TREATMENT"]
 
 
-def test_code_driven_notebook_cells_execute(tmp_path, monkeypatch):
-    """c1-655: every code cell of the kept notebook runs, in order, in an empty folder."""
+@pytest.mark.parametrize(
+    "notebook", sorted((REPO_ROOT / "notebooks").glob("*.ipynb")), ids=lambda p: p.name
+)
+def test_colab_notebook_cells_execute(notebook: Path, tmp_path, monkeypatch):
+    """#51: every code cell of a generated Colab notebook runs, in order, in an empty folder."""
     import json
 
-    nb = json.loads(
-        (REPO_ROOT / "docs" / "examples" / "01_code_driven_pipeline.ipynb").read_text(
-            encoding="utf-8"
-        )
-    )
+    nb = json.loads(notebook.read_text(encoding="utf-8"))
     monkeypatch.chdir(tmp_path)
     ns: dict = {}
     cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
     for cell in cells:
-        exec(compile("".join(cell["source"]), "<notebook 01>", "exec"), ns)  # noqa: S102
-    assert len(cells) >= 3
-    assert "AGE40FL" in ns["adsl"].columns
+        exec(compile("".join(cell["source"]), notebook.name, "exec"), ns)  # noqa: S102
+    assert len(cells) >= 4
 
 
 def test_coming_from_sas_page_blocks_execute(tmp_path, monkeypatch):

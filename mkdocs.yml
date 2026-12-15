@@ -66,9 +66,6 @@ plugins:
             members_order: source
             separate_signature: true
             filters: ["!^_"]
-  - mkdocs-jupyter:
-      execute: false # notebooks are pre-executed and committed with output
-      include_source: true
   - git-revision-date-localized:
       enable_creation_date: true
       type: date
@@ -127,7 +124,6 @@ nav:
       - "Trial Design (offline)": examples/tdd_pipeline.md
       - "ADTTE (time-to-event)": examples/adtte_pipeline.md
       - TLG from a Spec: examples/tlg_pipeline.md
-      - Code-Driven Workflow: examples/01_code_driven_pipeline.ipynb
   - API Reference:
       - Overview: api/index.md
       - Verb Cheat Sheet: api/cheat_sheet.md

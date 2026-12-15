@@ -1,5 +1,7 @@
 # ADTTE: Time-to-Event in One Chain
 
+[![Open in Colab](https://img.shields.io/badge/Open_in_Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/RealSlimMahdi/fleet-cdisc/blob/main/notebooks/adtte_pipeline.ipynb)
+
 A time-to-event parameter answers one question per subject: *how long until X
 happened, and if it never did, how long did we watch?* This walkthrough
 builds a two-parameter ADTTE (overall survival + time to first adverse

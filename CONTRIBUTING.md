@@ -188,6 +188,7 @@ uv run mkdocs build --clean
 **Conditional checks:**
 
 - If you changed user-facing API (new verbs, renamed parameters, new CLI commands): regenerate `llms.txt` with `uv run python scripts/build_llms.py` and include the diff.
+- If you edited `docs/examples/full_pipeline.md`, `adtte_pipeline.md` or `tdd_pipeline.md`: regenerate their Colab notebooks with `uv run python scripts/gen_notebooks.py` and include the diff. Edit the page, never the notebook.
 - If you made an architectural change (new namespace, new module, new directory): update `GUIDE.md` and/or `STRUCTURE.md`.
 
 ---

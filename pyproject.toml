@@ -96,7 +96,6 @@ dev = [
 docs = [
     "mkdocs-material>=9.7.7",
     "mkdocstrings[python]>=0.25",
-    "mkdocs-jupyter>=0.25",
     "mkdocs-git-revision-date-localized-plugin>=1.2",
     "mkdocs-llmstxt>=0.2",
     "mike>=2.1",
@@ -133,6 +132,8 @@ include = ["src/fleet", "README.md", "LICENSE", "pyproject.toml"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Generated from docs pages by scripts/gen_notebooks.py; blacken-docs and the docs tests check the source.
+extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
