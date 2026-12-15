@@ -20,19 +20,18 @@ from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
-from .report import (
-    _MEASURE_LABELS,
-    _SIDE_LABELS,
-    VariableDtypes,
-    _figure,
-    _has_measures,
-    _key_label,
-    _plural,
-    _shown_value,
+from ._shared import (
+    MEASURE_LABELS,
+    SIDE_LABELS,
+    figure,
+    has_measures,
+    key_label,
+    plural,
+    shown_value,
 )
 
 if TYPE_CHECKING:
-    from .report import ComparisonReport
+    from .report import ComparisonReport, VariableDtypes
 
 #: Variable blocks start open when a section has at most this many; beyond
 #: it they start closed, so a report over fifty variables stays navigable.
@@ -94,7 +93,7 @@ footer { margin-top: 32px; color: #8c959f; font-size: 12px; }
 """
 
 
-def _render_html(report: ComparisonReport) -> str:
+def render_html(report: ComparisonReport) -> str:
     """Render *report* as one self-contained page; nothing in it is truncated."""
     title = f"Comparison report: {report.base_label} vs {report.candidate_label}"
     body = [
@@ -164,12 +163,12 @@ def _flag_detail(report: ComparisonReport, flag: str) -> str:
         "base_only_observations": lambda: _observation_detail(keys, o.base_only_keys),
         "candidate_only_observations": lambda: _observation_detail(keys, o.candidate_only_keys),
         "values_differ": lambda: (
-            f"{_plural(values.total_differences, 'value')} in "
-            f"{_plural(values.observations_with_differences, 'observation')}, "
-            f"{_plural(values.variables_with_differences, 'variable')}"
+            f"{plural(values.total_differences, 'value')} in "
+            f"{plural(values.observations_with_differences, 'observation')}, "
+            f"{plural(values.variables_with_differences, 'variable')}"
         ),
         "duplicate_keys": lambda: (
-            f"{_plural(o.base_duplicates, 'observation')} in the base, "
+            f"{plural(o.base_duplicates, 'observation')} in the base, "
             f"{o.candidate_duplicates} in the candidate"
         ),
         "base_only_groups": lambda: "; ".join(o.base_only_groups),
@@ -181,8 +180,8 @@ def _flag_detail(report: ComparisonReport, flag: str) -> str:
 def _observation_detail(keys: tuple[str, ...], frame: pl.DataFrame) -> str:
     """``N observations: K=v; K=v ...``, naming the first few by their key values."""
     shown = frame.head(_CHIP_OBSERVATIONS)
-    labels = "; ".join(_key_label(keys, row) for row in shown.iter_rows())
-    text = f"{_plural(frame.height, 'observation')}: {labels}"
+    labels = "; ".join(key_label(keys, row) for row in shown.iter_rows())
+    text = f"{plural(frame.height, 'observation')}: {labels}"
     if shown.height < frame.height:
         text += f" ... and {frame.height - shown.height} more"
     return text
@@ -323,8 +322,8 @@ def _counts(report: ComparisonReport, rows: pl.DataFrame, observations: int | No
     if observations is None:
         observations = rows.select(report.settings.keys).n_unique()
     return (
-        f"{_plural(rows.height, 'unequal value')} in {_plural(observations, 'observation')}, "
-        f"{_plural(rows['variable'].n_unique(), 'variable')}"
+        f"{plural(rows.height, 'unequal value')} in {plural(observations, 'observation')}, "
+        f"{plural(rows['variable'].n_unique(), 'variable')}"
     )
 
 
@@ -344,7 +343,7 @@ def _variable_blocks(report: ComparisonReport, rows: pl.DataFrame) -> list[str]:
         lines += [
             f"<details{open_attribute}>",
             f"<summary>{escape(variable)}"
-            f'<span class="count">{_plural(block.height, "unequal value")}</span></summary>',
+            f'<span class="count">{plural(block.height, "unequal value")}</span></summary>',
             "<div>",
             *([] if report.settings.by else _statistics_table(report, variable)),
             *_block_table(report, block),
@@ -369,7 +368,7 @@ def _statistics_table(
     if row.height == 0:
         return []
     measures = row.row(0, named=True)
-    if not _has_measures(measures):
+    if not has_measures(measures):
         return []
     scope = " over all groups" if all_groups else ""
     lines = [
@@ -377,11 +376,11 @@ def _statistics_table(
         "<caption>Summary statistics over the matched observations where both sides "
         f"are finite (not null, NaN or inf){scope}</caption>",
         "<tr><th>Statistic</th>"
-        + "".join(f"<th>{escape(m)}</th>" for m in _MEASURE_LABELS.values())
+        + "".join(f"<th>{escape(m)}</th>" for m in MEASURE_LABELS.values())
         + "</tr>",
     ]
-    for side, label in _SIDE_LABELS.items():
-        cells = "".join(_td(_number(measures[f"{side}_{m}"]), "number") for m in _MEASURE_LABELS)
+    for side, label in SIDE_LABELS.items():
+        cells = "".join(_td(_number(measures[f"{side}_{m}"]), "number") for m in MEASURE_LABELS)
         lines.append(f"<tr><td>{escape(label)}</td>{cells}</tr>")
     lines.append("</table>")
     return lines
@@ -419,8 +418,8 @@ def _value_td(value: str | None, css_class: str) -> str:
     """A listed base or candidate cell, quoted where the raw text would mislead."""
     if value is None:
         return _td(None, css_class)
-    return f'<td class="{css_class}">{escape(_shown_value(value))}</td>'
+    return f'<td class="{css_class}">{escape(shown_value(value))}</td>'
 
 
 def _number(value: float | None) -> str | None:
-    return None if value is None else _figure(value)
+    return None if value is None else figure(value)

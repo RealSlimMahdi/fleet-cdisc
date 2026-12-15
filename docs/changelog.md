@@ -36,6 +36,13 @@ All notable changes to Fleet are documented here.
   so the define could name a variable that DM does not hold. Pin DM
   (`.pin("DM", dm)`) or pass `predecessor=("DM", dm)`: Fleet then checks each
   column (LIN-F04, ADR-0077, #218).
+- `fleet.comparison` internals (#118). The helpers that the engine, the
+  report and the three renderers share moved from `report.py` to a new
+  `_shared.py`, with public names (`SIDE_LABELS`, `key_label`,
+  `normalise_max_print`, ...). `JSON_KEYS` moved to `json.py`. No renderer
+  imports a private name, and `report.py` imports the renderers at the top
+  of the module. `fleet.comparison` exports the same names. No behaviour
+  change.
 
 ### Fixes
 

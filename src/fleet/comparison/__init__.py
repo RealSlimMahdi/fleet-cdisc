@@ -18,12 +18,11 @@ Decision record: ``docs/adr/0002-own-comparison-engine-in-pure-polars.md``.
 
 from fleet.core.exceptions import ComparisonError, ComparisonFailed
 
+from ._shared import DEFAULT_MAX_PRINT, DEFAULT_MAX_PRINT_TOTAL
 from .engine import compare
+from .json import JSON_KEYS
 from .report import (
-    DEFAULT_MAX_PRINT,
-    DEFAULT_MAX_PRINT_TOTAL,
     FLAGS,
-    JSON_KEYS,
     LISTING_COLUMNS,
     STATISTICS_COLUMNS,
     ComparisonReport,
