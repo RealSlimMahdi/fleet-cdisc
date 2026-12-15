@@ -27462,11 +27462,10 @@ that is also a step of the plan.</p>
 
         <p>Raised when a comparison cannot run: keys missing, duplicated or
 incompatible between the base and the candidate.</p>
-<p>Differences between the two datasets never raise from
-:func:<code>fleet.compare</code>; they are reported.  The pipeline verb
-<code>.compare(..., on_fail="raise")</code> is the one place that turns a
-difference into this error, on request.  Dual-inherits from
-<code>ValueError</code> so <code>except ValueError</code> handlers keep working.</p>
+<p>Differences between the two datasets are not this error: they are
+reported, or raised as the subclass :class:<code>ComparisonFailed</code>.
+Dual-inherits from <code>ValueError</code> so <code>except ValueError</code> handlers
+keep working.</p>
 
 
 
@@ -27485,17 +27484,15 @@ difference into this error, on request.  Dual-inherits from
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-114">114</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-115">115</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-116">116</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-117">117</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-118">118</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.ComparisonError--source--__span-0-109"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-109" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-109"></a><span class="k">class</span><span class="w"> </span><span class="nc">ComparisonError</span><span class="p">(</span><span class="n">FleetError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+<span class="normal"><a href="#fleet.core.exceptions.ComparisonError--source--__codelineno-0-117">117</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.ComparisonError--source--__span-0-109"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-109" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-109"></a><span class="k">class</span><span class="w"> </span><span class="nc">ComparisonError</span><span class="p">(</span><span class="n">FleetError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
 </span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-110"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-110" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-110"></a><span class="w">    </span><span class="sd">"""Raised when a comparison cannot run: keys missing, duplicated or</span>
 </span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-111"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-111" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-111"></a><span class="sd">    incompatible between the base and the candidate.</span>
 </span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-112"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-112" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-112"></a>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-113"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-113" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-113"></a><span class="sd">    Differences between the two datasets never raise from</span>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-114"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-114" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-114"></a><span class="sd">    :func:`fleet.compare`; they are reported.  The pipeline verb</span>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-115"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-115" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-115"></a><span class="sd">    ``.compare(..., on_fail="raise")`` is the one place that turns a</span>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-116"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-116" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-116"></a><span class="sd">    difference into this error, on request.  Dual-inherits from</span>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-117"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-117" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-117"></a><span class="sd">    ``ValueError`` so ``except ValueError`` handlers keep working.</span>
-</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-118"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-118" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-118"></a><span class="sd">    """</span>
+</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-113"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-113" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-113"></a><span class="sd">    Differences between the two datasets are not this error: they are</span>
+</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-114"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-114" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-114"></a><span class="sd">    reported, or raised as the subclass :class:`ComparisonFailed`.</span>
+</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-115"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-115" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-115"></a><span class="sd">    Dual-inherits from ``ValueError`` so ``except ValueError`` handlers</span>
+</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-116"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-116" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-116"></a><span class="sd">    keep working.</span>
+</span><span id="fleet.core.exceptions.ComparisonError--source--__span-0-117"><a id="fleet.core.exceptions.ComparisonError--source--__codelineno-0-117" name="fleet.core.exceptions.ComparisonError--source--__codelineno-0-117"></a><span class="sd">    """</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
@@ -27535,21 +27532,21 @@ finding only.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/fleet/core/exceptions.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121">121</a></span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-120">120</a></span>
+<span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121">121</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-122">122</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-123">123</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-124">124</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-125">125</a></span>
 <span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-126">126</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127">127</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-128">128</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-121"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121"></a><span class="k">class</span><span class="w"> </span><span class="nc">ComparisonFailed</span><span class="p">(</span><span class="n">ComparisonError</span><span class="p">):</span>  <span class="c1"># noqa: N818</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-122"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-122" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-122"></a><span class="w">    </span><span class="sd">"""Raised by ``.compare(..., on_fail="raise")`` when the datasets differ.</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-123"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-123" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-123"></a>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-124"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-124" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-124"></a><span class="sd">    This is the QC finding: the comparison ran and the result is NOT</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-125"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-125" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-125"></a><span class="sd">    EQUAL.  A comparison that could not run raises the parent</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-126"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-126" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-126"></a><span class="sd">    :class:`ComparisonError`, so ``except ComparisonFailed`` catches the</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-127"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127"></a><span class="sd">    finding only.</span>
-</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-128"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-128" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-128"></a><span class="sd">    """</span>
+<span class="normal"><a href="#fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127">127</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-120"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-120" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-120"></a><span class="k">class</span><span class="w"> </span><span class="nc">ComparisonFailed</span><span class="p">(</span><span class="n">ComparisonError</span><span class="p">):</span>  <span class="c1"># noqa: N818</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-121"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-121"></a><span class="w">    </span><span class="sd">"""Raised by ``.compare(..., on_fail="raise")`` when the datasets differ.</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-122"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-122" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-122"></a>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-123"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-123" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-123"></a><span class="sd">    This is the QC finding: the comparison ran and the result is NOT</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-124"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-124" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-124"></a><span class="sd">    EQUAL.  A comparison that could not run raises the parent</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-125"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-125" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-125"></a><span class="sd">    :class:`ComparisonError`, so ``except ComparisonFailed`` catches the</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-126"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-126" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-126"></a><span class="sd">    finding only.</span>
+</span><span id="fleet.core.exceptions.ComparisonFailed--source--__span-0-127"><a id="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127" name="fleet.core.exceptions.ComparisonFailed--source--__codelineno-0-127"></a><span class="sd">    """</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
@@ -27585,9 +27582,9 @@ finding only.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/fleet/core/exceptions.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.TLGError--source--__codelineno-0-131">131</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.TLGError--source--__codelineno-0-132">132</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.TLGError--source--__span-0-131"><a id="fleet.core.exceptions.TLGError--source--__codelineno-0-131" name="fleet.core.exceptions.TLGError--source--__codelineno-0-131"></a><span class="k">class</span><span class="w"> </span><span class="nc">TLGError</span><span class="p">(</span><span class="n">FleetError</span><span class="p">):</span>
-</span><span id="fleet.core.exceptions.TLGError--source--__span-0-132"><a id="fleet.core.exceptions.TLGError--source--__codelineno-0-132" name="fleet.core.exceptions.TLGError--source--__codelineno-0-132"></a><span class="w">    </span><span class="sd">"""Raised when TLG namespace operations fail."""</span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.TLGError--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#fleet.core.exceptions.TLGError--source--__codelineno-0-131">131</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.TLGError--source--__span-0-130"><a id="fleet.core.exceptions.TLGError--source--__codelineno-0-130" name="fleet.core.exceptions.TLGError--source--__codelineno-0-130"></a><span class="k">class</span><span class="w"> </span><span class="nc">TLGError</span><span class="p">(</span><span class="n">FleetError</span><span class="p">):</span>
+</span><span id="fleet.core.exceptions.TLGError--source--__span-0-131"><a id="fleet.core.exceptions.TLGError--source--__codelineno-0-131" name="fleet.core.exceptions.TLGError--source--__codelineno-0-131"></a><span class="w">    </span><span class="sd">"""Raised when TLG namespace operations fail."""</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
@@ -27623,9 +27620,9 @@ finding only.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/fleet/core/exceptions.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.SchemaError--source--__codelineno-0-135">135</a></span>
-<span class="normal"><a href="#fleet.core.exceptions.SchemaError--source--__codelineno-0-136">136</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.SchemaError--source--__span-0-135"><a id="fleet.core.exceptions.SchemaError--source--__codelineno-0-135" name="fleet.core.exceptions.SchemaError--source--__codelineno-0-135"></a><span class="k">class</span><span class="w"> </span><span class="nc">SchemaError</span><span class="p">(</span><span class="n">TLGError</span><span class="p">):</span>
-</span><span id="fleet.core.exceptions.SchemaError--source--__span-0-136"><a id="fleet.core.exceptions.SchemaError--source--__codelineno-0-136" name="fleet.core.exceptions.SchemaError--source--__codelineno-0-136"></a><span class="w">    </span><span class="sd">"""Raised when a DataFrame fails TLG spec validation."""</span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#fleet.core.exceptions.SchemaError--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#fleet.core.exceptions.SchemaError--source--__codelineno-0-135">135</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="fleet.core.exceptions.SchemaError--source--__span-0-134"><a id="fleet.core.exceptions.SchemaError--source--__codelineno-0-134" name="fleet.core.exceptions.SchemaError--source--__codelineno-0-134"></a><span class="k">class</span><span class="w"> </span><span class="nc">SchemaError</span><span class="p">(</span><span class="n">TLGError</span><span class="p">):</span>
+</span><span id="fleet.core.exceptions.SchemaError--source--__span-0-135"><a id="fleet.core.exceptions.SchemaError--source--__codelineno-0-135" name="fleet.core.exceptions.SchemaError--source--__codelineno-0-135"></a><span class="w">    </span><span class="sd">"""Raised when a DataFrame fails TLG spec validation."""</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
