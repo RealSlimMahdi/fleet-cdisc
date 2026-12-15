@@ -13,6 +13,7 @@ import json
 import math
 import re
 from datetime import date
+from html import unescape
 from pathlib import Path
 
 import polars as pl
@@ -78,6 +79,21 @@ def candidate() -> pl.DataFrame:
 
 def _listing_rows(report: ComparisonReport) -> list[dict]:
     return report.listing.to_dicts()
+
+
+def _visible(page: str) -> str:
+    """The text a reviewer reads on the page: no style sheet, no tags, single spaces."""
+    page = re.sub(r"<style.*?</style>", " ", page, flags=re.DOTALL)
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+def _value_blocks(page: str) -> list[str]:
+    """The variables that get a block of unequal values, in page order.
+
+    A block header reads "AGE 1 unequal value"; a section or group header goes on
+    with "in N observations", so it is not a block.
+    """
+    return re.findall(r"(\S+) \d+ unequal values?\b(?! in )", _visible(page))
 
 
 # ── Verdict, flags and the public entry point ─────────────────────────────────
@@ -927,7 +943,7 @@ class TestStatistics:
 
         record = json.loads(report.to_json())["statistics"][0]
         text = report.to_text().split("Summary statistics")[1].split("Value listing")[0]
-        html = report.to_html().split("<caption>Summary statistics")[1].split("</table>")[0]
+        page = _visible(report.to_html()).split("Statistic N Mean Std Min Max ")[1]
         for side, label in (
             ("base", "Base"),
             ("candidate", "Candidate"),
@@ -941,9 +957,7 @@ class TestStatistics:
                 for line in text.splitlines()
                 if line.strip().startswith(label + " ")
             )
-            html_row = re.findall(
-                r"<td[^>]*>([^<]*)</td>", re.search(rf"<tr><td>{label}</td>(.*?)</tr>", html)[1]
-            )
+            html_row = page.split(label + " ", 1)[1].split()[:5]
             assert text_row == html_row == expected, side
 
     def test_a_non_numeric_variable_contributes_only_a_count(self):
@@ -1280,9 +1294,9 @@ class TestAllowDuplicates:
         assert warning in text
         assert text.index(warning) < text.index("Data set summary")
 
-        page = report.to_html()
+        page = _visible(report.to_html())
         assert warning in page
-        assert page.index(warning) < page.index("<h2>Summary</h2>")
+        assert page.index(warning) < page.index("Summary")
 
         assert json.loads(report.to_json())["warnings"] == [warning]
 
@@ -1507,19 +1521,21 @@ class TestGroupedRenderers:
         assert document["settings"]["allow_duplicates"] is False
 
     def test_the_html_report_shows_the_group_sections_and_counts(self, grouped):
-        page = grouped.to_html()
-        chips = page[page.index("NOT EQUAL") : page.index("<h2>Summary</h2>")]
+        page = _visible(grouped.to_html())
+        summary = page.index("Summary")
+        chips = page[page.index("NOT EQUAL") : summary]
         assert "Groups in base only" in chips and "TRT01P=C" in chips
         assert "Groups in candidate only" in chips and "TRT01P=D" in chips
 
-        groups = page[page.index("<h2>Groups</h2>") : page.index("<h2>Unequal values</h2>")]
+        listing_start = page.rindex("Unequal values")  # the last section heading
+        groups = page[page.index("Groups", summary) : listing_start]
         assert "TRT01P=A" in groups and "TRT01P=D" in groups
 
-        listing = page[page.index("<h2>Unequal values</h2>") :]
+        listing = page[listing_start:]
         assert "Group TRT01P=A" in listing and "Group TRT01P=B" in listing
 
     def test_an_ungrouped_html_report_has_no_groups_section(self, base, candidate):
-        assert "<h2>Groups</h2>" not in compare(base, candidate, keys="USUBJID").to_html()
+        assert "Groups" not in _visible(compare(base, candidate, keys="USUBJID").to_html())
 
 
 class TestSettingsOnEverySurface:
@@ -1546,7 +1562,8 @@ class TestSettingsOnEverySurface:
         text = compare(base, base, keys="USUBJID", abs_tol=0.001).to_text()
         settings_line = next(line for line in text.splitlines() if "Settings:" in line)
         assert "abs_tol=0.001" in settings_line and "rel_tol=0" in settings_line
-        assert "Settings:  exact" in compare(base, base, keys="USUBJID").to_text()
+        text = compare(base, base, keys="USUBJID").to_text()
+        assert "Settings: exact" in " ".join(text.split())
 
     def test_the_json_settings_block_carries_the_three_options(self, base):
         settings = json.loads(
@@ -1565,10 +1582,9 @@ class TestSettingsOnEverySurface:
         assert list(settings) == [f.name for f in dataclasses.fields(ComparisonSettings)]
 
     def test_the_html_header_shows_the_settings(self, base, candidate):
-        html = compare(base, candidate, keys="USUBJID", abs_tol=0.25, rel_tol=0.1).to_html()
-        header = html[: html.index("<h2>Observations")]
-        assert "abs_tol=0.25, rel_tol=0.1" in header
-        assert "exact" in compare(base, candidate, keys="USUBJID").to_html()
+        page = compare(base, candidate, keys="USUBJID", abs_tol=0.25, rel_tol=0.1).to_html()
+        assert "Settings: abs_tol=0.25, rel_tol=0.1" in _visible(page)
+        assert "Settings: exact" in _visible(compare(base, candidate, keys="USUBJID").to_html())
 
 
 # ── Variable pairs and restriction ────────────────────────────────────────────
@@ -2142,7 +2158,7 @@ class TestHtmlReport:
         for row in _listing_rows(report):
             assert row["base"] in page and row["candidate"] in page, row
             assert row["USUBJID"] in page
-        assert "<td>01</td>" not in page  # subject 01 is equal on both sides and is not listed
+        assert "01" not in _visible(page).split()  # subject 01 is equal on both sides, not listed
         assert "2.22222" in page  # AGE 45 -> 46: percent difference, as in the text report
 
     def test_page_is_self_contained_and_escapes_values(self, base, candidate):
@@ -2196,8 +2212,9 @@ class TestHtmlReport:
         chips = page[page.index("NOT EQUAL") : page.index("Summary")]
         assert "20 observations" in chips and "ID=4" in chips and "ID=5" not in chips
         assert "and 15 more" in chips
-        listed = page[page.index("Observations in base only (20)") :]
-        assert all(f"<td>{i}</td>" in listed for i in range(20))
+        text = _visible(page)
+        listed = text[text.index("Observations in base only (20)") :].split()
+        assert all(str(i) in listed for i in range(20))
 
     def test_dtype_differences_are_information_not_findings(self, base):
         c = base.with_columns(pl.col("AGE").cast(pl.Float64))
@@ -2208,11 +2225,8 @@ class TestHtmlReport:
 
     def test_one_collapsible_block_per_differing_variable(self, base, candidate):
         page = compare(base, candidate, keys="USUBJID").to_html()
-        assert page.count("<details") == 3  # AGE, SEX and WT differ; nothing else gets a block
-        listing = page[page.index("Unequal values") :]
-        positions = _positions(listing, ["AGE", "SEX", "WT"])
-        assert positions == sorted(positions)
-        assert compare(base, base, keys="USUBJID").to_html().count("<details") == 0
+        assert _value_blocks(page) == ["AGE", "SEX", "WT"]  # nothing else gets a block
+        assert _value_blocks(compare(base, base, keys="USUBJID").to_html()) == []
 
     def test_blocks_follow_the_listing_even_for_a_variable_the_summary_does_not_know(
         self, base, candidate
@@ -2220,7 +2234,7 @@ class TestHtmlReport:
         report = compare(base, candidate, keys="USUBJID")
         renamed = report.listing.with_columns(pl.col("variable").str.replace("WT", "WTKG"))
         page = dataclasses.replace(report, listing=renamed).to_html()
-        assert page.count("<details") == 3 and "WTKG" in page and "60.5" in page
+        assert _value_blocks(page) == ["AGE", "SEX", "WTKG"] and "60.5" in page
 
     def test_renders_one_section_per_group_when_the_group_column_is_populated(
         self, base, candidate
@@ -2241,17 +2255,18 @@ class TestHtmlReport:
         assert "SEX" in arm_b and "WT" in arm_b and "AGE" not in arm_b
         assert "1 unequal value in 1 observation" in arm_a
         assert "2 unequal values in 1 observation" in arm_b
-        assert page.count("<details") == 3
+        assert _value_blocks(page) == ["AGE", "SEX", "WT"]
         assert "ARM A" not in report.to_html()  # the ungrouped report has no group sections
 
     def test_statistics_appear_inside_each_variable_block(self, base, candidate):
-        page = compare(base, candidate, keys="USUBJID").to_html()
-        age = page[page.index("<summary>AGE") : page.index("<summary>SEX")]
+        page = _visible(compare(base, candidate, keys="USUBJID").to_html())
+        listing = page[page.rindex("Unequal values") :]
+        age = listing[listing.index("AGE") : listing.index("SEX")]
         assert "Summary statistics" in age
         assert "43.6666666667" in age and "9.07377172588" in age  # base mean and std
         for label in ("Base", "Candidate", "Difference", "% difference"):
             assert label in age
-        sex = page[page.index("<summary>SEX") : page.index("<summary>WT")]
+        sex = listing[listing.index("SEX") : listing.index("WT")]
         assert "Summary statistics" not in sex  # a string contributes only its count
 
     def test_save_html_report_writes_the_page(self, base, candidate, tmp_path):
@@ -2300,10 +2315,10 @@ class TestAuditFindings:
     """Regression tests for the medium and low findings of the alpha audit."""
 
     def test_c1_722_by_statistics_are_drawn_once_over_all_groups(self):
-        page = compare(*_by_arm(), keys="K", by="TRT").to_html()
-        assert page.count("<caption>Summary statistics") == 1
-        assert "over all groups</caption>" in page
-        assert page.index("over all groups") < page.index("<h3>Group TRT=A")
+        page = _visible(compare(*_by_arm(), keys="K", by="TRT").to_html())
+        assert page.count("Statistic N Mean Std Min Max") == 1
+        assert "over all groups Statistic N Mean" in page  # the table names its scope
+        assert page.index("over all groups") < page.index("Group TRT=A")
 
     def test_c1_515_an_unpaired_candidate_variable_of_a_paired_name_is_extra(self):
         base = pl.from_repr("""\
@@ -2469,12 +2484,10 @@ class TestAuditFindings:
         candidate = pl.DataFrame({"K": [1, 2, 3, 4], "S": ["M", None, None, "Y"]})
         report = compare(base, candidate, keys="K")
         rows = report.to_text().split("Value listing")[1].splitlines()
-        cells = [
-            line.split(maxsplit=1)[1].rstrip() for line in rows if line.strip().startswith("S ")
-        ]
-        assert cells == ['"M "    M', '"null"  null', '""      null', "X       Y"]
+        cells = [" ".join(line.split()[1:]) for line in rows if line.strip().startswith("S ")]
+        assert cells == ['"M " M', '"null" null', '"" null', "X Y"]
         page = report.to_html()
-        assert '<td class="base changed">&quot;M &quot;</td>' in page
+        assert '1 "M " M' in _visible(page)
         assert "white-space: pre-wrap" in page
         assert report.listing["base"].to_list() == ["M ", "null", "", "X"]  # raw values kept
 
