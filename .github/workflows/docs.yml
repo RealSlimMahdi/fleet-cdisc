@@ -13,7 +13,6 @@ on:
       - "examples/**"
       - "src/**"
       - "README.md"
-      - "GUIDE.md"
       - "STRUCTURE.md"
       - "llms.txt"
   # No path filter here: the ruleset "Protect Main" requires the "build" check, and a

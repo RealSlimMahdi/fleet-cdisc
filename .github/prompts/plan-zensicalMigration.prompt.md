@@ -1,3 +1,5 @@
+> **Status (2026-12-16): not started.** Tracked in [#159](https://github.com/RealSlimMahdi/fleet-cdisc/issues/159).
+
 # Plan: Migrate Documentation from MkDocs Material to Zensical
 
 ## TL;DR
@@ -110,7 +112,6 @@ Migrate Fleet's documentation from MkDocs Material to Zensical using the new `ze
 
 9. **Update build/serve commands in project documentation**
    - Update `copilot-instructions.md` §3: `uv run zensical serve`, `uv run zensical build`
-   - Update `GUIDE.md` if it references mkdocs commands
    - Update `docs/getting-started/installation.md` if it mentions mkdocs serve
 
 ### Phase 4: Cleanup & Verification
@@ -146,7 +147,7 @@ Migrate Fleet's documentation from MkDocs Material to Zensical using the new `ze
 - `docs/examples/02_spec_driven_pipeline.ipynb` — convert to .md
 - `docs/api/*.md` — verify mkdocstrings `:::` directives still work (no changes expected)
 - All `docs/**/*.md` — add front-matter tags to selected pages
-- `GUIDE.md`, `STRUCTURE.md` — update if they reference mkdocs
+- `STRUCTURE.md` — update if it references mkdocs
 
 ### New files to create
 - `zensical.toml` — main configuration

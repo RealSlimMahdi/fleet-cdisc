@@ -2,10 +2,11 @@
 description: Pre-alpha release readiness assessment for fleet-cdisc — packaging, CI, docs topology, repo hygiene, and the ordered remediation plan
 ---
 
-> **Status (2026-08-24): assessment complete, remediation not started.**
-> Every finding below was reproduced against the working tree at commit `bd85276`
-> (`main`). Items marked **[verified]** were executed or read directly; nothing here
-> is inferred. Check items off as they land.
+> **Status (2026-12-16): partly done.** Stages 1 and 2 are mostly done, `GUIDE.md` is
+> folded into `docs/` (#144), and the release is tracked in
+> [#166](https://github.com/RealSlimMahdi/fleet-cdisc/issues/166). Section 5 shows each
+> item that is done. The findings below are from 2026-08-24, at commit `bd85276`
+> (`main`): read them as history, not as open work.
 
 # Fleet — Pre-Alpha Release Readiness Assessment
 
@@ -258,6 +259,13 @@ DX-REVIEW.md            → .github/prompts/review-developerExperience.prompt.md
 Use `git mv` to preserve history, and add a `> **Status (2026-08): …**` line to
 `plan-cosmosMappingPrediction` and `plan-zensicalMigration`, which currently lack one.
 
+> **Done on 2026-12-16 (#144).** `docs/concepts/advanced.md` and
+> `docs/concepts/define-yaml.md` already held Parts 13, 15 and 18. The parts that were
+> unique went to `docs/examples/code_driven_pipeline.md` (Parts 4 to 9),
+> `docs/concepts/pipeline.md` (the laziness table, the `from_spec` options),
+> `docs/concepts/tdd.md` (TS, TI, TD, TM rows) and `docs/examples/tlg_pipeline.md`
+> (render to a file, one stratum). `GUIDE.md` is deleted.
+
 **On `GUIDE.md` specifically.** It is 1814 lines and roughly 70% duplicates
 `docs/getting-started/*` and `docs/concepts/*`, with divergence that actively misleads:
 
@@ -367,37 +375,43 @@ Ordered so each step is independently mergeable and nothing breaks CI mid-flight
 **Stage 1 — unblock the artifact** (P0, small diffs, no behavioural risk)
 
 - [ ] Add `readme = "README.md"` to `[project]`; modernise `license` / `license-files`
-- [ ] Expand `[project.urls]` to 5 entries
+      (the `readme` key is done; `license` is still the table form)
+- [x] Expand `[project.urls]` to 5 entries
 - [ ] Add the examples loop to `ci.yml`; update `AGENTS.md` to "every script in `examples/`"
+      (CI runs a list of nine examples; `AGENTS.md` still lists six)
 - [ ] Verify the built wheel: `uv build && uv run twine check dist/*`
 
 **Stage 2 — make the release mechanism trustworthy**
 
-- [ ] Adopt `hatch-vcs`; delete the `sed` steps from `publish.yml`; `fetch-depth: 0`
-- [ ] Switch to Trusted Publishing; add a protected environment on the PyPI job
+- [x] Adopt `hatch-vcs`; delete the `sed` steps from `publish.yml`; `fetch-depth: 0`
+- [x] Switch to Trusted Publishing; add a protected environment on the PyPI job
 - [ ] Dry-run end-to-end against TestPyPI from `devel` before tagging anything
 
 **Stage 3 — fix the front door**
 
 - [ ] README: add `lsp` / `mcp` extras, the missing CLI commands, and an explicit
       *"pre-alpha, API may change"* banner
-- [ ] Remove the TestPyPI section and the "API key required" prerequisite from `GUIDE.md`
-- [ ] `git mv` the four plan/review docs into `.github/prompts/` with status headers
-- [ ] Extract GUIDE Parts 13 / 15 / 18 into `docs/concepts/`; repoint
-      `test_docs_examples.py` and `docs.yml`; delete `GUIDE.md`
+- [x] Remove the TestPyPI section and the "API key required" prerequisite from `GUIDE.md`
+      (`GUIDE.md` is deleted)
+- [x] `git mv` the four plan/review docs into `.github/prompts/` with status headers
+      (changed in #144: `DEFINE-METHODS-PLAN.md` is deleted, the other three stay at the
+      root with a status line that links to their issue)
+- [x] Extract GUIDE Parts 13 / 15 / 18 into `docs/concepts/`; repoint
+      `test_docs_examples.py` and `docs.yml`; delete `GUIDE.md` (see §3.3)
 - [ ] Move `STRUCTURE.md` into `docs/`, add to nav, document `lsp_server` / `mcp_server`
       and the PK / TTE namespaces
-- [ ] Retarget [CONTRIBUTING.md:161](CONTRIBUTING.md#L161) away from `GUIDE.md`
+- [x] Retarget [CONTRIBUTING.md:161](CONTRIBUTING.md#L161) away from `GUIDE.md`
 
 **Stage 4 — community surface**
 
 - [ ] `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff`, PR template
+      (`SECURITY.md` is done)
 - [ ] **Bug report** issue template
-- [ ] Cut `## 0.2.0a1` in `docs/changelog.md`
+- [x] Cut `## 0.2.0a1` in `docs/changelog.md`
 
 **Stage 5 — hygiene**
 
-- [ ] Delete `tmp_lineage_probe.py` and the empty `src/fleet/review/`
+- [x] Delete `tmp_lineage_probe.py` and the empty `src/fleet/review/`
 - [ ] Decide on `benchmark/data/*.csv`; relocate golden `outputs/` to `tests/golden/`
 - [ ] `mkdocs.yml`: `validation.links.anchors: warn`; fix the ADTTE anchor
 - [ ] Measure coverage, set a ratcheting `fail_under`

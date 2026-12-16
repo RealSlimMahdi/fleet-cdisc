@@ -54,6 +54,17 @@ All notable changes to Fleet are documented here.
 - One message when the CLI finds no `study_config.yaml` (#161). `fleet
   check --config <path>` with a path that does not exist now names the
   path: `config not found: <path>`.
+- `GUIDE.md` is folded into the docs site and deleted (#144). Most of it was
+  already on the site. The parts that were not are now on the site:
+  `docs/examples/code_driven_pipeline.md` (DM, AE, VS, ADSL, ADVS and ADAE in
+  Python, run by the test suite), the laziness table and the `from_spec`
+  options in `docs/concepts/pipeline.md`, the TS, TI, TD and TM rows in
+  `docs/concepts/tdd.md`, render to a file and one stratum in
+  `docs/examples/tlg_pipeline.md`, the managed engine path in
+  `docs/concepts/validation-core.md`, and when to use `@derivation` in
+  `docs/concepts/advanced.md`. `QC-REPORT.md` and `QC-FINDINGS.md` are
+  deleted: #218 and #219, their last open findings, are closed. Git keeps
+  the history.
 
 ### Fixes
 

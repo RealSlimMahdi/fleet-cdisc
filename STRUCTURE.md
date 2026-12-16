@@ -374,7 +374,7 @@ tests/
     ├── test_spec_parity.py              # registry ↔ enum ↔ JSON-schema sync
     ├── test_to_spec_yaml.py             # code → spec round-trip
     ├── test_tlg_registry.py             # TLG template registry + catalog
-    ├── test_docs_examples.py            # executes docs/GUIDE code blocks (guardrail)
+    ├── test_docs_examples.py            # executes docs code blocks (guardrail)
     └── test_define_xml.py               # validator + generator
 ```
 

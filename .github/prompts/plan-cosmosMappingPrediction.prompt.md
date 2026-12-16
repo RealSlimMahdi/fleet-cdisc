@@ -1,3 +1,5 @@
+> **Status (2026-12-16): not started.** Tracked in [#158](https://github.com/RealSlimMahdi/fleet-cdisc/issues/158).
+
 # Plan: SDTM Mapping Prediction via COSMOS Enrichment + Column Matching
 
 **TL;DR**: Enrich `fleet init define` with CDISC COSMOS metadata (Biomedical Concepts + Dataset Specializations) surfaced as YAML comments, then build a lightweight column matcher using rapidfuzz + Polars (no pandas). LLM deferred to Phase 3.
