@@ -429,7 +429,9 @@ def test_c1_413_complete_text_dates_still_work():
 @pytest.mark.parametrize("verb", ["filter_pd", "confirmed_response_flag"])
 def test_c1_413_wrong_column_names_the_verb(verb):
     rs = pl.from_repr(RS_TEXT_DATES)
-    with pytest.raises(DerivationError, match=rf"{verb}\(\): column\(s\) \['AVALCX'\] not found"):
+    with pytest.raises(
+        DerivationError, match=rf"{verb}\(\): column\(s\) 'AVALCX' \(did you mean 'AVALC'\?\)"
+    ):
         if verb == "filter_pd":
             rs.adam.onco.filter_pd(response_col="AVALCX", date_col="ADT")
         else:

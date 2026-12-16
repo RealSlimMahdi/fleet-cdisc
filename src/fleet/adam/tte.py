@@ -10,7 +10,6 @@ tells why each record was selected and which rule gave the CNSR.
 
 from __future__ import annotations
 
-import difflib
 import warnings
 from pathlib import Path
 from typing import Literal
@@ -19,7 +18,7 @@ import polars as pl
 
 from fleet.core.define_spec import load_spec_yaml
 from fleet.core.exceptions import DerivationError
-from fleet.core.joins import refuse_repeated_keys
+from fleet.core.joins import refuse_repeated_keys, require_columns
 from fleet.core.study_context import StudyConfigError, find_study_config, load_study_context
 
 #: Columns that a source frame carries onto the selected ADTTE row.
@@ -41,27 +40,17 @@ _FROM = "__cnsr_from__"
 _STOP_AT_FORM = 'stop_at={"EOSDT": (4, "END OF STUDY"), "NACTDT": (2, "NEW ANTICANCER THERAPY")}'
 
 
-def _hint(col: str, available: list[str]) -> str:
-    close = difflib.get_close_matches(col, available, n=1)
-    return f" Did you mean '{close[0]}'?" if close else ""
-
-
 def _is_date(dtype: pl.DataType) -> bool:
     return dtype == pl.Date or isinstance(dtype, pl.Datetime)
 
 
 def _check_columns(where: str, frame: pl.DataFrame, needed: list[str]) -> None:
-    for col in needed:
-        if col not in frame.columns:
-            fix = (
-                ' Give the date as ADT, for example adae.select("USUBJID", ADT="ASTDT").'
-                if col == "ADT"
-                else ""
-            )
-            raise DerivationError(
-                f"{where}: column '{col}' not found.{_hint(col, frame.columns)}{fix} "
-                f"Available: {frame.columns[:25]}"
-            )
+    fix = (
+        'Give the date as ADT, for example adae.select("USUBJID", ADT="ASTDT").'
+        if "ADT" in needed and "ADT" not in frame.columns
+        else ""
+    )
+    require_columns(where, needed, frame.columns, where="the frame", fix=fix)
 
 
 def _check_date(where: str, frame: pl.DataFrame, col: str) -> None:

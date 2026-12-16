@@ -627,7 +627,7 @@ class TestByStrata:
 
     def test_by_missing_in_source_raises(self, adsl):
         """A by column absent from an EVENT frame errors cleanly (a Fleet rule)."""
-        with pytest.raises(Exception, match="column 'AEDECOD' not found"):
+        with pytest.raises(Exception, match=r"column\(s\) 'AEDECOD' not found"):
             adsl.adam.tte.param(
                 "TT",
                 "Time to Death",
@@ -694,7 +694,7 @@ class TestValidation:
             _os(adsl.adam.tte, adsl, events={"DEATH": death})
 
     def test_frame_without_adt_names_the_fix(self, adsl):
-        with pytest.raises(Exception, match=r"column 'ADT' not found.*ADT=\"ASTDT\""):
+        with pytest.raises(Exception, match=r"column\(s\) 'ADT' not found.*ADT=\"ASTDT\""):
             _os(adsl.adam.tte, adsl, events={"DEATH": adsl.select("USUBJID", "DTHDT")})
 
     def test_censor_key_must_be_a_positive_integer(self, adsl):
@@ -702,7 +702,7 @@ class TestValidation:
             _os(adsl.adam.tte, adsl, censors={0: _alive(adsl)})
 
     def test_stop_at_column_has_did_you_mean(self, adsl):
-        with pytest.raises(Exception, match="Did you mean 'EOSDT'"):
+        with pytest.raises(Exception, match=r"'EOSDTT' \(did you mean 'EOSDT'\?\)"):
             _os(adsl.adam.tte, adsl, stop_at={"EOSDTT": (2, "END OF STUDY")})
 
     def test_paramcd_collision_raises(self, adsl):
@@ -712,7 +712,7 @@ class TestValidation:
             _os(ns, adsl, retain="censor_at_start")
 
     def test_bad_start_has_did_you_mean(self, adsl):
-        with pytest.raises(Exception, match="Did you mean 'TRTSDT'"):
+        with pytest.raises(Exception, match=r"'TRTSDTT' \(did you mean 'TRTSDT'\?\)"):
             _os(adsl.adam.tte, adsl, start="TRTSDTT")
 
 

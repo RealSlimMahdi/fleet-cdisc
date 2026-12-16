@@ -30,7 +30,10 @@ class TestWrongStringsRaise:
 
     def test_a_misspelled_treatment_column_raises(self, adsl):
         period = {"number": 1, "start": "AP01SDT", "end": "AP01EDT", "treatment": "TRT01PP"}
-        with pytest.raises(DerivationError, match="'TRT01PP' not found. Did you mean 'TRT01P'"):
+        with pytest.raises(
+            DerivationError,
+            match=r"'TRT01PP' \(did you mean 'TRT01P'\?\) not found.*treatment_value",
+        ):
             adsl.adam.adsl.derive_period(periods=[period])
 
     def test_a_treatment_value_is_a_literal(self, adsl):
@@ -377,7 +380,7 @@ class TestTimeToEvent:
     def test_a_censor_with_only_some_by_columns_raises(self, adsl, adae):
         adae = adae.with_columns(pl.lit("GEN").alias("AEBODSYS"))
         partial = adae.select("USUBJID", "AEDECOD", "ADT", EVNTDESC=pl.lit("C"))
-        with pytest.raises(DerivationError, match="column 'AEBODSYS' not found"):
+        with pytest.raises(DerivationError, match=r"column\(s\) 'AEBODSYS' not found"):
             adsl.adam.tte.param(
                 "TT",
                 "Time to AE",

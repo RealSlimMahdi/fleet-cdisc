@@ -41,12 +41,13 @@ def name_hints(missing: Sequence[str], available: Sequence[str]) -> str:
 
 
 def require_columns(
-    verb: str, wanted: Sequence[str], available: Sequence[str], *, where: str
+    verb: str, wanted: Sequence[str], available: Sequence[str], *, where: str, fix: str = ""
 ) -> None:
     """Raise ``DerivationError`` naming each name of *wanted* absent from *available*.
 
     The one message for a missing column: the verb, each missing name with
-    a did-you-mean, then the available columns (the first 25).
+    a did-you-mean, the *fix* sentence if given, then the available columns
+    (the first 25).
     """
     missing = [c for c in dict.fromkeys(wanted) if c not in available]
     if missing:
@@ -54,7 +55,8 @@ def require_columns(
         more = len(names) - _MAX_COLUMNS_SHOWN
         raise DerivationError(
             f"{verb}: column(s) {name_hints(missing, names)} not found in {where}. "
-            f"Available columns: {names[:_MAX_COLUMNS_SHOWN]}"
+            + (f"{fix} " if fix else "")
+            + f"Available columns: {names[:_MAX_COLUMNS_SHOWN]}"
             + (f" (+{more} more)" if more > 0 else "")
         )
 

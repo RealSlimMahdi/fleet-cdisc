@@ -51,6 +51,7 @@ import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
 from fleet.core.exceptions import DerivationError
+from fleet.core.joins import require_columns
 
 # RECIST / RECIST-like response order (lower = more favourable)
 _RESP_TO_NUM: dict[str, int] = {
@@ -76,9 +77,7 @@ def _resp_num_expr(source: str) -> pl.Expr:
 
 def _check_columns(verb: str, names: list[str], cols: list[str]) -> None:
     """Raise a DerivationError that names the verb and each missing column."""
-    missing = [c for c in cols if c not in names]
-    if missing:
-        raise DerivationError(f"{verb}(): column(s) {missing} not found. Available: {names[:25]}")
+    require_columns(f"{verb}()", cols, names, where="the frame")
 
 
 def _is_number(value: object) -> bool:
