@@ -13,7 +13,7 @@ from fleet.core.exceptions import DerivationError
 
 # ── DATE-F01 ──────────────────────────────────────────────────────────────────
 
-# The case grid of QC-REPORT Q2: TRTSDT 2024-01-10, TRTEDT 2024-02-10, end_window=30.
+# The case grid of QC-REPORT Q2 (QC-REPORT.md is deleted; the git history keeps it): TRTSDT 2024-01-10, TRTEDT 2024-02-10, end_window=30.
 _Q2_GRID = pl.from_repr("""
 ┌──────┬─────────┬────────────┬────────────┬────────────┬────────────┬─────────┐
 │ CASE ┆ AESTDTC ┆ AEENDTC    ┆ TRTSDT     ┆ TRTEDT     ┆ ASTDT_EXP  ┆ EXPECT  │

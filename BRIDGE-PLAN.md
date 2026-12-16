@@ -7,7 +7,7 @@
 > **maintain**, and to **put in production** in a pharma environment.
 
 **Status:** design, pre-implementation (rechecked 2026-11-05). Open; tracked in
-[issue #144](https://github.com/RealSlimMahdi/fleet-cdisc/issues/144) and the
+[issue #151](https://github.com/RealSlimMahdi/fleet-cdisc/issues/151) and the
 ideas tracker. Decisions marked ⬜ are open; ✅ are
 recommended defaults that stand unless overruled.
 

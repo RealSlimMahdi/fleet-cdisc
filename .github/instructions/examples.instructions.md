@@ -31,17 +31,17 @@ applyTo: "examples/*.py"
 
 # Available verbs by namespace
 
-Regenerated 2026-07 from the live package. To re-check, run `df.<namespace>.verbs()` (returns a `verb`/`summary` table).
+Regenerated 2026-12 from the live package. To re-check, run `df.<namespace>.verbs()` (returns a `verb`/`summary` table).
 
-## SDTM (`.sdtm`) — 49 verbs
+## SDTM (`.sdtm`) — 53 verbs
 
-`ae_aerel`, `assign`, `baseline_flag`, `case_when`, `condition_add`, `criterion`, `date`, `derivation`, `duration`, `explain`, `export_supp`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `group_by`, `inspect`, `keep`, `merge`, `multiple_responses`, `nodup`, `notsubmitted`, `nsv`, `pin`, `pins`, `repin`, `select`, `seq`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `write_parquet`
+`ae_aerel`, `assign`, `baseline_flag`, `case_when`, `compare`, `condition_add`, `criterion`, `date`, `derivation`, `duration`, `explain`, `export_supp`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `group_by`, `inspect`, `keep`, `merge`, `multiple_responses`, `nodup`, `notsubmitted`, `nsv`, `pin`, `pins`, `repin`, `resume`, `select`, `seq`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `write_parquet`
 
-**Trial Design (also on `.sdtm`, via `fetch_structure`):** `fetch_structure`, `study_header`, `add_elements`, `add_arms`, `add_visits`, `add_parameters`, `add_criteria`, `visit_map`, `element_boundaries`, `epoch_assign`
+**Trial Design (also on `.sdtm`, via `fetch_structure`):** `fetch_structure`, `study_header`, `add_elements`, `add_arms`, `add_visits`, `add_parameters`, `add_criteria`, `add_disease_assessments`, `add_milestones`, `visit_map`, `element_boundaries`, `epoch_assign`
 
-## Shared ADaM core (all `.adam*` namespaces) — 40 verbs
+## Shared ADaM core (all `.adam*` namespaces) — 42 verbs
 
-`assign`, `case_when`, `count_events`, `criterion`, `date`, `derivation`, `duration`, `explain`, `first_date`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `inspect`, `join_adsl`, `keep`, `last_date`, `merge`, `merge_adsl`, `nodup`, `pick`, `pin`, `pins`, `recode`, `repin`, `select`, `seq`, `source`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `whereclauses`, `write_parquet`
+`assign`, `case_when`, `compare`, `count_events`, `criterion`, `date`, `derivation`, `duration`, `explain`, `first_date`, `fk_policy`, `flag`, `flag_exists`, `flag_extreme`, `flag_first`, `flag_last`, `flag_relative`, `from_spec`, `inspect`, `join_adsl`, `keep`, `last_date`, `merge`, `merge_adsl`, `nodup`, `pick`, `pin`, `pins`, `recode`, `repin`, `resume`, `select`, `seq`, `source`, `study_day`, `to_dataset_json`, `to_frame`, `to_spec_yaml`, `trail`, `validate`, `whereclauses`, `write_parquet`
 
 Sub-namespaces do NOT inherit BDS-specific verbs — each adds only its own on top of the core:
 
@@ -71,15 +71,15 @@ Sub-namespaces do NOT inherit BDS-specific verbs — each adds only its own on t
 
 ## ADaM Pediatrics (`.adam.peds`) — core + 6
 
-`age_days`, `age_months`, `age_years`, `bmi_category`, `corrected_age`, `prematurity_flag`
+`age_days`, `age_months`, `age_years`, `bmi_percentile_category`, `corrected_age`, `prematurity_flag`
 
 ## ADaM Vaccine (`.adam.vaccine`) — core + 5
 
 `aval_adis`, `event_flag`, `fever_flag`, `seroconversion_flag`, `seroresponse_flag`
 
-## ADaM Metabolic (`.adam.metabolic`) — core + 4
+## ADaM Metabolic (`.adam.metabolic`) — core + 5
 
-`body_fat_pct`, `visceral_fat_flag`, `waist_height_ratio`, `waist_hip_ratio`
+`bmi_category_adult`, `body_fat_pct`, `visceral_fat_flag`, `waist_height_ratio`, `waist_hip_ratio`
 
 ## ADaM Neurology (`.adam.neuro`) — core + 5
 
