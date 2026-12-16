@@ -2219,9 +2219,9 @@
 <p>To make warnings stop the run while you develop, use <code>warnings.simplefilter("error")</code>.</p>
 <h3 id="derivationerror-column-not-found-in-the-frame"><code>DerivationError: ... column '...' not found in the frame</code><a class="headerlink" href="#derivationerror-column-not-found-in-the-frame" title="Permanent link">&para;</a></h3>
 <p><strong>What it means:</strong> A verb reads a column that is not in the frame yet. For example, <code>chg</code> reads <code>AVAL</code> and <code>BASE</code> before you derive them:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>chg('CHG'): column 'AVAL' not found in the frame. Available columns: ['patient_id', 'sex_raw']
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>chg('CHG'): column(s) 'AVAL', 'BASE' not found in the frame. Available columns: ['patient_id', 'sex_raw']
 </span></code></pre></div>
-<p><code>DerivationError</code> is a <code>FleetError</code> and a <code>ValueError</code>. The message names the verb and the columns that are available.</p>
+<p><code>DerivationError</code> is a <code>FleetError</code> and a <code>ValueError</code>. The message names the verb, each missing column (with a "did you mean" when a column name is close), and the first 25 columns that are available.</p>
 <p><strong>How to fix it:</strong>
 Order matters in a Fleet pipeline. Derive a variable <em>before</em> the verbs that read it. For example, <code>.source("AVAL")</code> must come before <code>.baseline(aval="AVAL", ...)</code>.</p>
 <h3 id="specerror-unknown-algorithm"><code>SpecError: ... unknown algorithm '...'</code><a class="headerlink" href="#specerror-unknown-algorithm" title="Permanent link">&para;</a></h3>
@@ -2299,7 +2299,7 @@ Use the verb name that the message suggests, or one from the <a href="../../conc
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 13:44:12 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:58:32 UTC">December 16, 2026</span>
   </span>
 
     

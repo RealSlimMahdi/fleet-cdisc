@@ -3016,6 +3016,17 @@
   imports a private name, and <code>report.py</code> imports the renderers at the top
   of the module. <code>fleet.comparison</code> exports the same names. No behaviour
   change.</li>
+<li>One message for a missing column (#161). The schema check of every verb,
+  <code>tte.param()</code>, <code>derive_period()</code>, <code>confirmed_response_flag()</code> and
+  <code>filter_pd()</code> now call <code>require_columns</code>, the helper that the join and
+  <code>seq</code> checks use: <code>assign('USUBJID'): column(s) 'patient_numbr' (did you
+  mean 'patient_number'?) not found in the frame</code>. Before, each had its own
+  text (for example <code>column 'X' not found. Did you mean 'Y'?</code>), and the
+  verb check named only the first missing column. Each message lists the
+  first 25 available columns, then <code>(+N more)</code>.</li>
+<li>One message when the CLI finds no <code>study_config.yaml</code> (#161). <code>fleet
+  check --config &lt;path&gt;</code> with a path that does not exist now names the
+  path: <code>config not found: &lt;path&gt;</code>.</li>
 </ul>
 <h3 id="fixes">Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>
@@ -4435,7 +4446,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 21:33:08 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 14:28:04 UTC">December 16, 2026</span>
   </span>
 
     
