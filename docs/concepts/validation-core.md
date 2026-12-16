@@ -18,6 +18,12 @@ uv run fleet doctor             # confirms engine + extras are healthy
 version that Fleet is tested with. `--version latest` installs the newest
 CORE release, but Fleet prints a warning, because that version is not
 tested with Fleet. Newer releases can fail on data that 0.15.0 validates.
+`--force` downloads the engine again. `fleet uninstall-engine` removes it.
+
+The managed engine is at:
+
+- **macOS / Linux:** `~/.fleet/cdisc-rules-engine/core/core`
+- **Windows:** `%LOCALAPPDATA%\fleet\cdisc-rules-engine\core\core.exe`
 
 `fleet doctor` prints the engine that validation will use, where it came
 from, and its version. It takes them from the same run setup as the verb and

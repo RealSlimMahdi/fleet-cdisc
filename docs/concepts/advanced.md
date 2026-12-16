@@ -63,6 +63,13 @@ adsl = dm.adam.adsl.derivation(
 
 For study-specific logic that should be versioned, reused, and automatically documented in Define-XML, use the `@derivation` decorator. This is the **primary escape-hatch pattern** for anything too complex for a one-liner.
 
+| Case                                          | Form                                                        |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| A one-line row transform, used one time       | `.derivation("VAR", expression=pl.col(...))`                |
+| Logic on many lines, used in many datasets    | A `@derivation` object in the `derivations/` folder         |
+| Logic that needs version control and a trace  | A `@derivation` object: its `dotted_path` goes to Define-XML |
+| Logic that a `define.yaml` `callable:` names  | A `@derivation` object: importing it registers it          |
+
 ### Two `kind` values
 
 | Kind     | When to use                                 | Signature                            |

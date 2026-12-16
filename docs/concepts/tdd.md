@@ -395,6 +395,111 @@ tv = (
 
 Omit `te=` / `ta=` to skip the FK check during iterative development.
 
+### TS, TI, TD and TM
+
+The other protocol-reference domains use the same sequence. Each `add_*()`
+verb takes its collection model:
+
+```python
+import polars as pl
+from fleet.sdtm.tdd import (
+    TrialCriteria,
+    TrialCriterion,
+    TrialDiseaseAssessment,
+    TrialDiseaseAssessments,
+    TrialMilestone,
+    TrialMilestones,
+    TrialParameter,
+    TrialParameters,
+)
+
+ts = (
+    pl.DataFrame()
+    .sdtm.fetch_structure("TS")
+    .study_header("CDISCPILOT01", "TS")
+    .add_parameters(
+        TrialParameters(
+            parameters=[
+                TrialParameter(tsparmcd="TITLE", tsparm="Trial Title", tsval="Demo study"),
+                TrialParameter(
+                    tsparmcd="FCNTRY",
+                    tsparm="Planned Country of Investigational Sites",
+                    tsval="USA",
+                    tsseq=1,
+                ),
+                TrialParameter(
+                    tsparmcd="FCNTRY",
+                    tsparm="Planned Country of Investigational Sites",
+                    tsval="DEU",
+                    tsseq=2,
+                ),
+            ]
+        )
+    )
+    .to_frame()
+)
+
+ti = (
+    pl.DataFrame()
+    .sdtm.fetch_structure("TI")
+    .study_header("CDISCPILOT01", "TI")
+    .add_criteria(
+        TrialCriteria(
+            criteria=[
+                TrialCriterion(
+                    ietestcd="INCL01", ietest="Age 50-80 years at screening", iecat="INCLUSION"
+                ),
+                TrialCriterion(
+                    ietestcd="EXCL01",
+                    ietest="Pregnancy or lactation",
+                    iecat="EXCLUSION",
+                    tivers="2.0",
+                ),
+            ]
+        )
+    )
+    .to_frame()
+)
+
+td = (
+    pl.DataFrame()
+    .sdtm.fetch_structure("TD")
+    .study_header("CDISCPILOT01", "TD")
+    .add_disease_assessments(
+        TrialDiseaseAssessments(
+            assessments=[
+                TrialDiseaseAssessment(
+                    tdorder=1,
+                    tdancvar="TDANCH01",
+                    tdstoff="P0D",
+                    tdtgtpai="P8W",
+                    tdminpai="P7W",
+                    tdmaxpai="P9W",
+                    tdnumrpt=6,
+                ),
+            ]
+        )
+    )
+    .to_frame()
+)
+
+tm = (
+    pl.DataFrame()
+    .sdtm.fetch_structure("TM")
+    .study_header("CDISCPILOT01", "TM")
+    .add_milestones(
+        TrialMilestones(
+            milestones=[
+                TrialMilestone(
+                    midstype="DIAGNOSIS", tmdef="Initial diagnosis of disease", tmrpt="N"
+                ),
+            ]
+        )
+    )
+    .to_frame()
+)
+```
+
 ## TS: TSSEQ and dictionary-bound values
 
 `TrialParameter` covers the full SDTMIG 3.4 variable set: `TSSEQ` for

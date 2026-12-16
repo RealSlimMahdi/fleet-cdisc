@@ -10,7 +10,7 @@ Fleet is a **minimalistic, simple, yet powerful** CDISC SDTM/ADaM derivation too
 
 1. **Workflow quality first.** The workflow is the product: one obvious path from raw data to submission artefact. A step is chained inline or declared in `define.yaml` — same verb name, same argument names either way — and the two round-trip. Ambiguity is the defect: two verbs for the same derivation, or a failure that surfaces three steps late, forces the next reader to guess.
 2. **Intent-driven syntax.** Code should read like a specification. A verb like `.baseline()` communicates clinical intent; ten lines of manual join logic do not.
-3. **Lazy evaluation first.** Most verbs append a `pl.Expr` to one lazy plan, and Polars runs it at `.to_frame()`. Some verbs read data before the chain continues: checks (`baseline`, `date` to a DTC variable) and verbs that build or filter records (`whereclauses`, `pick`, `derive_*`, `nodup`). GUIDE.md lists them. A new verb stays lazy unless it cannot.
+3. **Lazy evaluation first.** Most verbs append a `pl.Expr` to one lazy plan, and Polars runs it at `.to_frame()`. Some verbs read data before the chain continues: checks (`baseline`, `date` to a DTC variable) and verbs that build or filter records (`whereclauses`, `pick`, `derive_*`, `nodup`). The laziness table of `docs/concepts/pipeline.md` lists them. A new verb stays lazy unless it cannot.
 4. **Single import, batteries included.** `import fleet` registers all namespaces (`df.sdtm`, `df.adam`, `df.adam.adsl`, `df.adam.occds`, `df.adam.onco`, …). No sub-package juggling.
 
 Principle 1 is why Fleet works well with AI coding agents — not the other way round. A codebase with a weak or ambiguous workflow gives an agent nothing to steer by, and it fails the same way a new human programmer does: plausible code, wrong derivation. A sharp workflow constrains the search space and points at the expected outcome, so the agent's chance of getting it right on the first pass goes up. We do not add features *for* AI. We invest in workflow clarity, and AI effectiveness follows.
@@ -189,7 +189,7 @@ uv run mkdocs build --clean
 
 - If you changed user-facing API (new verbs, renamed parameters, new CLI commands): regenerate `llms.txt` with `uv run python scripts/build_llms.py` and include the diff.
 - If you edited `docs/examples/full_pipeline.md`, `adtte_pipeline.md` or `tdd_pipeline.md`: regenerate their Colab notebooks with `uv run python scripts/gen_notebooks.py` and include the diff. Edit the page, never the notebook.
-- If you made an architectural change (new namespace, new module, new directory): update `GUIDE.md` and/or `STRUCTURE.md`.
+- If you made an architectural change (new namespace, new module, new directory): update the pages under `docs/` and/or `STRUCTURE.md`.
 
 ---
 
@@ -313,7 +313,7 @@ A bad release cannot be replaced. PyPI refuses to take the same version number t
 
 - **Issues:** Open an issue to discuss your idea before writing code. This prevents wasted effort.
 - **Discussions:** Use GitHub Discussions for questions about Fleet's architecture or design decisions.
-- **Docs:** Read [GUIDE.md](GUIDE.md) for workflow patterns and [STRUCTURE.md](STRUCTURE.md) for the codebase layout.
+- **Docs:** Read the [documentation site](https://realslimmahdi.github.io/fleet-cdisc/) for workflow patterns and [STRUCTURE.md](STRUCTURE.md) for the codebase layout.
 
 ---
 

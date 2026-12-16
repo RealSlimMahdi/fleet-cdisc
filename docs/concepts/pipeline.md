@@ -28,6 +28,21 @@ Best for: Production clinical trials, regulatory submissions, repeatability acro
 
 You define metadata, controlled terminology, and derivations in a central `define.yaml` file. Fleet reads the specification and automatically builds the datasets. In this model, your Python scripts simply load the study context and call `.from_spec()`.
 
+The `algorithm:` value is the verb name, and the other keys are its keyword
+arguments (ADR-0008). `from_spec` refuses an old spec name (`assign_ct`,
+`callable`, ...) and names the migration: `fleet migrate --spec <define.yaml> --write`.
+
+`from_spec` is `strict=True` by default: an unknown `algorithm:` raises a
+`SpecError` that names the file, the dataset and the variable, with a "did you
+mean" suggestion. Three options change this:
+
+- `strict=False` warns on an unknown `algorithm:` and skips the variable.
+- `overwrite=True` lets a spec variable replace a column that the frame has.
+- `omit=["TRTSDT"]` skips one spec variable, so that an inline derivation keeps it.
+
+A pipeline that you wrote inline first gives its spec with
+`ns.to_spec_yaml(dataset="DM")`: you do not type the `derivation:` blocks again.
+
 **Example of the Hybrid Escape Hatch:**
 
 ```python
@@ -116,8 +131,20 @@ df.sdtm                              one LazyFrame (df.lazy())
 Each verb adds one step to the plan of one LazyFrame. Nothing runs until
 `to_frame()`. Polars then optimises the full plan and runs it once. The steps
 run in the order of the chain.
-The verbs that read data before the chain continues are listed in the GUIDE
-laziness table ("What is lazy, and what checkpoints").
+
+### What is lazy, and what checkpoints
+
+Some verbs must collect before the chain continues: a window needs a real
+column, and a cross-domain join needs the pinned frame. The chain does not
+break at these verbs. Fleet wraps the collected frame again and continues. Each
+checkpoint is one Polars `collect()`.
+
+| Fully lazy (one pass) | Checkpoints (collect in the chain) |
+| --------------------- | ---------------------------------- |
+| `assign`, `case_when`, `derivation`, `recode`, `keep`, `source`, `ae_aerel`, `notsubmitted`; `duration` (numeric and ISO paths); `study_day` (in-frame `ref_col=`); `seq`; `select`; `merge`; SDTM `group_by`; `multiple_responses` | `date` (DTC paths: a check of the raw layout; DTM with time), `baseline` / `baseline_flag`, `study_day` with a pinned-domain join, `join_adsl`, `merge_adsl`, `whereclauses`, `first_date` / `last_date` / `count_events`, `pick`, `derive_summary_records` / `derive_locf_records` / `derive_param`, `atoxgr`, `transform`, `nodup`, `inspect`, `validate`, frame-kind `@derivation`, multi-column `flag(criteria="exists")` |
+
+`.explain()` prints the Polars logical plan and collects nothing. `.inspect()`
+forces one checkpoint and logs the schema, the shape and the first rows.
 
 ---
 
