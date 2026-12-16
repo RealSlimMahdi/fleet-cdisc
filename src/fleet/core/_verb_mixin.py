@@ -720,22 +720,17 @@ class SharedVerbsMixin:
                 roots = expr.meta.root_names()
             except Exception:
                 continue
-            for root in roots:
-                if root in available or root == "*" or root.startswith("^"):
-                    continue
-                try:
-                    out_name = expr.meta.output_name()
-                except Exception:
-                    out_name = None
-                suggestion = difflib.get_close_matches(root, schema_names, n=1)
-                hint = f" Did you mean '{suggestion[0]}'?" if suggestion else ""
-                target_part = f"({out_name!r})" if out_name else ""
-                shown = schema_names if len(schema_names) <= 25 else schema_names[:25]
-                more = "" if len(schema_names) <= 25 else f" (+{len(schema_names) - 25} more)"
-                raise DerivationError(
-                    f"{verb}{target_part}: column '{root}' not found in the frame.{hint} "
-                    f"Available columns: {shown}{more}"
-                )
+            missing = [
+                r for r in roots if r not in available and r != "*" and not r.startswith("^")
+            ]
+            if not missing:
+                continue
+            try:
+                out_name = expr.meta.output_name()
+            except Exception:
+                out_name = None
+            target_part = f"({out_name!r})" if out_name else ""
+            require_columns(f"{verb}{target_part}", missing, schema_names, where="the frame")
 
     def _require_columns(
         self,

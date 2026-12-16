@@ -69,6 +69,9 @@ _OPTIONAL_EXTRAS: dict[str, tuple[str, str]] = {
     "mcp.server.fastmcp": ("mcp", "fleet mcp server"),
 }
 
+#: What every command says when config discovery finds nothing; each adds its own fix.
+_NO_STUDY_CONFIG = "no study_config.yaml found in the current directory or any parent."
+
 
 # ────────────────────────────────────────────────────────────────────── #
 # Output helpers                                                          #
@@ -103,10 +106,7 @@ def _resolve_config(config_arg: str | None) -> Path:
         return cfg
     cfg = find_study_config()
     if cfg is None:
-        _fail(
-            "no study_config.yaml found in the current directory or any parent. "
-            "Run `fleet init cfg` to create one, or pass --config <path>."
-        )
+        _fail(f"{_NO_STUDY_CONFIG} Run `fleet init cfg` to create one, or pass --config <path>.")
     return cfg  # type: ignore[return-value]  # _fail never returns
 
 
@@ -634,7 +634,7 @@ def _run_add_rule(args: argparse.Namespace) -> None:
     if output_dir is None:
         if ctx is None:
             _fail(
-                "no study_config.yaml found in the current directory or any parent. "
+                f"{_NO_STUDY_CONFIG} "
                 "Pass --output <dir>, --config <path>, or run from a study root."
             )
         output_dir = ctx.custom_rules_dir  # type: ignore[union-attr]
@@ -1586,7 +1586,12 @@ def _run_check(args: argparse.Namespace) -> None:
     config_path = Path(args.config) if args.config else find_study_config()
     ctx = None
     if config_path is None or not config_path.is_file():
-        rows.append(("FAIL", "study config", "study_config.yaml not found (run `fleet init cfg`)"))
+        detail = (
+            f"config not found: {config_path}"
+            if args.config
+            else f"{_NO_STUDY_CONFIG} Run `fleet init cfg` to create one."
+        )
+        rows.append(("FAIL", "study config", detail))
     else:
         try:
             ctx = load_study_context(config_path)

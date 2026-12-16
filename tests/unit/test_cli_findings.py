@@ -354,6 +354,17 @@ class TestErrors:
         assert "Permission denied" in err
         assert "Traceback" not in err
 
+    def test_check_names_a_config_path_that_does_not_exist(
+        self, tmp_path: Path, monkeypatch, capsys
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+
+        assert _run(["check", "--config", "nope.yaml"]) == 1
+
+        out = capsys.readouterr().out
+        assert "config not found: nope.yaml" in out
+        assert "no study_config.yaml found" not in out
+
 
 class TestDoctor:
     def _no_engine(self, monkeypatch: pytest.MonkeyPatch) -> None:

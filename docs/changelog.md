@@ -43,6 +43,16 @@ All notable changes to Fleet are documented here.
   imports a private name, and `report.py` imports the renderers at the top
   of the module. `fleet.comparison` exports the same names. No behaviour
   change.
+- One message for a missing column (#161). The schema check of every verb
+  now calls `require_columns`, the helper that the join and `seq` checks
+  use: `assign('USUBJID'): column(s) 'patient_numbr' (did you mean
+  'patient_number'?) not found in the frame`. Before, the check had its own
+  text (`column 'X' not found in the frame. Did you mean 'Y'?`) and named
+  only the first missing column. Each message lists the first 25 available
+  columns, then `(+N more)`.
+- One message when the CLI finds no `study_config.yaml` (#161). `fleet
+  check --config <path>` with a path that does not exist now names the
+  path: `config not found: <path>`.
 
 ### Fixes
 
