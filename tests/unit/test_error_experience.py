@@ -45,7 +45,16 @@ class TestChainColumnValidation:
         assert "assign" in msg
         assert "USUBJID" in msg
         assert "patient_numbr" in msg
-        assert "Did you mean 'patient_number'?" in msg
+        assert "'patient_numbr' (did you mean 'patient_number'?)" in msg
+
+    def test_a_wide_frame_lists_the_first_25_columns(self):
+        wide = pl.DataFrame({f"C{i:02d}": [1] for i in range(30)})
+        with pytest.raises(DerivationError) as excinfo:
+            wide.adam.occds.seq("ASEQ", by=["C00"], order_by=["nope"])
+        msg = str(excinfo.value)
+        assert "'C24'" in msg
+        assert "'C25'" not in msg
+        assert msg.endswith(" (+5 more)")
 
     def test_error_surfaces_at_call_not_at_to_frame(self, raw):
         """The error must be raised by the verb call itself (eager schema check)."""

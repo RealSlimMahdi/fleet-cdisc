@@ -25,10 +25,10 @@ To make warnings stop the run while you develop, use `warnings.simplefilter("err
 **What it means:** A verb reads a column that is not in the frame yet. For example, `chg` reads `AVAL` and `BASE` before you derive them:
 
 ```text
-chg('CHG'): column 'AVAL' not found in the frame. Available columns: ['patient_id', 'sex_raw']
+chg('CHG'): column(s) 'AVAL', 'BASE' not found in the frame. Available columns: ['patient_id', 'sex_raw']
 ```
 
-`DerivationError` is a `FleetError` and a `ValueError`. The message names the verb and the columns that are available.
+`DerivationError` is a `FleetError` and a `ValueError`. The message names the verb, each missing column (with a "did you mean" when a column name is close), and the first 25 columns that are available.
 
 **How to fix it:**
 Order matters in a Fleet pipeline. Derive a variable _before_ the verbs that read it. For example, `.source("AVAL")` must come before `.baseline(aval="AVAL", ...)`.

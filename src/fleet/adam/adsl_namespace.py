@@ -23,7 +23,6 @@ Usage
 
 from __future__ import annotations
 
-import difflib
 import warnings
 from typing import Any, Literal, Self
 
@@ -402,13 +401,13 @@ class ADSLNamespace(SharedADaMVerbsMixin):
                     "'treatment_value'. Give a column or a literal, not both."
                 )
             if trt is not None:
-                if trt not in names:
-                    close = difflib.get_close_matches(str(trt), names, n=1)
-                    raise DerivationError(
-                        f"derive_period(): period {n} treatment column {trt!r} not found."
-                        + (f" Did you mean {close[0]!r}?" if close else "")
-                        + " For a literal value, use 'treatment_value'."
-                    )
+                require_columns(
+                    f"{call}: period {n} treatment",
+                    [trt],
+                    names,
+                    where="the pipeline",
+                    fix="For a literal value, use 'treatment_value'.",
+                )
                 exprs.append(pl.col(trt).alias(trt_target))
             elif trt_value is not None:
                 exprs.append(pl.lit(trt_value).alias(trt_target))

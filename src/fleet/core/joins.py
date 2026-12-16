@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 #: How many repeated key values a message lists.
 _MAX_SHOWN = 5
 
+#: How many available columns a missing-column message lists; a wide ADSL has hundreds.
+_MAX_COLUMNS_SHOWN = 25
+
 #: Polars ``validate=`` values: which side must hold each key once.
 _UNIQUE_SIDES = {"m:1": ("right",), "1:m": ("left",), "1:1": ("left", "right"), "m:m": ()}
 
@@ -38,14 +41,23 @@ def name_hints(missing: Sequence[str], available: Sequence[str]) -> str:
 
 
 def require_columns(
-    verb: str, wanted: Sequence[str], available: Sequence[str], *, where: str
+    verb: str, wanted: Sequence[str], available: Sequence[str], *, where: str, fix: str = ""
 ) -> None:
-    """Raise ``DerivationError`` naming each name of *wanted* absent from *available*."""
-    missing = [c for c in wanted if c not in available]
+    """Raise ``DerivationError`` naming each name of *wanted* absent from *available*.
+
+    The one message for a missing column: the verb, each missing name with
+    a did-you-mean, the *fix* sentence if given, then the available columns
+    (the first 25).
+    """
+    missing = [c for c in dict.fromkeys(wanted) if c not in available]
     if missing:
+        names = list(available)
+        more = len(names) - _MAX_COLUMNS_SHOWN
         raise DerivationError(
-            f"{verb}: column(s) {name_hints(missing, available)} not found in {where}. "
-            f"Available columns: {list(available)}"
+            f"{verb}: column(s) {name_hints(missing, names)} not found in {where}. "
+            + (f"{fix} " if fix else "")
+            + f"Available columns: {names[:_MAX_COLUMNS_SHOWN]}"
+            + (f" (+{more} more)" if more > 0 else "")
         )
 
 

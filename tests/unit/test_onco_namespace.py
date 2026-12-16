@@ -624,7 +624,7 @@ def test_confirmed_response_flag_refuses_a_negative_window():
         adrs.adam.onco.confirmed_response_flag(
             "CRSPFL", source="AVALC", date_col="ADT", confirmation_days=-5
         )
-    with pytest.raises(DerivationError, match=r"Available: \['USUBJID', 'ADT', 'AVALC'\]$"):
+    with pytest.raises(DerivationError, match=r"Available columns: \['USUBJID', 'ADT', 'AVALC'\]$"):
         adrs.adam.onco.confirmed_response_flag("CRSPFL", source="AVALCX", date_col="ADT")
 
 
