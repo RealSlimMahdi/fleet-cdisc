@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2037,7 +2037,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="[Unreleased]">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020a1-pre-alpha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.0a1] — pre-alpha
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.0a1] — pre-alpha">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2404,23 +2415,6 @@
   </a>
   
 </li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#020a1-pre-alpha" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        [0.2.0a1] — pre-alpha
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="[0.2.0a1] — pre-alpha">
-      <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#added_5" class="md-nav__link">
@@ -2531,7 +2525,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="[Unreleased]">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020a1-pre-alpha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.0a1] — pre-alpha
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.0a1] — pre-alpha">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2899,23 +2904,6 @@
   
 </li>
         
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#020a1-pre-alpha" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        [0.2.0a1] — pre-alpha
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="[0.2.0a1] — pre-alpha">
-      <ul class="md-nav__list">
-        
           <li class="md-nav__item">
   <a href="#added_5" class="md-nav__link">
     <span class="md-ellipsis">
@@ -3005,6 +2993,8 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>All notable changes to Fleet are documented here.</p>
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="020a1-pre-alpha">[0.2.0a1] — pre-alpha<a class="headerlink" href="#020a1-pre-alpha" title="Permanent link">&para;</a></h2>
+<p>First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with <code>pip install --pre fleet-cdisc</code>.</p>
 <h3 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The lineage follows the frame (#218, LIN-F04, ADR-0079). The frame that
@@ -4360,8 +4350,6 @@
 <li>the dataset filter on <code>lb.t_shift</code> now bites before the worst-case reduction, as it already did on the AE tables.</li>
 <li>the AE and VS spec classes moved from <code>fleet.tlg._specs</code> to their domain modules; <code>fleet.tlg.AESummarySpec</code> and friends are unchanged. <code>prepare_frame</code>, <code>summarize_ard</code> and <code>Uncoded</code> are new public names on <code>fleet.tlg</code>.</li>
 </ul>
-<h2 id="020a1-pre-alpha">[0.2.0a1] — pre-alpha<a class="headerlink" href="#020a1-pre-alpha" title="Permanent link">&para;</a></h2>
-<p>First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with <code>pip install --pre fleet-cdisc</code>.</p>
 <h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>verbs()</code> reports where each verb comes from</strong> — a third column, <code>origin</code>, holds the path you type to reach the namespace that defines the verb (<code>sdtm</code>, <code>adam</code>, <code>adam.onco</code>) or <code>core</code> for the verbs every namespace shares. A therapeutic-area namespace inherits about 41 verbs; <code>df.adam.onco.verbs().filter(pl.col("origin") == "adam.onco")</code> lists the few it adds. Every row stays, so existing readers of the frame are unchanged (#160)</li>
@@ -4489,7 +4477,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 22, 2026 17:54:40 UTC">December 22, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 22, 2026 18:22:39 UTC">December 22, 2026</span>
   </span>
 
     
