@@ -115,8 +115,8 @@ def test_pptx_holds_every_statistic(model, tmp_path: Path) -> None:
     _assert_every_statistic(" | ".join(cells), [c.label for c in model.columns])
 
 
+@pytest.mark.usefixtures("weasyprint")
 def test_pdf_holds_every_statistic(model, tmp_path: Path) -> None:
-    pytest.importorskip("weasyprint")
     pypdf = pytest.importorskip("pypdf")
     from fleet.tlg.render.pdf import render_pdf
 

@@ -192,8 +192,9 @@ _AE_LISTING_ROW = {
 }
 
 
-def test_wide_listing_pdf_keeps_every_column_on_the_page(tmp_path: Path, monkeypatch) -> None:
-    weasyprint = pytest.importorskip("weasyprint")
+def test_wide_listing_pdf_keeps_every_column_on_the_page(
+    tmp_path: Path, monkeypatch, weasyprint
+) -> None:
     from fleet.tlg.render import RenderMetadata, listing_to_model, render_listing_pdf
 
     # Programmatic frame: one 15-column AE row, repeated.

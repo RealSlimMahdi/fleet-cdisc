@@ -45,6 +45,22 @@ uv add "fleet-cdisc[io]"
 uv add "fleet-cdisc[dev]"
 ```
 
+### System libraries for PDF export
+
+The `tlg-pdf` extra also needs Pango, a system library that `uv` and `pip` do not install.
+
+| Platform       | Install Pango                                                      |
+| -------------- | ------------------------------------------------------------------ |
+| macOS          | `brew install pango`                                               |
+| Debian, Ubuntu | `sudo apt install libpango-1.0-0 libpangoft2-1.0-0`                |
+| Windows        | In the MSYS2 UCRT64 shell: `pacman -S mingw-w64-ucrt-x86_64-pango` |
+
+Then run `uv run fleet doctor`. The `weasyprint` line tells you if PDF export can run.
+
+On macOS, Fleet searches the standard Homebrew and MacPorts folders. If Pango is in
+another folder, name that folder in `DYLD_FALLBACK_LIBRARY_PATH`. On Windows, use
+`WEASYPRINT_DLL_DIRECTORIES`.
+
 ## Verify the installation
 
 ```python

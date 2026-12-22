@@ -746,17 +746,19 @@ def _check_extras() -> list[tuple[str, bool, str]]:
             import contextlib
             import io
 
+            from fleet.tlg.render.pdf import load_weasyprint, pango_install_hint
+
             try:
                 with (
                     contextlib.redirect_stdout(io.StringIO()),
                     contextlib.redirect_stderr(io.StringIO()),
                 ):
-                    importlib.import_module(module)
-            except OSError:
+                    load_weasyprint()
+            except ImportError:
                 installed = False
                 hint = (
                     f"{purpose} — installed but not usable: its system libraries "
-                    "(Pango) are missing; see the WeasyPrint install page"
+                    f"(Pango) did not load. {pango_install_hint()}"
                 )
         results.append((module.split(".")[0], installed, hint))
     return results

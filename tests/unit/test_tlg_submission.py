@@ -569,8 +569,8 @@ class TestOptionalRendererPagination:
         prs = pptx.Presentation(str(out))
         assert len(prs.slides) > 1  # no longer one giant slide
 
+    @pytest.mark.usefixtures("weasyprint")
     def test_pdf_paginates_through_html(self, tmp_path: Path) -> None:
-        pytest.importorskip("weasyprint")
         from fleet.tlg.render.pdf import render_pdf
 
         model = _wide_model(n_groups=3)
