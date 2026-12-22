@@ -7,8 +7,8 @@ WeasyPrint is an **optional** dependency.  Install it with::
     # or: pip install fleet-cdisc[tlg-pdf]
 
 When WeasyPrint is absent, ``render_pdf`` raises a clear ``ImportError``
-with an install hint.  When its system libraries (Pango) are missing, the
-``ImportError`` names them.
+with an install hint.  When its system libraries (Pango) do not load, the
+``ImportError`` gives the install command of the platform.
 
 The PDF loads no external resource: a ``file:``, ``http:`` or ``data:``
 URL in an ``html_wrapper`` (a logo, a style sheet, an attachment) is
@@ -18,12 +18,21 @@ refused, and each refused resource gives a ``UserWarning``.
 from __future__ import annotations
 
 import logging
+import os
+import platform
+import sys
 import warnings
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._models import ListingModel, TableModel
 from .html import render_html, render_listing_html
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+_DYLD_FALLBACK = "DYLD_FALLBACK_LIBRARY_PATH"
 
 #: Print CSS of every PDF: landscape pages numbered "Page X of Y" by the
 #: page counter, so a model page that overflows a physical page still
@@ -37,10 +46,91 @@ _PDF_CSS = (
 )
 
 
-def _weasyprint() -> Any:
-    """Import WeasyPrint, with a hint for a missing package or library."""
+def _macos_library_path(user_value: str | None) -> str:
+    """The library search path for macOS: the user's folders, then the package managers'.
+
+    A set variable replaces the default folders of the search, so they are
+    listed here when the user set none.
+    """
+    # Homebrew uses /opt/homebrew on Apple silicon and /usr/local on Intel. A Mac
+    # can hold both, and a library of the other architecture does not load.
+    homebrew = ["/opt/homebrew/lib"] if platform.machine() == "arm64" else []
+    package_managers = [*homebrew, "/usr/local/lib", "/opt/local/lib"]
+    if user_value:
+        return ":".join([user_value, *package_managers])
+    return ":".join([str(Path.home() / "lib"), *package_managers, "/lib", "/usr/lib"])
+
+
+@contextmanager
+def _macos_libraries() -> Iterator[None]:
+    """Let the import of WeasyPrint find Homebrew and MacPorts libraries.
+
+    WeasyPrint opens each library by name while it is imported, and a
+    Python from uv does not search ``/opt/homebrew/lib``.  The variable is
+    restored after the import, so no other library search changes.
+    """
+    if sys.platform != "darwin":
+        yield
+        return
+    before = os.environ.get(_DYLD_FALLBACK)
+    os.environ[_DYLD_FALLBACK] = _macos_library_path(before)
     try:
-        import weasyprint  # type: ignore[import-untyped]
+        yield
+    finally:
+        if before is None:
+            del os.environ[_DYLD_FALLBACK]
+        else:
+            os.environ[_DYLD_FALLBACK] = before
+
+
+def pango_install_hint() -> str:
+    """Say how to install Pango on this platform.
+
+    Returns:
+        str: The install command, and the variable that names a folder
+            that is not standard.
+
+    Examples:
+        Print the hint::
+
+            print(pango_install_hint())
+    """
+    if sys.platform == "darwin":
+        return (
+            "Install Pango with: brew install pango. If it is in a folder that is not "
+            f"standard, name the folder in {_DYLD_FALLBACK}."
+        )
+    if sys.platform == "win32":
+        return (
+            "Install Pango in the MSYS2 UCRT64 shell with: pacman -S "
+            "mingw-w64-ucrt-x86_64-pango. If it is in a folder that is not standard, "
+            "name the folder in WEASYPRINT_DLL_DIRECTORIES."
+        )
+    return (
+        "Install Pango with: apt install libpango-1.0-0 libpangoft2-1.0-0 (Debian, "
+        "Ubuntu), or with the package manager of your distribution."
+    )
+
+
+def load_weasyprint() -> Any:
+    """Import WeasyPrint, with a hint for a missing package or library.
+
+    Returns:
+        Any: The ``weasyprint`` module.
+
+    Raises:
+        ImportError: If WeasyPrint is not installed, or if its system
+            libraries (Pango) do not load.
+
+    Examples:
+        Check that PDF export can run::
+
+            weasyprint = load_weasyprint()
+            print(weasyprint.__version__)
+    """
+    try:
+        with _macos_libraries():
+            import weasyprint  # type: ignore[import-untyped]
     except ImportError:
         raise ImportError(
             "WeasyPrint is required for PDF export.\n"
@@ -49,8 +139,8 @@ def _weasyprint() -> Any:
         ) from None
     except OSError as exc:
         raise ImportError(
-            "WeasyPrint is installed but its system libraries (Pango) are "
-            "missing: see the WeasyPrint install page, "
+            "WeasyPrint is installed but its system libraries (Pango) did not load. "
+            f"{pango_install_hint()} See also "
             "https://doc.courtbouillon.org/weasyprint/stable/first_steps.html. "
             f"({exc})"
         ) from None
@@ -81,7 +171,7 @@ def _write_pdf(fragment: str, path: str | Path) -> Path:
     A ``URLFetcher`` with no allowed protocol refuses every URL; each
     refused resource logs an error, which becomes a ``UserWarning``.
     """
-    weasyprint = _weasyprint()
+    weasyprint = load_weasyprint()
     from weasyprint.urls import URLFetcher  # type: ignore[import-untyped]
 
     p = Path(path)
@@ -142,7 +232,7 @@ def render_pdf(
             model = ard_to_table_model(ard, RenderMetadata(title="Table 14.3.1.1"))
             render_pdf(model, "ae_summary.pdf")
     """
-    _weasyprint()
+    load_weasyprint()
     html = render_html(
         model, html_wrapper=html_wrapper, rows_per_page=rows_per_page, page_by=page_by
     )
@@ -182,6 +272,6 @@ def render_listing_pdf(
             model = listing_to_model(listing, RenderMetadata(title="Listing 16.2.7"))
             render_listing_pdf(model, "ae_listing.pdf")
     """
-    _weasyprint()
+    load_weasyprint()
     html = render_listing_html(model, html_wrapper=html_wrapper, rows_per_page=rows_per_page)
     return _write_pdf(html, path)

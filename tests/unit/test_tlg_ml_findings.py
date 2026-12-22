@@ -956,8 +956,8 @@ def test_c1_817_builder_paginates_and_pdf_numbers_every_page() -> None:
     assert "Page 1 of 2" in builder.to_html(rows_per_page=1)
 
 
+@pytest.mark.usefixtures("weasyprint")
 def test_c1_817_to_pdf_takes_rows_per_page(tmp_path: Path) -> None:
-    pytest.importorskip("weasyprint")
     adae = ADAE_XAN.with_columns(AEBODSYS=pl.lit("NERV"))
     builder = adae.tlg.ae.population(ADSL_XAN).by("TRTA").rows(["AEDECOD"])
     path = builder.to_pdf(tmp_path / "t.pdf", rows_per_page=1)
@@ -983,21 +983,72 @@ def test_c1_818_missing_native_libraries_give_a_clean_import_error(
         render_pdf(_ae_model(ADSL_S012), "unused.pdf")
 
 
-def test_c1_818_doctor_reports_weasyprint_not_usable(monkeypatch: pytest.MonkeyPatch) -> None:
-    import importlib
+@pytest.mark.parametrize(
+    ("system", "command"),
+    [
+        ("darwin", "brew install pango"),
+        ("linux", "apt install libpango-1.0-0 libpangoft2-1.0-0"),
+        ("win32", "pacman -S mingw-w64-ucrt-x86_64-pango"),
+    ],
+)
+def test_c1_818_doctor_reports_weasyprint_not_usable(
+    monkeypatch: pytest.MonkeyPatch, system: str, command: str
+) -> None:
+    import builtins
 
-    real = importlib.import_module
+    from fleet.tlg.render import pdf
 
-    def fake(name: str, *args: object) -> object:
+    real_import = builtins.__import__
+
+    def fake_import(name: str, *args: object, **kwargs: object) -> object:
         if name == "weasyprint":
             raise OSError("cannot load library 'libgobject-2.0-0'")
-        return real(name, *args)
+        return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(cli, "_module_available", lambda module: True)
-    monkeypatch.setattr(importlib, "import_module", fake)
+    monkeypatch.setattr(pdf.sys, "platform", system)
+    monkeypatch.setattr(builtins, "__import__", fake_import)
     entry = next(e for e in cli._check_extras() if e[0] == "weasyprint")
     assert entry[1] is False
     assert "not usable" in entry[2]
+    assert command in entry[2]
+
+
+@pytest.mark.parametrize("user_value", [None, "/my/pango/lib"])
+def test_245_macos_library_path_is_set_for_the_import_only(
+    monkeypatch: pytest.MonkeyPatch, user_value: str | None
+) -> None:
+    import builtins
+    import os
+
+    from fleet.tlg.render import pdf
+
+    variable = "DYLD_FALLBACK_LIBRARY_PATH"
+    if user_value is None:
+        monkeypatch.delenv(variable, raising=False)
+    else:
+        monkeypatch.setenv(variable, user_value)
+    monkeypatch.setattr(pdf.sys, "platform", "darwin")
+    monkeypatch.setattr(pdf.platform, "machine", lambda: "arm64")
+    seen: list[str] = []
+    real_import = builtins.__import__
+
+    def fake_import(name: str, *args: object, **kwargs: object) -> object:
+        if name == "weasyprint":
+            seen.extend(os.environ[variable].split(":"))
+            raise OSError("cannot load library 'libgobject-2.0-0'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    with pytest.raises(ImportError):
+        pdf.load_weasyprint()
+
+    assert seen.index("/opt/homebrew/lib") < seen.index("/usr/local/lib")
+    if user_value is None:
+        assert "/usr/lib" in seen  # a set variable replaces the default folders
+    else:
+        assert seen[0] == user_value
+    assert os.environ.get(variable) == user_value
 
 
 def test_c1_821_rtf_writes_astral_characters_as_surrogate_pairs() -> None:
@@ -1031,8 +1082,8 @@ def test_c1_811_non_default_variant_prints_its_selection() -> None:
     assert "Exploratory view, not the batch output. Dataset filter: Serious only." in html
 
 
+@pytest.mark.usefixtures("weasyprint")
 def test_c2_970_pdf_refuses_external_resources(tmp_path: Path) -> None:
-    pytest.importorskip("weasyprint")
     from fleet.tlg.render.pdf import render_pdf
 
     secret = tmp_path / "secret.txt"

@@ -57,6 +57,10 @@ All notable changes to Fleet are documented here.
 
 ### Fixes
 
+- PDF export works on macOS when Homebrew or MacPorts installed Pango (#245).
+  Before, `to_pdf()` and `fleet doctor` reported Pango as missing, because
+  the Python that `uv` installs does not search their folders. When Pango does
+  not load, the message now gives the install command of the platform.
 - The diagnostics of `print_report()`, `.inspect()`, `.trail()` and `nodup`
   stay visible after a program sets the level of the `fleet` logger and then
   resets it, as `caplog.at_level` of pytest does. Before, every INFO line was

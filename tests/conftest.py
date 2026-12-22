@@ -1,6 +1,8 @@
 """Shared pytest fixtures for Fleet tests."""
 
+import os
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 import pytest
@@ -12,6 +14,22 @@ import pytest
 FIXTURES = Path(__file__).parent / "fixtures"
 CT_DIR = FIXTURES / "ct"
 SPECS_DIR = FIXTURES / "specs"
+
+
+@pytest.fixture
+def weasyprint() -> Any:
+    """The WeasyPrint module; skip when it cannot run, fail when FLEET_REQUIRE_PDF is set.
+
+    CI sets the variable where it installs Pango, so a skip cannot hide a defect there.
+    """
+    from fleet.tlg.render.pdf import load_weasyprint
+
+    try:
+        return load_weasyprint()
+    except ImportError as exc:
+        if os.environ.get("FLEET_REQUIRE_PDF"):
+            pytest.fail(f"FLEET_REQUIRE_PDF is set, but PDF export cannot run: {exc}")
+        pytest.skip(str(exc))
 
 
 # ------------------------------------------------------------------ #
