@@ -835,6 +835,30 @@ class TestDerivationsModule:
         assert "Traceback" not in err
 
 
+@pytest.mark.parametrize(("executed", "exit_code"), [(112, 0), (0, 1)])
+def test_core_canary_reads_the_rule_count_of_the_report(
+    monkeypatch: pytest.MonkeyPatch, executed: int, exit_code: int
+) -> None:
+    import importlib.util
+    import subprocess
+
+    from fleet.validation.models import RuleRun
+
+    script = Path(__file__).parents[2] / "scripts" / "core_canary.py"
+    spec = importlib.util.spec_from_file_location("core_canary", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    report = RuleRun(executed=executed, skipped=402).count_line()
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args, 1, stdout=report, stderr=""),
+    )
+
+    assert module.main(["--engine", "core"]) == exit_code
+
+
 def test_c1_698_regen_tlg_goldens_prints_each_changed_cell() -> None:
     import importlib.util
 
