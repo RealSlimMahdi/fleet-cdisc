@@ -4,6 +4,10 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+## [0.2.0a1] — pre-alpha
+
+First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with `pip install --pre fleet-cdisc`.
+
 ### Features
 
 - The lineage follows the frame (#218, LIN-F04, ADR-0079). The frame that
@@ -1350,10 +1354,6 @@ The high findings of the alpha audit (`HIGH-REMAINING.md`), fixed with the decis
   - every column a prefilter names is a required column: `lb.t_chg` and `eg.t_chg` on a dataset without `ABLFL`, and `ex.t_summary` on a dataset without `PARCAT1`, now raise `SchemaError` instead of counting baseline or per-interval records silently. `check()` reports the missing column.
   - the dataset filter on `lb.t_shift` now bites before the worst-case reduction, as it already did on the AE tables.
   - the AE and VS spec classes moved from `fleet.tlg._specs` to their domain modules; `fleet.tlg.AESummarySpec` and friends are unchanged. `prepare_frame`, `summarize_ard` and `Uncoded` are new public names on `fleet.tlg`.
-
-## [0.2.0a1] — pre-alpha
-
-First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with `pip install --pre fleet-cdisc`.
 
 ### Added
 
