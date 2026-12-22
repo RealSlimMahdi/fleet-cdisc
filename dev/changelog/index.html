@@ -1169,6 +1169,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/code_driven_pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code-Driven Pipeline (DM to ADAE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/minipilot/" class="md-nav__link">
         
   
@@ -3027,6 +3055,17 @@
 <li>One message when the CLI finds no <code>study_config.yaml</code> (#161). <code>fleet
   check --config &lt;path&gt;</code> with a path that does not exist now names the
   path: <code>config not found: &lt;path&gt;</code>.</li>
+<li><code>GUIDE.md</code> is folded into the docs site and deleted (#144). Most of it was
+  already on the site. The parts that were not are now on the site:
+  <code>docs/examples/code_driven_pipeline.md</code> (DM, AE, VS, ADSL, ADVS and ADAE in
+  Python, run by the test suite), the laziness table and the <code>from_spec</code>
+  options in <code>docs/concepts/pipeline.md</code>, the TS, TI, TD and TM rows in
+  <code>docs/concepts/tdd.md</code>, render to a file and one stratum in
+  <code>docs/examples/tlg_pipeline.md</code>, the managed engine path in
+  <code>docs/concepts/validation-core.md</code>, and when to use <code>@derivation</code> in
+  <code>docs/concepts/advanced.md</code>. <code>QC-REPORT.md</code> and <code>QC-FINDINGS.md</code> are
+  deleted: #218 and #219, their last open findings, are closed. Git keeps
+  the history.</li>
 </ul>
 <h3 id="fixes">Fixes<a class="headerlink" href="#fixes" title="Permanent link">&para;</a></h3>
 <ul>

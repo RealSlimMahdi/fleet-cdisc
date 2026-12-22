@@ -1174,6 +1174,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../code_driven_pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code-Driven Pipeline (DM to ADAE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../minipilot/" class="md-nav__link">
         
   
@@ -1383,6 +1411,28 @@
     <span class="md-ellipsis">
       
         4. The same spec, from Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-render-from-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Render from Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-a-table-for-one-stratum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. A table for one stratum
       
     </span>
   </a>
@@ -2139,6 +2189,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#5-render-from-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Render from Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-a-table-for-one-stratum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. A table for one stratum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-to-go-next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2237,6 +2309,79 @@ rendering (HTML/RTF/PDF/PPTX) is a separate, display-only step, so QC
 compares numbers, not formatting. For ad-hoc summaries without a spec file,
 <code>fleet tlg export --domain ae --format pdf</code> renders a domain's <code>t_summary</code>
 directly from the configured datasets.</p>
+<h2 id="5-render-from-python">5. Render from Python<a class="headerlink" href="#5-render-from-python" title="Permanent link">&para;</a></h2>
+<p>Two filter fields keep the population apart from the analysis subset:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Applied to</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adsl_filter</code></td>
+<td>ADSL (N), then the analysis records of its subjects (n)</td>
+<td><code>pl.col("SAFFL") == "Y"</code></td>
+</tr>
+<tr>
+<td><code>dataset_filter</code></td>
+<td>The primary dataset only</td>
+<td><code>pl.col("PARAMCD") == "ALBUMIN"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both default to <code>None</code>. The population filter selects subjects, so the table
+does not count a record of a subject outside it (ADR-0016). The dataset filter
+does not change the big N.</p>
+<p>The builder writes each display format to a file:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.tlg</span><span class="w"> </span><span class="kn">import</span> <span class="n">RenderMetadata</span><span class="p">,</span> <span class="n">Statistic</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">meta</span> <span class="o">=</span> <span class="n">RenderMetadata</span><span class="p">(</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"Table 14.3.1.1"</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">subtitle</span><span class="o">=</span><span class="s2">"AE Summary - Safety Population"</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">footnotes</span><span class="o">=</span><span class="p">[</span><span class="s2">"Source: ADAE"</span><span class="p">],</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">builder</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">adae</span><span class="o">.</span><span class="n">tlg</span><span class="o">.</span><span class="n">ae</span><span class="o">.</span><span class="n">population</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="n">adsl_filter</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"SAFFL"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Y"</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="s2">"TRT01A"</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="o">.</span><span class="n">by</span><span class="p">(</span><span class="s2">"TRTA"</span><span class="p">)</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="o">.</span><span class="n">rows</span><span class="p">([</span><span class="s2">"AEBODSYS"</span><span class="p">,</span> <span class="s2">"AEDECOD"</span><span class="p">])</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>    <span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="n">Statistic</span><span class="o">.</span><span class="n">N_SUBJECTS</span><span class="p">,</span> <span class="n">Statistic</span><span class="o">.</span><span class="n">N_PCT</span><span class="p">])</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="p">)</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">builder</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s2">"ae_summary.html"</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">meta</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">builder</span><span class="o">.</span><span class="n">to_pdf</span><span class="p">(</span><span class="s2">"ae_summary.pdf"</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span> <span class="n">rows_per_page</span><span class="o">=</span><span class="mi">25</span><span class="p">)</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="n">builder</span><span class="o">.</span><span class="n">to_pptx</span><span class="p">(</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="s2">"ae_summary.pptx"</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="p">{</span><span class="s2">"font_name"</span><span class="p">:</span> <span class="s2">"Arial"</span><span class="p">,</span> <span class="s2">"header_bg"</span><span class="p">:</span> <span class="s2">"003366"</span><span class="p">}</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="p">)</span>
+</span></code></pre></div>
+<ul>
+<li><strong>PDF</strong> needs the <code>tlg-pdf</code> extra (WeasyPrint) and the Pango system
+  libraries. When they are missing, the export stops with an <code>ImportError</code>
+  that names them, and <code>fleet doctor</code> reports "not usable". Each PDF page shows
+  "Page X of Y". The PDF loads no external resource: a logo in an HTML wrapper
+  is left out, with a warning.</li>
+<li><strong>PPTX</strong> needs the <code>tlg-pptx</code> extra (python-pptx). The slides stay editable in
+  PowerPoint or LibreOffice Impress. <code>theme=</code> sets the fonts, colours and sizes.</li>
+<li><strong>HTML</strong> goes into your own page with <code>html_wrapper=</code>, for example
+  <code>render_html(model, html_wrapper='&lt;div class="portal"&gt;{table}&lt;/div&gt;')</code>, where
+  <code>model = ard_to_table_model(ard, meta)</code>.</li>
+</ul>
+<h2 id="6-a-table-for-one-stratum">6. A table for one stratum<a class="headerlink" href="#6-a-table-for-one-stratum" title="Permanent link">&para;</a></h2>
+<p>The builder groups by one column. For a table of one stratum whose variable is
+in another dataset (for example AGEGR1 from ADSL), join the variable first.
+Then filter both frames to the stratum, so that the big N agrees. Fleet makes
+no hidden join:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">adae_strat</span> <span class="o">=</span> <span class="n">adae</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">adsl</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="s2">"AGEGR1"</span><span class="p">]),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">ard</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">adae_strat</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AGEGR1"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"&gt;64"</span><span class="p">)</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="o">.</span><span class="n">tlg</span><span class="o">.</span><span class="n">ae</span><span class="o">.</span><span class="n">population</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="n">adsl_filter</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"AGEGR1"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"&gt;64"</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="s2">"TRT01A"</span><span class="p">)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="o">.</span><span class="n">by</span><span class="p">(</span><span class="s2">"TRTA"</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="o">.</span><span class="n">rows</span><span class="p">([</span><span class="s2">"AEBODSYS"</span><span class="p">,</span> <span class="s2">"AEDECOD"</span><span class="p">])</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="n">Statistic</span><span class="o">.</span><span class="n">N_SUBJECTS</span><span class="p">,</span> <span class="n">Statistic</span><span class="o">.</span><span class="n">N_PCT</span><span class="p">])</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="o">.</span><span class="n">to_ard</span><span class="p">()</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="p">)</span>
+</span></code></pre></div>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Add the table to a one-file raw-to-render script:
@@ -2267,7 +2412,7 @@ directly from the configured datasets.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 10:06:06 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 16:30:51 UTC">December 16, 2026</span>
   </span>
 
     

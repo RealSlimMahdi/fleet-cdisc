@@ -1104,6 +1104,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ts-ti-td-and-tm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TS, TI, TD and TM
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1395,6 +1406,34 @@
     
   
     Multi-Domain Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code_driven_pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code-Driven Pipeline (DM to ADAE)
   
 
     
@@ -2389,6 +2428,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ts-ti-td-and-tm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TS, TI, TD and TM
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2925,6 +2975,107 @@ Collections enforce integrity at construction time:</p>
 </span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Omit <code>te=</code> / <code>ta=</code> to skip the FK check during iterative development.</p>
+<h3 id="ts-ti-td-and-tm">TS, TI, TD and TM<a class="headerlink" href="#ts-ti-td-and-tm" title="Permanent link">&para;</a></h3>
+<p>The other protocol-reference domains use the same sequence. Each <code>add_*()</code>
+verb takes its collection model:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.sdtm.tdd</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">TrialCriteria</span><span class="p">,</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">TrialCriterion</span><span class="p">,</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">TrialDiseaseAssessment</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">TrialDiseaseAssessments</span><span class="p">,</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">TrialMilestone</span><span class="p">,</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="n">TrialMilestones</span><span class="p">,</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>    <span class="n">TrialParameter</span><span class="p">,</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    <span class="n">TrialParameters</span><span class="p">,</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="p">)</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="n">ts</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    <span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">fetch_structure</span><span class="p">(</span><span class="s2">"TS"</span><span class="p">)</span>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    <span class="o">.</span><span class="n">study_header</span><span class="p">(</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span> <span class="s2">"TS"</span><span class="p">)</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>    <span class="o">.</span><span class="n">add_parameters</span><span class="p">(</span>
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>        <span class="n">TrialParameters</span><span class="p">(</span>
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>            <span class="n">parameters</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>                <span class="n">TrialParameter</span><span class="p">(</span><span class="n">tsparmcd</span><span class="o">=</span><span class="s2">"TITLE"</span><span class="p">,</span> <span class="n">tsparm</span><span class="o">=</span><span class="s2">"Trial Title"</span><span class="p">,</span> <span class="n">tsval</span><span class="o">=</span><span class="s2">"Demo study"</span><span class="p">),</span>
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>                <span class="n">TrialParameter</span><span class="p">(</span>
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>                    <span class="n">tsparmcd</span><span class="o">=</span><span class="s2">"FCNTRY"</span><span class="p">,</span>
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>                    <span class="n">tsparm</span><span class="o">=</span><span class="s2">"Planned Country of Investigational Sites"</span><span class="p">,</span>
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>                    <span class="n">tsval</span><span class="o">=</span><span class="s2">"USA"</span><span class="p">,</span>
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>                    <span class="n">tsseq</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>                <span class="p">),</span>
+</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>                <span class="n">TrialParameter</span><span class="p">(</span>
+</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>                    <span class="n">tsparmcd</span><span class="o">=</span><span class="s2">"FCNTRY"</span><span class="p">,</span>
+</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>                    <span class="n">tsparm</span><span class="o">=</span><span class="s2">"Planned Country of Investigational Sites"</span><span class="p">,</span>
+</span><span id="__span-12-30"><a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>                    <span class="n">tsval</span><span class="o">=</span><span class="s2">"DEU"</span><span class="p">,</span>
+</span><span id="__span-12-31"><a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a>                    <span class="n">tsseq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-12-32"><a id="__codelineno-12-32" name="__codelineno-12-32" href="#__codelineno-12-32"></a>                <span class="p">),</span>
+</span><span id="__span-12-33"><a id="__codelineno-12-33" name="__codelineno-12-33" href="#__codelineno-12-33"></a>            <span class="p">]</span>
+</span><span id="__span-12-34"><a id="__codelineno-12-34" name="__codelineno-12-34" href="#__codelineno-12-34"></a>        <span class="p">)</span>
+</span><span id="__span-12-35"><a id="__codelineno-12-35" name="__codelineno-12-35" href="#__codelineno-12-35"></a>    <span class="p">)</span>
+</span><span id="__span-12-36"><a id="__codelineno-12-36" name="__codelineno-12-36" href="#__codelineno-12-36"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-12-37"><a id="__codelineno-12-37" name="__codelineno-12-37" href="#__codelineno-12-37"></a><span class="p">)</span>
+</span><span id="__span-12-38"><a id="__codelineno-12-38" name="__codelineno-12-38" href="#__codelineno-12-38"></a>
+</span><span id="__span-12-39"><a id="__codelineno-12-39" name="__codelineno-12-39" href="#__codelineno-12-39"></a><span class="n">ti</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-12-40"><a id="__codelineno-12-40" name="__codelineno-12-40" href="#__codelineno-12-40"></a>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+</span><span id="__span-12-41"><a id="__codelineno-12-41" name="__codelineno-12-41" href="#__codelineno-12-41"></a>    <span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">fetch_structure</span><span class="p">(</span><span class="s2">"TI"</span><span class="p">)</span>
+</span><span id="__span-12-42"><a id="__codelineno-12-42" name="__codelineno-12-42" href="#__codelineno-12-42"></a>    <span class="o">.</span><span class="n">study_header</span><span class="p">(</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span> <span class="s2">"TI"</span><span class="p">)</span>
+</span><span id="__span-12-43"><a id="__codelineno-12-43" name="__codelineno-12-43" href="#__codelineno-12-43"></a>    <span class="o">.</span><span class="n">add_criteria</span><span class="p">(</span>
+</span><span id="__span-12-44"><a id="__codelineno-12-44" name="__codelineno-12-44" href="#__codelineno-12-44"></a>        <span class="n">TrialCriteria</span><span class="p">(</span>
+</span><span id="__span-12-45"><a id="__codelineno-12-45" name="__codelineno-12-45" href="#__codelineno-12-45"></a>            <span class="n">criteria</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-12-46"><a id="__codelineno-12-46" name="__codelineno-12-46" href="#__codelineno-12-46"></a>                <span class="n">TrialCriterion</span><span class="p">(</span>
+</span><span id="__span-12-47"><a id="__codelineno-12-47" name="__codelineno-12-47" href="#__codelineno-12-47"></a>                    <span class="n">ietestcd</span><span class="o">=</span><span class="s2">"INCL01"</span><span class="p">,</span> <span class="n">ietest</span><span class="o">=</span><span class="s2">"Age 50-80 years at screening"</span><span class="p">,</span> <span class="n">iecat</span><span class="o">=</span><span class="s2">"INCLUSION"</span>
+</span><span id="__span-12-48"><a id="__codelineno-12-48" name="__codelineno-12-48" href="#__codelineno-12-48"></a>                <span class="p">),</span>
+</span><span id="__span-12-49"><a id="__codelineno-12-49" name="__codelineno-12-49" href="#__codelineno-12-49"></a>                <span class="n">TrialCriterion</span><span class="p">(</span>
+</span><span id="__span-12-50"><a id="__codelineno-12-50" name="__codelineno-12-50" href="#__codelineno-12-50"></a>                    <span class="n">ietestcd</span><span class="o">=</span><span class="s2">"EXCL01"</span><span class="p">,</span>
+</span><span id="__span-12-51"><a id="__codelineno-12-51" name="__codelineno-12-51" href="#__codelineno-12-51"></a>                    <span class="n">ietest</span><span class="o">=</span><span class="s2">"Pregnancy or lactation"</span><span class="p">,</span>
+</span><span id="__span-12-52"><a id="__codelineno-12-52" name="__codelineno-12-52" href="#__codelineno-12-52"></a>                    <span class="n">iecat</span><span class="o">=</span><span class="s2">"EXCLUSION"</span><span class="p">,</span>
+</span><span id="__span-12-53"><a id="__codelineno-12-53" name="__codelineno-12-53" href="#__codelineno-12-53"></a>                    <span class="n">tivers</span><span class="o">=</span><span class="s2">"2.0"</span><span class="p">,</span>
+</span><span id="__span-12-54"><a id="__codelineno-12-54" name="__codelineno-12-54" href="#__codelineno-12-54"></a>                <span class="p">),</span>
+</span><span id="__span-12-55"><a id="__codelineno-12-55" name="__codelineno-12-55" href="#__codelineno-12-55"></a>            <span class="p">]</span>
+</span><span id="__span-12-56"><a id="__codelineno-12-56" name="__codelineno-12-56" href="#__codelineno-12-56"></a>        <span class="p">)</span>
+</span><span id="__span-12-57"><a id="__codelineno-12-57" name="__codelineno-12-57" href="#__codelineno-12-57"></a>    <span class="p">)</span>
+</span><span id="__span-12-58"><a id="__codelineno-12-58" name="__codelineno-12-58" href="#__codelineno-12-58"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-12-59"><a id="__codelineno-12-59" name="__codelineno-12-59" href="#__codelineno-12-59"></a><span class="p">)</span>
+</span><span id="__span-12-60"><a id="__codelineno-12-60" name="__codelineno-12-60" href="#__codelineno-12-60"></a>
+</span><span id="__span-12-61"><a id="__codelineno-12-61" name="__codelineno-12-61" href="#__codelineno-12-61"></a><span class="n">td</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-12-62"><a id="__codelineno-12-62" name="__codelineno-12-62" href="#__codelineno-12-62"></a>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+</span><span id="__span-12-63"><a id="__codelineno-12-63" name="__codelineno-12-63" href="#__codelineno-12-63"></a>    <span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">fetch_structure</span><span class="p">(</span><span class="s2">"TD"</span><span class="p">)</span>
+</span><span id="__span-12-64"><a id="__codelineno-12-64" name="__codelineno-12-64" href="#__codelineno-12-64"></a>    <span class="o">.</span><span class="n">study_header</span><span class="p">(</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span> <span class="s2">"TD"</span><span class="p">)</span>
+</span><span id="__span-12-65"><a id="__codelineno-12-65" name="__codelineno-12-65" href="#__codelineno-12-65"></a>    <span class="o">.</span><span class="n">add_disease_assessments</span><span class="p">(</span>
+</span><span id="__span-12-66"><a id="__codelineno-12-66" name="__codelineno-12-66" href="#__codelineno-12-66"></a>        <span class="n">TrialDiseaseAssessments</span><span class="p">(</span>
+</span><span id="__span-12-67"><a id="__codelineno-12-67" name="__codelineno-12-67" href="#__codelineno-12-67"></a>            <span class="n">assessments</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-12-68"><a id="__codelineno-12-68" name="__codelineno-12-68" href="#__codelineno-12-68"></a>                <span class="n">TrialDiseaseAssessment</span><span class="p">(</span>
+</span><span id="__span-12-69"><a id="__codelineno-12-69" name="__codelineno-12-69" href="#__codelineno-12-69"></a>                    <span class="n">tdorder</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-12-70"><a id="__codelineno-12-70" name="__codelineno-12-70" href="#__codelineno-12-70"></a>                    <span class="n">tdancvar</span><span class="o">=</span><span class="s2">"TDANCH01"</span><span class="p">,</span>
+</span><span id="__span-12-71"><a id="__codelineno-12-71" name="__codelineno-12-71" href="#__codelineno-12-71"></a>                    <span class="n">tdstoff</span><span class="o">=</span><span class="s2">"P0D"</span><span class="p">,</span>
+</span><span id="__span-12-72"><a id="__codelineno-12-72" name="__codelineno-12-72" href="#__codelineno-12-72"></a>                    <span class="n">tdtgtpai</span><span class="o">=</span><span class="s2">"P8W"</span><span class="p">,</span>
+</span><span id="__span-12-73"><a id="__codelineno-12-73" name="__codelineno-12-73" href="#__codelineno-12-73"></a>                    <span class="n">tdminpai</span><span class="o">=</span><span class="s2">"P7W"</span><span class="p">,</span>
+</span><span id="__span-12-74"><a id="__codelineno-12-74" name="__codelineno-12-74" href="#__codelineno-12-74"></a>                    <span class="n">tdmaxpai</span><span class="o">=</span><span class="s2">"P9W"</span><span class="p">,</span>
+</span><span id="__span-12-75"><a id="__codelineno-12-75" name="__codelineno-12-75" href="#__codelineno-12-75"></a>                    <span class="n">tdnumrpt</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
+</span><span id="__span-12-76"><a id="__codelineno-12-76" name="__codelineno-12-76" href="#__codelineno-12-76"></a>                <span class="p">),</span>
+</span><span id="__span-12-77"><a id="__codelineno-12-77" name="__codelineno-12-77" href="#__codelineno-12-77"></a>            <span class="p">]</span>
+</span><span id="__span-12-78"><a id="__codelineno-12-78" name="__codelineno-12-78" href="#__codelineno-12-78"></a>        <span class="p">)</span>
+</span><span id="__span-12-79"><a id="__codelineno-12-79" name="__codelineno-12-79" href="#__codelineno-12-79"></a>    <span class="p">)</span>
+</span><span id="__span-12-80"><a id="__codelineno-12-80" name="__codelineno-12-80" href="#__codelineno-12-80"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-12-81"><a id="__codelineno-12-81" name="__codelineno-12-81" href="#__codelineno-12-81"></a><span class="p">)</span>
+</span><span id="__span-12-82"><a id="__codelineno-12-82" name="__codelineno-12-82" href="#__codelineno-12-82"></a>
+</span><span id="__span-12-83"><a id="__codelineno-12-83" name="__codelineno-12-83" href="#__codelineno-12-83"></a><span class="n">tm</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-12-84"><a id="__codelineno-12-84" name="__codelineno-12-84" href="#__codelineno-12-84"></a>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+</span><span id="__span-12-85"><a id="__codelineno-12-85" name="__codelineno-12-85" href="#__codelineno-12-85"></a>    <span class="o">.</span><span class="n">sdtm</span><span class="o">.</span><span class="n">fetch_structure</span><span class="p">(</span><span class="s2">"TM"</span><span class="p">)</span>
+</span><span id="__span-12-86"><a id="__codelineno-12-86" name="__codelineno-12-86" href="#__codelineno-12-86"></a>    <span class="o">.</span><span class="n">study_header</span><span class="p">(</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span> <span class="s2">"TM"</span><span class="p">)</span>
+</span><span id="__span-12-87"><a id="__codelineno-12-87" name="__codelineno-12-87" href="#__codelineno-12-87"></a>    <span class="o">.</span><span class="n">add_milestones</span><span class="p">(</span>
+</span><span id="__span-12-88"><a id="__codelineno-12-88" name="__codelineno-12-88" href="#__codelineno-12-88"></a>        <span class="n">TrialMilestones</span><span class="p">(</span>
+</span><span id="__span-12-89"><a id="__codelineno-12-89" name="__codelineno-12-89" href="#__codelineno-12-89"></a>            <span class="n">milestones</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-12-90"><a id="__codelineno-12-90" name="__codelineno-12-90" href="#__codelineno-12-90"></a>                <span class="n">TrialMilestone</span><span class="p">(</span>
+</span><span id="__span-12-91"><a id="__codelineno-12-91" name="__codelineno-12-91" href="#__codelineno-12-91"></a>                    <span class="n">midstype</span><span class="o">=</span><span class="s2">"DIAGNOSIS"</span><span class="p">,</span> <span class="n">tmdef</span><span class="o">=</span><span class="s2">"Initial diagnosis of disease"</span><span class="p">,</span> <span class="n">tmrpt</span><span class="o">=</span><span class="s2">"N"</span>
+</span><span id="__span-12-92"><a id="__codelineno-12-92" name="__codelineno-12-92" href="#__codelineno-12-92"></a>                <span class="p">),</span>
+</span><span id="__span-12-93"><a id="__codelineno-12-93" name="__codelineno-12-93" href="#__codelineno-12-93"></a>            <span class="p">]</span>
+</span><span id="__span-12-94"><a id="__codelineno-12-94" name="__codelineno-12-94" href="#__codelineno-12-94"></a>        <span class="p">)</span>
+</span><span id="__span-12-95"><a id="__codelineno-12-95" name="__codelineno-12-95" href="#__codelineno-12-95"></a>    <span class="p">)</span>
+</span><span id="__span-12-96"><a id="__codelineno-12-96" name="__codelineno-12-96" href="#__codelineno-12-96"></a>    <span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</span><span id="__span-12-97"><a id="__codelineno-12-97" name="__codelineno-12-97" href="#__codelineno-12-97"></a><span class="p">)</span>
+</span></code></pre></div>
 <h2 id="ts-tsseq-and-dictionary-bound-values">TS: TSSEQ and dictionary-bound values<a class="headerlink" href="#ts-tsseq-and-dictionary-bound-values" title="Permanent link">&para;</a></h2>
 <p><code>TrialParameter</code> covers the full SDTMIG 3.4 variable set: <code>TSSEQ</code> for
 repeating parameters (one row per country for <code>FCNTRY</code>, per primary outcome
@@ -2932,14 +3083,14 @@ for <code>OUTMSPRI</code>, ...) plus <code>TSGRPID</code>, <code>TSVCDREF</code>
 dictionary-bound values (SNOMED, UNII, MED-RT):</p>
 <!-- docs:no-run: a fragment of a parameter list -->
 
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">TrialParameter</span><span class="p">(</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">tsparmcd</span><span class="o">=</span><span class="s2">"INDIC"</span><span class="p">,</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">tsparm</span><span class="o">=</span><span class="s2">"Trial Disease/Condition Indication"</span><span class="p">,</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">tsval</span><span class="o">=</span><span class="s2">"Alzheimer's disease"</span><span class="p">,</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">tsvalcd</span><span class="o">=</span><span class="s2">"26929004"</span><span class="p">,</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">tsvcdref</span><span class="o">=</span><span class="s2">"SNOMED CT"</span><span class="p">,</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">tsvcdver</span><span class="o">=</span><span class="s2">"2014-03-01"</span><span class="p">,</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">TrialParameter</span><span class="p">(</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    <span class="n">tsparmcd</span><span class="o">=</span><span class="s2">"INDIC"</span><span class="p">,</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>    <span class="n">tsparm</span><span class="o">=</span><span class="s2">"Trial Disease/Condition Indication"</span><span class="p">,</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    <span class="n">tsval</span><span class="o">=</span><span class="s2">"Alzheimer's disease"</span><span class="p">,</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">tsvalcd</span><span class="o">=</span><span class="s2">"26929004"</span><span class="p">,</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">tsvcdref</span><span class="o">=</span><span class="s2">"SNOMED CT"</span><span class="p">,</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">tsvcdver</span><span class="o">=</span><span class="s2">"2014-03-01"</span><span class="p">,</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>A TSVAL over 200 characters is split at a word boundary into TSVAL,
 TSVAL1, ..., TSVALn (SDTMIG 3.4 TS assumption 8). TSPARM holds 40
@@ -2953,18 +3104,18 @@ dictionary-bound parameters are deliberately not guessed.</p>
 <p>The same flow from the CLI — print the <code>parameters:</code> YAML block, or merge
 it directly into the study's <code>trial_design.yaml</code> (new TSPARMCD/TSSEQ rows
 only, existing entries untouched), then rebuild:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>ctgov<span class="w"> </span>NCT04280705<span class="w">           </span><span class="c1"># print the parameters: YAML</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>ctgov<span class="w"> </span>NCT04280705<span class="w"> </span>--write<span class="w">   </span><span class="c1"># merge into trial_design.yaml</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>build<span class="w">                       </span><span class="c1"># → ts.parquet in &lt;sdtm_data&gt;/</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>ctgov<span class="w"> </span>NCT04280705<span class="w">           </span><span class="c1"># print the parameters: YAML</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>ctgov<span class="w"> </span>NCT04280705<span class="w"> </span>--write<span class="w">   </span><span class="c1"># merge into trial_design.yaml</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>uv<span class="w"> </span>run<span class="w"> </span>fleet<span class="w"> </span>tdd<span class="w"> </span>build<span class="w">                       </span><span class="c1"># → ts.parquet in &lt;sdtm_data&gt;/</span>
 </span></code></pre></div>
 <h2 id="epoch-values">Epoch values<a class="headerlink" href="#epoch-values" title="Permanent link">&para;</a></h2>
 <p>The <code>Epoch</code> enum is bound to NCI C99079 with the 13 terms of the default CT package.
 C99079 is <strong>extensible</strong>: sponsor-defined terms are accepted as plain
 upper-case strings anywhere an epoch is expected:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.sdtm.tdd</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epoch</span><span class="p">,</span> <span class="n">TrialElement</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">TrialElement</span><span class="p">(</span><span class="n">etcd</span><span class="o">=</span><span class="s2">"TRT"</span><span class="p">,</span> <span class="n">element</span><span class="o">=</span><span class="s2">"Treatment"</span><span class="p">,</span> <span class="n">epoch</span><span class="o">=</span><span class="n">Epoch</span><span class="o">.</span><span class="n">TREATMENT</span><span class="p">)</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="n">TrialElement</span><span class="p">(</span><span class="n">etcd</span><span class="o">=</span><span class="s2">"ESC"</span><span class="p">,</span> <span class="n">element</span><span class="o">=</span><span class="s2">"Escalation"</span><span class="p">,</span> <span class="n">epoch</span><span class="o">=</span><span class="s2">"DOSE ESCALATION"</span><span class="p">)</span>  <span class="c1"># sponsor term</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fleet.sdtm.tdd</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epoch</span><span class="p">,</span> <span class="n">TrialElement</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">TrialElement</span><span class="p">(</span><span class="n">etcd</span><span class="o">=</span><span class="s2">"TRT"</span><span class="p">,</span> <span class="n">element</span><span class="o">=</span><span class="s2">"Treatment"</span><span class="p">,</span> <span class="n">epoch</span><span class="o">=</span><span class="n">Epoch</span><span class="o">.</span><span class="n">TREATMENT</span><span class="p">)</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">TrialElement</span><span class="p">(</span><span class="n">etcd</span><span class="o">=</span><span class="s2">"ESC"</span><span class="p">,</span> <span class="n">element</span><span class="o">=</span><span class="s2">"Escalation"</span><span class="p">,</span> <span class="n">epoch</span><span class="o">=</span><span class="s2">"DOSE ESCALATION"</span><span class="p">)</span>  <span class="c1"># sponsor term</span>
 </span></code></pre></div>
 <p>Note: <code>TrialElement.epoch</code> is a <strong>design-time attribute</strong> — it drives the
 element→epoch mapping when deriving TA, but is not written to the TE
@@ -2973,23 +3124,23 @@ dataset (SDTMIG 3.4 has no EPOCH variable in TE). SE is not derived from it:
 <h2 id="mermaid-parser">Mermaid parser<a class="headerlink" href="#mermaid-parser" title="Permanent link">&para;</a></h2>
 <p>Parse a Mermaid flowchart directly into a design (or use the lower-level
 <code>parse_trial_design()</code> for raw TE/TA collections):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">design</span> <span class="o">=</span> <span class="n">fleet</span><span class="o">.</span><span class="n">StudyDesign</span><span class="o">.</span><span class="n">from_mermaid</span><span class="p">(</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="sd">"""</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="sd">    flowchart TD</span>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="sd">    subgraph SCR[SCREENING]</span>
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="sd">        SCRN["Screening&lt;br/&gt;P14D"]</span>
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="sd">    end</span>
-</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="sd">    subgraph TRT[TREATMENT]</span>
-</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="sd">        DRUG["Drug Treatment&lt;br/&gt;P84D"]</span>
-</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="sd">        PBO["Placebo&lt;br/&gt;P84D"]</span>
-</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="sd">    end</span>
-</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="sd">    SCRN --&gt;|DRUG_ARM| DRUG</span>
-</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="sd">    SCRN --&gt;|PBO_ARM| PBO</span>
-</span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="sd">"""</span><span class="p">,</span>
-</span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>    <span class="n">study_id</span><span class="o">=</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span>
-</span><span id="__span-15-15"><a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a><span class="p">)</span>
-</span><span id="__span-15-16"><a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>
-</span><span id="__span-15-17"><a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">to_mermaid</span><span class="p">())</span>  <span class="c1"># a review view; YAML is the lossless round trip</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">design</span> <span class="o">=</span> <span class="n">fleet</span><span class="o">.</span><span class="n">StudyDesign</span><span class="o">.</span><span class="n">from_mermaid</span><span class="p">(</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span><span class="sd">"""</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="sd">    flowchart TD</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="sd">    subgraph SCR[SCREENING]</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="sd">        SCRN["Screening&lt;br/&gt;P14D"]</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="sd">    end</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="sd">    subgraph TRT[TREATMENT]</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="sd">        DRUG["Drug Treatment&lt;br/&gt;P84D"]</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="sd">        PBO["Placebo&lt;br/&gt;P84D"]</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="sd">    end</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="sd">    SCRN --&gt;|DRUG_ARM| DRUG</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="sd">    SCRN --&gt;|PBO_ARM| PBO</span>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="sd">"""</span><span class="p">,</span>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>    <span class="n">study_id</span><span class="o">=</span><span class="s2">"CDISCPILOT01"</span><span class="p">,</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="p">)</span>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">to_mermaid</span><span class="p">())</span>  <span class="c1"># a review view; YAML is the lossless round trip</span>
 </span></code></pre></div>
 <p>The parser reads the drawn structure or raises. Every line must be a
 header, a <code>subgraph</code>, an <code>end</code>, a node, an edge or a <code>%%</code> comment. A fork
@@ -3020,7 +3171,7 @@ warning.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 13:51:13 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 16:30:51 UTC">December 16, 2026</span>
   </span>
 
     

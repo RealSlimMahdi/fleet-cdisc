@@ -1532,6 +1532,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/code_driven_pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code-Driven Pipeline (DM to ADAE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/minipilot/" class="md-nav__link">
         
   
@@ -2727,6 +2755,32 @@
 </span></code></pre></div>
 <h2 id="derivation-file-based-lineage-tracked-derivations"><code>@derivation</code> — File-Based, Lineage-Tracked Derivations<a class="headerlink" href="#derivation-file-based-lineage-tracked-derivations" title="Permanent link">&para;</a></h2>
 <p>For study-specific logic that should be versioned, reused, and automatically documented in Define-XML, use the <code>@derivation</code> decorator. This is the <strong>primary escape-hatch pattern</strong> for anything too complex for a one-liner.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A one-line row transform, used one time</td>
+<td><code>.derivation("VAR", expression=pl.col(...))</code></td>
+</tr>
+<tr>
+<td>Logic on many lines, used in many datasets</td>
+<td>A <code>@derivation</code> object in the <code>derivations/</code> folder</td>
+</tr>
+<tr>
+<td>Logic that needs version control and a trace</td>
+<td>A <code>@derivation</code> object: its <code>dotted_path</code> goes to Define-XML</td>
+</tr>
+<tr>
+<td>Logic that a <code>define.yaml</code> <code>callable:</code> names</td>
+<td>A <code>@derivation</code> object: importing it registers it</td>
+</tr>
+</tbody>
+</table>
 <h3 id="two-kind-values">Two <code>kind</code> values<a class="headerlink" href="#two-kind-values" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3186,7 +3240,7 @@ an explicit frame and defaults <code>by=</code> to <code>["USUBJID"]</code>.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 13:38:35 UTC">December 2, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 16:30:51 UTC">December 16, 2026</span>
   </span>
 
     
