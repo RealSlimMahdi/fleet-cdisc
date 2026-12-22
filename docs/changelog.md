@@ -4,6 +4,38 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Polars 2
+
+- **Fleet now needs Polars 2.2 or later**: the requirement is `polars>=2.2,<3`,
+  and the lock is on Polars 2.2.0. Fleet does not install in an environment
+  that must stay on Polars 1.x.
+- Polars 2 runs a lazy pipeline on the streaming engine, which keeps the row
+  order of a join only when the join asks for it. Fleet keeps that engine, and
+  each join in Fleet now states its order. A record order is a tie-break for
+  `flag(criteria="first")`, `seq` and `baseline_flag`, as for SAS `FIRST.` and
+  `LAST.`, so the order is part of the result.
+- `merge(how="right")` gives the rows in the order of `dataset`, as on
+  Polars 1.x. With no stated order, Polars 2.2.0 gave them in another order,
+  with no error. `how="semi"` and `how="anti"` state the order of the
+  pipeline.
+- The trial design chain (`pl.DataFrame().sdtm.fetch_structure(...)
+  .study_header(...)`) keeps STUDYID and DOMAIN. On Polars 2 an empty frame
+  has no row to hold a constant, so both columns were lost.
+- `onco.tumor_response_flag` compares a numeric `source` with numeric
+  `responses=` as numbers of one type. Polars 2 refuses to compare an integer
+  column with decimal values, or the reverse (`AVAL` 1, 2 against
+  `responses=[1.0, 2.0]`).
+- `export_supp` writes a large and a small decimal number in one column
+  (`1e16` and `1e-7`). Polars 2 stopped on a negative text length.
+- `flag(flag_all=True)` passes the "missing value last" rule to Polars
+  directly. The Polars 1.x fault that needed a workaround is not in 2.2.0;
+  the result is the same (ADR-0020).
+- The import guard for Python 3.15 with Polars 1.x is removed, because that
+  pair cannot be installed any more. Python stays at 3.12 to 3.14.
+- CI runs the tests a second time with a one-row morsel
+  (`POLARS_IDEAL_MORSEL_SIZE=1`), which makes the streaming engine move the
+  rows of each join that states no order.
+
 ### Features
 
 - The lineage follows the frame (#218, LIN-F04, ADR-0079). The frame that

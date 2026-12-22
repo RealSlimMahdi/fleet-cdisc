@@ -131,6 +131,42 @@ class TestFlagFirstLast:
 
         assert result["FL"].to_list() == expected
 
+    @pytest.mark.parametrize(
+        ("mode", "expected"),
+        [
+            ("first", ["Y", None, "Y", None, "Y", "Y", None, "Y"]),
+            ("last", [None, "Y", None, "Y", None, None, "Y", None]),
+        ],
+    )
+    def test_flag_all_with_two_keys_puts_a_missing_value_last(self, mode, expected):
+        """Each key puts its missing value last (ADR-0020), also with two keys.
+
+        USUBJID 1: (3, 9) twice, then (null, 12).  USUBJID 2: (2, 7), then
+        (2, null).  USUBJID 4: (null, 5) twice, then (null, null).
+        """
+        input_na = pl.from_repr("""\
+┌─────────┬─────────┬──────┐
+│ USUBJID ┆ AVISITN ┆ AVAL │
+│ ---     ┆ ---     ┆ ---  │
+│ i64     ┆ i64     ┆ i64  │
+╞═════════╪═════════╪══════╡
+│ 1       ┆ 3       ┆ 9    │
+│ 1       ┆ null    ┆ 12   │
+│ 1       ┆ 3       ┆ 9    │
+│ 2       ┆ 2       ┆ null │
+│ 2       ┆ 2       ┆ 7    │
+│ 4       ┆ null    ┆ 5    │
+│ 4       ┆ null    ┆ null │
+│ 4       ┆ null    ┆ 5    │
+└─────────┴─────────┴──────┘
+""")
+
+        result = input_na.adam.flag(
+            "FL", criteria=mode, order_by=["AVISITN", "AVAL"], by=["USUBJID"], flag_all=True
+        ).to_frame()
+
+        assert result["FL"].to_list() == expected
+
     def test_flag_all_ties(self):
         """Admiral Test 4: flag_all=True (ties)."""
         input_ties = pl.from_repr("""\

@@ -303,7 +303,7 @@ class DSTLGNamespace(BuilderVerbsMixin):
         body = causes.filter(~is_big_n).with_row_index("__row")
         per_cell_n = (
             body.filter(is_pct)
-            .join(deaths_n, on="group1_level", how="left")
+            .join(deaths_n, on="group1_level", how="left", maintain_order="left")
             .with_columns(
                 stat_name=pl.lit("N"),
                 stat_label=pl.lit("N deaths"),

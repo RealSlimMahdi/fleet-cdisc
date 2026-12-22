@@ -264,7 +264,7 @@ class AdamNamespace(SharedADaMVerbsMixin):
             return self._chain(base_expr, verb="baseline")
         dup_groups = (
             self._lazy.filter(pl.col(baseline_flag) == "Y")
-            .group_by(grps)
+            .group_by(grps, maintain_order=True)
             .agg(pl.len().alias("__n_baseline__"))
             .filter(pl.col("__n_baseline__") > 1)
             .collect()
@@ -1040,12 +1040,14 @@ class AdamNamespace(SharedADaMVerbsMixin):
             df = df.with_columns(pl.col(analysis_var).fill_nan(None))
         ref = dataset_ref.cast({c: df.schema[c] for c in ref_cols})
         ids = df.select([c for c in by if c not in ref_cols]).unique(maintain_order=True)
-        expected = ids.join(ref, how="cross") if ids.width else ref
+        expected = ids.join(ref, how="cross", maintain_order="left") if ids.width else ref
         exp_by = list(dict.fromkeys([*by, *ref_cols]))
 
         is_null = pl.col(analysis_var).is_null()
         fill_base = df.filter(~is_null) if imputation == "add" else df
-        to_add = expected.join(fill_base.select(exp_by), on=exp_by, how="anti", nulls_equal=True)
+        to_add = expected.join(
+            fill_base.select(exp_by), on=exp_by, how="anti", nulls_equal=True, maintain_order="left"
+        )
         stacked = pl.concat([fill_base, to_add], how="diagonal_relaxed")
         dtype = pl.when(is_null).then(pl.lit("LOCF"))
         if "DTYPE" in df.columns:
@@ -1320,9 +1322,13 @@ class AdamNamespace(SharedADaMVerbsMixin):
         # Join the by-keyed parts on by, then the constant parts on constant_by
         joined = pivoted_parts[0]
         for part in pivoted_parts[1:]:
-            joined = joined.join(part, on=grps, how="inner", nulls_equal=True)
+            joined = joined.join(
+                part, on=grps, how="inner", nulls_equal=True, maintain_order="left"
+            )
         for part in constant_parts:
-            joined = joined.join(part, on=const_grps, how="inner", nulls_equal=True)
+            joined = joined.join(
+                part, on=const_grps, how="inner", nulls_equal=True, maintain_order="left"
+            )
 
         # Compute the new AVAL
         aval_expr = (
