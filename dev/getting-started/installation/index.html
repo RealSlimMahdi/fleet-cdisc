@@ -641,6 +641,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#system-libraries-for-pdf-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        System libraries for PDF export
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2123,6 +2134,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#system-libraries-for-pdf-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        System libraries for PDF export
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2248,6 +2270,34 @@
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Development</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"fleet-cdisc[dev]"</span>
 </span></code></pre></div>
+<h3 id="system-libraries-for-pdf-export">System libraries for PDF export<a class="headerlink" href="#system-libraries-for-pdf-export" title="Permanent link">&para;</a></h3>
+<p>The <code>tlg-pdf</code> extra also needs Pango, a system library that <code>uv</code> and <code>pip</code> do not install.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Install Pango</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td><code>brew install pango</code></td>
+</tr>
+<tr>
+<td>Debian, Ubuntu</td>
+<td><code>sudo apt install libpango-1.0-0 libpangoft2-1.0-0</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>In the MSYS2 UCRT64 shell: <code>pacman -S mingw-w64-ucrt-x86_64-pango</code></td>
+</tr>
+</tbody>
+</table>
+<p>Then run <code>uv run fleet doctor</code>. The <code>weasyprint</code> line tells you if PDF export can run.</p>
+<p>On macOS, Fleet searches the standard Homebrew and MacPorts folders. If Pango is in
+another folder, name that folder in <code>DYLD_FALLBACK_LIBRARY_PATH</code>. On Windows, use
+<code>WEASYPRINT_DLL_DIRECTORIES</code>.</p>
 <h2 id="verify-the-installation">Verify the installation<a class="headerlink" href="#verify-the-installation" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fleet</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
@@ -2392,7 +2442,7 @@ override):</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 5, 2026 13:51:55 UTC">November 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 22, 2026 17:54:40 UTC">December 22, 2026</span>
   </span>
 
     
