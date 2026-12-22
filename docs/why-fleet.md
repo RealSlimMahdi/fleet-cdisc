@@ -48,7 +48,7 @@ adbd = (
 
 Fleet doesn't just wrap Polars; it deeply integrates with its lazy evaluation engine. When you chain Fleet verbs (e.g., `.assign()`, `.study_day()`), most accumulate business logic into a single optimized set of Polars expressions rather than computing immediately.
 
-When you call `.to_frame()`, Polars executes the plan, with multithreading and query optimization. Most verbs append to one lazy plan. Some verbs read data before the chain continues: checks (`baseline`, `date` to a DTC variable) and verbs that build or filter records (`whereclauses`, `pick`, `derive_*`, `nodup`). The chain does not break at these verbs, so `flag → baseline → chg` stays one pipeline. The [laziness table in the guide](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/GUIDE.md#what-is-lazy-and-what-checkpoints) lists every verb that reads data. The namespaces are also registered on `pl.LazyFrame`, so `pl.scan_parquet(...).sdtm` starts a lazy plan.
+When you call `.to_frame()`, Polars executes the plan, with multithreading and query optimization. Most verbs append to one lazy plan. Some verbs read data before the chain continues: checks (`baseline`, `date` to a DTC variable) and verbs that build or filter records (`whereclauses`, `pick`, `derive_*`, `nodup`). The chain does not break at these verbs, so `flag → baseline → chg` stays one pipeline. The [laziness table](concepts/pipeline.md#what-is-lazy-and-what-checkpoints) lists every verb that reads data. The namespaces are also registered on `pl.LazyFrame`, so `pl.scan_parquet(...).sdtm` starts a lazy plan.
 
 - **Native expressions:** most Fleet verbs compile down to native Polars `pl.Expr` objects.
 - **Multithreaded:** Polars runs the plan on all CPU cores.

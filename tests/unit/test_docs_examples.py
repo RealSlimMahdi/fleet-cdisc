@@ -7,10 +7,9 @@ them so a copy-pasted example can never silently rot:
   ``yaml`` block (yaml is checked for syntax, and a full-spec yaml block
   is written to ``define.yaml`` in the temp cwd so a following
   ``from_spec("define.yaml")`` block can execute it).
-* ``GUIDE.md`` — the code-driven DM pipeline (Part 4), the unbroken
-  ``flag -> baseline -> chg`` ADVS chain (Part 8), and the ADAE OCCDS
-  chain (Part 9). These run against tiny in-memory frames seeded by the
-  harness.
+* ``docs/examples/code_driven_pipeline.md`` — every python block, from DM
+  to the unbroken ``flag -> baseline -> chg`` ADVS chain and the ADAE OCCDS
+  chain. These run against tiny in-memory raw frames seeded by the harness.
 
 Marker convention
 -----------------
@@ -45,7 +44,7 @@ import fleet  # noqa: F401 — registers the namespaces used by the doc blocks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFINE_YAML_DOC = REPO_ROOT / "docs" / "concepts" / "define-yaml.md"
-GUIDE = REPO_ROOT / "GUIDE.md"
+CODE_DRIVEN_DOC = REPO_ROOT / "docs" / "examples" / "code_driven_pipeline.md"
 
 _FENCE_RE = re.compile(
     r"(?P<marker><!--\s*docs:no-run[^>]*-->\s*\n\s*\n)?```(?P<lang>python|yaml)\n"
@@ -70,12 +69,12 @@ def _section(text: str, start_heading: str, stop_prefix: str = "## ") -> str:
 
 
 # --------------------------------------------------------------------------- #
-# GUIDE fixtures — tiny in-memory frames shared by the enforced pipelines      #
+# Code-driven page fixtures — tiny in-memory raw frames                       #
 # --------------------------------------------------------------------------- #
 
 
-def _guide_namespace() -> dict:
-    """Seed the variables the GUIDE Part 4/8/9 blocks reference."""
+def _raw_namespace() -> dict:
+    """Seed the raw frames that the code-driven pipeline page reads."""
     dm_raw = pl.from_repr("""\
 ┌────────────────┬─────────┬─────┬─────┬───────────────────────────┬────────────────────────┬──────────┬──────────────────────┬─────────────────┬────────────────┬───────────────────────┐
 │ patient_number ┆ site_id ┆ age ┆ sex ┆ race                      ┆ ethnic                 ┆ arm_code ┆ arm_description      ┆ first_dose_date ┆ last_dose_date ┆ informed_consent_date │
@@ -119,94 +118,19 @@ def _guide_namespace() -> dict:
 └────────────────┴─────────────┴──────────┴──────────────────────────┴─────────┴──────────┴────────────┴──────┘
 """)
 
-    # SDTM DM (canonical verbs) — what Part 4.1 produces.
-    from examples.cdiscpilot01.sdtm.codelists import ETHNIC, RACE, SEX
-
-    dm = (
-        dm_raw.sdtm.assign("STUDYID", value="CDISCPILOT01")
-        .assign("DOMAIN", value="DM")
-        .assign("USUBJID", source="patient_number")
-        .assign("SUBJID", source="patient_number")
-        .derivation("SITEID", expression="pl.col('site_id').cast(pl.String)")
-        .assign("AGE", source="age")
-        .assign("AGEU", value="YEARS")
-        .assign("SEX", source="sex", ct=SEX, ct_map={"F": "F", "M": "M"})
-        .assign("RACE", source="race", ct=RACE)
-        .assign("ETHNIC", source="ethnic", ct=ETHNIC)
-        .assign("ARM", source="arm_description")
-        .assign("ARMCD", source="arm_code")
-        .assign("ACTARM", source="arm_description")
-        .assign("ACTARMCD", source="arm_code")
-        .date("RFSTDTC", source="first_dose_date")
-        .date("RFENDTC", source="last_dose_date")
-        .to_frame()
-    )
-    ae = (
-        ae_raw.sdtm.assign("STUDYID", value="CDISCPILOT01")
-        .assign("DOMAIN", value="AE")
-        .assign("USUBJID", source="patient_number")
-        .assign("AETERM", source="ae_term")
-        .date("AESTDTC", source="ae_start_date")
-        .date("AEENDTC", source="ae_end_date")
-        .assign("AESEV", source="ae_severity")
-        .assign("AESER", source="ae_serious")
-        .assign("AEOUT", source="ae_outcome")
-        .assign("AEACN", source="ae_action_taken")
-        .ae_aerel("AEREL", source="ae_relationship")
-        .to_frame()
-    )
-    ex = (
-        dm.sdtm.assign("USUBJID", source="USUBJID")
-        .assign("EXSTDTC", source="RFSTDTC")
-        .assign("EXENDTC", source="RFENDTC")
-        .assign("EXDOSE", value=54.0)
-        .to_frame()
-    )
-    ds = (
-        dm.sdtm.assign("USUBJID", source="USUBJID")
-        .assign("DSCAT", value="DISPOSITION EVENT")
-        .assign("DSDECOD", value="COMPLETED")
-        .assign("DSSTDTC", source="RFENDTC")
-        .to_frame()
-    )
-    adsl = (
-        dm.adam.adsl.source("STUDYID", "USUBJID", "AGE", "SEX", "ARM", "ARMCD", "ACTARM")
-        .assign("TRT01P", source="ARM")
-        .first_date("TRTSDT", from_dataset=ex, date_col="EXSTDTC")
-        .last_date("TRTEDT", from_dataset=ex, date_col="EXENDTC")
-        .flag("SAFFL", criteria='pl.col("TRTSDT").is_not_null()', false_value="N")
-        .to_frame()
-    )
-
     return {
         "pl": pl,
         "fleet": fleet,
         "dm_raw": dm_raw,
         "ae_raw": ae_raw,
         "vs_raw": vs_raw,
-        "dm": dm,
-        "ae": ae,
-        "ex": ex,
-        "ds": ds,
-        "adsl": adsl,
     }
 
 
-def _guide_enforced_python_blocks() -> list[str]:
-    """Return the runnable python blocks under GUIDE Parts 4, 8, 9."""
-    text = GUIDE.read_text(encoding="utf-8")
-    blocks: list[str] = []
-    for heading in (
-        "## Part 4 — SDTM Derivation: DM",
-        "## Part 8 — ADaM Derivation: ADVS",
-        "## Part 9 — ADAE with OCCDS Verbs",
-        "## Part 10 — Trial Design Domains (TDD)",
-    ):
-        section = _section(text, heading)
-        for lang, body, run in _iter_blocks(section):
-            if lang == "python" and run:
-                blocks.append(body)
-    return blocks
+def _code_driven_python_blocks() -> list[str]:
+    """Return the runnable python blocks of the code-driven pipeline page."""
+    text = CODE_DRIVEN_DOC.read_text(encoding="utf-8")
+    return [body for lang, body, run in _iter_blocks(text) if lang == "python" and run]
 
 
 # --------------------------------------------------------------------------- #
@@ -214,17 +138,18 @@ def _guide_enforced_python_blocks() -> list[str]:
 # --------------------------------------------------------------------------- #
 
 
-def test_guide_pipeline_blocks_execute(tmp_path, monkeypatch):
-    """GUIDE Part 4/8/9 pipeline blocks run (unbroken flag->baseline->chg chain)."""
-    blocks = _guide_enforced_python_blocks()
-    assert len(blocks) >= 3, f"expected >=3 enforced GUIDE blocks, found {len(blocks)}"
+def test_code_driven_page_blocks_execute(tmp_path, monkeypatch):
+    """The code-driven page runs from DM to ADAE (unbroken flag->baseline->chg chain)."""
+    blocks = _code_driven_python_blocks()
+    assert len(blocks) == 7
 
-    ns = _guide_namespace()
+    ns = _raw_namespace()
     monkeypatch.chdir(tmp_path)
     for body in blocks:
-        exec(compile(body, "<guide>", "exec"), ns)  # noqa: S102 — trusted doc source
+        exec(compile(body, "<code_driven_pipeline.md>", "exec"), ns)  # noqa: S102 — trusted doc
 
-    # Part 8 built the unbroken ADVS chain: ABLFL, BASE, CHG all present.
+    assert {"ITTFL", "NUMAE", "AGEGR1", "TRTDURD"}.issubset(ns["adsl"].columns)
+    # The ADVS chain is unbroken: ABLFL, BASE, CHG all present.
     advs = ns["advs"]
     assert {"ABLFL", "BASE", "CHG", "PCHG", "ADY"}.issubset(advs.columns)
     baseline_rows = advs.filter(pl.col("ABLFL") == "Y")
@@ -233,13 +158,8 @@ def test_guide_pipeline_blocks_execute(tmp_path, monkeypatch):
     assert baseline_rows.height == 4
     sysbp = advs.filter((pl.col("USUBJID") == "01-701-1015") & (pl.col("PARAMCD") == "SYSBP"))
     assert sysbp["BASE"].unique().to_list() == [121.0]
-    # Part 9 built ADAE with TRTEMFL + ASEQ.
+    # ADAE has TRTEMFL and ASEQ.
     assert {"TRTEMFL", "ASEQ", "AESEVN"}.issubset(ns["adae"].columns)
-    # Part 10 built the trial design domains offline (StudyDesign + pipeline).
-    assert set(ns["design"].domains()) >= {"TE", "TA", "TS"}
-    assert {"TABRANCH", "TAETORD"}.issubset(ns["ta"].columns)
-    assert "TSSEQ" in ns["ts"].columns
-    assert ns["td"].shape[0] == 1 and ns["tm"].shape[0] == 1
 
 
 def test_readme_blocks_execute(tmp_path, monkeypatch):
@@ -569,7 +489,10 @@ def test_full_pipeline_page_blocks_execute(tmp_path, monkeypatch):
 def test_tdd_page_blocks_execute(tmp_path, monkeypatch):
     """c1-654: the SE and EPOCH blocks of tdd.md define their inputs and run."""
     ns, ran = _run_page("concepts/tdd.md", tmp_path, monkeypatch)
-    assert ran == 7
+    assert ran == 8
+    assert ns["ts"]["TSSEQ"].to_list() == [1, 1, 2]
+    assert ns["ti"]["IECAT"].to_list() == ["INCLUSION", "EXCLUSION"]
+    assert ns["td"].height == 1 and ns["tm"].height == 1
     se = ns["se"]
     assert se["SESTDTC"].to_list() == ["2024-01-01", "2024-01-15"]
     assert se["SEENDTC"].to_list() == ["2024-01-15", None]

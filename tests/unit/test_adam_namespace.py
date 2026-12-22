@@ -348,9 +348,9 @@ class TestChaining:
         assert result["STUDYID"][0] == "CDISCPILOT01"
 
     def test_unbroken_flag_baseline_chg_chain(self):
-        """flag -> baseline -> chg -> pchg runs in ONE chain (GUIDE Part 8).
+        """flag -> baseline -> chg -> pchg runs in ONE chain (code-driven pipeline page).
 
-        The old GUIDE taught that ABLFL/BASE must be materialised with an
+        The old GUIDE.md taught that ABLFL/BASE must be materialised with an
         intermediate ``.to_frame()`` before the next window verb — "a Polars
         constraint". That is false: Fleet checkpoints internally and keeps the
         chain going. This test locks the single-chain form in permanently.

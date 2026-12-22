@@ -1,4 +1,4 @@
-"""Regression tests for the documentation findings (README, quickstart, GUIDE, examples)."""
+"""Regression tests for the documentation findings (README, quickstart, docs, examples)."""
 
 from __future__ import annotations
 
@@ -197,7 +197,7 @@ def test_date_to_dtc_is_a_documented_check():
 
 
 def _doc_pages() -> list[Path]:
-    pages = [REPO_ROOT / "README.md", REPO_ROOT / "GUIDE.md"]
+    pages = [REPO_ROOT / "README.md"]
     pages += sorted(p for p in (REPO_ROOT / "docs").rglob("*.md") if "adr" not in p.parts)
     return [p for p in pages if p.name != "changelog.md"]
 
@@ -290,11 +290,13 @@ def test_documented_spec_algorithms_are_verbs():
     assert checked > 10
 
 
-def test_guide_states_the_hard_cut_on_old_spec_names():
-    """c1-476: GUIDE no longer says that old spec names keep working."""
-    text = _read("GUIDE.md")
-    assert "keeps working" not in text
-    assert "algorithm: callable" not in text
+def test_docs_state_the_hard_cut_on_old_spec_names():
+    """c1-476: no docs page says that old spec names keep working."""
+    for page in _doc_pages():
+        text = page.read_text(encoding="utf-8")
+        assert "keeps working" not in text, page
+        assert "algorithm: callable" not in text, page
+    assert "`from_spec` refuses an old spec name" in _read("docs/concepts/pipeline.md")
 
 
 # --------------------------------------------------------------------------- #
@@ -302,9 +304,8 @@ def test_guide_states_the_hard_cut_on_old_spec_names():
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("page", ["GUIDE.md", "docs/validation-strategy.md"])
-def test_rule_snapshot_is_not_called_an_audit_trail(page):
-    text = _read(page)
+def test_rule_snapshot_is_not_called_an_audit_trail():
+    text = _read("docs/validation-strategy.md")
     for phrase in ("version-locked", "Version lock", "which rules were applied"):
         assert phrase not in text
     assert "reference copy" in text
@@ -356,10 +357,10 @@ def test_adnca_example_adppk_order_and_aseq(tmp_path, monkeypatch, capsys):
 # --------------------------------------------------------------------------- #
 
 
-def test_guide_adae_chain_imputes_partial_dates_like_admiral():
+def test_documented_adae_chain_imputes_partial_dates_like_admiral():
     """c1-678 (option A): start to the first day but not before TRTSDT, end to the last day."""
-    text = _read("GUIDE.md")
-    section = text[text.index("## Part 9 — ADAE with OCCDS Verbs") :]
+    text = _read("docs/examples/code_driven_pipeline.md")
+    section = text[text.index("## 7. ADaM ADAE with OCCDS verbs") :]
     block = next(_PY_FENCE.finditer(section)).group("body")
 
     ae = pl.from_repr("""
@@ -387,7 +388,7 @@ def test_guide_adae_chain_imputes_partial_dates_like_admiral():
 └─────────┴────────────┴────────────┴────────┴─────┴─────┴───────┘
 """)
     ns = {"pl": pl, "ae": ae, "adsl": adsl}
-    exec(compile(block, "<GUIDE Part 9>", "exec"), ns)  # noqa: S102 — trusted doc source
+    exec(compile(block, "<code_driven_pipeline.md ADAE>", "exec"), ns)  # noqa: S102 — trusted doc source
     got = ns["adae"].sort("USUBJID").select("USUBJID", "ASTDT", "AENDT", "TRTEMFL")
     expected = pl.from_repr("""
 ┌─────────┬────────────┬────────────┬─────────┐

@@ -1,6 +1,7 @@
 """SDTM verbs: findings of the QC report of 9 November 2026 (SDTM-F03 to SDTM-F18).
 
-Each test names its finding ID. Source: ``QC-FINDINGS.md``, part 2.
+Each test names its finding ID. Source: ``QC-FINDINGS.md``, part 2. The file is deleted;
+the git history keeps it.
 """
 
 from __future__ import annotations

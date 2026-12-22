@@ -95,6 +95,72 @@ compares numbers, not formatting. For ad-hoc summaries without a spec file,
 `fleet tlg export --domain ae --format pdf` renders a domain's `t_summary`
 directly from the configured datasets.
 
+## 5. Render from Python
+
+Two filter fields keep the population apart from the analysis subset:
+
+| Field            | Applied to                                                 | Example                          |
+| ---------------- | ---------------------------------------------------------- | -------------------------------- |
+| `adsl_filter`    | ADSL (N), then the analysis records of its subjects (n)   | `pl.col("SAFFL") == "Y"`         |
+| `dataset_filter` | The primary dataset only                                   | `pl.col("PARAMCD") == "ALBUMIN"` |
+
+Both default to `None`. The population filter selects subjects, so the table
+does not count a record of a subject outside it (ADR-0016). The dataset filter
+does not change the big N.
+
+The builder writes each display format to a file:
+
+```python
+from fleet.tlg import RenderMetadata, Statistic
+
+meta = RenderMetadata(
+    title="Table 14.3.1.1",
+    subtitle="AE Summary - Safety Population",
+    footnotes=["Source: ADAE"],
+)
+builder = (
+    adae.tlg.ae.population(adsl, adsl_filter=pl.col("SAFFL") == "Y", group_col="TRT01A")
+    .by("TRTA")
+    .rows(["AEBODSYS", "AEDECOD"])
+    .stats([Statistic.N_SUBJECTS, Statistic.N_PCT])
+)
+builder.to_html(path="ae_summary.html", metadata=meta)
+builder.to_pdf("ae_summary.pdf", metadata=meta, rows_per_page=25)
+builder.to_pptx(
+    "ae_summary.pptx", metadata=meta, theme={"font_name": "Arial", "header_bg": "003366"}
+)
+```
+
+- **PDF** needs the `tlg-pdf` extra (WeasyPrint) and the Pango system
+  libraries. When they are missing, the export stops with an `ImportError`
+  that names them, and `fleet doctor` reports "not usable". Each PDF page shows
+  "Page X of Y". The PDF loads no external resource: a logo in an HTML wrapper
+  is left out, with a warning.
+- **PPTX** needs the `tlg-pptx` extra (python-pptx). The slides stay editable in
+  PowerPoint or LibreOffice Impress. `theme=` sets the fonts, colours and sizes.
+- **HTML** goes into your own page with `html_wrapper=`, for example
+  `render_html(model, html_wrapper='<div class="portal">{table}</div>')`, where
+  `model = ard_to_table_model(ard, meta)`.
+
+## 6. A table for one stratum
+
+The builder groups by one column. For a table of one stratum whose variable is
+in another dataset (for example AGEGR1 from ADSL), join the variable first.
+Then filter both frames to the stratum, so that the big N agrees. Fleet makes
+no hidden join:
+
+```python
+adae_strat = adae.join(adsl.select(["USUBJID", "AGEGR1"]), on="USUBJID", how="left")
+ard = (
+    adae_strat.filter(pl.col("AGEGR1") == ">64")
+    .tlg.ae.population(adsl, adsl_filter=pl.col("AGEGR1") == ">64", group_col="TRT01A")
+    .by("TRTA")
+    .rows(["AEBODSYS", "AEDECOD"])
+    .stats([Statistic.N_SUBJECTS, Statistic.N_PCT])
+    .to_ard()
+)
+```
+
 ## Where to go next
 
 - Add the table to a one-file raw-to-render script:

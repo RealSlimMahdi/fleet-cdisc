@@ -11,7 +11,7 @@ Checked against `main` at f3506cb.
 | # | Item | Section | Tracked in |
 |---|------|---------|------------|
 | 1 | Register the sub-namespace verbs for the spec path, then extend the parity test and the coverage matrix to them. | §4.1 | #90, then #89 |
-| 2 | About 26 `collect()` calls stay in the verb layer (for example `study_day`, `duration`, `pick`). GUIDE "What is lazy, and what checkpoints" documents them. | §2.3 | none |
+| 2 | About 26 `collect()` calls stay in the verb layer (for example `study_day`, `duration`, `pick`). `docs/concepts/pipeline.md` "What is lazy, and what checkpoints" documents them. | §2.3 | none |
 | 3 | About 58 builtin `ValueError` / `TypeError` / `LookupError` raises stay in `core`, `adam` and `sdtm`. `except FleetError` does not catch them. | §2.2 | none |
 | 4 | Some `print()` calls stay: `.verbs()` (`core/_verb_mixin.py:1777`), the Define-XML checker, the validation engine, the rules scaffolder. | §2.2 | none |
 | 5 | Lineage takes the verb name from `inspect.stack()` when the caller does not pass it (`core/lineage.py:319`). A wrapped call can get the wrong verb name. | §4.3 | none |
@@ -166,8 +166,8 @@ These precede any DX work because they make correct-looking output wrong.
 > **Status: mostly done.** The SDTM and ADaM namespaces work on a LazyFrame. The foreign
 > key check runs once, in `to_frame()` (`_run_fk_checks`). `_flag_ranked` uses window
 > expressions, and `_flag_temporal_exists` uses one join, not a scan for each row. No
-> `map_elements` is left. Pins carry over to the sub-namespaces. GUIDE documents the
-> checkpoints. Open: item 2 of "Still on the table".
+> `map_elements` is left. Pins carry over to the sub-namespaces. `docs/concepts/pipeline.md`
+> documents the checkpoints. Open: item 2 of "Still on the table".
 
 - **The "nothing executes until `.to_frame()`" claim is false for ~half the verb surface** — ~25 verbs eagerly `collect()` mid-chain (`duration`, `study_day`, `select`, `nodup`, `date` DTC+time, `merge`, `group_by`, `pick`, all `derive_*`, all sub-namespace properties, …). A DM→AE pipeline materializes 3-4×. (`core/_verb_mixin.py:521,683,936,1068`, …)
 - **No LazyFrame namespace** — `pl.scan_parquet(...).sdtm` doesn't exist, so predicate pushdown is impossible for exactly the users (large LB/PC) who need it.
@@ -331,9 +331,9 @@ all have working Python internals and no command.
 
 ## 6. Docs-vs-reality drift (cheap, high-impact)
 
-> **Status: done.** GUIDE no longer teaches the chain breaks.
-> `tests/unit/test_docs_examples.py` runs the GUIDE, README, quickstart and
-> `define-yaml.md` code blocks, and checks the docstring examples. Git does not track
+> **Status: done.** The docs no longer teach the chain breaks. `GUIDE.md` is folded into
+> `docs/` (#144). `tests/unit/test_docs_examples.py` runs the code-driven pipeline page,
+> README, quickstart and `define-yaml.md` code blocks, and checks the docstring examples. Git does not track
 > `__pycache__`.
 
 - GUIDE teaches `.to_frame()` chain breaks for derived-column dependencies and calls it "a Polars constraint" — **the unbroken chain works**; every reader learns a slower, lineage-destroying pattern. **[verified live]** (`GUIDE.md:492-514`)
