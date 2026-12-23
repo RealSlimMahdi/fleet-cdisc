@@ -10,7 +10,8 @@ All notable changes to Fleet are documented here.
   `adsl`, `metabolic`, `neuro`, `occds`, `onco`, `ophtha`, `peds`, `pk`, `tte`
   and `vaccine` that derive a variable. The `algorithm:` value is the dotted
   name (`pk.blq_flag`) and the keys are the keyword arguments. Each has a
-  MethodDef text that follows the values of the block, an editor completion
+  MethodDef text that follows the values of the block and names the dataset of
+  each variable (`ADPC.PCSTRESN`, ADR-0083), an editor completion
   and a block in `to_spec_yaml()`. `tte.param`, `tte.km_data`,
   `adsl.derive_period` and `onco.filter_pd` stay inline only.
 - `fleet.introspect.verb_spec_support(standard, verb)` says how a verb is
@@ -45,6 +46,8 @@ All notable changes to Fleet are documented here.
   verb, a new keyword or a changed rule fails the tests until its text is read
   again: `scripts/gen_method_text.py`.
 - `fleet.SPEC_UNSUPPORTED["adam"]` also holds the four dotted names.
+- `fleet define-xml` reports a gap when the text of such a verb names a variable
+  that the define does not declare in the dataset.
 
 ### Fixed
 

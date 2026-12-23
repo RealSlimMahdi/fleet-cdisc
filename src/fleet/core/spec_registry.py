@@ -104,6 +104,10 @@ __all__ = [
 # --------------------------------------------------------------------- #
 
 
+#: ``(block, name of a column for the reader) -> text`` (``core/_method_text.py``).
+MethodText = Callable[[Mapping[str, Any], Callable[[str], str]], str]
+
+
 @dataclass(frozen=True)
 class SpecField:
     """One YAML key of a verb, derived from the verb signature (ADR-0008).
@@ -194,7 +198,7 @@ class SpecAlgorithm:
     fixed_target: str | None = None
     by_products: tuple[tuple[str, str], ...] = ()
     default_target: str | None = None
-    method_text: tuple[tuple[frozenset[str], str], ...] | Callable[[Mapping[str, Any]], str] = ()
+    method_text: tuple[tuple[frozenset[str], str], ...] | MethodText = ()
 
 
 # --------------------------------------------------------------------- #
@@ -511,8 +515,7 @@ def spec_verb(
     description: str = "",
     fixed_target: str | None = None,
     by_products: tuple[tuple[str, str], ...] = (),
-    method_text: tuple[tuple[set[str] | frozenset[str], str], ...]
-    | Callable[[Mapping[str, Any]], str] = (),
+    method_text: tuple[tuple[set[str] | frozenset[str], str], ...] | MethodText = (),
 ) -> SpecAlgorithm:
     """Declare that *verb* can run from a define.yaml (single source of truth).
 
@@ -539,7 +542,8 @@ def spec_verb(
         fixed_target: The variable a verb with no target argument writes.
         by_products: Other columns it writes, ``(column, keyword)``.
         method_text: Define-XML text shapes, ``(keys, template)``, or a
-            function of the block with its defaults filled.
+            function of the block with its defaults filled and of the
+            name of a variable for the reader.
 
     Returns:
         SpecAlgorithm: The declaration (fields resolved on first lookup).
@@ -1153,6 +1157,7 @@ def render_method_text(
     params: Mapping[str, Any],
     *,
     target: str | None = None,
+    variable: Callable[[str], str] = str,
 ) -> str | None:
     """Reviewer-facing derivation text for a Define-XML ``MethodDef``.
 
@@ -1172,6 +1177,8 @@ def render_method_text(
         algorithm: Algorithm name from the derivation block.
         params: The derivation block minus ``algorithm``.
         target: Variable name, available to templates as ``{target}``.
+        variable: Names a column for the reader (``WEIGHT`` to
+            ``ADSL.WEIGHT``), used by the ``method_text`` functions.
 
     Returns:
         str | None: The rendered text, or ``None`` for an unregistered
@@ -1190,7 +1197,8 @@ def render_method_text(
         return None
 
     if callable(algo.method_text) and all(f.name in params for f in algo.params if f.required):
-        return algo.method_text({f.name: params.get(f.name, f.default) for f in algo.params})
+        block = {f.name: params.get(f.name, f.default) for f in algo.params}
+        return algo.method_text(block, variable)
 
     given = {k for k, v in params.items() if v is not None}
     if _is_study_day(algorithm, params, target):

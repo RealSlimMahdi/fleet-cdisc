@@ -1,0 +1,212 @@
+# The older method texts, still to review (issue #252).
+# Do not edit. Read the text and the verb, then run:
+#   uv run python scripts/gen_method_text.py --accept <algorithm> ...
+
+adam/assign:
+  code: 9ee197ea47491d7d
+  text:
+    '{source: subject_id}': Direct copy of subject_id.
+    '{value: S01}': Set to 'S01' for all records.
+    '{source: vsdtc}': Direct copy of vsdtc.
+
+adam/atoxgr:
+  code: d24df2067055f6b2
+  text:
+    '{direction: L, term_var: PARAMCD, unit_var: AVALU}': Toxicity grade from PARAMCD using the criteria ctcae_v5, direction L.
+
+adam/baseline:
+  code: 552fb056861c3f69
+  text:
+    '{by: [USUBJID, PARAMCD]}': Value of AVAL at the baseline record (ABLFL = 'Y').
+
+adam/bmi:
+  code: 4a927b3d82bfe4e1
+  text:
+    '{weight: WEIGHT, height: HEIGHT}': Body Mass Index (kg/m2) from WEIGHT and HEIGHT.
+
+adam/bsa:
+  code: aa1052c1ecfc32c7
+  text:
+    '{weight: WEIGHT, height: HEIGHT}': Body Surface Area (Mosteller formula) from WEIGHT and HEIGHT.
+
+adam/case_when:
+  code: 6ce6893d362f5d8a
+  text:
+    '{when: [{condition: pl.col("AGE") < 65, value: <65}], else: ''>=65''}': 'Multi-branch conditional derivation (when: if pl.col("AGE") < 65 then <65; else: >=65).'
+
+adam/chg:
+  code: 662029682439de30
+  text:
+    '{}': 'Change from baseline: AVAL - BASE.'
+
+adam/combine_grades:
+  code: 4056597d0305bf34
+  text:
+    '{}': 'Signed toxicity grade from ATOXGRL and ATOXGRH: a low grade of 1 or more is negative and takes precedence over the high grade; 0 when neither direction has a grade.'
+
+adam/count_events:
+  code: 5f77d664aa1a8551
+  text:
+    '{from_dataset: AE, where: pl.col("AESER") == "Y"}': Count of qualifying records per subject from AE.
+
+adam/date:
+  code: 8458bff204730826
+  text:
+    '{source: vsdtc}': 'ISO 8601 date/time derived from vsdtc (imputation: first).'
+
+adam/derivation:
+  code: 94b6a583132d55e6
+  text:
+    '{expression: pl.col(''vs_value'') * 2}': 'Derived as: pl.col(''vs_value'') * 2.'
+    '{callable: SPEC_RT_ADAM}': 'Derive a column from a Polars expression string, or run a registered or importable study derivation (callable) (callable: SPEC_RT_ADAM).'
+
+adam/duration:
+  code: d0798eeff271e858
+  text:
+    '{end: ADT, start: TRTSDT}': Study day of ADT relative to TRTSDT.
+    '{start: TRTSDT, end: TRTEDT}': Duration from TRTSDT to TRTEDT, in days.
+
+adam/first_date:
+  code: 74c40196f0a3b4cc
+  text:
+    '{from_dataset: EX, date_col: EXSTDTC}': Earliest EXSTDTC per subject from EX.
+
+adam/flag:
+  code: 022f9588232c6ec6
+  text:
+    '{criteria: pl.col("VISITNUM") == 1}': 'Derive a Y/null flag from criteria (criteria: pl.col("VISITNUM") == 1).'
+
+adam/last_date:
+  code: f070c29347ce7f3d
+  text:
+    '{from_dataset: EX, date_col: EXSTDTC}': Latest EXSTDTC per subject from EX.
+
+adam/map:
+  code: 03b2daddca4f7edd
+  text:
+    '{}': Mean Arterial Pressure from SYSBP and DIABP.
+
+adam/merge:
+  code: d5547bca2d8df4b9
+  text:
+    '{dataset: ADSL, ''on'': USUBJID}': 'Records merged from ADSL (join key: USUBJID).'
+
+adam/nrind:
+  code: 5d2141fa5921b835
+  text:
+    '{value: AVAL, low: LBSTNRLO, high: LBSTNRHI}': 'Reference range indicator: AVAL compared with LBSTNRLO and LBSTNRHI.'
+
+adam/occds.treatment_emergent:
+  code: a9470fcbadfb484e
+  text:
+    '{start_date: ASTDT, end_date: AENDT, trtsdt: TRTSDT, trtedt: TRTEDT, end_window: 0}': Set to 'Y' when ASTDT is on or after TRTSDT and on or before TRTEDT + 0 days, or when ASTDT is missing; null when TRTSDT is missing or AENDT is before TRTSDT.
+    '{start_date: ASTDT, end_date: AENDT, trtsdt: TRTSDT, offset_days: 10}': Set to 'Y' when ASTDT is on or after TRTSDT + 10 days, or when ASTDT is missing; null when TRTSDT is missing or AENDT is before TRTSDT.
+    '{start_date: ASTDT, end_date: null, trtsdt: TRTSDT}': Set to 'Y' when ASTDT is on or after TRTSDT, or when ASTDT is missing; null when TRTSDT is missing.
+
+adam/on_treatment:
+  code: 069619a26c311481
+  text:
+    '{adt: ADT, trtsdt: TRTSDT, trtedt: TRTEDT}': Set to 'Y' when ADT falls between TRTSDT and TRTEDT.
+
+adam/pchg:
+  code: fa5aebf09ec143e0
+  text:
+    '{}': 'Percent change from baseline: 100 * (AVAL - BASE) / BASE.'
+
+adam/pick:
+  code: 3e66ae9e1d0db6f2
+  text:
+    '{events: [{when: pl.col("DTHDT").is_not_null(), set: {LSTALVDT: DTHDT}}]}': 'Select the first/last matching event per group (events: {''when'': ''pl.col("DTHDT").is_not_null()'', ''set'': {''LSTALVDT'': ''DTHDT''}}).'
+
+adam/qtc:
+  code: 9d7b7f405b301317
+  text:
+    '{}': QT interval corrected using the Fridericia formula, from QT (ms) and RR (ms).
+
+adam/recode:
+  code: d6b73f12b180fffd
+  text:
+    '{source: sex, recode_map: {M: Male, F: Female}}': 'Values of sex recoded as: M → Male; F → Female.'
+
+adam/seq:
+  code: 998034ad1155c029
+  text:
+    '{by: [USUBJID]}': 'Assign the ASEQ sequence number within each group (by: USUBJID).'
+
+adam/shift:
+  code: 80bc483dc5a249c0
+  text:
+    '{baseline_cat: BNRIND, post_cat: ANRIND}': Shift from BNRIND to ANRIND.
+
+adam/whereclauses:
+  code: 9a79835eb6705f0c
+  text:
+    '{where: pl.col("AGE") > 60}': 'Filter rows by a boolean expression (where: pl.col("AGE") > 60).'
+
+sdtm/ae_aerel:
+  code: 3f4b1e7b41d1fc52
+  text:
+    '{aerel_map: {related: RELATED}}': 'Map raw relationship values onto AEREL controlled terms (aerel map: related → RELATED).'
+
+sdtm/assign:
+  code: 9ee197ea47491d7d
+  text:
+    '{source: subject_id}': Direct copy of subject_id.
+    '{source: sex_raw, ct: C66731, ct_map: {male: M, female: F}}': Value of sex_raw mapped to controlled terminology.
+    '{value: M, ct: C66731}': Set to the controlled terminology value 'M' for all records.
+    '{value: DM}': Set to 'DM' for all records.
+
+sdtm/case_when:
+  code: 6ce6893d362f5d8a
+  text:
+    '{when: [{condition: pl.col("AGE") > 64, value: ''>=65''}], else: <65}': 'Multi-branch conditional derivation (when: if pl.col("AGE") > 64 then >=65; else: <65).'
+
+sdtm/condition_add:
+  code: 08dd0e268ac09c14
+  text:
+    '{condition: pl.col("AGE") > 64, then_value: ELDERLY}': Set to 'ELDERLY' where pl.col("AGE") > 64; null otherwise.
+
+sdtm/date:
+  code: b23223349c3fad57
+  text:
+    '{source: birth_date}': 'ISO 8601 date/time derived from birth_date (imputation: first).'
+
+sdtm/derivation:
+  code: 94b6a583132d55e6
+  text:
+    '{callable: SPEC_RT_SDTM}': 'Derive a column from a Polars expression string, or run a registered or importable study derivation (callable) (callable: SPEC_RT_SDTM).'
+
+sdtm/duration:
+  code: d0798eeff271e858
+  text:
+    '{start: AESTDTC, end: AEENDTC}': Duration from AESTDTC to AEENDTC, in days.
+
+sdtm/group_by:
+  code: 7fa6ec4bd5ed2a06
+  text:
+    '{by: [USUBJID], agg: [pl.col(''val'').max()]}': 'Aggregate the frame by group columns (by: USUBJID; agg: pl.col(''val'').max()).'
+
+sdtm/merge:
+  code: d5547bca2d8df4b9
+  text:
+    '{dataset: SUPP, ''on'': USUBJID}': 'Records merged from SUPP (join key: USUBJID).'
+
+sdtm/multiple_responses:
+  code: 28cd4b9b01ee2211
+  text:
+    '{source: ae_terms, delimiter: ''|''}': 'Explode a delimited multi-response field into rows (source: ae_terms; delimiter: |).'
+
+sdtm/notsubmitted:
+  code: ebb13a916d89da6d
+  text:
+    '{}': Null out a variable that is not submitted.
+
+sdtm/nsv:
+  code: 0ad013324333b2ac
+  text:
+    '{source: safety_flag, label: Safety Population Flag}': 'Declare a Non-Standard Variable (SUPPQUAL qualifier) (source: safety_flag).'
+
+sdtm/seq:
+  code: 7b2692d2cf4684a3
+  text:
+    '{by: [USUBJID], order_by: [USUBJID]}': 'Assign the --SEQ sequence number within each group (order by: USUBJID; by: USUBJID).'

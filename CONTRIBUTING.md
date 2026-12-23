@@ -104,7 +104,11 @@ The test in brackets fails until the step is done.
    sub-namespace verb) in
    `tests/unit/test_spec_parity.py` (`test_round_trip_cases_cover_every_algorithm`).
 
-5. **Method text.** The text goes into a submission, so a test compares it with the verb.
+5. **Method text.** A reader with no clinical knowledge can derive the variable again from it:
+   what it is, the source variables with their units, the steps in words, the formula of a
+   calculation, when it is missing, the source. No code. The standard is in
+   `docs/adr/0083-a-method-text-lets-a-reader-derive-the-variable-again.md`.
+   The text goes into a submission, so a test compares it with the verb.
    For a sub-namespace verb, add a variant to `_VARIANTS` in `tests/unit/test_method_text.py`
    for each keyword that is not a column
    (`test_each_key_of_a_verb_is_checked_against_its_text`). Read each sentence next to the

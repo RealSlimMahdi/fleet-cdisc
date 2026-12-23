@@ -269,7 +269,7 @@ def _text(algorithm: str, block: dict[str, Any]) -> str:
     return text
 
 
-def _is_column_key(algorithm: str, field: spec_registry.SpecField) -> bool:
+def is_column_key(algorithm: str, field: spec_registry.SpecField) -> bool:
     """Whether the key holds one column name, or a list of them."""
     value = _BASE[algorithm].get(field.name, field.default)
     values = value if isinstance(value, list) else [value]
@@ -299,7 +299,7 @@ def test_each_key_of_a_verb_is_checked_against_its_text(algorithm: str) -> None:
             continue
         if _takes_null(field):
             assert field.name in nulled, f"{algorithm}: add a variant with {field.name}: null"
-        if _is_column_key(algorithm, field):
+        if is_column_key(algorithm, field):
             block = {**_BASE[algorithm], field.name: "ZZALT"}
             if isinstance(_BASE[algorithm].get(field.name, field.default), list):
                 block[field.name] = ["ZZALT"]
@@ -359,6 +359,11 @@ def test_a_nan_is_read_as_a_missing_value(monkeypatch, algorithm: str, block: di
 
 
 # ── the accepted texts ───────────────────────────────────────────────
+
+
+def variants(algorithm: str) -> list[tuple[dict, dict]]:
+    """The ``(change, base)`` pairs of a verb, for the review sheet."""
+    return _VARIANTS.get(algorithm, [])
 
 
 def blocks_to_review(standard: str, algorithm: str) -> list[tuple[str, dict[str, Any]]]:
@@ -423,6 +428,60 @@ def test_the_fingerprint_follows_the_rule_and_not_the_layout(monkeypatch) -> Non
         lambda fn: source(fn).replace("t = pl", "# a note\n        t = pl"),
     )
     assert script.fingerprint("adam", "pk.mrrlt") == other
+
+
+# ── the define ───────────────────────────────────────────────────────
+
+_DEFINE = """\
+fleet_spec_version: 2
+study: {id: S1, name: S1, description: d, protocol_name: P, originator: o, standard: ADAMIG, standard_version: '1.1'}
+datasets:
+  - name: ADPC
+    label: Concentrations
+    structure: One record per sample
+    keys: [USUBJID]
+    variables:
+      - {name: USUBJID, label: Subject, type: text, length: 5, origin: Predecessor, predecessor: ADSL.USUBJID}
+      - {name: PCSTRESN, label: Result, type: float, length: 8, origin: Predecessor, predecessor: PC.PCSTRESN}
+      - name: BLQFL
+        label: BLQ flag
+        type: text
+        length: 1
+        origin: Derived
+        derivation: {algorithm: pk.blq_flag, conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}
+"""
+
+
+def test_the_define_names_the_dataset_of_each_variable(tmp_path) -> None:
+    """ADR-0083: ``ADPC.PCSTRESN``; a variable that the define does not declare is a gap."""
+    from fleet import DefineSpecGenerator
+
+    path = tmp_path / "define.yaml"
+    path.write_text(_DEFINE, encoding="utf-8")
+    with pytest.warns(UserWarning, match="names PCLLOQ, which the define does not declare in ADPC"):
+        xml = DefineSpecGenerator(path, enrich_methods=True).to_xml_string()
+    assert "the numeric result ADPC.PCSTRESN and the limit PCLLOQ." in xml
+    assert "is lower than PCLLOQ" in xml
+
+
+@pytest.mark.parametrize("algorithm", sorted(set(_BASE) - {_TRTEMFL}))
+def test_a_method_text_keeps_the_standard(algorithm: str) -> None:
+    """ADR-0083: words and no code, and it says when the value is missing."""
+    blocks = [_BASE[algorithm], *({**_BASE[algorithm], **b, **c} for c, b in variants(algorithm))]
+    for block in blocks:
+        text = _text(algorithm, block)
+        for code in ("null", "pl.", "**", "_col", "==", "('", "None"):
+            assert code not in text, f"{code} in: {text}"
+        assert text.endswith(".")
+        assert "issing" in text or "for all records" in text or "all other" in text
+        for short, words in {
+            "SD": "stable disease (SD)",
+            "NE": "not evaluable (NE)",
+            "LLOQ,": "limit of quantification (LLOQ",
+            "BCVA": "best corrected visual acuity (BCVA",
+        }.items():
+            if f" {short}" in text:
+                assert words in text or f"for NE and {short}" in text, f"{short}: {text}"
 
 
 # ── replay ───────────────────────────────────────────────────────────

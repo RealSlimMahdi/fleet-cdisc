@@ -1465,20 +1465,28 @@ def test_tte_aval_writes_aval_and_lists_avalu(tmp_path) -> None:
 @pytest.mark.parametrize(
     ("algorithm", "keys", "expected"),
     [
-        ("vaccine.fever_flag", {"temp_col": "TEMP"}, "TEMP is at or above 38 °C"),
-        ("vaccine.fever_flag", {"temp_col": "TEMP", "inclusive": False}, "TEMP is above 38 °C"),
-        ("pk.blq_flag", {**_BLQ, "text_col": None}, "when PCSTRESN is below PCLLOQ; missing"),
+        ("vaccine.fever_flag", {"temp_col": "TEMP"}, "the temperature is 38.0 or higher"),
+        (
+            "vaccine.fever_flag",
+            {"temp_col": "TEMP", "inclusive": False},
+            "the temperature is higher than 38.0",
+        ),
+        (
+            "pk.blq_flag",
+            {**_BLQ, "text_col": None},
+            "is below the limit when the numeric result is lower than PCLLOQ.",
+        ),
         (
             "vaccine.seroconversion_flag",
             {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": None},
-            "AVAL / BASE is 4 or more",
+            "the titer divided by the baseline is 4 or higher",
         ),
-        ("neuro.centiloid", {"suvr_col": "SUVR", **_CENTILOID}, "183.07 * SUVR - 177.26"),
+        ("neuro.centiloid", {"suvr_col": "SUVR", **_CENTILOID}, "Formula: 183.07 × SUVR - 177.26."),
         ("neuro.centiloid", {"suvr_col": "SUVR", "tracer": "X"}, "are not known"),
         (
             "onco.confirmed_response_flag",
             {**_RESPONSE, "max_nr_sd": 1},
-            "for a PR, only CR, PR, at most 1 SD and at most 1 NE",
+            "At most 1 of them can be SD.",
         ),
     ],
 )
@@ -1498,18 +1506,15 @@ def _adam_spec(tmp_path, dataset: str, *variables: str):
 def test_no_blq_rule_is_stated_as_no_blq_record() -> None:
     """PR 250 review, 1: "Y when no rule applies" was the opposite of the data."""
     keys = {**_BLQ, "text_col": None, "numeric_below_lloq": False}
-    texts = {
-        verb: spec_registry.render_method_text("adam", f"pk.{verb}", keys)
-        for verb in ("blq_flag", "blqfn", "blq_impute", "avalcat")
-    }
-    note = " No record is treated as below the limit of quantification."
-    assert texts == {
-        "blq_flag": "Missing for all records." + note,
-        "blqfn": "0 for all records." + note,
-        "blq_impute": "Value of PCSTRESN." + note,
-        "avalcat": "PCSTRESN as text with no zeros at the end of the decimals. Missing when "
-        "PCSTRESN is not a number." + note,
-    }
+    for verb, value in {
+        "blq_flag": "Missing for all records.",
+        "blqfn": "Set to 0 for all records.",
+        "blq_impute": "Derived from the numeric result PCSTRESN, with no change.",
+        "avalcat": "The numeric result is written as text",
+    }.items():
+        text = spec_registry.render_method_text("adam", f"pk.{verb}", keys)
+        assert text is not None and value in text, verb
+        assert "no rule for a result below the limit, so no result is below it" in text, verb
 
 
 @pytest.mark.filterwarnings("ignore")
@@ -1533,8 +1538,8 @@ def test_the_confirmation_text_states_the_date_rules() -> None:
     assert out["OUT"].to_list() == [None, None, None, "Y", None, None]
     text = spec_registry.render_method_text("adam", "onco.confirmed_response_flag", _RESPONSE)
     assert text is not None
-    assert "each PR dated before each CR" in text
-    assert "Assessments with no date, and those after the first PD, are not used" in text
+    assert "each PR must be dated before each CR" in text
+    assert "Leave out the assessments with no date, and those after the date of the first" in text
 
 
 def test_a_list_changed_after_the_call_does_not_change_the_spec() -> None:

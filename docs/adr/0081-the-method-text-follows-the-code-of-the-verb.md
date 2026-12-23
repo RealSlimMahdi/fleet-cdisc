@@ -19,7 +19,7 @@ uv run python scripts/gen_method_text.py --accept pk.blq_flag   # I compared thi
 ```
 
 - **There is no "accept all".** The name of the verb in the command, and its line in the diff of the pull request, say which rule was read.
-- **The golden file is the review sheet.** It holds the sentence for each variant of each key. A clinical reviewer reads the diff of one file and no Python.
+- **The golden file is the review sheet.** It holds one text for each verb, and the sentences that each option changes (ADR-0083). A clinical reviewer reads the diff of one file and no Python.
 - **The fingerprint reads the code and not the layout.** A comment, a docstring and a line break do not count. The helpers and the constants of the verb do: its own module, `fleet.adam.utils` and `fleet.core.dtc`. It is the same on each Python version that Fleet supports.
 
 ## Considered options

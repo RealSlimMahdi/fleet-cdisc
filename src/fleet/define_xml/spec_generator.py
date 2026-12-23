@@ -1352,9 +1352,29 @@ class DefineSpecGenerator:
                     stacklevel=2,
                 )
             if not description:
+                declared = {
+                    str(v["name"])
+                    for ds in self._data["datasets"]
+                    if ds["name"] == dataset
+                    for v in ds["variables"]
+                }
+                undeclared: list[str] = []
+
+                def variable(name: str) -> str:
+                    if name in declared:
+                        return f"{dataset}.{name}"
+                    undeclared.append(name)
+                    return name
+
                 description = (
-                    spec_registry.render_method_text(std, algorithm, params, target=target) or ""
+                    spec_registry.render_method_text(
+                        std, algorithm, params, target=target, variable=variable
+                    )
+                    or ""
                 )
+                if undeclared:
+                    names = ", ".join(dict.fromkeys(undeclared))
+                    problem = f"the method text names {names}, which the define does not declare in {dataset}"
                 if "pl." in description:
                     warnings.warn(
                         f"{dataset}.{target}: the method text holds a Polars expression. "
