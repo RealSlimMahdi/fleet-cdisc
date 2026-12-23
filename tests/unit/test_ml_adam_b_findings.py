@@ -784,8 +784,14 @@ def test_c1_415_vaccine_cutoff_and_lloq_half_without_uloq():
 │ S2      ┆ 2.6  ┆ NONE  │
 └─────────┴──────┴───────┘
 """)
-    ev = fa.adam.vaccine.event_flag("EVENTFL", aval_col="AVAL", cutoff=2.5, by=["USUBJID"])
+    # ADR-0082: 2.5 cm is grade 1 on the FDA scale; inclusive=False is admiralvaccine.
+    keys = {"aval_col": "AVAL", "cutoff": 2.5, "by": ["USUBJID"]}
+    ev = fa.adam.vaccine.event_flag("EVENTFL", **keys)
+    assert ev.to_frame()["EVENTFL"].to_list() == ["Y", "Y"]
+    ev = fa.adam.vaccine.event_flag("EVENTFL", **keys, inclusive=False)
     assert ev.to_frame()["EVENTFL"].to_list() == ["N", "Y"]
+    with pytest.raises(DerivationError, match="a measurement of 0 is an event"):
+        fa.adam.vaccine.event_flag("EVENTFL", **{**keys, "cutoff": 0})
     is_ = pl.from_repr("""
 ┌──────────┬────────┬─────────┐
 │ ISSTRESN ┆ ISLLOQ ┆ ISORRES │

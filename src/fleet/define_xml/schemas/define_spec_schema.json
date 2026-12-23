@@ -3009,22 +3009,28 @@
           "title": "Start Date",
           "type": "string"
         },
-        "end_date": {
-          "description": "Event end date column.",
-          "title": "End Date",
-          "type": "string"
-        },
         "ref_date": {
           "description": "Reference date column (e.g. ``\"TRTSDT\"``).",
           "title": "Ref Date",
           "type": "string"
+        },
+        "outcome_col": {
+          "description": "Outcome column (``AEOUT``), with the terms of CDISC CT C66768.",
+          "title": "Outcome Col",
+          "type": "string"
+        },
+        "sequelae_recovered": {
+          "description": "Whether ``RECOVERED/RESOLVED WITH SEQUELAE`` is a recovery (``\"Y\"``) or not (``\"N\"``).",
+          "title": "Sequelae Recovered",
+          "type": "boolean"
         }
       },
       "required": [
         "algorithm",
         "start_date",
-        "end_date",
-        "ref_date"
+        "ref_date",
+        "outcome_col",
+        "sequelae_recovered"
       ],
       "title": "ADAMOccdsOnsetRecoverySpec",
       "type": "object"
@@ -3218,6 +3224,12 @@
           "default": null,
           "description": "Partition columns (default ``[\"USUBJID\"]``).",
           "title": "By"
+        },
+        "stop_at_pd": {
+          "default": true,
+          "description": "``True`` (default) reads no assessment after the first PD; ``False`` reads all of them.",
+          "title": "Stop At Pd",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3783,9 +3795,15 @@
           "title": "Gestational Weeks Col",
           "type": "string"
         },
+        "preterm_weeks": {
+          "default": 37,
+          "description": "Weeks below which the age is corrected (default ``37``).",
+          "title": "Preterm Weeks",
+          "type": "integer"
+        },
         "term_weeks": {
           "default": 40,
-          "description": "Full-term threshold (default ``40``).",
+          "description": "Weeks of the due date, from which the correction is counted (default ``40``).",
           "title": "Term Weeks",
           "type": "integer"
         },
@@ -4833,7 +4851,7 @@
           "type": "string"
         },
         "cutoff": {
-          "description": "A value above *cutoff* is an event.",
+          "description": "A value at or above *cutoff* is an event.",
           "title": "Cutoff",
           "type": "number"
         },
@@ -4844,6 +4862,12 @@
           },
           "title": "By",
           "type": "array"
+        },
+        "inclusive": {
+          "default": true,
+          "description": "``True`` counts a value of *cutoff* as an event, ``False`` only a value above it.",
+          "title": "Inclusive",
+          "type": "boolean"
         },
         "severity_col": {
           "anyOf": [

@@ -35,7 +35,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import read_number, sas_round
 from fleet.core.exceptions import DerivationError
 
 # Centiloid calibration table (tracer + pipeline + ref_region → slope, intercept)
@@ -267,9 +267,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         """
         if len(domain_cols) != 6:
             raise DerivationError(f"cdrsob_total(): give the 6 CDR boxes, got {len(domain_cols)}.")
-        total = pl.col(domain_cols[0])
-        for col in domain_cols[1:]:
-            total = total + pl.col(col)
+        schema = self._lazy.collect_schema()
+        first, *others = (read_number(c, schema.get(c)) for c in domain_cols)
+        total = first
+        for box in others:
+            total = total + box
         return self._chain(sas_round(total, round_digits).alias(target))
 
     # ------------------------------------------------------------------ #
@@ -385,6 +387,7 @@ class NeuroNamespace(SharedADaMVerbsMixin):
                 raise DerivationError(
                     f"panss_total(): column '{col}' is {dtype}; cast it to a number first."
                 )
-        return self._chain(
-            (pl.col(positive_col) + pl.col(negative_col) + pl.col(general_col)).alias(target)
+        positive, negative, general = (
+            read_number(c, schema.get(c)) for c in (positive_col, negative_col, general_col)
         )
+        return self._chain((positive + negative + general).alias(target))

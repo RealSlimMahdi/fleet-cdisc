@@ -525,7 +525,12 @@ _VERB_MAPPING: list[tuple[str, str, str | None, str]] = [
     ("Sequence number (ASEQ)", "`seq`", None, "Sequential 1-based record number per group"),
     ("Worst severity", "`flag`", None, 'Use `criteria="max"` with numeric rank column'),
     ("Treatment-emergent flag", "`treatment_emergent`", None, "TRTEMFL using TRTSDT/TRTEDT window"),
-    ("Onset/recovery dates", "`onset_recovery`", None, "Onset and recovery date derivation"),
+    (
+        "Recovery flag",
+        "`onset_recovery`",
+        None,
+        "Y / N / null from AEOUT, onset on or after a date",
+    ),
     ("Run spec derivations", "`from_spec`", None, "Execute all derivations defined in define.yaml"),
 ]
 

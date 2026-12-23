@@ -225,8 +225,8 @@ class TestCorrectedAge:
         ).to_frame()
         assert result["CORAGE"][0] == pytest.approx(365 / 365.25, abs=0.001)
 
-    def test_boundary_37_weeks_is_preterm(self):
-        """37 gestational weeks is below the 'term' threshold of 40 — correction applies."""
+    def test_a_child_born_at_37_weeks_is_not_preterm(self):
+        """ADR-0082: preterm is below 37 weeks; preterm_weeks=40 corrects each early birth."""
         df = pl.from_repr("""\
 ┌─────────┬────────┐
 │ AGEDAYS ┆ GESTAG │
@@ -239,8 +239,11 @@ class TestCorrectedAge:
         result = df.adam.peds.corrected_age(
             "CORAGE", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG"
         ).to_frame()
-        # Corrected should be LESS than chronological
-        assert result["CORAGE"][0] < 100 / 365.25
+        assert result["CORAGE"][0] == pytest.approx(100 / 365.25)
+        early = df.adam.peds.corrected_age(
+            "CORAGE", age_days_col="AGEDAYS", gestational_weeks_col="GESTAG", preterm_weeks=40
+        ).to_frame()
+        assert early["CORAGE"][0] == pytest.approx((100 - 21) / 365.25)
 
     def test_missing_gestational_age_gives_null(self):
         """c1-159: a null or NaN GESTAG gives null, not the chronological age."""

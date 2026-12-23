@@ -30,6 +30,14 @@ from fleet.adam._mixins import SharedADaMVerbsMixin
 from fleet.core.dtc import date_part, to_day
 from fleet.core.exceptions import DerivationError
 
+#: Recovery by AEOUT (CDISC CT C66768); the SAP decides on recovery with sequelae.
+_OUTCOME_FLAG = {
+    "RECOVERED/RESOLVED": "Y",
+    "RECOVERING/RESOLVING": "N",
+    "NOT RECOVERED/NOT RESOLVED": "N",
+    "FATAL": "N",
+}
+
 
 @pl.api.register_lazyframe_namespace("occds")
 class OCCDSNamespace(SharedADaMVerbsMixin):
@@ -218,40 +226,79 @@ class OCCDSNamespace(SharedADaMVerbsMixin):
         target: str,
         *,
         start_date: str,
-        end_date: str,
         ref_date: str,
+        outcome_col: str,
+        sequelae_recovered: bool,
     ) -> Self:
-        """Flag events that started on/after the reference date and have recovered.
+        """Flag if an event that started on or after the reference date has recovered.
 
-        Sets *target* to ``"Y"`` when *start_date* >= *ref_date* and
-        *end_date* is not missing.  A blank text end date (``""`` or
-        spaces) is missing, as in SAS.  ``--DTC`` text is read by its date
-        portion (a partial or blank start gives no flag); a number raises.
+        The outcome decides, not the end date: an event that ended with the
+        death of the subject has an end date and is not recovered.
+
+        ==================================== =====================
+        *outcome_col*                        *target*
+        ==================================== =====================
+        ``RECOVERED/RESOLVED``               ``"Y"``
+        ``RECOVERED/RESOLVED WITH SEQUELAE`` *sequelae_recovered*
+        ``RECOVERING/RESOLVING``             ``"N"``
+        ``NOT RECOVERED/NOT RESOLVED``       ``"N"``
+        ``FATAL``                            ``"N"``
+        ``UNKNOWN``, or missing              missing
+        ==================================== =====================
+
+        An event that started before *ref_date* gets a missing value, and so
+        does one whose start is missing or partial.  ``--DTC`` text is read by
+        its date portion; a number raises.
 
         Args:
             target: Name of the output flag column.
             start_date: Event start date column.
-            end_date: Event end date column.
             ref_date: Reference date column (e.g. ``"TRTSDT"``).
+            outcome_col: Outcome column (``AEOUT``), with the terms of CDISC
+                CT C66768.
+            sequelae_recovered: Whether ``RECOVERED/RESOLVED WITH SEQUELAE``
+                is a recovery (``"Y"``) or not (``"N"``).  No default: the
+                endpoint definition of the SAP says it.
 
         Returns:
             Self: The namespace with *target* appended.
 
+        Raises:
+            DerivationError: When *outcome_col* holds a text that is not a
+                term of the codelist.
+
         Examples:
-            Derive recovery flag for adverse events::
+            Derive the recovery flag for adverse events::
 
                 adae = (
                     ae_raw.adam.occds
                     .onset_recovery("RCVRYFL", start_date="AESTDTC",
-                                    end_date="AEENDTC", ref_date="TRTSDT")
+                                    ref_date="TRTSDT", outcome_col="AEOUT",
+                                    sequelae_recovered=True)
                     .to_frame()
                 )
+
+        References:
+            CDISC CT C66768, Outcome of Event (AEOUT): the six terms. ICH E2B(R3)
+            E.i.7 has the same outcomes. No standard says that recovery with sequelae
+            is a recovery for an endpoint: check the SAP. ADR-0082.
         """
         schema = self._lazy.collect_schema()
+        outcomes = {**_OUTCOME_FLAG, "RECOVERED/RESOLVED WITH SEQUELAE": "N"}
+        if sequelae_recovered:
+            outcomes["RECOVERED/RESOLVED WITH SEQUELAE"] = "Y"
+        outcome = pl.col(outcome_col).cast(pl.String).str.strip_chars()
+        if outcome_col in schema:
+            found = self._lazy.select(outcome.unique()).collect().to_series().drop_nulls()
+            unknown = sorted(set(found) - set(outcomes) - {"UNKNOWN", ""})
+            if unknown:
+                raise DerivationError(
+                    f"onset_recovery('{target}'): {outcome_col} holds {unknown}, not a term of "
+                    f"CDISC CT C66768. Terms: {', '.join(sorted([*outcomes, 'UNKNOWN']))}."
+                )
 
         def day(name: str) -> pl.Expr:
             return to_day(pl.col(name), schema.get(name), verb="onset_recovery").cast(pl.Date)
 
-        has_end = pl.col(end_date).cast(pl.String).str.strip_chars().fill_null("") != ""
-        cond = (day(start_date) >= day(ref_date)) & has_end
-        return self._chain(pl.when(cond).then(pl.lit("Y")).otherwise(pl.lit(None)).alias(target))
+        flag = outcome.replace_strict(outcomes, default=None, return_dtype=pl.String)
+        return self._chain(pl.when(day(start_date) >= day(ref_date)).then(flag).alias(target))

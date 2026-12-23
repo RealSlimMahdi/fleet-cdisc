@@ -1933,7 +1933,7 @@ Every ADaM namespace has these verbs: `adam` and its sub-namespaces `adsl`, `occ
 
 `df.adam.occds` has these verbs, besides the shared ADaM verbs above.
 
-- `onset_recovery(target: str, *, start_date: str, end_date: str, ref_date: str) -> Self` — Flag events that started on/after the reference date and have recovered.
+- `onset_recovery(target: str, *, start_date: str, ref_date: str, outcome_col: str, sequelae_recovered: bool) -> Self` — Flag if an event that started on or after the reference date has recovered.
 - `treatment_emergent(target: str = 'TRTEMFL', *, start_date: str, end_date: str | None, trtsdt: str, trtedt: str | None = None, end_window: int | None = None, offset_days: int = 0) -> Self` — Set *target* to ``"Y"`` for treatment-emergent events, as admiral ``derive_var_trtemfl``.
 
 ## Operation → Fleet Verb Mapping
@@ -1977,7 +1977,7 @@ Every ADaM namespace has these verbs: `adam` and its sub-namespaces `adsl`, `occ
 | Sequence number (ASEQ) | `seq` | `sdtm` / `adam` / all sub-ns | Sequential 1-based record number per group |
 | Worst severity | `flag` | `sdtm` / `adam` / all sub-ns | Use `criteria="max"` with numeric rank column |
 | Treatment-emergent flag | `treatment_emergent` | `adam.occds` | TRTEMFL using TRTSDT/TRTEDT window |
-| Onset/recovery dates | `onset_recovery` | `adam.occds` | Onset and recovery date derivation |
+| Recovery flag | `onset_recovery` | `adam.occds` | Y / N / null from AEOUT, onset on or after a date |
 | Run spec derivations | `from_spec` | `sdtm` / `adam` / all sub-ns | Execute all derivations defined in define.yaml |
 
 ## define.yaml

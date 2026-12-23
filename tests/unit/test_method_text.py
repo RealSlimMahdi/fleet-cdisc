@@ -71,6 +71,19 @@ _BETWEEN = pl.from_repr("""
 └─────────┴───────┴────────────┘
 """)
 
+#: S1 has a response after the first PD, S2 an early SD.
+_AFTER_PD = pl.from_repr("""
+┌─────────┬───────┬────────────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        ┆ RANDDT     │
+│ ---     ┆ ---   ┆ ---        ┆ ---        │
+│ str     ┆ str   ┆ date       ┆ date       │
+╞═════════╪═══════╪════════════╪════════════╡
+│ S1      ┆ PD    ┆ 2024-02-01 ┆ 2024-01-01 │
+│ S1      ┆ PR    ┆ 2024-03-05 ┆ 2024-01-01 │
+│ S2      ┆ SD    ┆ 2024-01-10 ┆ 2024-01-01 │
+└─────────┴───────┴────────────┴────────────┘
+""")
+
 _FLAG = {"flag_value": "1"}
 _BOXES = ["B1", "B2", "B3", "B4", "B5", "B7"]
 _DECIMAL = {"unit": "decimal"}
@@ -126,7 +139,12 @@ _VARIANTS: dict[str, list[tuple[dict, dict]]] = {
         ({"offset_days": 10}, {}),
         ({"end_date": None}, {"end_date": "EARLY"}),
     ],
-    "onco.best_overall_response": [({"min_sd_days": 0}, {}), ({"by": ["AVALC"]}, {})],
+    "occds.onset_recovery": [({"sequelae_recovered": False}, {})],
+    "onco.best_overall_response": [
+        ({"min_sd_days": 0}, {}),
+        ({"by": ["AVALC"]}, {}),
+        ({"stop_at_pd": False}, {}),
+    ],
     "onco.confirmed_response_flag": [
         ({"confirmation_days": 60}, {}),
         ({"responses": ["CR"]}, {"max_nr_ne": 2}),
@@ -159,6 +177,7 @@ _VARIANTS: dict[str, list[tuple[dict, dict]]] = {
         ({"sex_female_value": "X"}, {}),
     ],
     "peds.corrected_age": [
+        ({"preterm_weeks": 36}, {}),
         ({"term_weeks": 37}, {}),
         ({"max_age_years": 1}, {}),
         ({"max_age_years": None}, {"age_days_col": "AGED5"}),
@@ -201,6 +220,7 @@ _VARIANTS: dict[str, list[tuple[dict, dict]]] = {
     ],
     "vaccine.event_flag": [
         ({"cutoff": 0.5}, {}),
+        ({"inclusive": False}, {"cutoff": 3.0}),
         ({"by": ["USUBJID", "SIZE"]}, {}),
         ({"severity_col": None}, {"severity_col": "SEV"}),
         ({"severity_values": ["SEVERE"]}, {"severity_col": "SEV"}),
@@ -228,6 +248,8 @@ _EXEMPT: dict[tuple[str, str], str] = {
 def _frame(algorithm: str) -> pl.DataFrame:
     if algorithm == "onco.confirmed_response_flag":
         return _BETWEEN
+    if algorithm == "onco.best_overall_response":
+        return _AFTER_PD
     space = algorithm.partition(".")[0]
     return _sub_frame(algorithm).with_columns(_EXTRA_COLUMNS.get(space, []))
 
@@ -302,6 +324,38 @@ def test_a_key_that_changes_the_data_changes_the_text(
     if any((algorithm, key) in _EXEMPT for key in change):
         return
     assert _text(algorithm, before) != _text(algorithm, after)
+
+
+# ── a missing number ─────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "block"),
+    [
+        *_BASE.items(),
+        *(
+            (a, {**_BASE[a], **base, **change})
+            for a, variants in _VARIANTS.items()
+            for change, base in variants
+        ),
+    ],
+    ids=lambda v: str(v),
+)
+def test_a_nan_is_read_as_a_missing_value(monkeypatch, algorithm: str, block: dict) -> None:
+    """ADR-0064: Polars has NaN above each number, so a NaN titre got a response flag."""
+    frame, target = _frame(algorithm), _sub_target(algorithm)
+    for column, dtype in frame.schema.items():
+        if not dtype.is_numeric():
+            continue
+        results = []
+        for value in (float("nan"), None):
+            changed = frame.with_columns(pl.lit(value, dtype=pl.Float64).alias(column))
+            monkeypatch.setitem(globals(), "_frame", lambda _, changed=changed: changed)
+            try:
+                results.append(repr(_run(algorithm, block)[target].to_list()))
+            except pl.exceptions.PolarsError as err:
+                results.append(type(err).__name__)
+        assert results[0] == results[1], f"{algorithm}: NaN in {column}"
 
 
 # ── the accepted texts ───────────────────────────────────────────────

@@ -149,8 +149,9 @@ A verb of a sub-namespace has a dotted name: `df.adam.onco.aval_resp(...)` is
   derivation:
     algorithm: occds.onset_recovery
     start_date: ASTDT
-    end_date: AENDT
     ref_date: TRTSDT
+    outcome_col: AEOUT
+    sequelae_recovered: true
 - name: ADURN
   derivation:
     algorithm: duration

@@ -4,14 +4,14 @@
 adam/adsl.age_from_dates:
   code: ef6210ff123f7661
   text:
-    '{unit: decimal, round_digits: 1}': 'Age in years: days from BRTHDT to TRTSDT divided by 365.25, rounded to 1 decimal place, half away from zero.'
-    '{unit: decimal}': 'Age in years: days from BRTHDT to TRTSDT divided by 365.25.'
-    '{}': Age in completed years from BRTHDT to TRTSDT.
+    '{unit: decimal, round_digits: 1}': 'Age in years: TRTSDT minus BRTHDT in days, divided by 365.25, rounded to 1 decimal place, half away from zero. Missing when a date is missing or incomplete.'
+    '{unit: decimal}': 'Age in years: TRTSDT minus BRTHDT in days, divided by 365.25. Missing when a date is missing or incomplete.'
+    '{}': Age in completed years from BRTHDT to TRTSDT. A birthday on 29 February counts from 1 March in a year with no such day. Negative when TRTSDT is before BRTHDT. Missing when a date is missing or incomplete.
 adam/adsl.age_years:
-  code: c25962bb9c045bb1
+  code: 27ef218cade4a067
   text:
-    '{round_digits: 1}': AGE converted to years with the unit in AGEU (1 year = 12 months, 365.25/7 weeks, 365.25 days or 8766 hours), rounded to 1 decimal place, half away from zero; null when the unit is missing or is not one of these.
-    '{round_digits: 2}': AGE converted to years with the unit in AGEU (1 year = 12 months, 365.25/7 weeks, 365.25 days or 8766 hours), rounded to 2 decimal places, half away from zero; null when the unit is missing or is not one of these.
+    '{round_digits: 1}': 'Age in years from AGE by AGEU: YEARS unchanged, MONTHS / 12, WEEKS * 7 / 365.25, DAYS / 365.25, HOURS / 8766, rounded to 1 decimal place, half away from zero. Missing when AGE is missing, or when AGEU is missing or another value.'
+    '{round_digits: 2}': 'Age in years from AGE by AGEU: YEARS unchanged, MONTHS / 12, WEEKS * 7 / 365.25, DAYS / 365.25, HOURS / 8766, rounded to 2 decimal places, half away from zero. Missing when AGE is missing, or when AGEU is missing or another value.'
 adam/assign:
   code: 9ee197ea47491d7d
   text:
@@ -87,73 +87,74 @@ adam/merge:
 adam/metabolic.bmi_category_adult:
   code: fd65e6667ded92f1
   text:
-    '{bmi_col: BMI, labels: {Low: 26.0, High: 50.0}}': 'Class of BMI: Low (below 26), High (26 to below 50); null when missing or in no class.'
-    '{bmi_col: BMI, labels: {}}': Null for all records.
-    '{bmi_col: BMI}': 'WHO adult class of BMI: Underweight (below 18.5), Normal weight (18.5 to below 25), Overweight (25 to below 30), Obese (30 or more); null when missing.'
+    '{bmi_col: BMI, labels: {Low: 26.0, High: 50.0}}': 'Class of BMI: Low (below 26), High (26 to below 50). Missing when BMI is missing or in no class.'
+    '{bmi_col: BMI, labels: {}}': Missing for all records.
+    '{bmi_col: BMI}': 'WHO adult class of BMI: Underweight (below 18.5), Normal weight (18.5 to below 25), Overweight (25 to below 30), Obese (30 or more). Missing when BMI is missing.'
 adam/metabolic.body_fat_pct:
-  code: b1ad5d33812f1c72
+  code: 3d3ec5d64083411f
   text:
-    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 0}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is F, rounded to 0 decimal places, half away from zero; null for another SEX.'
-    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2, sex_female_value: X}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is X, rounded to 2 decimal places, half away from zero; null for another SEX.'
-    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2, sex_male_value: X}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is X and 0 when SEX is F, rounded to 2 decimal places, half away from zero; null for another SEX.'
-    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is F, rounded to 2 decimal places, half away from zero; null for another SEX.'
+    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 0}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is F, rounded to 0 decimal places, half away from zero; missing for another SEX, and when BMI or AGE is missing.'
+    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2, sex_female_value: X}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is X, rounded to 2 decimal places, half away from zero; missing for another SEX, and when BMI or AGE is missing.'
+    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2, sex_male_value: X}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is X and 0 when SEX is F, rounded to 2 decimal places, half away from zero; missing for another SEX, and when BMI or AGE is missing.'
+    '{bmi_col: BMI, age_col: AGE, sex_col: SEX, round_digits: 2}': 'Body fat percentage by the Deurenberg equation (1991): 1.2 * BMI + 0.23 * AGE - 10.8 * S - 5.4, or for AGE of 15 years or less 1.51 * BMI - 0.70 * AGE - 3.6 * S + 1.4, where S is 1 when SEX is M and 0 when SEX is F, rounded to 2 decimal places, half away from zero; missing for another SEX, and when BMI or AGE is missing.'
 adam/metabolic.visceral_fat_flag:
   code: 5fe38f1cd671e7a5
   text:
-    '{waist_col: WAIST, sex_col: SEX, female_threshold: 80.0, sex_female_value: X}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 80 cm (SEX = X); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
-    '{waist_col: WAIST, sex_col: SEX, female_threshold: 80.0}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 80 cm (SEX = F); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
-    '{waist_col: WAIST, sex_col: SEX, flag_value: ''1''}': Set to '1' when WAIST is at or above 102 cm (SEX = M) or 88 cm (SEX = F); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
-    '{waist_col: WAIST, sex_col: SEX, male_threshold: 110.0}': Set to 'Y' when WAIST is at or above 110 cm (SEX = M) or 88 cm (SEX = F); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
-    '{waist_col: WAIST, sex_col: SEX, sex_male_value: X}': Set to 'Y' when WAIST is at or above 102 cm (SEX = X) or 88 cm (SEX = F); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
-    '{waist_col: WAIST, sex_col: SEX}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 88 cm (SEX = F); null otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX, female_threshold: 80.0, sex_female_value: X}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 80 cm (SEX = X); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX, female_threshold: 80.0}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 80 cm (SEX = F); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX, flag_value: ''1''}': Set to '1' when WAIST is at or above 102 cm (SEX = M) or 88 cm (SEX = F); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX, male_threshold: 110.0}': Set to 'Y' when WAIST is at or above 110 cm (SEX = M) or 88 cm (SEX = F); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX, sex_male_value: X}': Set to 'Y' when WAIST is at or above 102 cm (SEX = X) or 88 cm (SEX = F); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
+    '{waist_col: WAIST, sex_col: SEX}': Set to 'Y' when WAIST is at or above 102 cm (SEX = M) or 88 cm (SEX = F); missing otherwise, for another SEX, and when WAIST is missing or outside 50 to 250 cm.
 adam/metabolic.waist_height_ratio:
   code: db29c591e2b2c3a1
   text:
-    '{waist_col: WAIST, height_col: HGT, round_digits: 0}': WAIST divided by HGT, rounded to 0 decimal places, half away from zero; null when HGT is 0 or the ratio is above 2 (the two columns are not in one unit).
-    '{waist_col: WAIST, height_col: HGT, round_digits: 2}': WAIST divided by HGT, rounded to 2 decimal places, half away from zero; null when HGT is 0 or the ratio is above 2 (the two columns are not in one unit).
+    '{waist_col: WAIST, height_col: HGT, round_digits: 0}': WAIST divided by HGT, both in the same unit, rounded to 0 decimal places, half away from zero. Missing when one of them is missing, HGT is 0, or the ratio before rounding is above 2.
+    '{waist_col: WAIST, height_col: HGT, round_digits: 2}': WAIST divided by HGT, both in the same unit, rounded to 2 decimal places, half away from zero. Missing when one of them is missing, HGT is 0, or the ratio before rounding is above 2.
 adam/metabolic.waist_hip_ratio:
   code: 4d28b413307f5e66
   text:
-    '{waist_col: WAIST, hip_col: HIP, round_digits: 0}': WAIST divided by HIP, rounded to 0 decimal places, half away from zero; null when HIP is 0 or the ratio is above 2 (the two columns are not in one unit).
-    '{waist_col: WAIST, hip_col: HIP, round_digits: 2}': WAIST divided by HIP, rounded to 2 decimal places, half away from zero; null when HIP is 0 or the ratio is above 2 (the two columns are not in one unit).
+    '{waist_col: WAIST, hip_col: HIP, round_digits: 0}': WAIST divided by HIP, both in the same unit, rounded to 0 decimal places, half away from zero. Missing when one of them is missing, HIP is 0, or the ratio before rounding is above 2.
+    '{waist_col: WAIST, hip_col: HIP, round_digits: 2}': WAIST divided by HIP, both in the same unit, rounded to 2 decimal places, half away from zero. Missing when one of them is missing, HIP is 0, or the ratio before rounding is above 2.
 adam/neuro.cdrsob_total:
-  code: 4470c6b1070cfa9a
+  code: 417b09c3954aac75
   text:
-    '{domain_cols: [B1, B2, B3, B4, B5, B6]}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B6, rounded to 1 decimal place, half away from zero; null when a box score is missing.'
-    '{domain_cols: [B1, B2, B3, B4, B5, B7], round_digits: 0}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B7, rounded to 0 decimal places, half away from zero; null when a box score is missing.'
-    '{domain_cols: [B1, B2, B3, B4, B5, B7], round_digits: null}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B7; null when a box score is missing.'
+    '{domain_cols: [B1, B2, B3, B4, B5, B6]}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B6, rounded to 1 decimal place, half away from zero; missing when a box score is missing.'
+    '{domain_cols: [B1, B2, B3, B4, B5, B7], round_digits: 0}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B7, rounded to 0 decimal places, half away from zero; missing when a box score is missing.'
+    '{domain_cols: [B1, B2, B3, B4, B5, B7], round_digits: null}': 'CDR Sum of Boxes: B1 + B2 + B3 + B4 + B5 + B7; missing when a box score is missing.'
 adam/neuro.centiloid:
   code: ee77e15921fb6886
   text:
-    '{suvr_col: SUVR, tracer: 18F-Florbetaben, pipeline: AVID FBB SUVR PIPELINE, round_digits: 2}': 'Centiloid value: 156.06 * SUVR - 148.13 (calibration for 18F-Florbetaben, AVID FBB SUVR PIPELINE, Whole Cerebellum), rounded to 2 decimal places, half away from zero; null when SUVR is missing, 0 or below.'
-    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 0}': 'Centiloid value: 183.07 * SUVR - 177.26 (calibration for 18F-Florbetapir, AVID FBP SUVR PIPELINE, Whole Cerebellum), rounded to 0 decimal places, half away from zero; null when SUVR is missing, 0 or below.'
-    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 2, slope: 100.0, intercept: 1.0}': 'Centiloid value: 100 * SUVR + 1, rounded to 2 decimal places, half away from zero; null when SUVR is missing, 0 or below.'
-    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 2}': 'Centiloid value: 183.07 * SUVR - 177.26 (calibration for 18F-Florbetapir, AVID FBP SUVR PIPELINE, Whole Cerebellum), rounded to 2 decimal places, half away from zero; null when SUVR is missing, 0 or below.'
+    '{suvr_col: SUVR, tracer: 18F-Florbetaben, pipeline: AVID FBB SUVR PIPELINE, round_digits: 2}': 'Centiloid value: 156.06 * SUVR - 148.13 (calibration for 18F-Florbetaben, AVID FBB SUVR PIPELINE, Whole Cerebellum), rounded to 2 decimal places, half away from zero; missing when SUVR is missing, 0 or below.'
+    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 0}': 'Centiloid value: 183.07 * SUVR - 177.26 (calibration for 18F-Florbetapir, AVID FBP SUVR PIPELINE, Whole Cerebellum), rounded to 0 decimal places, half away from zero; missing when SUVR is missing, 0 or below.'
+    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 2, slope: 100.0, intercept: 1.0}': 'Centiloid value: 100 * SUVR + 1, rounded to 2 decimal places, half away from zero; missing when SUVR is missing, 0 or below.'
+    '{suvr_col: SUVR, tracer: 18F-Florbetapir, pipeline: AVID FBP SUVR PIPELINE, round_digits: 2}': 'Centiloid value: 183.07 * SUVR - 177.26 (calibration for 18F-Florbetapir, AVID FBP SUVR PIPELINE, Whole Cerebellum), rounded to 2 decimal places, half away from zero; missing when SUVR is missing, 0 or below.'
 adam/neuro.mmse_category:
   code: 60877be7f6a824e1
   text:
-    '{score_col: MMSE, moderate_threshold: 5}': 'MMSE severity from MMSE: Normal (24 to 30), Mild (19 to below 24), Moderate (5 to below 19), Severe (0 to below 5); null when missing or outside 0 to 30.'
-    '{score_col: MMSE, normal_threshold: 25}': 'MMSE severity from MMSE: Normal (25 to 30), Mild (19 to below 25), Moderate (10 to below 19), Severe (0 to below 10); null when missing or outside 0 to 30.'
-    '{score_col: MMSE, normal_threshold: 27, mild_threshold: 25}': 'MMSE severity from MMSE: Normal (27 to 30), Mild (25 to below 27), Moderate (10 to below 25), Severe (0 to below 10); null when missing or outside 0 to 30.'
-    '{score_col: MMSE}': 'MMSE severity from MMSE: Normal (24 to 30), Mild (19 to below 24), Moderate (10 to below 19), Severe (0 to below 10); null when missing or outside 0 to 30.'
+    '{score_col: MMSE, moderate_threshold: 5}': 'MMSE severity from MMSE: Normal (24 to 30), Mild (19 to below 24), Moderate (5 to below 19), Severe (0 to below 5). Missing when MMSE is missing or outside 0 to 30.'
+    '{score_col: MMSE, normal_threshold: 25}': 'MMSE severity from MMSE: Normal (25 to 30), Mild (19 to below 25), Moderate (10 to below 19), Severe (0 to below 10). Missing when MMSE is missing or outside 0 to 30.'
+    '{score_col: MMSE, normal_threshold: 27, mild_threshold: 25}': 'MMSE severity from MMSE: Normal (27 to 30), Mild (25 to below 27), Moderate (10 to below 25), Severe (0 to below 10). Missing when MMSE is missing or outside 0 to 30.'
+    '{score_col: MMSE}': 'MMSE severity from MMSE: Normal (24 to 30), Mild (19 to below 24), Moderate (10 to below 19), Severe (0 to below 10). Missing when MMSE is missing or outside 0 to 30.'
 adam/neuro.moca_category:
   code: 0a9fe7b94950bd07
   text:
-    '{score_col: MOCA, mci_threshold: 10}': 'MoCA category from MOCA: Normal (26 to 30), MCI (10 to below 26), Impaired (0 to below 10); null when missing or outside 0 to 30.'
-    '{score_col: MOCA, normal_threshold: 25}': 'MoCA category from MOCA: Normal (25 to 30), MCI (18 to below 25), Impaired (0 to below 18); null when missing or outside 0 to 30.'
-    '{score_col: MOCA}': 'MoCA category from MOCA: Normal (26 to 30), MCI (18 to below 26), Impaired (0 to below 18); null when missing or outside 0 to 30.'
+    '{score_col: MOCA, mci_threshold: 10}': 'MoCA category from MOCA: Normal (26 to 30), MCI (10 to below 26), Impaired (0 to below 10). Missing when MOCA is missing or outside 0 to 30.'
+    '{score_col: MOCA, normal_threshold: 25}': 'MoCA category from MOCA: Normal (25 to 30), MCI (18 to below 25), Impaired (0 to below 18). Missing when MOCA is missing or outside 0 to 30.'
+    '{score_col: MOCA}': 'MoCA category from MOCA: Normal (26 to 30), MCI (18 to below 26), Impaired (0 to below 18). Missing when MOCA is missing or outside 0 to 30.'
 adam/neuro.panss_total:
-  code: 9911412a5322b485
+  code: 48c73fad6d636e81
   text:
-    '{positive_col: MMSE, negative_col: MOCA, general_col: B1}': 'PANSS total: MMSE + MOCA + B1; null when a subscale is missing.'
+    '{positive_col: MMSE, negative_col: MOCA, general_col: B1}': 'PANSS total: MMSE + MOCA + B1; missing when a subscale is missing.'
 adam/nrind:
   code: 5d2141fa5921b835
   text:
     '{value: AVAL, low: LBSTNRLO, high: LBSTNRHI}': 'Reference range indicator: AVAL compared with LBSTNRLO and LBSTNRHI.'
 adam/occds.onset_recovery:
-  code: 0b9df15d0d99ef70
+  code: eafc95c7530f9527
   text:
-    '{start_date: ASTDT, end_date: AENDT, ref_date: TRTSDT}': Set to 'Y' when ASTDT is on or after TRTSDT and AENDT is not missing; null otherwise.
+    '{start_date: ASTDT, ref_date: TRTSDT, outcome_col: AEOUT, sequelae_recovered: false}': 'For an event with the date of ASTDT on or after the date of TRTSDT: ''Y'' when AEOUT is RECOVERED/RESOLVED; ''N'' when AEOUT is RECOVERING/RESOLVING, NOT RECOVERED/NOT RESOLVED, FATAL or RECOVERED/RESOLVED WITH SEQUELAE; missing when AEOUT is UNKNOWN or missing. Missing for an event that started before TRTSDT or has no complete start date.'
+    '{start_date: ASTDT, ref_date: TRTSDT, outcome_col: AEOUT, sequelae_recovered: true}': 'For an event with the date of ASTDT on or after the date of TRTSDT: ''Y'' when AEOUT is RECOVERED/RESOLVED or RECOVERED/RESOLVED WITH SEQUELAE; ''N'' when AEOUT is RECOVERING/RESOLVING, NOT RECOVERED/NOT RESOLVED or FATAL; missing when AEOUT is UNKNOWN or missing. Missing for an event that started before TRTSDT or has no complete start date.'
 adam/occds.treatment_emergent:
   code: a9470fcbadfb484e
   text:
@@ -167,60 +168,61 @@ adam/on_treatment:
 adam/onco.aval_resp:
   code: 792229f8b819bb55
   text:
-    '{source: AVALC}': 'Numeric code of AVALC: CR = 1, PR = 2, SD = 3, NON-CR/NON-PD = 4, PD = 5, NE = 6, MISSING = 7; null when missing, ND or UNK.'
+    '{source: AVALC}': 'Numeric code of AVALC: CR = 1, PR = 2, SD = 3, NON-CR/NON-PD = 4, PD = 5, NE = 6, and 7 for the text ''MISSING''. Missing when AVALC has no value, or is ND or UNK.'
 adam/onco.best_overall_response:
-  code: fa6dfcfb6ea8cc85
+  code: 0880e2ace0c6c22d
   text:
-    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 0}': Most favorable AVALC per USUBJID, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over all records of the group; MISSING when the group has no known response.
-    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 42, by: [AVALC]}': Most favorable AVALC per AVALC, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over all records of the group; SD or NON-CR/NON-PD counts as NE when ADT is before RANDDT + 42 days or a date is missing; MISSING when the group has no known response.
-    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 42}': Most favorable AVALC per USUBJID, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over all records of the group; SD or NON-CR/NON-PD counts as NE when ADT is before RANDDT + 42 days or a date is missing; MISSING when the group has no known response.
+    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 0}': Best AVALC per USUBJID, on each record of the group, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over the assessments up to and including the date of the first PD by ADT. In a group with a dated PD, an assessment with no date is not used. The text 'MISSING' when the group has no response (no value, ND or UNK). A confirmation of the response is not required.
+    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 42, by: [AVALC]}': Best AVALC per AVALC, on each record of the group, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over the assessments up to and including the date of the first PD by ADT. In a group with a dated PD, an assessment with no date is not used. SD or NON-CR/NON-PD counts as NE when ADT is before RANDDT + 42 days, or when one of the two dates is missing. The text 'MISSING' when the group has no response (no value, ND or UNK). A confirmation of the response is not required.
+    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 42, stop_at_pd: false}': Best AVALC per USUBJID, on each record of the group, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over all assessments, also those after a PD. SD or NON-CR/NON-PD counts as NE when ADT is before RANDDT + 42 days, or when one of the two dates is missing. The text 'MISSING' when the group has no response (no value, ND or UNK). A confirmation of the response is not required.
+    '{source: AVALC, date_col: ADT, reference_date: RANDDT, min_sd_days: 42}': Best AVALC per USUBJID, on each record of the group, in the order CR, PR, SD, NON-CR/NON-PD, PD, NE, MISSING, over the assessments up to and including the date of the first PD by ADT. In a group with a dated PD, an assessment with no date is not used. SD or NON-CR/NON-PD counts as NE when ADT is before RANDDT + 42 days, or when one of the two dates is missing. The text 'MISSING' when the group has no response (no value, ND or UNK). A confirmation of the response is not required.
 adam/onco.confirmed_response_flag:
   code: 487becda32c9793f
   text:
-    '{source: AVALC, date_col: ADT, by: [USUBJID, ADT]}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID, ADT: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, confirmation_days: 60}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 60 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, flag_value: ''1''}': 'Set to ''1'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, max_nr_ne: 2, responses: [CR]}': 'Set to ''Y'' on a CR record of AVALC that is confirmed per USUBJID: a CR by a later CR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 2 NE. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, max_nr_ne: 2}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 2 NE; for a PR, only CR, PR and at most 2 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, max_nr_ne: null}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and NE; for a PR, only CR, PR and NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, max_nr_sd: 1}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR, at most 1 SD and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT, max_nr_sd: null}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR, SD and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
-    '{source: AVALC, date_col: ADT}': 'Set to ''Y'' on a CR or PR record of AVALC that is confirmed per USUBJID: a CR by a later CR, a PR by a later CR or PR, at least 28 days later by ADT. Later assessments, up to the date of the first confirming one: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. Assessments with no date, and those after the first PD, are not used. Null otherwise.'
+    '{source: AVALC, date_col: ADT, by: [USUBJID, ADT]}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID, ADT; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, confirmation_days: 60}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 60 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, flag_value: ''1''}': 'Set to ''1'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, max_nr_ne: 2, responses: [CR]}': 'Set to ''Y'' on a CR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 2 NE. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, max_nr_ne: 2}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 2 NE; for a PR, only CR, PR and at most 2 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, max_nr_ne: null}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and NE; for a PR, only CR, PR and NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, max_nr_sd: 1}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR, at most 1 SD and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT, max_nr_sd: null}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR, SD and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
+    '{source: AVALC, date_col: ADT}': 'Set to ''Y'' on a CR or PR record of AVALC that a later assessment confirms, per USUBJID; missing otherwise. The confirming assessment is the first one that is later by ADT, at least 28 days, with CR for a CR, and CR or PR for a PR. The assessments after the record, up to and including that date, must be: for a CR, only CR and at most 1 NE; for a PR, only CR, PR and at most 1 NE, with each PR dated before each CR. An assessment with no response in that period prevents the confirmation. Assessments with no date, and those after the first PD, are not used.'
 adam/onco.tumor_response_flag:
   code: 550158fec7c3829d
   text:
-    '{source: AVALC, flag_value: ''1''}': Set to '1' when AVALC is CR or PR; null otherwise.
-    '{source: AVALC, responses: [CR, PR, SD]}': Set to 'Y' when AVALC is CR, PR or SD; null otherwise.
-    '{source: AVALC, responses: []}': Null for all records.
-    '{source: AVALC}': Set to 'Y' when AVALC is CR or PR; null otherwise.
+    '{source: AVALC, flag_value: ''1''}': Set to '1' when AVALC is CR or PR; missing otherwise.
+    '{source: AVALC, responses: [CR, PR, SD]}': Set to 'Y' when AVALC is CR, PR or SD; missing otherwise.
+    '{source: AVALC, responses: []}': Missing for all records.
+    '{source: AVALC}': Set to 'Y' when AVALC is CR or PR; missing otherwise.
 adam/ophtha.affected_eye:
   code: 99643bbdf3bfa731
   text:
-    '{loc_col: AELOC, lat_col: AELAT, loc_values: [LID]}': 'For AELOC = LID: ''Both Eyes'' when AELAT is BILATERAL; ''Study Eye'' when AELAT is equal to STUDYEYE or STUDYEYE is BILATERAL; ''Fellow Eye'' when AELAT is the other eye. Null for another location, or when AELAT or STUDYEYE is not LEFT, RIGHT or BILATERAL.'
-    '{loc_col: AELOC, lat_col: AELAT}': 'For AELOC = EYE: ''Both Eyes'' when AELAT is BILATERAL; ''Study Eye'' when AELAT is equal to STUDYEYE or STUDYEYE is BILATERAL; ''Fellow Eye'' when AELAT is the other eye. Null for another location, or when AELAT or STUDYEYE is not LEFT, RIGHT or BILATERAL.'
+    '{loc_col: AELOC, lat_col: AELAT, loc_values: [LID]}': 'For AELOC = LID, with AELAT and STUDYEYE each LEFT, RIGHT or BILATERAL (upper or lower case), the first rule that applies: ''Both Eyes'' when AELAT is BILATERAL; ''Study Eye'' when STUDYEYE is BILATERAL or equal to AELAT; ''Fellow Eye'' otherwise. Missing for all other records.'
+    '{loc_col: AELOC, lat_col: AELAT}': 'For AELOC = EYE, with AELAT and STUDYEYE each LEFT, RIGHT or BILATERAL (upper or lower case), the first rule that applies: ''Both Eyes'' when AELAT is BILATERAL; ''Study Eye'' when STUDYEYE is BILATERAL or equal to AELAT; ''Fellow Eye'' otherwise. Missing for all other records.'
 adam/ophtha.bcva_criterion:
   code: d132a7e140efb611
   text:
-    '{value_col: ETDRS, threshold: 50.0}': Set to 'Y' when ETDRS is at or above 50; null otherwise.
-    '{value_col: ETDRS, threshold: 70.0, direction: le}': Set to 'Y' when ETDRS is at or below 70; null otherwise.
-    '{value_col: ETDRS, threshold: 70.0, direction: lt}': Set to 'Y' when ETDRS is below 70; null otherwise.
-    '{value_col: ETDRS, threshold: 70.0, flag_value: ''1''}': Set to '1' when ETDRS is at or above 70; null otherwise.
-    '{value_col: ETDRS, threshold: 70.0}': Set to 'Y' when ETDRS is at or above 70; null otherwise.
-    '{value_col: ETDRS, threshold: 85.0, direction: gt}': Set to 'Y' when ETDRS is above 85; null otherwise.
+    '{value_col: ETDRS, threshold: 50.0}': Set to 'Y' when ETDRS is at or above 50; missing otherwise.
+    '{value_col: ETDRS, threshold: 70.0, direction: le}': Set to 'Y' when ETDRS is at or below 70; missing otherwise.
+    '{value_col: ETDRS, threshold: 70.0, direction: lt}': Set to 'Y' when ETDRS is below 70; missing otherwise.
+    '{value_col: ETDRS, threshold: 70.0, flag_value: ''1''}': Set to '1' when ETDRS is at or above 70; missing otherwise.
+    '{value_col: ETDRS, threshold: 70.0}': Set to 'Y' when ETDRS is at or above 70; missing otherwise.
+    '{value_col: ETDRS, threshold: 85.0, direction: gt}': Set to 'Y' when ETDRS is above 85; missing otherwise.
 adam/ophtha.etdrs_to_logmar:
-  code: 5d8768e164d78ae8
+  code: 06b9f62ca7da6f93
   text:
     '{source: ETDRS, round_digits: 0}': 'logMAR value: 1.7 - 0.02 * ETDRS, rounded to 0 decimal places, half away from zero.'
     '{source: ETDRS, round_digits: 2}': 'logMAR value: 1.7 - 0.02 * ETDRS, rounded to 2 decimal places, half away from zero.'
 adam/ophtha.logmar_to_etdrs:
-  code: 08d427fbdb1e7c10
+  code: 96b06ac11fe088ad
   text:
     '{source: L3, round_digits: 0}': 'ETDRS letter score: 85 - 50 * L3, rounded to 0 decimal places, half away from zero.'
     '{source: LOGMAR}': 'ETDRS letter score: 85 - 50 * LOGMAR.'
 adam/ophtha.study_eye:
   code: c170432cd53fe88b
   text:
-    '{source: FOCID}': LEFT when FOCID is OS, RIGHT when it is OD, BILATERAL when it is OU; null otherwise.
+    '{source: FOCID}': LEFT when FOCID is OS, RIGHT when it is OD, BILATERAL when it is OU, in upper or lower case; missing otherwise.
 adam/pchg:
   code: fa5aebf09ec143e0
   text:
@@ -228,99 +230,100 @@ adam/pchg:
 adam/peds.age_days:
   code: 1e099c376a533304
   text:
-    '{birth_date: BRTHDT, analysis_date: ADT}': 'Age in days: ADT minus BRTHDT.'
+    '{birth_date: BRTHDT, analysis_date: ADT}': 'Age in days: the date of ADT minus the date of BRTHDT, with no day added. Missing when a date is missing or incomplete.'
 adam/peds.age_months:
   code: 84178d145a26f819
   text:
-    '{birth_date: BRTHDT, analysis_date: ADT}': Age in completed calendar months from BRTHDT to ADT.
+    '{birth_date: BRTHDT, analysis_date: ADT}': 'Age in completed calendar months from BRTHDT to ADT: a month is complete when the day of the month of ADT is equal to or after that of BRTHDT. Missing when a date is missing or incomplete.'
 adam/peds.age_years:
   code: 597b34b4ddac131b
   text:
-    '{birth_date: BRTHDT, analysis_date: ADT, unit: decimal, round_digits: 1}': 'Age in years: days from BRTHDT to ADT divided by 365.25, rounded to 1 decimal place, half away from zero.'
-    '{birth_date: BRTHDT, analysis_date: ADT, unit: decimal}': 'Age in years: days from BRTHDT to ADT divided by 365.25.'
-    '{birth_date: BRTHDT, analysis_date: ADT}': Age in completed years from BRTHDT to ADT.
+    '{birth_date: BRTHDT, analysis_date: ADT, unit: decimal, round_digits: 1}': 'Age in years: ADT minus BRTHDT in days, divided by 365.25, rounded to 1 decimal place, half away from zero. Missing when a date is missing or incomplete.'
+    '{birth_date: BRTHDT, analysis_date: ADT, unit: decimal}': 'Age in years: ADT minus BRTHDT in days, divided by 365.25. Missing when a date is missing or incomplete.'
+    '{birth_date: BRTHDT, analysis_date: ADT}': Age in completed years from BRTHDT to ADT. A birthday on 29 February counts from 1 March in a year with no such day. Negative when ADT is before BRTHDT. Missing when a date is missing or incomplete.
 adam/peds.bmi_percentile_category:
   code: 7d7b8cbde7d3f34f
   text:
-    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000, sex_female_value: X}': 'BMI-for-age class from BMI, AGEM and SEX (M is male, X is female) by the CDC 2000 growth charts, ages 24 to below 240 months, table row of the completed month: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above); null when a value is missing or outside the reference.'
-    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000, sex_male_value: X}': 'BMI-for-age class from BMI, AGEM and SEX (X is male, F is female) by the CDC 2000 growth charts, ages 24 to below 240 months, table row of the completed month: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above); null when a value is missing or outside the reference.'
-    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000}': 'BMI-for-age class from BMI, AGEM and SEX (M is male, F is female) by the CDC 2000 growth charts, ages 24 to below 240 months, table row of the completed month: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above); null when a value is missing or outside the reference.'
-    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: WHO2007}': 'BMI-for-age class from BMI, AGEM and SEX (M is male, F is female) by the WHO 2007 growth reference, ages 61 to 228 months, z-score from L, M and S interpolated by month and rounded to 2 decimals: Severe thinness (below -3), Thinness (-3 to below -2), Normal (-2 to 1), Overweight (above 1 to 2), Obesity (above 2); null when a value is missing or outside the reference.'
+    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000, sex_female_value: X}': 'BMI-for-age class from BMI (kg/m2), AGEM and SEX (M is male, X is female) by the CDC 2000 growth charts (file bmiagerev.csv), ages 24 to below 240 months, row of the sex at the completed month + 0.5: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above). Missing when a value is missing or outside the reference, or the BMI is not above 0.'
+    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000, sex_male_value: X}': 'BMI-for-age class from BMI (kg/m2), AGEM and SEX (X is male, F is female) by the CDC 2000 growth charts (file bmiagerev.csv), ages 24 to below 240 months, row of the sex at the completed month + 0.5: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above). Missing when a value is missing or outside the reference, or the BMI is not above 0.'
+    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: CDC2000}': 'BMI-for-age class from BMI (kg/m2), AGEM and SEX (M is male, F is female) by the CDC 2000 growth charts (file bmiagerev.csv), ages 24 to below 240 months, row of the sex at the completed month + 0.5: Underweight (below the 5th percentile), Healthy weight (5th to below 85th), Overweight (85th to below 95th), Obesity (95th or above). Missing when a value is missing or outside the reference, or the BMI is not above 0.'
+    '{bmi_col: BMI, age_months_col: AGEM, sex_col: SEX, reference: WHO2007}': 'BMI-for-age class from BMI (kg/m2), AGEM and SEX (M is male, F is female) by the WHO 2007 growth reference, ages 61 to 228 months, with z = ((BMI / M)**L - 1) / (L * S), L, M and S of the sex interpolated linearly between two months, and z rounded to 2 decimal places: Severe thinness (below -3), Thinness (-3 to below -2), Normal (-2 to 1), Overweight (above 1 to 2), Obesity (above 2). Missing when a value is missing or outside the reference, or the BMI is not above 0.'
 adam/peds.corrected_age:
-  code: 37b4f0375e282141
+  code: 5789e85b4cdfa0b4
   text:
-    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 1}': 'Corrected age in years: (AGED - 7 * (40 - GEST)) / 365.25, rounded to 1 decimal place, half away from zero. No correction (AGED / 365.25) when GEST is 40 or more, or when the age is above 3 years. Null when GEST is missing or outside 20 to 45 and the age is not above 3 years.'
-    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2, max_age_years: 1}': 'Corrected age in years: (AGED - 7 * (40 - GEST)) / 365.25, rounded to 2 decimal places, half away from zero. No correction (AGED / 365.25) when GEST is 40 or more, or when the age is above 1 year. Null when GEST is missing or outside 20 to 45 and the age is not above 1 year.'
-    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2, term_weeks: 37}': 'Corrected age in years: (AGED - 7 * (37 - GEST)) / 365.25, rounded to 2 decimal places, half away from zero. No correction (AGED / 365.25) when GEST is 37 or more, or when the age is above 3 years. Null when GEST is missing or outside 20 to 45 and the age is not above 3 years.'
-    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2}': 'Corrected age in years: (AGED - 7 * (40 - GEST)) / 365.25, rounded to 2 decimal places, half away from zero. No correction (AGED / 365.25) when GEST is 40 or more, or when the age is above 3 years. Null when GEST is missing or outside 20 to 45 and the age is not above 3 years.'
-    '{age_days_col: AGED5, gestational_weeks_col: GEST, round_digits: 2, max_age_years: null}': 'Corrected age in years: (AGED5 - 7 * (40 - GEST)) / 365.25, rounded to 2 decimal places, half away from zero. No correction (AGED5 / 365.25) when GEST is 40 or more. Null when GEST is missing or outside 20 to 45.'
+    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 1}': 'Age in years, AGED / 365.25. For a child with GEST below 37 weeks and an age of 3 years or less, it is corrected for the birth before 40 weeks: (AGED - 7 * (40 - GEST)) / 365.25. The result is rounded to 1 decimal place, half away from zero. Missing when AGED is missing, and when GEST is missing or outside 20 to 45, unless the age is above 3 years.'
+    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2, max_age_years: 1}': 'Age in years, AGED / 365.25. For a child with GEST below 37 weeks and an age of 1 year or less, it is corrected for the birth before 40 weeks: (AGED - 7 * (40 - GEST)) / 365.25. The result is rounded to 2 decimal places, half away from zero. Missing when AGED is missing, and when GEST is missing or outside 20 to 45, unless the age is above 1 year.'
+    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2, preterm_weeks: 36}': 'Age in years, AGED / 365.25. For a child with GEST below 36 weeks and an age of 3 years or less, it is corrected for the birth before 40 weeks: (AGED - 7 * (40 - GEST)) / 365.25. The result is rounded to 2 decimal places, half away from zero. Missing when AGED is missing, and when GEST is missing or outside 20 to 45, unless the age is above 3 years.'
+    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2, term_weeks: 37}': 'Age in years, AGED / 365.25. For a child with GEST below 37 weeks and an age of 3 years or less, it is corrected for the birth before 37 weeks: (AGED - 7 * (37 - GEST)) / 365.25. The result is rounded to 2 decimal places, half away from zero. Missing when AGED is missing, and when GEST is missing or outside 20 to 45, unless the age is above 3 years.'
+    '{age_days_col: AGED, gestational_weeks_col: GEST, round_digits: 2}': 'Age in years, AGED / 365.25. For a child with GEST below 37 weeks and an age of 3 years or less, it is corrected for the birth before 40 weeks: (AGED - 7 * (40 - GEST)) / 365.25. The result is rounded to 2 decimal places, half away from zero. Missing when AGED is missing, and when GEST is missing or outside 20 to 45, unless the age is above 3 years.'
+    '{age_days_col: AGED5, gestational_weeks_col: GEST, round_digits: 2, max_age_years: null}': 'Age in years, AGED5 / 365.25. For a child with GEST below 37 weeks, it is corrected for the birth before 40 weeks: (AGED5 - 7 * (40 - GEST)) / 365.25. The result is rounded to 2 decimal places, half away from zero. Missing when AGED5 is missing, and when GEST is missing or outside 20 to 45.'
 adam/peds.prematurity_flag:
   code: 3997ec7bb3746066
   text:
-    '{gestational_weeks_col: GEST, flag_value: ''1''}': Set to '1' when GEST is below 37 weeks; null otherwise, and when GEST is missing or outside 20 to 45.
-    '{gestational_weeks_col: GEST, threshold: 41}': Set to 'Y' when GEST is below 41 weeks; null otherwise, and when GEST is missing or outside 20 to 45.
-    '{gestational_weeks_col: GEST}': Set to 'Y' when GEST is below 37 weeks; null otherwise, and when GEST is missing or outside 20 to 45.
+    '{gestational_weeks_col: GEST, flag_value: ''1''}': Set to '1' when GEST is below 37 weeks; missing otherwise, and when GEST is missing or outside 20 to 45.
+    '{gestational_weeks_col: GEST, threshold: 41}': Set to 'Y' when GEST is below 41 weeks; missing otherwise, and when GEST is missing or outside 20 to 45.
+    '{gestational_weeks_col: GEST}': Set to 'Y' when GEST is below 37 weeks; missing otherwise, and when GEST is missing or outside 20 to 45.
 adam/pick:
   code: 3e66ae9e1d0db6f2
   text:
     '{events: [{when: pl.col("DTHDT").is_not_null(), set: {LSTALVDT: DTHDT}}]}': 'Select the first/last matching event per group (events: {''when'': ''pl.col("DTHDT").is_not_null()'', ''set'': {''LSTALVDT'': ''DTHDT''}}).'
 adam/pk.amt:
-  code: 296d482e47fde626
+  code: 9020c21242e5f830
   text:
-    '{dose_col: DOSE}': 'Dose amount: DOSE on dose records (EVID 1 or 4); null otherwise.'
+    '{dose_col: DOSE}': 'Dose amount: DOSE on dose records (EVID 1 or 4); missing otherwise.'
 adam/pk.anl_flag:
-  code: d456a49fb6c9921d
+  code: 693ea03f69202947
   text:
     '{exclude_dtype: false}': Set to 'Y' for all records.
-    '{exclude_dtype: true}': Set to 'Y' when DTYPE is missing; null otherwise.
+    '{exclude_dtype: true}': Set to 'Y' when DTYPE is missing; missing otherwise.
 adam/pk.avalcat:
-  code: dfb76f1790973136
+  code: 43cbe7497d3b85fc
   text:
-    '{conc_col: C2, lloq_col: PCLLOQ, digits: 2}': '''BLQ'' when C2 is below PCLLOQ, or C2 is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ; otherwise C2 as text rounded to 2 significant digits, or PCSTRESC when C2 is not a number.'
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_label: LOW}': '''LOW'' when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ; otherwise PCSTRESN as text, or PCSTRESC when PCSTRESN is not a number.'
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_text: ^ND$}': '''BLQ'' when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; otherwise PCSTRESN as text, or PCSTRESC when PCSTRESN is not a number.'
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false, text_col: null}': PCSTRESN as text. No record is treated as below the limit of quantification.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false}': '''BLQ'' when PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ; otherwise PCSTRESN as text, or PCSTRESC when PCSTRESN is not a number.'
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}': '''BLQ'' when PCSTRESN is below PCLLOQ; otherwise PCSTRESN as text.'
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': '''BLQ'' when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ; otherwise PCSTRESN as text, or PCSTRESC when PCSTRESN is not a number.'
+    '{conc_col: C2, lloq_col: PCLLOQ, digits: 2}': '''BLQ'' when (1) C2 is below PCLLOQ, or (2) C2 is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); otherwise C2 as text with no zeros at the end of the decimals, rounded to 2 significant digits. PCSTRESC when C2 is not a number.'
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_label: LOW}': '''LOW'' when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); otherwise PCSTRESN as text with no zeros at the end of the decimals. PCSTRESC when PCSTRESN is not a number.'
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_text: ^ND$}': '''BLQ'' when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; otherwise PCSTRESN as text with no zeros at the end of the decimals. PCSTRESC when PCSTRESN is not a number.'
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false, text_col: null}': PCSTRESN as text with no zeros at the end of the decimals. Missing when PCSTRESN is not a number. No record is treated as below the limit of quantification.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false}': '''BLQ'' when PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); otherwise PCSTRESN as text with no zeros at the end of the decimals. PCSTRESC when PCSTRESN is not a number.'
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}': '''BLQ'' when PCSTRESN is below PCLLOQ; otherwise PCSTRESN as text with no zeros at the end of the decimals. Missing when PCSTRESN is not a number.'
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': '''BLQ'' when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); otherwise PCSTRESN as text with no zeros at the end of the decimals. PCSTRESC when PCSTRESN is not a number.'
 adam/pk.blq_flag:
-  code: d24398f5b0122908
+  code: 352047efc4804616
   text:
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_text: ^ND$}': Set to 'Y' when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; null otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false, text_col: null}': Null for all records. No record is treated as below the limit of quantification.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false}': Set to 'Y' when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; null otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}': Set to 'Y' when PCSTRESN is below PCLLOQ; null otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': Set to 'Y' when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; null otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, blq_text: ^ND$}': Set to 'Y' when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; missing otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false, text_col: null}': Missing for all records. No record is treated as below the limit of quantification.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, numeric_below_lloq: false}': Set to 'Y' when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); missing otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}': Set to 'Y' when PCSTRESN is below PCLLOQ; missing otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': Set to 'Y' when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); missing otherwise.
 adam/pk.blq_impute:
-  code: 4fb5a8c074f246f5
+  code: bdd29c3b1efc75f6
   text:
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: lloq}': PCLLOQ when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; PCSTRESN otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: missing}': null when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; PCSTRESN otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, blq_text: ^ND$}': 0 when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; PCSTRESN otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: lloq}': PCLLOQ when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); PCSTRESN otherwise. Missing when such a record has no PCLLOQ.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: missing}': Missing when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); PCSTRESN otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, blq_text: ^ND$}': 0 when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; PCSTRESN otherwise.
     '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, numeric_below_lloq: false, text_col: null}': Value of PCSTRESN. No record is treated as below the limit of quantification.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, numeric_below_lloq: false}': 0 when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; PCSTRESN otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, numeric_below_lloq: false}': 0 when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); PCSTRESN otherwise.
     '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero, text_col: null}': 0 when PCSTRESN is below PCLLOQ; PCSTRESN otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero}': 0 when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; PCSTRESN otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': PCLLOQ / 2 when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; PCSTRESN otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, method: zero}': 0 when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); PCSTRESN otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ}': PCLLOQ / 2 when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); PCSTRESN otherwise. Missing when such a record has no PCLLOQ.
 adam/pk.blqfn:
-  code: 9d02de5400da52a5
+  code: 8f983f76f8ba98df
   text:
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: PCSTRESC, blq_text: ^ND$}': 1 when PCSTRESN is below PCLLOQ, or PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; 0 otherwise.
-    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: PCSTRESC, numeric_below_lloq: false}': 1 when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ; 0 otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: PCSTRESC, blq_text: ^ND$}': 1 when (1) PCSTRESN is below PCLLOQ, or (2) PCSTRESN is missing and PCSTRESC matches the pattern ^ND$; 0 otherwise.
+    '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: PCSTRESC, numeric_below_lloq: false}': 1 when PCSTRESN is missing and PCSTRESC starts with '<' or is BLQ, BQL, BLOQ or LLOQ (upper or lower case, spaces ignored); 0 otherwise.
     '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null, numeric_below_lloq: false}': 0 for all records. No record is treated as below the limit of quantification.
     '{conc_col: PCSTRESN, lloq_col: PCLLOQ, text_col: null}': 1 when PCSTRESN is below PCLLOQ; 0 otherwise.
 adam/pk.cmt:
-  code: 3d1cbc9f44739215
+  code: bde442d36c5ae967
   text:
-    '{conc_cmt: 7}': 'Compartment number: 1 on dose records (EVID 1 or 4), 7 on observation records (EVID 0); null otherwise.'
-    '{dose_cmt: 5}': 'Compartment number: 5 on dose records (EVID 1 or 4), 2 on observation records (EVID 0); null otherwise.'
-    '{}': 'Compartment number: 1 on dose records (EVID 1 or 4), 2 on observation records (EVID 0); null otherwise.'
+    '{conc_cmt: 7}': 'Compartment number: 1 on dose records (EVID 1 or 4), 7 on observation records (EVID 0); missing otherwise.'
+    '{dose_cmt: 5}': 'Compartment number: 5 on dose records (EVID 1 or 4), 2 on observation records (EVID 0); missing otherwise.'
+    '{}': 'Compartment number: 1 on dose records (EVID 1 or 4), 2 on observation records (EVID 0); missing otherwise.'
 adam/pk.dose_normalized:
-  code: 012adaefe7a3ebb3
+  code: 916628776dd902c1
   text:
-    '{conc_col: PCSTRESN, dose_col: DOSE}': PCSTRESN divided by DOSE; null when DOSE is missing or 0.
+    '{conc_col: PCSTRESN, dose_col: DOSE}': PCSTRESN divided by DOSE; missing when DOSE is missing or 0.
 adam/pk.evid:
-  code: d4007c275aee1b9e
+  code: 651d00d401bc4a2f
   text:
     '{conc_indicator: 3}': 'NONMEM event identifier: set to 3 for all records.'
     '{from_col: EVID}': 'NONMEM event identifier: value of EVID as an integer.'
@@ -328,30 +331,30 @@ adam/pk.evid:
 adam/pk.log_conc:
   code: 7c1f84569062ae13
   text:
-    '{conc_col: DOSE, base: ''10''}': Base 10 logarithm of DOSE; null when DOSE is missing, 0 or below.
-    '{conc_col: DOSE, base: ''2''}': Base 2 logarithm of DOSE; null when DOSE is missing, 0 or below.
-    '{conc_col: DOSE, base: e}': Natural logarithm of DOSE; null when DOSE is missing, 0 or below.
+    '{conc_col: DOSE, base: ''10''}': Base 10 logarithm of DOSE; missing when DOSE is missing, 0 or below.
+    '{conc_col: DOSE, base: ''2''}': Base 2 logarithm of DOSE; missing when DOSE is missing, 0 or below.
+    '{conc_col: DOSE, base: e}': Natural logarithm of DOSE; missing when DOSE is missing, 0 or below.
 adam/pk.mdv:
-  code: 52a9131de47731e0
+  code: 13e2265d90bc4dcc
   text:
     '{conc_col: PCSTRESN, evid_col: null}': 'NONMEM missing dependent variable: 1 when PCSTRESN is missing or is not a number; 0 otherwise.'
     '{conc_col: null, evid_col: EVID}': 'NONMEM missing dependent variable: 1 when EVID is missing or is not 0; 0 otherwise.'
 adam/pk.mrrlt:
-  code: 267097c180765914
+  code: 56066e6c6656f730
   text:
-    '{arrlt_col: TPT}': TPT, with a value below 0 set to 0.
+    '{arrlt_col: TPT}': 0 when TPT is below 0; TPT otherwise. Missing when TPT is missing.
 adam/pk.nominal_time:
-  code: b58c846ec68862b6
+  code: 497b6e667baec9eb
   text:
     '{from_col: TPT, output_unit: d}': Nominal time from TPT, converted from hours to days.
     '{from_col: TPT, output_unit: min, input_unit: min}': Nominal time in minutes from TPT.
     '{from_col: TPT, output_unit: min}': Nominal time from TPT, converted from hours to minutes.
 adam/pk.predose_flag:
-  code: 661b28da8fee52c6
+  code: 6893d9c274249daf
   text:
-    '{time_col: TPT, include_zero: false}': Set to 'Y' when TPT is before 0 and not more than 1 hour before 0; null otherwise.
-    '{time_col: TPT, include_zero: true, window_hrs: 0.25}': Set to 'Y' when TPT is at or before 0 and not more than 0.25 hours before 0; null otherwise.
-    '{time_col: TPT, include_zero: true}': Set to 'Y' when TPT is at or before 0 and not more than 1 hour before 0; null otherwise.
+    '{time_col: TPT, include_zero: false}': Set to 'Y' when TPT is before 0 and not more than 1 hour before 0; missing otherwise.
+    '{time_col: TPT, include_zero: true, window_hrs: 0.25}': Set to 'Y' when TPT is at or before 0 and not more than 0.25 hours before 0; missing otherwise.
+    '{time_col: TPT, include_zero: true}': Set to 'Y' when TPT is at or before 0 and not more than 1 hour before 0; missing otherwise.
 adam/qtc:
   code: 9d7b7f405b301317
   text:
@@ -371,51 +374,52 @@ adam/shift:
 adam/tte.aval:
   code: 2e7e07647ca75650
   text:
-    '{unit: days}': 'Time to event or censoring in days: ADT - STARTDT + 1 day; the day is not added when ADT is before STARTDT. The date part of ADTM and of STARTDTM is used when present.'
-    '{unit: months}': 'Time to event or censoring in months: (ADT - STARTDT + 1 day) / 30.4375; the day is not added when ADT is before STARTDT. The date part of ADTM and of STARTDTM is used when present.'
-    '{unit: weeks, add_one: false}': 'Time to event or censoring in weeks: (ADT - STARTDT) / 7. The date part of ADTM and of STARTDTM is used when present.'
-    '{unit: weeks, avalu: false}': 'Time to event or censoring in weeks: (ADT - STARTDT + 1 day) / 7; the day is not added when ADT is before STARTDT. The date part of ADTM and of STARTDTM is used when present.'
-    '{unit: weeks}': 'Time to event or censoring in weeks: (ADT - STARTDT + 1 day) / 7; the day is not added when ADT is before STARTDT. The date part of ADTM and of STARTDTM is used when present.'
-    '{unit: years}': 'Time to event or censoring in years: (ADT - STARTDT + 1 day) / 365.25; the day is not added when ADT is before STARTDT. The date part of ADTM and of STARTDTM is used when present.'
+    '{unit: days}': 'Time to event or censoring in days: end - start + 1 day. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. The day is added only when the end is on or after the start. Missing when the start or the end is missing.'
+    '{unit: months}': 'Time to event or censoring in months: (end - start + 1 day) / 30.4375. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. The day is added only when the end is on or after the start. Missing when the start or the end is missing.'
+    '{unit: weeks, add_one: false}': 'Time to event or censoring in weeks: (end - start) / 7. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. Missing when the start or the end is missing.'
+    '{unit: weeks, avalu: false}': 'Time to event or censoring in weeks: (end - start + 1 day) / 7. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. The day is added only when the end is on or after the start. Missing when the start or the end is missing.'
+    '{unit: weeks}': 'Time to event or censoring in weeks: (end - start + 1 day) / 7. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. The day is added only when the end is on or after the start. Missing when the start or the end is missing.'
+    '{unit: years}': 'Time to event or censoring in years: (end - start + 1 day) / 365.25. The end is the date of ADTM, or ADT when there is no complete ADTM; the start is the date of STARTDTM, or STARTDT when there is no complete STARTDTM. The day is added only when the end is on or after the start. Missing when the start or the end is missing.'
 adam/vaccine.aval_adis:
-  code: a4f3ab4229902d7f
+  code: 7eb3c8cd42a163fa
   text:
-    '{lloq_rule: lloq}': 'ISSTRESN, or ISLLOQ when it is below ISLLOQ, or ISULOQ when it is above ISULOQ. When ISSTRESN is missing: ISLLOQ when ISORRES contains ''<'', else ISULOQ when ISORRES contains ''>'', else null.'
-    '{orres_col: null}': ISSTRESN, or ISLLOQ / 2 when it is below ISLLOQ, or ISULOQ when it is above ISULOQ; null when ISSTRESN is missing.
-    '{stresn_col: S2, round_digits: 0}': 'S2, or ISLLOQ / 2 when it is below ISLLOQ, or ISULOQ when it is above ISULOQ. When S2 is missing: ISLLOQ / 2 when ISORRES contains ''<'', else ISULOQ when ISORRES contains ''>'', else null, rounded to 0 decimal places, half away from zero.'
-    '{uloq_col: null}': 'ISSTRESN, or ISLLOQ / 2 when it is below ISLLOQ. When ISSTRESN is missing: ISLLOQ / 2 when ISORRES contains ''<'', else the number after ''>'' when ISORRES contains ''>'', else null.'
-    '{}': 'ISSTRESN, or ISLLOQ / 2 when it is below ISLLOQ, or ISULOQ when it is above ISULOQ. When ISSTRESN is missing: ISLLOQ / 2 when ISORRES contains ''<'', else ISULOQ when ISORRES contains ''>'', else null.'
+    '{lloq_rule: lloq}': 'ISLLOQ when ISSTRESN is below ISLLOQ; ISULOQ when ISSTRESN is above ISULOQ; ISSTRESN otherwise. When ISSTRESN is missing: ISLLOQ when ISORRES contains ''<''; else, when ISORRES contains ''>'', ISULOQ; else missing.'
+    '{orres_col: null}': ISLLOQ / 2 when ISSTRESN is below ISLLOQ; ISULOQ when ISSTRESN is above ISULOQ; ISSTRESN otherwise. Missing when ISSTRESN is missing.
+    '{stresn_col: S2, round_digits: 0}': 'ISLLOQ / 2 when S2 is below ISLLOQ; ISULOQ when S2 is above ISULOQ; S2 otherwise. When S2 is missing: ISLLOQ / 2 when ISORRES contains ''<''; else, when ISORRES contains ''>'', ISULOQ; else missing. The result is rounded to 0 decimal places, half away from zero.'
+    '{uloq_col: null}': 'ISLLOQ / 2 when ISSTRESN is below ISLLOQ; ISSTRESN otherwise. When ISSTRESN is missing: ISLLOQ / 2 when ISORRES contains ''<''; else, when ISORRES contains ''>'', the number after the first ''>'' or ''>='' (missing when the text after it is not one number); else missing.'
+    '{}': 'ISLLOQ / 2 when ISSTRESN is below ISLLOQ; ISULOQ when ISSTRESN is above ISULOQ; ISSTRESN otherwise. When ISSTRESN is missing: ISLLOQ / 2 when ISORRES contains ''<''; else, when ISORRES contains ''>'', ISULOQ; else missing.'
 adam/vaccine.event_flag:
-  code: dafeebfb7e622703
+  code: 7b051fe119457386
   text:
-    '{aval_col: SIZE, cutoff: 0.5, by: [USUBJID], severity_col: null}': Set to 'Y' on all records of a group (USUBJID) with at least one event (SIZE above 0.5). Else 'N' on a record where SIZE is not above 0.5, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID, SIZE], severity_col: null}': Set to 'Y' on all records of a group (USUBJID, SIZE) with at least one event (SIZE above 2.5). Else 'N' on a record where SIZE is not above 2.5, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: SEV, severity_values: [SEVERE]}': Set to 'Y' on all records of a group (USUBJID) with at least one event (SIZE above 2.5 or SEV = SEVERE). Else 'N' on a record where SIZE is not above 2.5 or SEV is N, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: SEV, severity_values: []}': Set to 'Y' on all records of a group (USUBJID) with at least one event (SIZE above 2.5). Else 'N' on a record where SIZE is not above 2.5 or SEV is N, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null, flag_value: ''1''}': Set to '1' on all records of a group (USUBJID) with at least one event (SIZE above 2.5). Else 'N' on a record where SIZE is not above 2.5, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null, no_event_value: ''0''}': Set to 'Y' on all records of a group (USUBJID) with at least one event (SIZE above 2.5). Else '0' on a record where SIZE is not above 2.5, and null on a record that cannot be assessed.
-    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null}': Set to 'Y' on all records of a group (USUBJID) with at least one event (SIZE above 2.5). Else 'N' on a record where SIZE is not above 2.5, and null on a record that cannot be assessed.
+    '{aval_col: SIZE, cutoff: 0.5, by: [USUBJID], severity_col: null}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 0.5. In a group with no event, ''N'' on a record where SIZE is below 0.5, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID, SIZE], severity_col: null}': 'Set to ''Y'' on all records of a group (USUBJID, SIZE) that has at least one event: SIZE is at or above 2.5. In a group with no event, ''N'' on a record where SIZE is below 2.5, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: SEV, severity_values: [SEVERE]}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 2.5 or SEV is SEVERE. In a group with no event, ''N'' on a record where SIZE is below 2.5 or SEV is N, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: SEV, severity_values: []}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 2.5. In a group with no event, ''N'' on a record where SIZE is below 2.5 or SEV is N, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null, flag_value: ''1''}': 'Set to ''1'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 2.5. In a group with no event, ''N'' on a record where SIZE is below 2.5, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null, no_event_value: ''0''}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 2.5. In a group with no event, ''0'' on a record where SIZE is below 2.5, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 2.5, by: [USUBJID], severity_col: null}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is at or above 2.5. In a group with no event, ''N'' on a record where SIZE is below 2.5, and missing on all other records.'
+    '{aval_col: SIZE, cutoff: 3.0, by: [USUBJID], severity_col: null, inclusive: false}': 'Set to ''Y'' on all records of a group (USUBJID) that has at least one event: SIZE is above 3. In a group with no event, ''N'' on a record where SIZE is at or below 3, and missing on all other records.'
 adam/vaccine.fever_flag:
   code: 18b4fc711538326d
   text:
-    '{temp_col: TEMP, inclusive: false, flag_value: ''1''}': Set to '1' when TEMP is above 38 °C; null otherwise, and when TEMP is missing or outside 25 to 45 °C.
-    '{temp_col: TEMP, inclusive: false, threshold: 41.0}': Set to 'Y' when TEMP is above 41 °C; null otherwise, and when TEMP is missing or outside 25 to 45 °C.
-    '{temp_col: TEMP, inclusive: false}': Set to 'Y' when TEMP is above 38 °C; null otherwise, and when TEMP is missing or outside 25 to 45 °C.
-    '{temp_col: TEMP, inclusive: true}': Set to 'Y' when TEMP is at or above 38 °C; null otherwise, and when TEMP is missing or outside 25 to 45 °C.
+    '{temp_col: TEMP, inclusive: false, flag_value: ''1''}': Set to '1' when TEMP is above 38 °C; missing otherwise, and when TEMP is missing or outside 25 to 45 °C.
+    '{temp_col: TEMP, inclusive: false, threshold: 41.0}': Set to 'Y' when TEMP is above 41 °C; missing otherwise, and when TEMP is missing or outside 25 to 45 °C.
+    '{temp_col: TEMP, inclusive: false}': Set to 'Y' when TEMP is above 38 °C; missing otherwise, and when TEMP is missing or outside 25 to 45 °C.
+    '{temp_col: TEMP, inclusive: true}': Set to 'Y' when TEMP is at or above 38 °C; missing otherwise, and when TEMP is missing or outside 25 to 45 °C.
 adam/vaccine.seroconversion_flag:
-  code: 736c2accd5340272
+  code: 26c861c4531e067f
   text:
-    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, flag_value: ''1''}': Set to '1' when BASE is below ISLLOQ and AVAL is at least 4 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; null otherwise, and when one of the three is missing.
-    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, fold_rise: 9.0}': Set to 'Y' when BASE is below ISLLOQ and AVAL is at least 9 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 9 * BASE; null otherwise, and when one of the three is missing.
-    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, seronegative_fold: 0.5}': Set to 'Y' when BASE is below ISLLOQ and AVAL is at least 0.5 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; null otherwise, and when one of the three is missing.
-    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ}': Set to 'Y' when BASE is below ISLLOQ and AVAL is at least 4 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; null otherwise, and when one of the three is missing.
-    '{aval_col: AVAL, base_col: BASE, lloq_col: null, fold_rise: 3.0}': Set to 'Y' when AVAL / BASE is 3 or more; null otherwise, and when BASE is missing or 0.
+    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, flag_value: ''1''}': Set to '1' when the baseline BASE is below the baseline limit ISLLOQ and AVAL is at least 4 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; missing otherwise, and when one of the three is missing.
+    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, fold_rise: 9.0}': Set to 'Y' when the baseline BASE is below the baseline limit ISLLOQ and AVAL is at least 9 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 9 * BASE; missing otherwise, and when one of the three is missing.
+    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ, seronegative_fold: 0.5}': Set to 'Y' when the baseline BASE is below the baseline limit ISLLOQ and AVAL is at least 0.5 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; missing otherwise, and when one of the three is missing.
+    '{aval_col: AVAL, base_col: BASE, lloq_col: ISLLOQ}': Set to 'Y' when the baseline BASE is below the baseline limit ISLLOQ and AVAL is at least 4 * ISLLOQ, or when BASE is at or above ISLLOQ and AVAL is at least 4 * BASE; missing otherwise, and when one of the three is missing.
+    '{aval_col: AVAL, base_col: BASE, lloq_col: null, fold_rise: 3.0}': Set to 'Y' when AVAL / BASE is 3 or more; missing otherwise, and when AVAL is missing or BASE is missing or 0.
 adam/vaccine.seroresponse_flag:
-  code: e0624d1b5c208616
+  code: 813e1e7f4f36632e
   text:
-    '{aval_col: AVAL, threshold: 40.0, flag_value: ''1''}': Set to '1' when AVAL is at or above 40; null otherwise.
-    '{aval_col: AVAL, threshold: 40.0}': Set to 'Y' when AVAL is at or above 40; null otherwise.
-    '{aval_col: AVAL, threshold: 5.0}': Set to 'Y' when AVAL is at or above 5; null otherwise.
+    '{aval_col: AVAL, threshold: 40.0, flag_value: ''1''}': Set to '1' when AVAL is at or above 40; missing otherwise.
+    '{aval_col: AVAL, threshold: 40.0}': Set to 'Y' when AVAL is at or above 40; missing otherwise.
+    '{aval_col: AVAL, threshold: 5.0}': Set to 'Y' when AVAL is at or above 5; missing otherwise.
 adam/whereclauses:
   code: 9a79835eb6705f0c
   text:

@@ -21,6 +21,17 @@ All notable changes to Fleet are documented here.
 
 ### Changed
 
+- **Four clinical rules (ADR-0082). The same call can give other data.**
+  - `peds.corrected_age` corrects only a child born before 37 weeks (new
+    `preterm_weeks=37`). Before, it corrected each birth before 40 weeks.
+  - `vaccine.event_flag` counts a value equal to `cutoff` as an event (new
+    `inclusive=True`): 2.5 cm is grade 1 on the FDA 2007 scale.
+    `inclusive=False` is the rule of admiralvaccine.
+  - `onco.best_overall_response` does not read assessments after the first PD
+    (new `stop_at_pd=True`): PD and then PR gives PD, as RECIST 1.1.
+  - `occds.onset_recovery` reads the outcome (`outcome_col="AEOUT"`), not the end
+    date, and gives Y, N or null. `end_date` goes, and `sequelae_recovered` is
+    required. A fatal event is not recovered.
 - An `algorithm:` that names an inline-only verb (`join_adsl`) gives the reason
   and the alternative, in `from_spec` and in `fleet lsp`. A sub-namespace verb
   written without its prefix (`aval_resp`) gives the dotted name.
@@ -37,6 +48,10 @@ All notable changes to Fleet are documented here.
 
 ### Fixed
 
+- A NaN is missing for each verb of the ADaM sub-namespaces (ADR-0064, ADR-0082).
+  Before, a NaN titre gave `seroresponse_flag` and `seroconversion_flag` Y, a NaN
+  size gave `event_flag` Y to the group, and a NaN LLOQ gave `blq_flag` Y.
+- `pk.anl_flag(exclude_dtype=True)` reads a blank DTYPE as missing, as SAS.
 - A define.yaml can use a BDS verb, or a verb of another sub-namespace, after a
   dotted algorithm. Before, `chg` after `occds.treatment_emergent` failed with
   `AttributeError`.

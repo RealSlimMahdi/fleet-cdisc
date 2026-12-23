@@ -10,9 +10,7 @@ Key derivations, inspired by pharmaverse/admiralvaccine (not ports; values can d
   - ``aval_adis``           — AVAL derivation with LLOQ/ULOQ handling (ADIS)
   - ``event_flag``          — group-level reactogenicity event flag
 
-A float NaN compares above every threshold in Polars.  ``load_raw_data``
-reads a CSV ``NaN`` cell as null, but a NaN from a user expression (for
-example 0/0) passes as a number: fill it with ``fill_nan(None)`` first.
+A float NaN (for example from 0/0) is read as a missing value (ADR-0064).
 
 Usage
 -----
@@ -50,7 +48,7 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import null_unless_plausible, sas_round
+from fleet.adam.utils import null_unless_plausible, read_number, sas_round
 from fleet.core.exceptions import DerivationError
 
 #: A body temperature in °C outside these limits is in another unit (ADR-0076).
@@ -196,12 +194,13 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             CHMP, CPMP/BWP/214/96, states the same criterion. Some SAPs use the
             plain ratio. ADR-0027.
         """
-        aval = pl.col(aval_col)
-        base = pl.col(base_col)
+        schema = self._lazy.collect_schema()
+        aval = read_number(aval_col, schema.get(aval_col))
+        base = read_number(base_col, schema.get(base_col))
         if lloq_col is None:
             met = base.is_not_null() & (base != 0) & (aval / base >= fold_rise)
         else:
-            lloq = pl.col(lloq_col)
+            lloq = read_number(lloq_col, schema.get(lloq_col))
             neg_fold = fold_rise if seronegative_fold is None else seronegative_fold
             met = (
                 pl.when(aval.is_null() | base.is_null() | lloq.is_null())
@@ -258,8 +257,9 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             CPMP/BWP/214/96 (1997) uses a titer of 1:40 as seroprotection and
             a fourfold rise as seroconversion. Check the SAP.
         """
+        aval = read_number(aval_col, self._lazy.collect_schema().get(aval_col))
         return self._chain(
-            pl.when(pl.col(aval_col) >= threshold)
+            pl.when(aval >= threshold)
             .then(pl.lit(flag_value))
             .otherwise(pl.lit(None))
             .alias(target)
@@ -343,12 +343,13 @@ class VaccineNamespace(SharedADaMVerbsMixin):
             raise DerivationError(
                 f"aval_adis: lloq_rule={lloq_rule!r} is not supported. Use 'half' or 'lloq'."
             )
-        stresn = pl.col(stresn_col)
-        lloq = pl.col(lloq_col)
+        schema = self._lazy.collect_schema()
+        stresn = read_number(stresn_col, schema.get(stresn_col))
+        lloq = read_number(lloq_col, schema.get(lloq_col))
         lloq_val = lloq / 2.0 if lloq_rule == "half" else lloq
 
         if uloq_col:
-            uloq = pl.col(uloq_col)
+            uloq = read_number(uloq_col, schema.get(uloq_col))
             stresn_rule = (
                 pl.when(stresn < lloq)
                 .then(lloq_val)
@@ -369,7 +370,7 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         if orres_col:
             orres_str = pl.col(orres_col).cast(pl.Utf8)
             upper = (
-                pl.col(uloq_col)
+                read_number(uloq_col, schema.get(uloq_col))
                 if uloq_col
                 else orres_str.str.extract(r"(?s)^.*?>=?(.*)$")
                 .str.strip_chars()
@@ -396,6 +397,7 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         aval_col: str,
         cutoff: float,
         by: list[str],
+        inclusive: bool = True,
         severity_col: str | None = "AVALC",
         severity_values: list[str] | None = None,
         flag_value: str = "Y",
@@ -404,11 +406,14 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         """
         Flag whether a reactogenicity event occurred at least once per *by* group.
 
-        A record has an event if *aval_col* > *cutoff*, or *severity_col* is
+        A record has an event if *aval_col* >= *cutoff*, or *severity_col* is
         in *severity_values* (default ``["Y", "MILD", "MODERATE", "SEVERE"]``;
-        ``[]`` means no value counts).  Every record of a group with an event
-        gets *flag_value*.  In a group with no event, a record gets
-        *no_event_value* when it shows no event (*aval_col* <= *cutoff*, or
+        ``[]`` means no value counts).  The limit itself is an event: a
+        redness of 2.5 cm is grade 1 on the FDA scale.  ``inclusive=False``
+        counts strictly above *cutoff*, as admiralvaccine.  Every record of a
+        group with an event gets *flag_value*.  In a group with no event, a
+        record gets
+        *no_event_value* when it shows no event (*aval_col* < *cutoff*, or
         *severity_col* is ``"N"``), and null when it has no assessable data
         (both missing).  So a diary with only missing records gets null, not
         *no_event_value*.
@@ -423,8 +428,10 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         Args:
             target: Name of the output flag column.
             aval_col: Numeric result column.
-            cutoff: A value above *cutoff* is an event.
+            cutoff: A value at or above *cutoff* is an event.
             by: Group columns, for example ``["USUBJID", "FAOBJ", "ATPTREF"]``.
+            inclusive: ``True`` counts a value of *cutoff* as an event,
+                ``False`` only a value above it.
             severity_col: Severity column, or ``None`` to read *aval_col* only.
             severity_values: Severity values that count as an event.
             flag_value: Value for a group with an event (default ``"Y"``).
@@ -432,6 +439,10 @@ class VaccineNamespace(SharedADaMVerbsMixin):
 
         Returns:
             Self: The namespace with *target* appended.
+
+        Raises:
+            DerivationError: When *cutoff* is 0 or below with
+                ``inclusive=True``: a measurement of 0 would be an event.
 
         Examples:
             Flag any event per subject, object and time point::
@@ -446,15 +457,21 @@ class VaccineNamespace(SharedADaMVerbsMixin):
         References:
             admiralvaccine ``derive_vars_event_flag`` (pharmaverse), ``new_var1``:
             AVALC in Y, MILD, MODERATE, SEVERE; no default ``by_vars``; a record
-            with missing AVAL and AVALC gets NA. FDA toxicity grading scale (2007)
-            for the severity grades. ADR-0027.
+            with missing AVAL and AVALC gets NA. FDA toxicity grading scale (2007),
+            local reactions: grade 1 erythema and swelling start at 2.5 cm, so the
+            limit counts; admiralvaccine has AVAL > cutoff. ADR-0027, ADR-0082.
         """
         sev_vals = (
             ["Y", "MILD", "MODERATE", "SEVERE"] if severity_values is None else severity_values
         )
-        aval = pl.col(aval_col)
-        row_event = aval > cutoff
-        row_no_event = aval <= cutoff
+        if inclusive and cutoff <= 0:
+            raise DerivationError(
+                f"event_flag('{target}'): with cutoff={cutoff} and inclusive=True, a measurement "
+                "of 0 is an event. Pass inclusive=False for any value above the cutoff."
+            )
+        aval = read_number(aval_col, self._lazy.collect_schema().get(aval_col))
+        row_event = aval >= cutoff if inclusive else aval > cutoff
+        row_no_event = aval < cutoff if inclusive else aval <= cutoff
         if severity_col is not None:
             sev = pl.col(severity_col)
             row_event = row_event | sev.is_in(sev_vals).fill_null(False)

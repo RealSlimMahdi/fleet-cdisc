@@ -1188,14 +1188,14 @@ _SUB_FRAMES: dict[str, str] = {
 └──────┴──────┴──────┴─────┴─────┴─────┴─────┴─────┴──────┘
 """,
     "occds": """
-┌────────────┬────────────┬────────────┐
-│ ASTDT      ┆ AENDT      ┆ TRTSDT     │
-│ ---        ┆ ---        ┆ ---        │
-│ date       ┆ date       ┆ date       │
-╞════════════╪════════════╪════════════╡
-│ 2024-01-05 ┆ 2024-01-06 ┆ 2024-01-01 │
-│ 2024-01-05 ┆ null       ┆ 2024-01-01 │
-└────────────┴────────────┴────────────┘
+┌────────────┬────────────┬────────────┬──────────────────────────────────┐
+│ ASTDT      ┆ AENDT      ┆ TRTSDT     ┆ AEOUT                            │
+│ ---        ┆ ---        ┆ ---        ┆ ---                              │
+│ date       ┆ date       ┆ date       ┆ str                              │
+╞════════════╪════════════╪════════════╪══════════════════════════════════╡
+│ 2024-01-05 ┆ 2024-01-06 ┆ 2024-01-01 ┆ RECOVERED/RESOLVED WITH SEQUELAE │
+│ 2024-01-05 ┆ null       ┆ 2024-01-01 ┆ FATAL                            │
+└────────────┴────────────┴────────────┴──────────────────────────────────┘
 """,
     "onco": """
 ┌─────────┬───────┬────────────┬────────────┐
@@ -1300,8 +1300,13 @@ _SUB_BLOCKS: list[tuple[str, dict, list]] = [
     ),
     (
         "occds.onset_recovery",
-        {"start_date": "ASTDT", "end_date": "AENDT", "ref_date": "TRTSDT"},
-        ["Y", None],
+        {
+            "start_date": "ASTDT",
+            "ref_date": "TRTSDT",
+            "outcome_col": "AEOUT",
+            "sequelae_recovered": True,
+        },
+        ["Y", "N"],
     ),
     ("onco.aval_resp", {"source": "AVALC"}, [2.0, 2.0, 5.0, 3.0]),
     (
@@ -1462,7 +1467,7 @@ def test_tte_aval_writes_aval_and_lists_avalu(tmp_path) -> None:
     [
         ("vaccine.fever_flag", {"temp_col": "TEMP"}, "TEMP is at or above 38 °C"),
         ("vaccine.fever_flag", {"temp_col": "TEMP", "inclusive": False}, "TEMP is above 38 °C"),
-        ("pk.blq_flag", {**_BLQ, "text_col": None}, "when PCSTRESN is below PCLLOQ; null"),
+        ("pk.blq_flag", {**_BLQ, "text_col": None}, "when PCSTRESN is below PCLLOQ; missing"),
         (
             "vaccine.seroconversion_flag",
             {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": None},
@@ -1499,10 +1504,11 @@ def test_no_blq_rule_is_stated_as_no_blq_record() -> None:
     }
     note = " No record is treated as below the limit of quantification."
     assert texts == {
-        "blq_flag": "Null for all records." + note,
+        "blq_flag": "Missing for all records." + note,
         "blqfn": "0 for all records." + note,
         "blq_impute": "Value of PCSTRESN." + note,
-        "avalcat": "PCSTRESN as text." + note,
+        "avalcat": "PCSTRESN as text with no zeros at the end of the decimals. Missing when "
+        "PCSTRESN is not a number." + note,
     }
 
 
