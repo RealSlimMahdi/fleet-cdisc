@@ -40,7 +40,10 @@ from typing import Any
 
 import yaml
 
+import fleet
+
 ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = Path(fleet.__file__).parent
 LOCK = ROOT / "tests" / "fixtures" / "goldens" / "method_text.yaml"
 HEADER = (
     "# The method text of each algorithm, and a fingerprint of the code it describes.\n"
@@ -94,14 +97,17 @@ def _code_tokens(source: str, tree: ast.Module) -> list[str]:
 
 
 def _constant(value: Any) -> str:
-    """A text of *value* that is the same in each run (a set has no order)."""
+    """A text of *value* that is the same in each run and on each computer.
+
+    A set has no order, and a path constant holds the folder of the install.
+    """
     if isinstance(value, set | frozenset):
         return f"set({', '.join(sorted(map(_constant, value)))})"
     if isinstance(value, dict):
         return f"dict({', '.join(f'{_constant(k)}: {_constant(v)}' for k, v in value.items())})"
     if isinstance(value, list | tuple):
         return f"list({', '.join(map(_constant, value))})"
-    return repr(value)
+    return repr(value).replace(str(PACKAGE), "<fleet>")
 
 
 def _parts(fn: Any, owner: type, seen: dict[str, str]) -> None:

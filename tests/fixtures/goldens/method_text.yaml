@@ -13,7 +13,7 @@ adam/adsl.age_years:
     '{round_digits: 1}': AGE converted to years with the unit in AGEU (1 year = 12 months, 365.25/7 weeks, 365.25 days or 8766 hours), rounded to 1 decimal place, half away from zero; null when the unit is missing or is not one of these.
     '{round_digits: 2}': AGE converted to years with the unit in AGEU (1 year = 12 months, 365.25/7 weeks, 365.25 days or 8766 hours), rounded to 2 decimal places, half away from zero; null when the unit is missing or is not one of these.
 adam/assign:
-  code: 1aa98ac3789c4deb
+  code: 9ee197ea47491d7d
   text:
     '{source: subject_id}': Direct copy of subject_id.
     '{source: vsdtc}': Direct copy of vsdtc.
@@ -425,7 +425,7 @@ sdtm/ae_aerel:
   text:
     '{aerel_map: {related: RELATED}}': 'Map raw relationship values onto AEREL controlled terms (aerel map: related → RELATED).'
 sdtm/assign:
-  code: 1aa98ac3789c4deb
+  code: 9ee197ea47491d7d
   text:
     '{source: sex_raw, ct: C66731, ct_map: {male: M, female: F}}': Value of sex_raw mapped to controlled terminology.
     '{source: subject_id}': Direct copy of subject_id.
