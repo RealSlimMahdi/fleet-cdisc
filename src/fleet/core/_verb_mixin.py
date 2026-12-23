@@ -3430,14 +3430,13 @@ class SharedVerbsMixin:
                         f" '{alg}' is the pre-ADR-0008 spelling of '{ALGORITHM_RENAMES[str(alg)]}';"
                         " rewrite the file with `fleet migrate --spec <define.yaml> --write`."
                     )
+                elif entry := spec_registry.inline_only(standard, str(alg)):
+                    suffix = f" The verb '{alg}' has no spec form of its own. {entry.reason}"
+                    if entry.alternative:
+                        suffix += f" Use algorithm: {entry.alternative}."
                 else:
                     hint = spec_registry.suggest_algorithm(standard, str(alg))
                     suffix = f" Did you mean '{hint}'?" if hint else ""
-                    if spec_registry.is_sub_namespace_verb(standard, str(alg)):
-                        suffix += (
-                            " Sub-namespace verbs are inline only in this release; use "
-                            "algorithm: derivation with callable:."
-                        )
                 if strict:
                     raise SpecError(
                         f"{context}: unknown algorithm '{alg}' for the {standard} "
@@ -3450,7 +3449,7 @@ class SharedVerbsMixin:
                 )
                 continue
 
-            if not algo.takes_target and algo.name != "merge":
+            if not (algo.takes_target or algo.fixed_target or algo.name == "merge"):
                 warnings.warn(
                     f"{context}: algorithm '{algo.name}' is a record step, not a variable "
                     "derivation. Use row_steps: for a record filter (ADR-0034).",
@@ -3473,7 +3472,7 @@ class SharedVerbsMixin:
             columns = ns._lazy.collect_schema().names()
 
             if (
-                algo.takes_target
+                (algo.takes_target or algo.fixed_target)
                 and algo.overwrite_guard
                 and not overwrite
                 and var.target in columns

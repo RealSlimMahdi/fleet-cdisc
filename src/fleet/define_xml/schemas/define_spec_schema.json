@@ -909,6 +909,8 @@
         {
           "discriminator": {
             "mapping": {
+              "adsl.age_from_dates": "#/$defs/ADAMAdslAgeFromDatesSpec",
+              "adsl.age_years": "#/$defs/ADAMAdslAgeYearsSpec",
               "assign": "#/$defs/ADAMAssignSpec",
               "atoxgr": "#/$defs/ADAMAtoxgrSpec",
               "baseline": "#/$defs/ADAMBaselineSpec",
@@ -926,15 +928,61 @@
               "last_date": "#/$defs/ADAMLastDateSpec",
               "map": "#/$defs/ADAMMapSpec",
               "merge": "#/$defs/ADAMMergeSpec",
+              "metabolic.bmi_category_adult": "#/$defs/ADAMMetabolicBmiCategoryAdultSpec",
+              "metabolic.body_fat_pct": "#/$defs/ADAMMetabolicBodyFatPctSpec",
+              "metabolic.visceral_fat_flag": "#/$defs/ADAMMetabolicVisceralFatFlagSpec",
+              "metabolic.waist_height_ratio": "#/$defs/ADAMMetabolicWaistHeightRatioSpec",
+              "metabolic.waist_hip_ratio": "#/$defs/ADAMMetabolicWaistHipRatioSpec",
+              "neuro.cdrsob_total": "#/$defs/ADAMNeuroCdrsobTotalSpec",
+              "neuro.centiloid": "#/$defs/ADAMNeuroCentiloidSpec",
+              "neuro.mmse_category": "#/$defs/ADAMNeuroMmseCategorySpec",
+              "neuro.moca_category": "#/$defs/ADAMNeuroMocaCategorySpec",
+              "neuro.panss_total": "#/$defs/ADAMNeuroPanssTotalSpec",
               "nrind": "#/$defs/ADAMNrindSpec",
+              "occds.onset_recovery": "#/$defs/ADAMOccdsOnsetRecoverySpec",
               "occds.treatment_emergent": "#/$defs/ADAMOccdsTreatmentEmergentSpec",
               "on_treatment": "#/$defs/ADAMOnTreatmentSpec",
+              "onco.aval_resp": "#/$defs/ADAMOncoAvalRespSpec",
+              "onco.best_overall_response": "#/$defs/ADAMOncoBestOverallResponseSpec",
+              "onco.confirmed_response_flag": "#/$defs/ADAMOncoConfirmedResponseFlagSpec",
+              "onco.tumor_response_flag": "#/$defs/ADAMOncoTumorResponseFlagSpec",
+              "ophtha.affected_eye": "#/$defs/ADAMOphthaAffectedEyeSpec",
+              "ophtha.bcva_criterion": "#/$defs/ADAMOphthaBcvaCriterionSpec",
+              "ophtha.etdrs_to_logmar": "#/$defs/ADAMOphthaEtdrsToLogmarSpec",
+              "ophtha.logmar_to_etdrs": "#/$defs/ADAMOphthaLogmarToEtdrsSpec",
+              "ophtha.study_eye": "#/$defs/ADAMOphthaStudyEyeSpec",
               "pchg": "#/$defs/ADAMPchgSpec",
+              "peds.age_days": "#/$defs/ADAMPedsAgeDaysSpec",
+              "peds.age_months": "#/$defs/ADAMPedsAgeMonthsSpec",
+              "peds.age_years": "#/$defs/ADAMPedsAgeYearsSpec",
+              "peds.bmi_percentile_category": "#/$defs/ADAMPedsBmiPercentileCategorySpec",
+              "peds.corrected_age": "#/$defs/ADAMPedsCorrectedAgeSpec",
+              "peds.prematurity_flag": "#/$defs/ADAMPedsPrematurityFlagSpec",
               "pick": "#/$defs/ADAMPickSpec",
+              "pk.amt": "#/$defs/ADAMPkAmtSpec",
+              "pk.anl_flag": "#/$defs/ADAMPkAnlFlagSpec",
+              "pk.avalcat": "#/$defs/ADAMPkAvalcatSpec",
+              "pk.blq_flag": "#/$defs/ADAMPkBlqFlagSpec",
+              "pk.blq_impute": "#/$defs/ADAMPkBlqImputeSpec",
+              "pk.blqfn": "#/$defs/ADAMPkBlqfnSpec",
+              "pk.cmt": "#/$defs/ADAMPkCmtSpec",
+              "pk.dose_normalized": "#/$defs/ADAMPkDoseNormalizedSpec",
+              "pk.evid": "#/$defs/ADAMPkEvidSpec",
+              "pk.log_conc": "#/$defs/ADAMPkLogConcSpec",
+              "pk.mdv": "#/$defs/ADAMPkMdvSpec",
+              "pk.mrrlt": "#/$defs/ADAMPkMrrltSpec",
+              "pk.nominal_time": "#/$defs/ADAMPkNominalTimeSpec",
+              "pk.predose_flag": "#/$defs/ADAMPkPredoseFlagSpec",
               "qtc": "#/$defs/ADAMQtcSpec",
               "recode": "#/$defs/ADAMRecodeSpec",
               "seq": "#/$defs/ADAMSeqSpec",
               "shift": "#/$defs/ADAMShiftSpec",
+              "tte.aval": "#/$defs/ADAMTteAvalSpec",
+              "vaccine.aval_adis": "#/$defs/ADAMVaccineAvalAdisSpec",
+              "vaccine.event_flag": "#/$defs/ADAMVaccineEventFlagSpec",
+              "vaccine.fever_flag": "#/$defs/ADAMVaccineFeverFlagSpec",
+              "vaccine.seroconversion_flag": "#/$defs/ADAMVaccineSeroconversionFlagSpec",
+              "vaccine.seroresponse_flag": "#/$defs/ADAMVaccineSeroresponseFlagSpec",
               "whereclauses": "#/$defs/ADAMWhereclausesSpec"
             },
             "propertyName": "algorithm"
@@ -1020,6 +1068,150 @@
             },
             {
               "$ref": "#/$defs/ADAMOccdsTreatmentEmergentSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMAdslAgeFromDatesSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMAdslAgeYearsSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMMetabolicBmiCategoryAdultSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMMetabolicBodyFatPctSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMMetabolicVisceralFatFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMMetabolicWaistHeightRatioSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMMetabolicWaistHipRatioSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMNeuroCdrsobTotalSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMNeuroCentiloidSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMNeuroMmseCategorySpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMNeuroMocaCategorySpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMNeuroPanssTotalSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOccdsOnsetRecoverySpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOncoAvalRespSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOncoBestOverallResponseSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOncoConfirmedResponseFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOncoTumorResponseFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOphthaAffectedEyeSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOphthaBcvaCriterionSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOphthaEtdrsToLogmarSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOphthaLogmarToEtdrsSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMOphthaStudyEyeSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsAgeDaysSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsAgeMonthsSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsAgeYearsSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsBmiPercentileCategorySpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsCorrectedAgeSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPedsPrematurityFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkAmtSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkAnlFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkAvalcatSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkBlqFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkBlqImputeSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkBlqfnSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkCmtSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkDoseNormalizedSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkEvidSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkLogConcSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkMdvSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkMrrltSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkNominalTimeSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMPkPredoseFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMVaccineAvalAdisSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMVaccineEventFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMVaccineFeverFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMVaccineSeroconversionFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMVaccineSeroresponseFlagSpec"
+            },
+            {
+              "$ref": "#/$defs/ADAMTteAvalSpec"
             }
           ]
         },
@@ -1037,6 +1229,98 @@
           "additionalProperties": false
         }
       ]
+    },
+    "ADAMAdslAgeFromDatesSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "adsl.age_from_dates",
+          "description": "Age from a birth date and a reference date.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "birth_date": {
+          "default": "BRTHDT",
+          "description": "Date-of-birth column (``pl.Date``).",
+          "title": "Birth Date",
+          "type": "string"
+        },
+        "reference_date": {
+          "default": "TRTSDT",
+          "description": "Reference date column (``pl.Date``).",
+          "title": "Reference Date",
+          "type": "string"
+        },
+        "unit": {
+          "default": "years",
+          "description": "``\"years\"`` (default) or ``\"decimal\"``.",
+          "enum": [
+            "years",
+            "decimal"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places for ``unit=\"decimal\"``, rounded as SAS ``ROUND``.",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMAdslAgeFromDatesSpec",
+      "type": "object"
+    },
+    "ADAMAdslAgeYearsSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "adsl.age_years",
+          "description": "Age in years from an age and its unit (AGE, AGEU).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "age_col": {
+          "default": "AGE",
+          "description": "Source age column.",
+          "title": "Age Col",
+          "type": "string"
+        },
+        "age_unit_col": {
+          "default": "AGEU",
+          "description": "Column containing the age unit string.",
+          "title": "Age Unit Col",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places, rounded as SAS ``ROUND`` (half away from zero).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMAdslAgeYearsSpec",
+      "type": "object"
     },
     "ADAMAssignSpec": {
       "additionalProperties": false,
@@ -2195,6 +2479,482 @@
       "title": "ADAMMergeSpec",
       "type": "object"
     },
+    "ADAMMetabolicBmiCategoryAdultSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "metabolic.bmi_category_adult",
+          "description": "WHO adult BMI class.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "bmi_col": {
+          "description": "Column containing the BMI value.",
+          "title": "Bmi Col",
+          "type": "string"
+        },
+        "labels": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional ``{\"label\": upper_bound}`` dict, in increasing order, to override the default classes.",
+          "title": "Labels"
+        }
+      },
+      "required": [
+        "algorithm",
+        "bmi_col"
+      ],
+      "title": "ADAMMetabolicBmiCategoryAdultSpec",
+      "type": "object"
+    },
+    "ADAMMetabolicBodyFatPctSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "metabolic.body_fat_pct",
+          "description": "Body fat percentage by the Deurenberg equation.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "bmi_col": {
+          "description": "Column containing BMI.",
+          "title": "Bmi Col",
+          "type": "string"
+        },
+        "age_col": {
+          "description": "Column containing age in completed years.",
+          "title": "Age Col",
+          "type": "string"
+        },
+        "sex_col": {
+          "description": "Column containing sex code.",
+          "title": "Sex Col",
+          "type": "string"
+        },
+        "sex_male_value": {
+          "default": "M",
+          "description": "Value indicating male (default ``\"M\"``).",
+          "title": "Sex Male Value",
+          "type": "string"
+        },
+        "sex_female_value": {
+          "default": "F",
+          "description": "Value indicating female (default ``\"F\"``).",
+          "title": "Sex Female Value",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "bmi_col",
+        "age_col",
+        "sex_col"
+      ],
+      "title": "ADAMMetabolicBodyFatPctSpec",
+      "type": "object"
+    },
+    "ADAMMetabolicVisceralFatFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "metabolic.visceral_fat_flag",
+          "description": "Abdominal obesity flag from waist circumference and sex.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "waist_col": {
+          "description": "Column containing waist circumference in cm.",
+          "title": "Waist Col",
+          "type": "string"
+        },
+        "sex_col": {
+          "description": "Column containing sex code.",
+          "title": "Sex Col",
+          "type": "string"
+        },
+        "sex_male_value": {
+          "default": "M",
+          "description": "Value indicating male (default ``\"M\"``).",
+          "title": "Sex Male Value",
+          "type": "string"
+        },
+        "sex_female_value": {
+          "default": "F",
+          "description": "Value indicating female (default ``\"F\"``).",
+          "title": "Sex Female Value",
+          "type": "string"
+        },
+        "male_threshold": {
+          "default": 102.0,
+          "description": "Threshold for males (default ``102.0``).",
+          "title": "Male Threshold",
+          "type": "number"
+        },
+        "female_threshold": {
+          "default": 88.0,
+          "description": "Threshold for females (default ``88.0``).",
+          "title": "Female Threshold",
+          "type": "number"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "waist_col",
+        "sex_col"
+      ],
+      "title": "ADAMMetabolicVisceralFatFlagSpec",
+      "type": "object"
+    },
+    "ADAMMetabolicWaistHeightRatioSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "metabolic.waist_height_ratio",
+          "description": "Waist-to-height ratio.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "waist_col": {
+          "description": "Column containing waist circumference.",
+          "title": "Waist Col",
+          "type": "string"
+        },
+        "height_col": {
+          "description": "Column containing height.",
+          "title": "Height Col",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "waist_col",
+        "height_col"
+      ],
+      "title": "ADAMMetabolicWaistHeightRatioSpec",
+      "type": "object"
+    },
+    "ADAMMetabolicWaistHipRatioSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "metabolic.waist_hip_ratio",
+          "description": "Waist-to-hip ratio.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "waist_col": {
+          "description": "Column containing waist circumference.",
+          "title": "Waist Col",
+          "type": "string"
+        },
+        "hip_col": {
+          "description": "Column containing hip circumference.",
+          "title": "Hip Col",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "waist_col",
+        "hip_col"
+      ],
+      "title": "ADAMMetabolicWaistHipRatioSpec",
+      "type": "object"
+    },
+    "ADAMNeuroCdrsobTotalSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "neuro.cdrsob_total",
+          "description": "CDR Sum of Boxes from the 6 box scores.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "domain_cols": {
+          "description": "The 6 CDR box score columns.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Domain Cols",
+          "type": "array"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "description": "Decimal places to round to (default ``1``), half away from zero (SAS ``ROUND``, ADR-0025).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "domain_cols"
+      ],
+      "title": "ADAMNeuroCdrsobTotalSpec",
+      "type": "object"
+    },
+    "ADAMNeuroCentiloidSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "neuro.centiloid",
+          "description": "Amyloid PET SUVR on the Centiloid scale.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "suvr_col": {
+          "description": "Column containing the SUVR value.",
+          "title": "Suvr Col",
+          "type": "string"
+        },
+        "slope": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Calibration slope (provide with *intercept*).",
+          "title": "Slope"
+        },
+        "intercept": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Calibration intercept.",
+          "title": "Intercept"
+        },
+        "tracer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tracer name for built-in lookup.",
+          "title": "Tracer"
+        },
+        "pipeline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pipeline name for built-in lookup.",
+          "title": "Pipeline"
+        },
+        "ref_region": {
+          "default": "Whole Cerebellum",
+          "description": "Reference region (default ``\"Whole Cerebellum\"``).",
+          "title": "Ref Region",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "suvr_col"
+      ],
+      "title": "ADAMNeuroCentiloidSpec",
+      "type": "object"
+    },
+    "ADAMNeuroMmseCategorySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "neuro.mmse_category",
+          "description": "MMSE severity category.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "score_col": {
+          "description": "Column containing the MMSE total score.",
+          "title": "Score Col",
+          "type": "string"
+        },
+        "normal_threshold": {
+          "default": 24,
+          "description": "Lower bound for Normal (default ``24``).",
+          "title": "Normal Threshold",
+          "type": "integer"
+        },
+        "mild_threshold": {
+          "default": 19,
+          "description": "Lower bound for Mild (default ``19``).",
+          "title": "Mild Threshold",
+          "type": "integer"
+        },
+        "moderate_threshold": {
+          "default": 10,
+          "description": "Lower bound for Moderate (default ``10``).",
+          "title": "Moderate Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "algorithm",
+        "score_col"
+      ],
+      "title": "ADAMNeuroMmseCategorySpec",
+      "type": "object"
+    },
+    "ADAMNeuroMocaCategorySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "neuro.moca_category",
+          "description": "MoCA category (Normal, MCI, Impaired).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "score_col": {
+          "description": "Column containing the MoCA total score.",
+          "title": "Score Col",
+          "type": "string"
+        },
+        "normal_threshold": {
+          "default": 26,
+          "description": "Lower bound for Normal (default ``26``).",
+          "title": "Normal Threshold",
+          "type": "integer"
+        },
+        "mci_threshold": {
+          "default": 18,
+          "description": "Lower bound for MCI (default ``18``).",
+          "title": "Mci Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "algorithm",
+        "score_col"
+      ],
+      "title": "ADAMNeuroMocaCategorySpec",
+      "type": "object"
+    },
+    "ADAMNeuroPanssTotalSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "neuro.panss_total",
+          "description": "PANSS total from the three subscales.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "positive_col": {
+          "description": "Column containing the positive subscale total.",
+          "title": "Positive Col",
+          "type": "string"
+        },
+        "negative_col": {
+          "description": "Column containing the negative subscale total.",
+          "title": "Negative Col",
+          "type": "string"
+        },
+        "general_col": {
+          "description": "Column containing the general subscale total.",
+          "title": "General Col",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "positive_col",
+        "negative_col",
+        "general_col"
+      ],
+      "title": "ADAMNeuroPanssTotalSpec",
+      "type": "object"
+    },
     "ADAMNrindSpec": {
       "additionalProperties": false,
       "properties": {
@@ -2233,6 +2993,40 @@
         "high"
       ],
       "title": "ADAMNrindSpec",
+      "type": "object"
+    },
+    "ADAMOccdsOnsetRecoverySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "occds.onset_recovery",
+          "description": "Flag for an event that started on or after a date and has ended.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "start_date": {
+          "description": "Event start date column.",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "end_date": {
+          "description": "Event end date column.",
+          "title": "End Date",
+          "type": "string"
+        },
+        "ref_date": {
+          "description": "Reference date column (e.g. ``\"TRTSDT\"``).",
+          "title": "Ref Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "start_date",
+        "end_date",
+        "ref_date"
+      ],
+      "title": "ADAMOccdsOnsetRecoverySpec",
       "type": "object"
     },
     "ADAMOccdsTreatmentEmergentSpec": {
@@ -2358,6 +3152,414 @@
       "title": "ADAMOnTreatmentSpec",
       "type": "object"
     },
+    "ADAMOncoAvalRespSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "onco.aval_resp",
+          "description": "Numeric code of a RECIST response.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing RECIST response text.",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source"
+      ],
+      "title": "ADAMOncoAvalRespSpec",
+      "type": "object"
+    },
+    "ADAMOncoBestOverallResponseSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "onco.best_overall_response",
+          "description": "Best overall response per group (RECIST 1.1).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing RECIST response text.",
+          "title": "Source",
+          "type": "string"
+        },
+        "date_col": {
+          "description": "Assessment date column (Date or ISO text).",
+          "title": "Date Col",
+          "type": "string"
+        },
+        "reference_date": {
+          "description": "Start of the SD minimum, for example RANDDT or TRTSDT.",
+          "title": "Reference Date",
+          "type": "string"
+        },
+        "min_sd_days": {
+          "description": "Protocol minimum duration of SD, in days.",
+          "title": "Min Sd Days",
+          "type": "integer"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partition columns (default ``[\"USUBJID\"]``).",
+          "title": "By"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source",
+        "date_col",
+        "reference_date",
+        "min_sd_days"
+      ],
+      "title": "ADAMOncoBestOverallResponseSpec",
+      "type": "object"
+    },
+    "ADAMOncoConfirmedResponseFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "onco.confirmed_response_flag",
+          "description": "Flag for a CR or PR that a later assessment confirms.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing response text.",
+          "title": "Source",
+          "type": "string"
+        },
+        "date_col": {
+          "description": "Assessment date column (Date or ISO text).",
+          "title": "Date Col",
+          "type": "string"
+        },
+        "confirmation_days": {
+          "default": 28,
+          "description": "Minimum gap in days (default ``28``).",
+          "title": "Confirmation Days",
+          "type": "integer"
+        },
+        "responses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Responses to confirm: ``[\"CR\", \"PR\"]`` (default) or a subset of it.",
+          "title": "Responses"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partition columns (default ``[\"USUBJID\"]``).",
+          "title": "By"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        },
+        "max_nr_ne": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "description": "Maximum number of NE assessments in the window (default ``1``).",
+          "title": "Max Nr Ne"
+        },
+        "max_nr_sd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0,
+          "description": "Maximum number of SD assessments in the window of a PR (default ``0``).",
+          "title": "Max Nr Sd"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source",
+        "date_col"
+      ],
+      "title": "ADAMOncoConfirmedResponseFlagSpec",
+      "type": "object"
+    },
+    "ADAMOncoTumorResponseFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "onco.tumor_response_flag",
+          "description": "Flag for a tumor response in a list (CR or PR).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing response text, or the numeric code.",
+          "title": "Source",
+          "type": "string"
+        },
+        "responses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Values to flag (default ``[\"CR\", \"PR\"]``).",
+          "title": "Responses"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign for matching records (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source"
+      ],
+      "title": "ADAMOncoTumorResponseFlagSpec",
+      "type": "object"
+    },
+    "ADAMOphthaAffectedEyeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ophtha.affected_eye",
+          "description": "Study eye, fellow eye or both eyes (AFEYE).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "loc_col": {
+          "description": "Column containing the anatomical location.",
+          "title": "Loc Col",
+          "type": "string"
+        },
+        "lat_col": {
+          "description": "Column containing the laterality.",
+          "title": "Lat Col",
+          "type": "string"
+        },
+        "study_eye_col": {
+          "default": "STUDYEYE",
+          "description": "Study eye column (default ``\"STUDYEYE\"``).",
+          "title": "Study Eye Col",
+          "type": "string"
+        },
+        "loc_values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Valid location values (default ``[\"EYE\"]``).",
+          "title": "Loc Values"
+        }
+      },
+      "required": [
+        "algorithm",
+        "loc_col",
+        "lat_col"
+      ],
+      "title": "ADAMOphthaAffectedEyeSpec",
+      "type": "object"
+    },
+    "ADAMOphthaBcvaCriterionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ophtha.bcva_criterion",
+          "description": "Flag for a BCVA score that meets a threshold.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "value_col": {
+          "description": "Column containing the BCVA score.",
+          "title": "Value Col",
+          "type": "string"
+        },
+        "threshold": {
+          "description": "Numeric threshold value.",
+          "title": "Threshold",
+          "type": "number"
+        },
+        "direction": {
+          "default": "ge",
+          "description": "Comparison \u2014 ``\"ge\"`` (\u2265), ``\"gt\"`` (>), ``\"le\"`` (\u2264), ``\"lt\"`` (<).",
+          "title": "Direction",
+          "type": "string"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "value_col",
+        "threshold"
+      ],
+      "title": "ADAMOphthaBcvaCriterionSpec",
+      "type": "object"
+    },
+    "ADAMOphthaEtdrsToLogmarSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ophtha.etdrs_to_logmar",
+          "description": "ETDRS letter score converted to logMAR.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing the ETDRS letter score.",
+          "title": "Source",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source"
+      ],
+      "title": "ADAMOphthaEtdrsToLogmarSpec",
+      "type": "object"
+    },
+    "ADAMOphthaLogmarToEtdrsSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ophtha.logmar_to_etdrs",
+          "description": "logMAR value converted to an ETDRS letter score.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing the LogMAR value.",
+          "title": "Source",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places to round to, half away from zero (SAS ``ROUND``).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source"
+      ],
+      "title": "ADAMOphthaLogmarToEtdrsSpec",
+      "type": "object"
+    },
+    "ADAMOphthaStudyEyeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ophtha.study_eye",
+          "description": "Study eye from the FOCID code (OS, OD, OU).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "source": {
+          "description": "Column containing the FOCID code.",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "source"
+      ],
+      "title": "ADAMOphthaStudyEyeSpec",
+      "type": "object"
+    },
     "ADAMPchgSpec": {
       "additionalProperties": false,
       "properties": {
@@ -2397,6 +3599,263 @@
         "algorithm"
       ],
       "title": "ADAMPchgSpec",
+      "type": "object"
+    },
+    "ADAMPedsAgeDaysSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.age_days",
+          "description": "Age in days.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "birth_date": {
+          "description": "Column containing the date of birth.",
+          "title": "Birth Date",
+          "type": "string"
+        },
+        "analysis_date": {
+          "description": "Column containing the reference date.",
+          "title": "Analysis Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "birth_date",
+        "analysis_date"
+      ],
+      "title": "ADAMPedsAgeDaysSpec",
+      "type": "object"
+    },
+    "ADAMPedsAgeMonthsSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.age_months",
+          "description": "Age in completed calendar months.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "birth_date": {
+          "description": "Column containing the date of birth.",
+          "title": "Birth Date",
+          "type": "string"
+        },
+        "analysis_date": {
+          "description": "Column containing the reference date.",
+          "title": "Analysis Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "birth_date",
+        "analysis_date"
+      ],
+      "title": "ADAMPedsAgeMonthsSpec",
+      "type": "object"
+    },
+    "ADAMPedsAgeYearsSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.age_years",
+          "description": "Age in completed or decimal years.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "birth_date": {
+          "description": "Column containing the date of birth.",
+          "title": "Birth Date",
+          "type": "string"
+        },
+        "analysis_date": {
+          "description": "Column containing the reference date.",
+          "title": "Analysis Date",
+          "type": "string"
+        },
+        "unit": {
+          "default": "years",
+          "description": "``\"years\"`` (default) or ``\"decimal\"``.",
+          "enum": [
+            "years",
+            "decimal"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places for ``unit=\"decimal\"``, rounded as SAS ``ROUND``.",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "birth_date",
+        "analysis_date"
+      ],
+      "title": "ADAMPedsAgeYearsSpec",
+      "type": "object"
+    },
+    "ADAMPedsBmiPercentileCategorySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.bmi_percentile_category",
+          "description": "BMI-for-age class (CDC 2000 or WHO 2007).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "bmi_col": {
+          "description": "Column containing BMI in kg/m2.",
+          "title": "Bmi Col",
+          "type": "string"
+        },
+        "age_months_col": {
+          "description": "Column containing age in months at the measurement (whole or decimal months).",
+          "title": "Age Months Col",
+          "type": "string"
+        },
+        "sex_col": {
+          "description": "Column containing the sex code.",
+          "title": "Sex Col",
+          "type": "string"
+        },
+        "reference": {
+          "description": "``\"CDC2000\"`` or ``\"WHO2007\"``.",
+          "enum": [
+            "CDC2000",
+            "WHO2007"
+          ],
+          "title": "Reference",
+          "type": "string"
+        },
+        "sex_male_value": {
+          "default": "M",
+          "description": "Value indicating male (default ``\"M\"``).",
+          "title": "Sex Male Value",
+          "type": "string"
+        },
+        "sex_female_value": {
+          "default": "F",
+          "description": "Value indicating female (default ``\"F\"``).",
+          "title": "Sex Female Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "bmi_col",
+        "age_months_col",
+        "sex_col",
+        "reference"
+      ],
+      "title": "ADAMPedsBmiPercentileCategorySpec",
+      "type": "object"
+    },
+    "ADAMPedsCorrectedAgeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.corrected_age",
+          "description": "Gestational-corrected age in years.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "age_days_col": {
+          "description": "Column containing age in days.",
+          "title": "Age Days Col",
+          "type": "string"
+        },
+        "gestational_weeks_col": {
+          "description": "Column containing gestational age in weeks.",
+          "title": "Gestational Weeks Col",
+          "type": "string"
+        },
+        "term_weeks": {
+          "default": 40,
+          "description": "Full-term threshold (default ``40``).",
+          "title": "Term Weeks",
+          "type": "integer"
+        },
+        "max_age_years": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 3,
+          "description": "Chronological age in years above which the age is not corrected (default ``3``).",
+          "title": "Max Age Years"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places, SAS ``ROUND`` (half away from zero).",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "age_days_col",
+        "gestational_weeks_col"
+      ],
+      "title": "ADAMPedsCorrectedAgeSpec",
+      "type": "object"
+    },
+    "ADAMPedsPrematurityFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "peds.prematurity_flag",
+          "description": "Flag for a birth before a gestational age in weeks.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "gestational_weeks_col": {
+          "description": "Column containing gestational age in weeks.",
+          "title": "Gestational Weeks Col",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 37,
+          "description": "Weeks below which prematurity is flagged (default ``37``).",
+          "title": "Threshold",
+          "type": "integer"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "gestational_weeks_col"
+      ],
+      "title": "ADAMPedsPrematurityFlagSpec",
       "type": "object"
     },
     "ADAMPickSpec": {
@@ -2482,6 +3941,563 @@
         "events"
       ],
       "title": "ADAMPickSpec",
+      "type": "object"
+    },
+    "ADAMPkAmtSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.amt",
+          "description": "NONMEM dose amount (AMT) on dose records.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "dose_col": {
+          "description": "Column containing the administered dose amount.",
+          "title": "Dose Col",
+          "type": "string"
+        },
+        "evid_col": {
+          "default": "EVID",
+          "description": "Column containing the Event ID (default ``\"EVID\"``).",
+          "title": "Evid Col",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "dose_col"
+      ],
+      "title": "ADAMPkAmtSpec",
+      "type": "object"
+    },
+    "ADAMPkAnlFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.anl_flag",
+          "description": "Analysis flag for all records, or for records with no DTYPE.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "exclude_dtype": {
+          "default": false,
+          "description": "When True, exclude DTYPE records.",
+          "title": "Exclude Dtype",
+          "type": "boolean"
+        },
+        "dtype_col": {
+          "default": "DTYPE",
+          "description": "Column to inspect (default ``\"DTYPE\"``).",
+          "title": "Dtype Col",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMPkAnlFlagSpec",
+      "type": "object"
+    },
+    "ADAMPkAvalcatSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.avalcat",
+          "description": "Concentration as text, with a label for BLQ records.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Concentration column (numeric, or text that holds numbers).",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional LLOQ column for the numeric BLQ check.",
+          "title": "Lloq Col"
+        },
+        "blq_label": {
+          "default": "BLQ",
+          "description": "Label for BLQ records (default ``\"BLQ\"``).",
+          "title": "Blq Label",
+          "type": "string"
+        },
+        "text_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "PCSTRESC",
+          "description": "Character result column; see :meth:`blq_flag`.",
+          "title": "Text Col"
+        },
+        "blq_text": {
+          "default": "(?i)^\\s*(<|(BLQ|BQL|BLOQ|LLOQ)\\s*$)",
+          "description": "BLQ texts; see :meth:`blq_flag`.",
+          "title": "Blq Text",
+          "type": "string"
+        },
+        "numeric_below_lloq": {
+          "default": true,
+          "description": "See :meth:`blq_flag`.",
+          "title": "Numeric Below Lloq",
+          "type": "boolean"
+        },
+        "digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Significant digits of the number text (default ``None``, no rounding).",
+          "title": "Digits"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col"
+      ],
+      "title": "ADAMPkAvalcatSpec",
+      "type": "object"
+    },
+    "ADAMPkBlqFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.blq_flag",
+          "description": "Flag for a concentration below the limit of quantification.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Numeric concentration column (``PCSTRESN``).",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "description": "Column containing the lower limit of quantification.",
+          "title": "Lloq Col",
+          "type": "string"
+        },
+        "text_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "PCSTRESC",
+          "description": "Character result column (default ``\"PCSTRESC\"``); ``None`` when the frame holds numeric results only.",
+          "title": "Text Col"
+        },
+        "blq_text": {
+          "default": "(?i)^\\s*(<|(BLQ|BQL|BLOQ|LLOQ)\\s*$)",
+          "description": "Regular expression of the BLQ texts.",
+          "title": "Blq Text",
+          "type": "string"
+        },
+        "numeric_below_lloq": {
+          "default": true,
+          "description": "Count a number below the LLOQ as BLQ (default ``True``, ADaM popPK 1.0 BLQFL).",
+          "title": "Numeric Below Lloq",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col",
+        "lloq_col"
+      ],
+      "title": "ADAMPkBlqFlagSpec",
+      "type": "object"
+    },
+    "ADAMPkBlqImputeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.blq_impute",
+          "description": "Concentration with the BLQ values replaced.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Numeric concentration column (``PCSTRESN``).",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "description": "Column containing the LLOQ.",
+          "title": "Lloq Col",
+          "type": "string"
+        },
+        "method": {
+          "default": "half_lloq",
+          "description": "One of ``\"half_lloq\"`` (default), ``\"zero\"``, ``\"lloq\"``, or ``\"missing\"``.",
+          "title": "Method",
+          "type": "string"
+        },
+        "text_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "PCSTRESC",
+          "description": "Character result column; see :meth:`blq_flag`.",
+          "title": "Text Col"
+        },
+        "blq_text": {
+          "default": "(?i)^\\s*(<|(BLQ|BQL|BLOQ|LLOQ)\\s*$)",
+          "description": "BLQ texts; see :meth:`blq_flag`.",
+          "title": "Blq Text",
+          "type": "string"
+        },
+        "numeric_below_lloq": {
+          "default": true,
+          "description": "See :meth:`blq_flag`.",
+          "title": "Numeric Below Lloq",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col",
+        "lloq_col"
+      ],
+      "title": "ADAMPkBlqImputeSpec",
+      "type": "object"
+    },
+    "ADAMPkBlqfnSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.blqfn",
+          "description": "Numeric BLQ flag (1 or 0).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Numeric concentration column (``PCSTRESN``).",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "description": "Column containing the LLOQ.",
+          "title": "Lloq Col",
+          "type": "string"
+        },
+        "text_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "PCSTRESC",
+          "description": "Character result column; see :meth:`blq_flag`.",
+          "title": "Text Col"
+        },
+        "blq_text": {
+          "default": "(?i)^\\s*(<|(BLQ|BQL|BLOQ|LLOQ)\\s*$)",
+          "description": "BLQ texts; see :meth:`blq_flag`.",
+          "title": "Blq Text",
+          "type": "string"
+        },
+        "numeric_below_lloq": {
+          "default": true,
+          "description": "See :meth:`blq_flag`.",
+          "title": "Numeric Below Lloq",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col",
+        "lloq_col"
+      ],
+      "title": "ADAMPkBlqfnSpec",
+      "type": "object"
+    },
+    "ADAMPkCmtSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.cmt",
+          "description": "NONMEM compartment number (CMT).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "evid_col": {
+          "default": "EVID",
+          "description": "Column containing the Event ID (default ``\"EVID\"``).",
+          "title": "Evid Col",
+          "type": "string"
+        },
+        "dose_cmt": {
+          "default": 1,
+          "description": "Compartment number for dosing records (default ``1``).",
+          "title": "Dose Cmt",
+          "type": "integer"
+        },
+        "conc_cmt": {
+          "default": 2,
+          "description": "Compartment number for concentration records (default ``2``).",
+          "title": "Conc Cmt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMPkCmtSpec",
+      "type": "object"
+    },
+    "ADAMPkDoseNormalizedSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.dose_normalized",
+          "description": "Concentration divided by dose.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Column containing the concentration.",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "dose_col": {
+          "description": "Column containing the administered dose.",
+          "title": "Dose Col",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col",
+        "dose_col"
+      ],
+      "title": "ADAMPkDoseNormalizedSpec",
+      "type": "object"
+    },
+    "ADAMPkEvidSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.evid",
+          "description": "NONMEM event identifier (EVID).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "from_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Existing integer column encoding EVID.",
+          "title": "From Col"
+        },
+        "conc_indicator": {
+          "default": 0,
+          "description": "Value for concentration records (default ``0``).",
+          "title": "Conc Indicator",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMPkEvidSpec",
+      "type": "object"
+    },
+    "ADAMPkLogConcSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.log_conc",
+          "description": "Logarithm of a concentration.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "description": "Column containing the numeric concentration.",
+          "title": "Conc Col",
+          "type": "string"
+        },
+        "base": {
+          "default": "e",
+          "description": "Logarithm base \u2014 ``\"e\"`` (default), ``\"2\"``, or ``\"10\"``.",
+          "title": "Base",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "conc_col"
+      ],
+      "title": "ADAMPkLogConcSpec",
+      "type": "object"
+    },
+    "ADAMPkMdvSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.mdv",
+          "description": "NONMEM missing dependent variable (MDV).",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "conc_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "DV",
+          "description": "Concentration column (default ``\"DV\"``; missing gives ``MDV = 1``).",
+          "title": "Conc Col"
+        },
+        "evid_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "EVID",
+          "description": "Event ID column (default ``\"EVID\"``; EVID other than 0 gives ``MDV = 1``).",
+          "title": "Evid Col"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMPkMdvSpec",
+      "type": "object"
+    },
+    "ADAMPkMrrltSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.mrrlt",
+          "description": "Modified relative time: a time before the dose is 0.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "arrlt_col": {
+          "description": "Column containing the actual relative time (ARRLT).",
+          "title": "Arrlt Col",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "arrlt_col"
+      ],
+      "title": "ADAMPkMrrltSpec",
+      "type": "object"
+    },
+    "ADAMPkNominalTimeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.nominal_time",
+          "description": "Nominal time, with a unit conversion.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "from_col": {
+          "description": "Source column of nominal time values (numeric).",
+          "title": "From Col",
+          "type": "string"
+        },
+        "input_unit": {
+          "default": "h",
+          "description": "Unit of *from_col* \u2014 ``\"s\"``, ``\"min\"``, ``\"h\"``, or ``\"d\"``.",
+          "title": "Input Unit",
+          "type": "string"
+        },
+        "output_unit": {
+          "default": "h",
+          "description": "Desired unit of *target* (same choices).",
+          "title": "Output Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "from_col"
+      ],
+      "title": "ADAMPkNominalTimeSpec",
+      "type": "object"
+    },
+    "ADAMPkPredoseFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "pk.predose_flag",
+          "description": "Flag for a sample in the window before the dose.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "time_col": {
+          "description": "Column containing elapsed time relative to dose.",
+          "title": "Time Col",
+          "type": "string"
+        },
+        "window_hrs": {
+          "default": 1.0,
+          "description": "Size of the pre-dose window (default ``1.0``).",
+          "title": "Window Hrs",
+          "type": "number"
+        },
+        "include_zero": {
+          "default": false,
+          "description": "Also flag time 0 (default ``False``, for an actual time column).",
+          "title": "Include Zero",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "algorithm",
+        "time_col"
+      ],
+      "title": "ADAMPkPredoseFlagSpec",
       "type": "object"
     },
     "ADAMQtcSpec": {
@@ -2683,6 +4699,341 @@
         "post_cat"
       ],
       "title": "ADAMShiftSpec",
+      "type": "object"
+    },
+    "ADAMTteAvalSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "tte.aval",
+          "description": "Time-to-event AVAL (and AVALU) from STARTDT and ADT.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "unit": {
+          "default": "days",
+          "description": "Output unit (default ``\"days\"``).",
+          "enum": [
+            "days",
+            "weeks",
+            "months",
+            "years"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "add_one": {
+          "default": true,
+          "description": "Include both endpoints (CDISC day convention).",
+          "title": "Add One",
+          "type": "boolean"
+        },
+        "avalu": {
+          "default": true,
+          "description": "Also stamp the ``AVALU`` unit variable (default True \u2014 a required BDS variable admiral leaves to the user).",
+          "title": "Avalu",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMTteAvalSpec",
+      "type": "object"
+    },
+    "ADAMVaccineAvalAdisSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "vaccine.aval_adis",
+          "description": "Immunogenicity AVAL with the LLOQ and ULOQ rules.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "stresn_col": {
+          "default": "ISSTRESN",
+          "description": "Numeric result column (default ``\"ISSTRESN\"``).",
+          "title": "Stresn Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "default": "ISLLOQ",
+          "description": "LLOQ column (default ``\"ISLLOQ\"``).",
+          "title": "Lloq Col",
+          "type": "string"
+        },
+        "uloq_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "ISULOQ",
+          "description": "ULOQ column, or ``None`` when there is no upper limit.",
+          "title": "Uloq Col"
+        },
+        "orres_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "ISORRES",
+          "description": "Original result column, read for ``<`` and ``>`` when *stresn_col* is null; ``None`` skips it.",
+          "title": "Orres Col"
+        },
+        "lloq_rule": {
+          "default": "half",
+          "description": "``\"half\"`` or ``\"lloq\"``.",
+          "enum": [
+            "half",
+            "lloq"
+          ],
+          "title": "Lloq Rule",
+          "type": "string"
+        },
+        "round_digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Decimal places, or ``None`` for no rounding.",
+          "title": "Round Digits"
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "title": "ADAMVaccineAvalAdisSpec",
+      "type": "object"
+    },
+    "ADAMVaccineEventFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "vaccine.event_flag",
+          "description": "Flag for a reactogenicity event in a group.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "aval_col": {
+          "description": "Numeric result column.",
+          "title": "Aval Col",
+          "type": "string"
+        },
+        "cutoff": {
+          "description": "A value above *cutoff* is an event.",
+          "title": "Cutoff",
+          "type": "number"
+        },
+        "by": {
+          "description": "Group columns, for example ``[\"USUBJID\", \"FAOBJ\", \"ATPTREF\"]``.",
+          "items": {
+            "type": "string"
+          },
+          "title": "By",
+          "type": "array"
+        },
+        "severity_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "AVALC",
+          "description": "Severity column, or ``None`` to read *aval_col* only.",
+          "title": "Severity Col"
+        },
+        "severity_values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Severity values that count as an event.",
+          "title": "Severity Values"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value for a group with an event (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        },
+        "no_event_value": {
+          "default": "N",
+          "description": "Value for a record with no event (default ``\"N\"``).",
+          "title": "No Event Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "aval_col",
+        "cutoff",
+        "by"
+      ],
+      "title": "ADAMVaccineEventFlagSpec",
+      "type": "object"
+    },
+    "ADAMVaccineFeverFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "vaccine.fever_flag",
+          "description": "Fever flag from a body temperature.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "temp_col": {
+          "description": "Column with the body temperature in \u00b0C.",
+          "title": "Temp Col",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 38.0,
+          "description": "Fever limit in \u00b0C (default ``38.0``).",
+          "title": "Threshold",
+          "type": "number"
+        },
+        "inclusive": {
+          "default": true,
+          "description": "``True`` flags at or above *threshold*, ``False`` strictly above.",
+          "title": "Inclusive",
+          "type": "boolean"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value of the flag (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "temp_col"
+      ],
+      "title": "ADAMVaccineFeverFlagSpec",
+      "type": "object"
+    },
+    "ADAMVaccineSeroconversionFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "vaccine.seroconversion_flag",
+          "description": "Seroconversion flag: a fold rise from baseline.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "aval_col": {
+          "description": "Post-vaccination titre column.",
+          "title": "Aval Col",
+          "type": "string"
+        },
+        "base_col": {
+          "description": "Baseline titre column.",
+          "title": "Base Col",
+          "type": "string"
+        },
+        "lloq_col": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "LLOQ column of the baseline record, or ``None`` for the plain ratio.",
+          "title": "Lloq Col"
+        },
+        "fold_rise": {
+          "default": 4.0,
+          "description": "Rise from baseline that counts (default ``4.0``).",
+          "title": "Fold Rise",
+          "type": "number"
+        },
+        "seronegative_fold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Multiple of the LLOQ for a baseline below the LLOQ (default *fold_rise*).",
+          "title": "Seronegative Fold"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value of the flag (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "aval_col",
+        "base_col",
+        "lloq_col"
+      ],
+      "title": "ADAMVaccineSeroconversionFlagSpec",
+      "type": "object"
+    },
+    "ADAMVaccineSeroresponseFlagSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "vaccine.seroresponse_flag",
+          "description": "Flag for a titer at or above a threshold.",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "aval_col": {
+          "description": "Column containing the titer.",
+          "title": "Aval Col",
+          "type": "string"
+        },
+        "threshold": {
+          "description": "Titer at or above which the record is flagged.",
+          "title": "Threshold",
+          "type": "number"
+        },
+        "flag_value": {
+          "default": "Y",
+          "description": "Value to assign (default ``\"Y\"``).",
+          "title": "Flag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "aval_col",
+        "threshold"
+      ],
+      "title": "ADAMVaccineSeroresponseFlagSpec",
       "type": "object"
     },
     "ADAMWhereclausesSpec": {

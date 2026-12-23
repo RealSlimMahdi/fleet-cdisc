@@ -587,13 +587,17 @@ codelist class is its id, and `else_` is written `else`.
 - `.case_when("ARMCD", when=[...], else_="X")` → `when: [...]`, `else: X`
 - `.duration("ADY", start="TRTSDT", end="ASTDT")` → `start: TRTSDT`, `end: ASTDT`
 - `.seq("AESEQ", by=["USUBJID"])` → `by: [USUBJID]`
+- `.pk.blq_flag("BLQFL", conc_col="PCSTRESN", lloq_col="PCLLOQ")` → `algorithm: pk.blq_flag` \
+(a sub-namespace verb has a dotted name)
 
 A spec written in the pre-alpha spec vocabulary (`assign_ct`, `hardcode_no_ct`, \
 `if_then_else`, `ct_codelist`, …) fails at load; `fleet migrate --spec <define.yaml> --write` \
 rewrites it (`fleet_spec_version: 2`).
 
 Full machine-readable list: `spec_registry.algorithm_names("adam"|"sdtm")`; the \
-inline-only allowlist is `spec_registry.SPEC_UNSUPPORTED`. `from_spec(strict=True, \
+inline-only allowlist is `spec_registry.SPEC_UNSUPPORTED`. \
+`fleet.introspect.verb_spec_support("adam", "flag_first")` says how one verb is reachable, why \
+not, and which algorithm to use instead; `None` means no such verb. `from_spec(strict=True, \
 overwrite=False)` raises a `SpecError` (naming file → dataset → variable) on unknown \
 algorithms, typo'd fields, or column overwrites; `to_spec_yaml()` does the reverse — \
 emits a define.yaml from a prototyped inline pipeline.

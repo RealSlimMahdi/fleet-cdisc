@@ -32,6 +32,7 @@ EXPECTED_ALL = [
     "DerivationProblem",  # c1-608: from_spec()'s reasons, per block key
     "ParamInfo",
     "Standard",
+    "VerbSupport",  # ADR-0080
     "algorithm_doc",
     "algorithms",
     "check_derivation",  # c1-608
@@ -41,6 +42,7 @@ EXPECTED_ALL = [
     "renamed_algorithm",  # c1-615: the fleet migrate --spec hint
     "standard_of",  # c1-614: one rule for the standard of a spec
     "suggest_algorithm",
+    "verb_spec_support",  # ADR-0080
 ]
 
 #: Fleet modules ``lsp_server.py`` is allowed to import.  The adapter
@@ -219,6 +221,54 @@ def test_suggest_algorithm_ignores_case() -> None:
     assert introspect.suggest_algorithm("adam", "CHG") == "chg"
 
 
+def test_suggest_algorithm_adds_the_sub_namespace() -> None:
+    assert introspect.suggest_algorithm("adam", "aval_resp") == "onco.aval_resp"
+
+
+@pytest.mark.parametrize(
+    ("standard", "verb", "kind", "algorithm", "alternative", "params"),
+    [
+        ("adam", "chg", "registered", "chg", None, {}),
+        ("adam", "onco.aval_resp", "registered", "onco.aval_resp", None, {}),
+        ("adam", "occds.derivation", "registered", "derivation", None, {}),
+        ("adam", "tte.km_data", "inline_only", None, None, {}),
+        ("adam", "join_adsl", "inline_only", None, "merge", {"dataset": "ADSL"}),
+        ("adam", "flag_first", "inline_only", None, "flag", {"criteria": "first"}),
+        ("adam", "occds.flag_first", "inline_only", None, "flag", {"criteria": "first"}),
+        ("adam", "transform", "callable_only", None, "derivation", {}),
+        ("adam", "pin", "inline_only", None, None, {}),
+        ("sdtm", "flag_first", "inline_only", None, None, {}),
+    ],
+)
+def test_verb_spec_support_answers_for_a_verb(
+    standard, verb, kind, algorithm, alternative, params
+) -> None:
+    support = introspect.verb_spec_support(standard, verb)
+    assert support is not None
+    assert (support.kind, support.algorithm) == (kind, algorithm)
+    assert (support.alternative, support.alternative_params) == (alternative, params)
+    assert bool(support.reason) == (kind != "registered")
+
+
+@pytest.mark.parametrize("verb", ["join_adls", "aval_resp", "onco.blq_flag", "nope.chg", ""])
+def test_verb_spec_support_gives_none_for_no_such_verb(verb: str) -> None:
+    """None is a misspelled name; an inline-only verb is never None."""
+    assert introspect.verb_spec_support("adam", verb) is None
+
+
+def test_every_alternative_is_an_algorithm_with_those_keys() -> None:
+    from fleet.core.spec_registry import INLINE_ONLY
+
+    for standard, entries in INLINE_ONLY.items():
+        for verb, entry in entries.items():
+            if entry.alternative is None:
+                assert not entry.alternative_params, verb
+                continue
+            algo = introspect.get_algorithm(standard, entry.alternative)
+            assert algo is not None, verb
+            assert set(entry.alternative_params) <= {p.name for p in algo.params}, verb
+
+
 def test_renamed_algorithm_names_the_current_spelling() -> None:
     assert introspect.renamed_algorithm("hardcode_no_ct") == "assign"
     assert introspect.renamed_algorithm("assign") is None
@@ -260,8 +310,9 @@ def test_standard_of_reads_the_spec_then_the_nearest_folder(declared, path, expe
         lambda: introspect.algorithms("nope"),
         lambda: introspect.get_algorithm("nope", "assign"),
         lambda: introspect.suggest_algorithm("nope", "assign"),
+        lambda: introspect.verb_spec_support("nope", "assign"),
     ],
-    ids=["algorithms", "get_algorithm", "suggest_algorithm"],
+    ids=["algorithms", "get_algorithm", "suggest_algorithm", "verb_spec_support"],
 )
 def test_unknown_standard_raises_value_error_naming_the_valid_values(call) -> None:
     """The delegates disagreed (``None`` vs ``KeyError``); the surface does not."""
@@ -296,7 +347,12 @@ def test_schema_path_stays_internal() -> None:
 
 @pytest.mark.parametrize(
     "dto",
-    [introspect.AlgorithmInfo, introspect.ParamInfo, introspect.AlgorithmDoc],
+    [
+        introspect.AlgorithmInfo,
+        introspect.ParamInfo,
+        introspect.AlgorithmDoc,
+        introspect.VerbSupport,
+    ],
     ids=lambda dto: dto.__name__,
 )
 def test_dtos_are_frozen_dataclasses(dto: type) -> None:
@@ -317,6 +373,10 @@ def test_algorithm_info_rejects_mutation() -> None:
         (introspect.ParamInfo, {"name", "required", "description"}),
         (introspect.AlgorithmInfo, {"name", "standard", "description", "params"}),
         (introspect.AlgorithmDoc, {"summary", "verb_path"}),
+        (
+            introspect.VerbSupport,
+            {"kind", "algorithm", "reason", "alternative", "alternative_params"},
+        ),
     ],
     ids=lambda value: getattr(value, "__name__", "fields"),
 )
@@ -332,6 +392,7 @@ def test_dto_field_names_are_part_of_the_contract(dto: type, fields: set[str]) -
         ("get_algorithm", ["standard", "name"]),
         ("suggest_algorithm", ["standard", "name"]),
         ("algorithm_doc", ["name", "standard"]),
+        ("verb_spec_support", ["standard", "verb"]),
         ("define_schema", []),
     ],
 )

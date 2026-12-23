@@ -546,7 +546,25 @@ class OncoNamespace(SharedADaMVerbsMixin):
             .select("__row", pl.lit(flag_value).alias(target))
         )
         out = df.drop(target, strict=False).join(confirmed, on="__row", how="left")
-        return self._materialise_then(out.sort("__row").drop("__row"))
+        from fleet.core.lineage import append_verb_node
+
+        return append_verb_node(
+            self._materialise_then(out.sort("__row").drop("__row")),
+            target,
+            "confirmed_response_flag",
+            [source, date_col, *grps],
+            {
+                "target": target,
+                "source": source,
+                "date_col": date_col,
+                "confirmation_days": confirmation_days,
+                "responses": responses,
+                "by": by,
+                "flag_value": flag_value,
+                "max_nr_ne": max_nr_ne,
+                "max_nr_sd": max_nr_sd,
+            },
+        )
 
     # ------------------------------------------------------------------ #
     # 5. filter_pd — keep records up to first PD per group               #

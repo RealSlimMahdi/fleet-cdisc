@@ -461,7 +461,23 @@ class PedsNamespace(SharedADaMVerbsMixin):
         result = classed.with_columns(
             pl.when(bmi_ok).then(pl.col("__class__")).alias(target)
         ).select(*[c for c in df.columns if c != target], target)
-        return self._materialise_then(result)
+        from fleet.core.lineage import append_verb_node
+
+        return append_verb_node(
+            self._materialise_then(result),
+            target,
+            "bmi_percentile_category",
+            [bmi_col, age_months_col, sex_col],
+            {
+                "target": target,
+                "bmi_col": bmi_col,
+                "age_months_col": age_months_col,
+                "sex_col": sex_col,
+                "reference": reference,
+                "sex_male_value": sex_male_value,
+                "sex_female_value": sex_female_value,
+            },
+        )
 
     @staticmethod
     def _cdc2000_class(keyed: pl.DataFrame) -> pl.DataFrame:

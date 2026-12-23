@@ -216,6 +216,7 @@ def compute_diagnostics(text: str, path: str = "") -> list[dict[str, Any]]:
         get_algorithm,
         renamed_algorithm,
         suggest_algorithm,
+        verb_spec_support,
     )
 
     text = _client_text(text)
@@ -258,12 +259,17 @@ def compute_diagnostics(text: str, path: str = "") -> list[dict[str, Any]]:
             None,
         )
         renamed = renamed_algorithm(algo)
+        support = next((s for s in (verb_spec_support(std, algo) for std in standards) if s), None)
         if other is not None:
             message = (
                 f"'{algo}' is a {other} algorithm, but this file targets {'/'.join(standards)}."
             )
         elif renamed is not None:
             message = f"'{algo}' is the pre-ADR-0008 spelling of '{renamed}'. {_MIGRATE_HINT}"
+        elif support is not None:
+            message = f"The verb '{algo}' has no spec form of its own. {support.reason}"
+            if support.alternative:
+                message += f" Use algorithm: {support.alternative}."
         else:
             suggestion = next(
                 (s for s in (suggest_algorithm(std, algo) for std in standards) if s),

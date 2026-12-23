@@ -48,6 +48,13 @@ _CENTILOID_CALIBRATIONS: dict[tuple[str, str, str], tuple[float, float]] = {
 }
 
 
+def centiloid_calibration(
+    tracer: str | None, pipeline: str | None, ref_region: str
+) -> tuple[float, float] | None:
+    """The built-in ``(slope, intercept)`` of a tracer, pipeline and reference region, or ``None``."""
+    return _CENTILOID_CALIBRATIONS.get((tracer or "", pipeline or "", ref_region))
+
+
 class NeuroNamespace(SharedADaMVerbsMixin):
     """
     Immutable pipeline builder for ADaM neuroscience derivations.
@@ -119,15 +126,15 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         if slope is not None and intercept is not None:
             s, i = slope, intercept
         elif tracer and pipeline:
-            key = (tracer, pipeline, ref_region)
-            if key not in _CENTILOID_CALIBRATIONS:
+            calibration = centiloid_calibration(tracer, pipeline, ref_region)
+            if calibration is None:
                 valid = list(_CENTILOID_CALIBRATIONS.keys())
                 raise DerivationError(
                     f"No calibration found for tracer={tracer!r}, "
                     f"pipeline={pipeline!r}, ref_region={ref_region!r}. "
                     f"Valid combinations: {valid}"
                 )
-            s, i = _CENTILOID_CALIBRATIONS[key]
+            s, i = calibration
         else:
             raise DerivationError("Provide either (slope, intercept) or (tracer, pipeline).")
 

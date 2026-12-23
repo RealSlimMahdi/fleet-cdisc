@@ -222,6 +222,22 @@ def _from_spec(chain: dict[str, Any], spec: Path, base: pl.DataFrame, blocks: di
     return ns.from_spec(spec, dataset="RT", overwrite=True).to_frame()
 
 
+def _attach(
+    base: pl.DataFrame, inline: pl.DataFrame, made: list[str], *, exclude: set[str]
+) -> pl.DataFrame:
+    """Add the *made* columns of *inline* to *base*, on the row they belong to.
+
+    ``seq(order_by=...)`` sorts the frame, so the rows of *inline* can be in
+    another order than *base*.  The columns that both hold name the row.
+    """
+    keys = [c for c in base.columns if c in inline.columns and c not in exclude]
+    if not made or not keys or inline.select(keys).is_duplicated().any():
+        return base.with_columns(inline.select(made))
+    return base.join(
+        inline.select(keys + made), on=keys, how="left", nulls_equal=True, maintain_order="left"
+    )
+
+
 def _round_trip(path: Path, scratch: Path) -> tuple[int, list[str], set[str]]:
     """Compare ``from_spec`` on the converted blocks with the inline run, chain by chain.
 
@@ -243,7 +259,7 @@ def _round_trip(path: Path, scratch: Path) -> tuple[int, list[str], set[str]]:
             # The columns the program made by other steps (stubs, joins) are inputs here:
             # only the converted variables are derived from the spec.
             made = [c for c in inline.columns if c not in base.columns and c not in blocks]
-            base = base.with_columns(inline.select(made))
+            base = _attach(base, inline, made, exclude=set(blocks))
             while True:
                 try:
                     result = _from_spec(chain, scratch / "define.yaml", base, blocks)

@@ -29,10 +29,11 @@ from fleet.core.dag import VariableNode
 from fleet.core.define_spec import load_spec_yaml, standard_of
 from fleet.core.lineage import UNSERIALISABLE
 from fleet.core.spec_registry import (
-    SPEC_UNSUPPORTED,
     derivation_from_lineage,
     get_algorithm,
+    inline_only,
     pinned_datasets,
+    registered_name,
     render_formal_expression,
     with_codelist,
 )
@@ -104,13 +105,16 @@ def derivations_from_source(source: str) -> list[dict[str, Any]]:
         standard = _chain_standard(call.func.value)  # type: ignore[attr-defined]
         if standard is None or verb in _PLUMBING:
             continue
+        path = _verb_path(standard, call.func.value, verb)  # type: ignore[attr-defined]
         target = call.args[0] if call.args else None
-        if (
+        if target is None and (default := _default_target(standard, path, call)):
+            rows.append(_row(standard, call, default, path))
+        elif (
             isinstance(target, ast.Constant)
             and isinstance(target.value, str)
             and _NAME_RE.match(target.value)
         ):
-            rows.append(_row(standard, call, target.value))
+            rows.append(_row(standard, call, target.value, path))
         elif verb == "derivation" and isinstance(target, ast.Name | ast.Attribute):
             rows.append(_callable_row(standard, call, target, imported, defined))
         else:
@@ -120,7 +124,7 @@ def derivations_from_source(source: str) -> list[dict[str, Any]]:
                     "verb": verb,
                     "standard": standard,
                     "line": call.func.end_lineno,
-                    "status": "stub" if get_algorithm(standard, verb) else "unknown",
+                    "status": "stub" if registered_name(standard, path) else "unknown",
                     "block": None,
                     "reason": _NO_TARGET,
                     "meta": {},
@@ -350,7 +354,31 @@ def _chain_standard(node: ast.expr) -> str | None:
             return None
 
 
-def _row(standard: str, call: ast.Call, target: str) -> dict[str, Any]:
+def _verb_path(standard: str, receiver: ast.expr, verb: str) -> str:
+    """*verb* with the sub-namespace it is called on: ``occds.treatment_emergent``."""
+    node = receiver
+    while isinstance(node, ast.Call | ast.Attribute):
+        if isinstance(node, ast.Attribute):
+            if node.attr in _NAMESPACES:
+                break
+            path = f"{node.attr}.{verb}"
+            if registered_name(standard, path) or inline_only(standard, path):
+                return path
+            node = node.value
+        else:
+            node = node.func
+    return verb
+
+
+def _default_target(standard: str, path: str, call: ast.Call) -> str | None:
+    """The variable a call with no positional argument writes (``.pk.evid()`` writes EVID)."""
+    algo = get_algorithm(standard, path)
+    if algo is None or any(keyword.arg == "target" for keyword in call.keywords):
+        return None
+    return algo.fixed_target or algo.default_target
+
+
+def _row(standard: str, call: ast.Call, target: str, path: str) -> dict[str, Any]:
     verb = call.func.attr  # type: ignore[attr-defined]
     row: dict[str, Any] = {
         "name": target,
@@ -374,14 +402,20 @@ def _row(standard: str, call: ast.Call, target: str) -> dict[str, Any]:
             params[keyword.arg] = ast.literal_eval(keyword.value)
         except ValueError:
             params[keyword.arg] = UNSERIALISABLE
-    node = VariableNode(name=target, verb=verb, sources=[], method="", params=params)
+    # A dotted verb is its own algorithm name; flag_first is flag with criteria: first.
+    entry = inline_only(standard, path)
+    algorithm = registered_name(standard, path)
+    if entry is not None and entry.alternative_params:
+        algorithm = entry.alternative
+        params.update(entry.alternative_params)
+    node = VariableNode(name=target, verb=algorithm or verb, sources=[], method="", params=params)
     status, block, meta = derivation_from_lineage(standard, node)
     row["meta"] = meta
     if status == "ok":
         row.update(status="ok", block=block)
-    elif verb in SPEC_UNSUPPORTED[standard]:
-        row.update(status="unsupported", reason="the verb has no spec form")
-    elif get_algorithm(standard, verb) is None:
+    elif entry is not None:
+        row.update(status="unsupported", reason=entry.reason)
+    elif algorithm is None:
         row.update(status="unknown", reason="not a spec-executable verb")
     elif any(value is UNSERIALISABLE for value in params.values()):
         row["reason"] = "an argument is not a literal (expression, callable or variable)"

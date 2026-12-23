@@ -92,6 +92,7 @@ spelling: `else_` is written `else`.
 | `.case_when("ARMCD", when=[...], else_="X")`                  | `algorithm: case_when`, `when: [...]`, `else: X`             |
 | `.duration("ADY", start="TRTSDT", end="ASTDT")`               | `algorithm: duration`, `start: TRTSDT`, `end: ASTDT`         |
 | `.seq("AESEQ", by=["USUBJID"])`                               | `algorithm: seq`, `by: [USUBJID]`                            |
+| `.pk.blq_flag("BLQFL", conc_col="PCSTRESN", lloq_col="PCLLOQ")` | `algorithm: pk.blq_flag`, `conc_col: PCSTRESN`, `lloq_col: PCLLOQ` |
 
 The SEX block gives no `ct:`: it defaults to the `codelist:` of the variable,
 so the id is written once. A `ct_map` on a variable with no `codelist:` and no
@@ -134,11 +135,50 @@ inline_only = fleet.SPEC_UNSUPPORTED  # {"sdtm": {...}, "adam": {...}}
 print(len(matrix), "algorithms;", len(inline_only["adam"]), "adam verbs are inline-only")
 ```
 
-The answer covers the verbs of `df.sdtm` and `df.adam`. The verbs of the
-sub-namespaces (`df.adam.onco`, `df.adam.pk`, `df.adam.occds` and the
-others) are inline only in this release, except the dotted algorithms in
-`fleet.spec_algorithms("adam")` (`occds.treatment_emergent`). For another
-one, use `algorithm: derivation` with `callable:`.
+A verb of a sub-namespace has a dotted name: `df.adam.onco.aval_resp(...)` is
+`algorithm: onco.aval_resp`. One dataset can mix them with the other verbs:
+
+```yaml
+- name: TRTEMFL
+  derivation:
+    algorithm: occds.treatment_emergent
+    start_date: ASTDT
+    end_date: AENDT
+    trtsdt: TRTSDT
+- name: RCVRYFL
+  derivation:
+    algorithm: occds.onset_recovery
+    start_date: ASTDT
+    end_date: AENDT
+    ref_date: TRTSDT
+- name: ADURN
+  derivation:
+    algorithm: duration
+    start: ASTDT
+    end: AENDT
+```
+
+Four of them are inline only: `tte.param`, `tte.km_data`,
+`adsl.derive_period` and `onco.filter_pd`.
+
+To ask about one verb, use `verb_spec_support`. It gives the reason, and the
+block to write when another algorithm does the same work:
+
+```python
+from fleet import introspect
+
+support = introspect.verb_spec_support("adam", "flag_first")
+print(support.kind, support.alternative, support.alternative_params)
+# inline_only flag {'criteria': 'first'}
+
+print(introspect.verb_spec_support("adam", "flag_frist"))
+# None: there is no such verb
+```
+
+`join_adsl` and `merge_adsl` have the alternative `merge`. When ADSL has two
+rows for one subject, a `merge` block gives each pair of rows and a warning.
+For a variable that ADAE copies from ADSL, write `predecessor: ADSL.TRTSDT` with
+no `derivation:`. `from_spec` then stops on such an ADSL, as `join_adsl` does.
 
 ### Study-specific callables (`callable:`)
 

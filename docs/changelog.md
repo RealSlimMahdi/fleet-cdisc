@@ -4,6 +4,43 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Features
+
+- 48 more ADaM verbs run from a define.yaml (#90, ADR-0080): the verbs of
+  `adsl`, `metabolic`, `neuro`, `occds`, `onco`, `ophtha`, `peds`, `pk`, `tte`
+  and `vaccine` that derive a variable. The `algorithm:` value is the dotted
+  name (`pk.blq_flag`) and the keys are the keyword arguments. Each has a
+  MethodDef text that follows the values of the block, an editor completion
+  and a block in `to_spec_yaml()`. `tte.param`, `tte.km_data`,
+  `adsl.derive_period` and `onco.filter_pd` stay inline only.
+- `fleet.introspect.verb_spec_support(standard, verb)` says how a verb is
+  reachable from a define.yaml: `registered`, `inline_only` or
+  `callable_only`, with the reason and the algorithm to use instead
+  (`flag_first` is `flag` with `criteria: first`). `None` means that there is
+  no such verb.
+
+### Changed
+
+- An `algorithm:` that names an inline-only verb (`join_adsl`) gives the reason
+  and the alternative, in `from_spec` and in `fleet lsp`. A sub-namespace verb
+  written without its prefix (`aval_resp`) gives the dotted name.
+- `fleet code-to-spec` converts a sub-namespace verb, a verb called with its
+  default target (`.pk.evid()`), and `flag_first`, `flag_last` and
+  `flag_exists` on ADaM.
+- `fleet.SPEC_UNSUPPORTED["adam"]` also holds the four dotted names.
+
+### Fixed
+
+- A define.yaml can use a BDS verb, or a verb of another sub-namespace, after a
+  dotted algorithm. Before, `chg` after `occds.treatment_emergent` failed with
+  `AttributeError`.
+- `onco.confirmed_response_flag` and `peds.bmi_percentile_category` record their
+  lineage. Before, `trail()` did not show them and `to_spec_yaml()` wrote a TODO
+  stub.
+- `to_spec_yaml()` keeps an argument given as `None` when `None` is not the
+  default of the verb, also for a verb that joins or sorts, and for a required
+  argument (`seroconversion_flag(lloq_col=None)`).
+
 ## [0.2.0a1] — pre-alpha
 
 First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with `pip install --pre fleet-cdisc`.

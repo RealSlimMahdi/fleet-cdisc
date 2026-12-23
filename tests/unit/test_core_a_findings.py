@@ -876,16 +876,27 @@ def test_c1_173_a_record_step_as_a_variable_warns(tmp_path):
         _AGES.adam.from_spec(spec, dataset="ADSL").to_frame()
 
 
-def test_c1_174_a_sub_namespace_verb_names_the_limit(tmp_path):
+@pytest.mark.parametrize(
+    ("algorithm", "message"),
+    [
+        ("onco.filter_pd", "removes the records after the first PD"),
+        ("join_adsl", "Use algorithm: merge"),
+        ("aval_resp", "Did you mean 'onco.aval_resp'"),
+    ],
+)
+def test_c1_174_a_verb_with_no_spec_form_says_why(tmp_path, algorithm, message):
     from fleet.core.exceptions import SpecError
+    from fleet.lsp_server import compute_diagnostics
 
     spec = _write_define(
         tmp_path,
-        [{"name": "AVALC", "derivation": {"algorithm": "onco.best_overall_response"}}],
+        [{"name": "AVALC", "derivation": {"algorithm": algorithm}}],
         dataset="ADRS",
     )
-    with pytest.raises(SpecError, match="inline only in this release"):
+    with pytest.raises(SpecError, match=message):
         _AGES.adam.from_spec(spec, dataset="ADRS")
+    text = "dataset: ADRS\nvariables:\n  - {target: AVALC, algorithm: " + algorithm + "}\n"
+    assert any(message in d["message"] for d in compute_diagnostics(text, "/adam/define.yaml"))
 
 
 def test_c1_175_dotted_paths_keep_the_sub_namespace():

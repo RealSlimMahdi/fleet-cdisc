@@ -1341,7 +1341,9 @@ class DefineSpecGenerator:
                 block = dict(derivation)
             params = {k: v for k, v in block.items() if k != "algorithm"}
             algo = spec_registry.get_algorithm(std, algorithm)
-            if algo is not None and not algo.takes_target and algorithm != "merge":
+            if algo is not None and not (
+                algo.takes_target or algo.fixed_target or algorithm == "merge"
+            ):
                 warnings.warn(
                     f"{dataset}.{target}: algorithm '{algorithm}' is a record step, not a "
                     "variable derivation; move it to row_steps: (ADR-0034).",

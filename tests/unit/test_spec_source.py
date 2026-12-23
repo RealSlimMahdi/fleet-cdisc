@@ -197,3 +197,26 @@ def test_program_from_spec_applies_the_variable_codelist(tmp_path):
         encoding="utf-8",
     )
     assert "    .assign('SEX', source='sex', ct='C66731')\n" in program_from_spec(spec, "DM")
+
+
+@pytest.mark.parametrize(
+    ("call", "name", "block"),
+    [
+        (
+            'pc.adam.pk.blq_flag("BLQFL", conc_col="C", lloq_col="L")',
+            "BLQFL",
+            {"algorithm": "pk.blq_flag", "conc_col": "C", "lloq_col": "L"},
+        ),
+        ("pc.adam.pk.pin('EX', ex).evid()", "EVID", {"algorithm": "pk.evid"}),
+        ('ae.adam.occds.source("A").adam.chg("CHG")', "CHG", {"algorithm": "chg"}),
+        ('t.adam.tte.aval(unit="months")', "AVAL", {"algorithm": "tte.aval", "unit": "months"}),
+        (
+            'ae.adam.occds.flag_first("AOCCFL", order_by="ASTDT")',
+            "AOCCFL",
+            {"algorithm": "flag", "criteria": "first", "order_by": "ASTDT"},
+        ),
+    ],
+)
+def test_a_sub_namespace_call_gives_its_block(call, name, block):
+    row = derivations_from_source(call)[-1]
+    assert (row["name"], row["status"], row["block"]) == (name, "ok", block)
