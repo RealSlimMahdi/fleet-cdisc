@@ -4,6 +4,72 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Features
+
+- 48 more ADaM verbs run from a define.yaml (#90, ADR-0080): the verbs of
+  `adsl`, `metabolic`, `neuro`, `occds`, `onco`, `ophtha`, `peds`, `pk`, `tte`
+  and `vaccine` that derive a variable. The `algorithm:` value is the dotted
+  name (`pk.blq_flag`) and the keys are the keyword arguments. Each has a
+  MethodDef text that follows the values of the block and names the dataset of
+  each variable (`ADPC.PCSTRESN`, ADR-0083), an editor completion
+  and a block in `to_spec_yaml()`. `tte.param`, `tte.km_data`,
+  `adsl.derive_period` and `onco.filter_pd` stay inline only.
+- `fleet.introspect.verb_spec_support(standard, verb)` says how a verb is
+  reachable from a define.yaml: `registered`, `inline_only` or
+  `callable_only`, with the reason and the algorithm to use instead
+  (`flag_first` is `flag` with `criteria: first`). `None` means that there is
+  no such verb.
+
+### Changed
+
+- **Four clinical rules (ADR-0082). The same call can give other data.**
+  - `peds.corrected_age` corrects only a child born before 37 weeks (new
+    `preterm_weeks=37`). Before, it corrected each birth before 40 weeks.
+  - `vaccine.event_flag` counts a value equal to `cutoff` as an event (new
+    `inclusive=True`): 2.5 cm is grade 1 on the FDA 2007 scale.
+    `inclusive=False` is the rule of admiralvaccine.
+  - `onco.best_overall_response` does not read assessments after the first PD
+    (new `stop_at_pd=True`): PD and then PR gives PD, as RECIST 1.1.
+  - `occds.onset_recovery` reads the outcome (`outcome_col="AEOUT"`), not the end
+    date, and gives Y, N or null. `end_date` goes, and `sequelae_recovered` is
+    required. A fatal event is not recovered.
+- An `algorithm:` that names an inline-only verb (`join_adsl`) gives the reason
+  and the alternative, in `from_spec` and in `fleet lsp`. A sub-namespace verb
+  written without its prefix (`aval_resp`) gives the dotted name.
+- The static converter (the `fleet_code_to_spec` tool of `fleet mcp`) converts
+  a sub-namespace verb, a verb called with its default target (`.pk.evid()`),
+  and `flag_first` and `flag_last` on ADaM. A block that `from_spec` refuses is
+  a stub with the reason, not `ok`.
+- `fleet.introspect.AlgorithmInfo` has a new field `fixed_target`: the only
+  variable an algorithm derives (`tte.aval` derives AVAL).
+- The method text of each verb is checked against its code (ADR-0081). A new
+  verb, a new keyword or a changed rule fails the tests until its text is read
+  again: `scripts/gen_method_text.py`.
+- `fleet.SPEC_UNSUPPORTED["adam"]` also holds the four dotted names.
+- `fleet define-xml` reports a gap when the text of such a verb names a variable
+  that the define does not declare in the dataset.
+
+### Fixed
+
+- A NaN is missing for each verb of the ADaM sub-namespaces (ADR-0064, ADR-0082).
+  Before, a NaN titre gave `seroresponse_flag` and `seroconversion_flag` Y, a NaN
+  size gave `event_flag` Y to the group, and a NaN LLOQ gave `blq_flag` Y.
+- `pk.anl_flag(exclude_dtype=True)` reads a blank DTYPE as missing, as SAS.
+- A define.yaml can use a BDS verb, or a verb of another sub-namespace, after a
+  dotted algorithm. Before, `chg` after `occds.treatment_emergent` failed with
+  `AttributeError`.
+- `onco.confirmed_response_flag` and `peds.bmi_percentile_category` record their
+  lineage. Before, `trail()` did not show them and `to_spec_yaml()` wrote a TODO
+  stub.
+- `to_spec_yaml()` keeps an argument given as `None` when `None` is not the
+  default of the verb, also for a verb that joins or sorts, and for a required
+  argument (`seroconversion_flag(lloq_col=None)`). The spec of a `from_spec` run
+  and the FormalExpression of the define keep it too.
+- A list or a dictionary that the program changes after the call does not change
+  the recorded call. Before, `to_spec_yaml()` wrote the changed list.
+- The program that the static converter writes from a spec runs through several
+  sub-namespaces. Before, `.pk.evid().pk.mdv()` failed.
+
 ## [0.2.0a1] — pre-alpha
 
 First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with `pip install --pre fleet-cdisc`.

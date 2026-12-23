@@ -25,7 +25,6 @@ Usage
     ovr = adrs.filter(pl.col("PARAMCD") == "OVRLRESP")
     bor = (
         ovr.adam.onco
-        .filter_pd(response_col="AVALC", date_col="ADT", by=["USUBJID"])
         .best_overall_response("BOR", source="AVALC", date_col="ADT",
                                reference_date="RANDDT", min_sd_days=42,
                                by=["USUBJID"])
@@ -50,6 +49,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
+from fleet.core.dtc import warn_on_collect
 from fleet.core.exceptions import DerivationError
 from fleet.core.joins import require_columns
 
@@ -310,15 +310,19 @@ class OncoNamespace(SharedADaMVerbsMixin):
         reference_date: str,
         min_sd_days: int,
         by: list[str] | None = None,
+        stop_at_pd: bool = True,
     ) -> Self:
-        """Derive best overall response (BOR) per group.
+        """Derive best overall response (BOR) per group, up to the first PD.
 
         The most favourable response is the one with the lowest RECIST rank
         (CR < PR < SD < NON-CR/NON-PD < PD < NE < MISSING). An SD or
         NON-CR/NON-PD assessed before *reference_date* + *min_sd_days*, or
-        with a null date, counts as NE. The verb reads every record: it does
-        not remove records after the first PD or after new anti-cancer
-        therapy. Run ``filter_pd`` on a copy first and join BOR back. It also
+        with a null date, counts as NE. Assessments after the first PD of
+        the group are not read: PD and then PR gives PD, as RECIST 1.1. In a
+        group with a PD, a record with no date is not read, and the verb
+        warns. ``stop_at_pd=False`` reads each record, for a SAP that counts a
+        later response. The verb does not remove records after new
+        anti-cancer therapy, and it
         reads every parameter, so filter a vertical ADRS to one PARAMCD
         first. A group whose rows hold no known response (null, ``ND``,
         ``UNK``) gets ``MISSING``. A subject with no row gets no value, so
@@ -331,8 +335,10 @@ class OncoNamespace(SharedADaMVerbsMixin):
             reference_date: Start of the SD minimum, for example RANDDT or
                 TRTSDT.
             min_sd_days: Protocol minimum duration of SD, in days. ``0``
-                switches the rule off; the two date columns are then not read.
+                switches the rule off; *reference_date* is then not read.
             by: Partition columns (default ``["USUBJID"]``).
+            stop_at_pd: ``True`` (default) reads no assessment after the
+                first PD; ``False`` reads all of them.
 
         Returns:
             Self: The namespace with *target* appended.
@@ -347,8 +353,6 @@ class OncoNamespace(SharedADaMVerbsMixin):
                 ovr = adrs.filter(pl.col("PARAMCD") == "OVRLRESP")
                 bor = (
                     ovr.adam.onco
-                    .filter_pd(response_col="AVALC", date_col="ADT",
-                               by=["USUBJID"])
                     .best_overall_response("BOR", source="AVALC",
                                            date_col="ADT",
                                            reference_date="RANDDT",
@@ -367,7 +371,7 @@ class OncoNamespace(SharedADaMVerbsMixin):
             ordering CR < PR < SD < NON-CR/NON-PD < PD < NE follows admiralonco
             ``derive_param_bor`` (``ADT >= reference + minimum``). This verb does
             not apply the confirmation requirement; see
-            ``confirmed_response_flag``. ADR-0031.
+            ``confirmed_response_flag``. ADR-0031, ADR-0082.
         """
         if min_sd_days < 0:
             raise DerivationError(
@@ -380,14 +384,15 @@ class OncoNamespace(SharedADaMVerbsMixin):
                 self._lazy.select(pl.col(source).unique()).collect().get_column(source),
             )
         resp = pl.col(source).cast(pl.String)
+        schema = self._lazy.collect_schema()
+
+        def _day(col: str) -> pl.Expr:
+            if schema.get(col) == pl.String:
+                return pl.col(col).str.to_date("%Y-%m-%d", strict=True)
+            return pl.col(col).cast(pl.Date)
+
+        is_pd = resp == "PD"
         if min_sd_days:
-            schema = self._lazy.collect_schema()
-
-            def _day(col: str) -> pl.Expr:
-                if schema.get(col) == pl.String:
-                    return pl.col(col).str.to_date("%Y-%m-%d", strict=True)
-                return pl.col(col).cast(pl.Date)
-
             early = (
                 _day(date_col) < _day(reference_date) + pl.duration(days=min_sd_days)
             ).fill_null(True)
@@ -396,8 +401,28 @@ class OncoNamespace(SharedADaMVerbsMixin):
                 .then(pl.lit("NE"))
                 .otherwise(resp)
             )
-        best_num = resp.replace_strict(_RESP_TO_NUM, default=None).min().over(grps)
-        return self._chain(_num_resp_expr(best_num).fill_null("MISSING").alias(target))
+        rank = resp.replace_strict(_RESP_TO_NUM, default=None)
+        if not stop_at_pd:
+            best = _num_resp_expr(rank.min().over(grps)).fill_null("MISSING")
+            return self._chain(best.alias(target))
+
+        day = _day(date_col)
+        first_pd = day.filter(is_pd).min().over(grps)
+        read = first_pd.is_null() | (day <= first_pd).fill_null(False)
+        best_num = pl.when(read).then(rank).min().over(grps)
+        best = warn_on_collect(
+            _num_resp_expr(best_num).fill_null("MISSING"),
+            rank.is_not_null() & day.is_null() & (first_pd.is_not_null() | is_pd),
+            lambda n, groups: (
+                f"best_overall_response(): {n} assessment(s) have no {date_col}, so their place "
+                f"before or after the first PD is not known ({grps[0]} {groups}). In a group with "
+                "a dated PD they are not read; a PD with no date does not stop the later ones. "
+                "Impute the date first."
+            ),
+            dtype=pl.String,
+            shown=pl.col(grps[0]).cast(pl.String),
+        )
+        return self._chain(best.alias(target))
 
     # ------------------------------------------------------------------ #
     # 4. confirmed_response_flag — confirm response sustained N days      #
@@ -546,7 +571,25 @@ class OncoNamespace(SharedADaMVerbsMixin):
             .select("__row", pl.lit(flag_value).alias(target))
         )
         out = df.drop(target, strict=False).join(confirmed, on="__row", how="left")
-        return self._materialise_then(out.sort("__row").drop("__row"))
+        from fleet.core.lineage import append_verb_node
+
+        return append_verb_node(
+            self._materialise_then(out.sort("__row").drop("__row")),
+            target,
+            "confirmed_response_flag",
+            [source, date_col, *grps],
+            {
+                "target": target,
+                "source": source,
+                "date_col": date_col,
+                "confirmation_days": confirmation_days,
+                "responses": responses,
+                "by": by,
+                "flag_value": flag_value,
+                "max_nr_ne": max_nr_ne,
+                "max_nr_sd": max_nr_sd,
+            },
+        )
 
     # ------------------------------------------------------------------ #
     # 5. filter_pd — keep records up to first PD per group               #

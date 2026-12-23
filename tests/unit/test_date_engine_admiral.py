@@ -272,8 +272,12 @@ def test_day_verbs_read_dtc_text_by_its_date_portion() -> None:
     # BDS-F06: by default a date that reads as null is on treatment, as admiral.
     on = ae.adam.on_treatment("ONTRTFL", adt="AESTDTC", trtsdt="TRTSDT", trtedt="TRTEDT")
     assert on.to_frame()["ONTRTFL"].to_list() == ["Y", "Y", "Y"]
-    rec = ae.adam.occds.onset_recovery(
-        "RCVRYFL", start_date="AESTDTC", end_date="AEENDTC", ref_date="TRTSDT"
+    rec = ae.with_columns(AEOUT=pl.lit("RECOVERED/RESOLVED")).adam.occds.onset_recovery(
+        "RCVRYFL",
+        start_date="AESTDTC",
+        ref_date="TRTSDT",
+        outcome_col="AEOUT",
+        sequelae_recovered=True,
     )
     assert rec.to_frame()["RCVRYFL"].to_list() == ["Y", None, "Y"]
     days = ae.adam.peds.age_days("D", birth_date="TRTSDT", analysis_date="AESTDTC")

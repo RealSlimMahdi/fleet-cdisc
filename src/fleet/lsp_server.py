@@ -216,6 +216,7 @@ def compute_diagnostics(text: str, path: str = "") -> list[dict[str, Any]]:
         get_algorithm,
         renamed_algorithm,
         suggest_algorithm,
+        verb_spec_support,
     )
 
     text = _client_text(text)
@@ -249,7 +250,16 @@ def compute_diagnostics(text: str, path: str = "") -> list[dict[str, Any]]:
     # Pass 1 — unknown algorithms via the registry (clearer than anyOf).
     flagged: set[tuple[Any, ...]] = set()
     for derivation_path, algo in _iter_algorithms(data):
-        if any(get_algorithm(std, algo) for std in standards):
+        known = next((a for a in (get_algorithm(std, algo) for std in standards) if a), None)
+        if known is not None:
+            owner = _at(data, derivation_path)
+            if "derivation" in derivation_path:
+                owner = _at(data, derivation_path[:-1])
+            variable = owner.get("name") or owner.get("target")
+            if known.fixed_target and variable not in (None, known.fixed_target):
+                message = f"'{algo}' writes {known.fixed_target}, not {variable}."
+                line = _locate(index, (*derivation_path, "algorithm"))
+                diagnostics.append({"line": line, "message": message, "severity": "error"})
             continue
         flagged.add(derivation_path)
         line = _locate(index, (*derivation_path, "algorithm"))
@@ -258,12 +268,17 @@ def compute_diagnostics(text: str, path: str = "") -> list[dict[str, Any]]:
             None,
         )
         renamed = renamed_algorithm(algo)
+        support = next((s for s in (verb_spec_support(std, algo) for std in standards) if s), None)
         if other is not None:
             message = (
                 f"'{algo}' is a {other} algorithm, but this file targets {'/'.join(standards)}."
             )
         elif renamed is not None:
             message = f"'{algo}' is the pre-ADR-0008 spelling of '{renamed}'. {_MIGRATE_HINT}"
+        elif support is not None and support.kind != "registered":
+            message = f"The verb '{algo}' has no spec form of its own. {support.reason}"
+            if support.alternative:
+                message += f" Use algorithm: {support.alternative}."
         else:
             suggestion = next(
                 (s for s in (suggest_algorithm(std, algo) for std in standards) if s),

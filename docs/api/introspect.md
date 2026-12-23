@@ -44,6 +44,13 @@ items = [
         show_root_heading: true
         heading_level: 3
 
+## verb_spec_support
+
+::: fleet.introspect.verb_spec_support
+    options:
+        show_root_heading: true
+        heading_level: 3
+
 ## renamed_algorithm
 
 ::: fleet.introspect.renamed_algorithm
@@ -104,6 +111,14 @@ Any other value raises `ValueError`.
 ## ParamInfo
 
 ::: fleet.introspect.ParamInfo
+    options:
+        show_root_heading: true
+        heading_level: 3
+        filters: ["!^_"]
+
+## VerbSupport
+
+::: fleet.introspect.VerbSupport
     options:
         show_root_heading: true
         heading_level: 3

@@ -48,6 +48,16 @@ def baseline(
     return base_expr
 
 
+def read_number(name: str, dtype: pl.DataType | None) -> pl.Expr:
+    """A numeric column in its own type, with a float NaN read as missing (ADR-0064).
+
+    Polars orders NaN above each number, so ``NaN >= 40`` is true: a missing
+    titre got a response flag.  *dtype* is the type of the column in the frame.
+    """
+    column = pl.col(name)
+    return column.fill_nan(None) if dtype is not None and dtype.is_float() else column
+
+
 def _num(name: str) -> pl.Expr:
     """A numeric column as Float64, with NaN read as missing, as SAS and R (ADR-0064)."""
     return pl.col(name).cast(pl.Float64).fill_nan(None)
@@ -357,7 +367,7 @@ def age_in_years(
     ``HOURS`` (case-insensitive), with admiral's year of 12 months, 365.25/7
     weeks, 365.25 days or 8766 hours.  Unknown units return null.
     """
-    age = pl.col(age_col).cast(pl.Float64)
+    age = _num(age_col)
     unit = pl.col(age_unit_col).str.to_uppercase()
     years = (
         pl.when(unit == "YEARS")

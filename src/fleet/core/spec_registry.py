@@ -51,7 +51,7 @@ import keyword
 import re
 import types
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import (
     Annotated,
     Any,
@@ -68,8 +68,13 @@ from typing import (
 import polars as pl
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model, model_validator
 
+from fleet.core._method_text import METHOD_TEXT
+
 __all__ = [
+    "INLINE_ONLY",
+    "PIPELINE_STEPS",
     "SPEC_UNSUPPORTED",
+    "InlineOnly",
     "SpecAlgorithm",
     "SpecField",
     "SpecVariableBase",
@@ -79,9 +84,11 @@ __all__ = [
     "derivation_from_lineage",
     "execute_variable",
     "get_algorithm",
+    "inline_only",
     "is_identity_copy",
     "model_for",
     "parse_variable_spec",
+    "registered_name",
     "render_formal_expression",
     "render_method_text",
     "spec_algorithms",
@@ -95,6 +102,10 @@ __all__ = [
 # --------------------------------------------------------------------- #
 # Declaration dataclasses                                                #
 # --------------------------------------------------------------------- #
+
+
+#: ``(block, name of a column for the reader) -> text`` (``core/_method_text.py``).
+MethodText = Callable[[Mapping[str, Any], Callable[[str], str]], str]
 
 
 @dataclass(frozen=True)
@@ -152,11 +163,21 @@ class SpecAlgorithm:
         overwrite_guard: Whether the ``from_spec`` overwrite guard applies.
         dispatch: Optional custom executor ``(ns, var) -> ns``.
         description: One-line description for docs and the JSON schema.
+        fixed_target: The variable a verb with no target argument always
+            writes (``tte.aval`` writes AVAL).  Another column it adds
+            (AVALU) is a by-product.
+        by_products: The other columns the verb writes, each with the
+            keyword that turns it on (``tte.aval`` writes AVALU with
+            ``avalu``).  The overwrite guard checks them too.
+        default_target: The default of the target argument, read from the
+            signature (``pk.evid`` writes EVID).
         method_text: Define-XML ``MethodDef`` text shapes as
             ``(keys, template)`` pairs: the first shape whose keys are all
             given in the block renders, so one verb keeps the standards
             vocabulary a reviewer reads ("mapped to controlled
-            terminology" when ``ct`` is given).  Review as content.
+            terminology" when ``ct`` is given).  Or a function of the block
+            with its defaults filled, when the text depends on the value of
+            a key (``inclusive: false``).  Review as content.
     """
 
     name: str
@@ -174,7 +195,10 @@ class SpecAlgorithm:
     overwrite_guard: bool = True
     dispatch: Callable[[Any, SpecVariableBase], Any] | None = None
     description: str = ""
-    method_text: tuple[tuple[frozenset[str], str], ...] = ()
+    fixed_target: str | None = None
+    by_products: tuple[tuple[str, str], ...] = ()
+    default_target: str | None = None
+    method_text: tuple[tuple[frozenset[str], str], ...] | MethodText = ()
 
 
 # --------------------------------------------------------------------- #
@@ -213,6 +237,11 @@ class SpecVariableBase(BaseModel):
         a value of its own (``shift`` with ``missing_value: null``).
         """
         algo = type(self)._algo
+        if algo.fixed_target and self.target != algo.fixed_target:
+            raise ValueError(
+                f"{algo.name} writes {algo.fixed_target}, not {self.target}. "
+                f"Put the block on the variable {algo.fixed_target}."
+            )
         nulls = sorted(
             f.name
             for f in algo.params
@@ -484,7 +513,9 @@ def spec_verb(
     overwrite_guard: bool = True,
     dispatch: Callable[[Any, SpecVariableBase], Any] | None = None,
     description: str = "",
-    method_text: tuple[tuple[set[str] | frozenset[str], str], ...] = (),
+    fixed_target: str | None = None,
+    by_products: tuple[tuple[str, str], ...] = (),
+    method_text: tuple[tuple[set[str] | frozenset[str], str], ...] | MethodText = (),
 ) -> SpecAlgorithm:
     """Declare that *verb* can run from a define.yaml (single source of truth).
 
@@ -508,7 +539,11 @@ def spec_verb(
         overwrite_guard: Whether the overwrite guard applies to *target*.
         dispatch: Custom executor for non-tabular call shapes.
         description: One-line description for docs and the JSON schema.
-        method_text: Define-XML text shapes, ``(keys, template)``.
+        fixed_target: The variable a verb with no target argument writes.
+        by_products: Other columns it writes, ``(column, keyword)``.
+        method_text: Define-XML text shapes, ``(keys, template)``, or a
+            function of the block with its defaults filled and of the
+            name of a variable for the reader.
 
     Returns:
         SpecAlgorithm: The declaration (fields resolved on first lookup).
@@ -543,7 +578,11 @@ def spec_verb(
         overwrite_guard=overwrite_guard,
         dispatch=dispatch,
         description=description,
-        method_text=tuple((frozenset(keys), text) for keys, text in method_text),
+        fixed_target=fixed_target,
+        by_products=by_products,
+        method_text=method_text
+        if callable(method_text)
+        else tuple((frozenset(keys), text) for keys, text in method_text),
     )
     _DECLARED[standard][verb] = algo
     _ADAPTERS.pop(standard, None)
@@ -560,7 +599,13 @@ def _resolved(declared: SpecAlgorithm) -> SpecAlgorithm:
                 f"spec_verb({declared.verb!r}, standard={declared.standard!r}): "
                 f"the {declared.standard} namespace has no such verb."
             )
-        _RESOLVED[key] = replace(declared, params=_fields_from_signature(declared, fn))
+        first = next((p for n, p in inspect.signature(fn).parameters.items() if n != "self"), None)
+        default = first.default if declared.takes_target and first is not None else None
+        _RESOLVED[key] = replace(
+            declared,
+            params=_fields_from_signature(declared, fn),
+            default_target=default if isinstance(default, str) else None,
+        )
     return _RESOLVED[key]
 
 
@@ -661,30 +706,19 @@ def parse_variable_spec(standard: str, data: Mapping[str, Any]) -> SpecVariableB
     return _adapter(standard).validate_python(dict(data))
 
 
-def is_sub_namespace_verb(standard: str, name: str) -> bool:
-    """Whether *name* is dotted or a verb of a sub-namespace (``onco``, ``pk``, ...).
-
-    Such a verb has no define.yaml form in this release unless it is
-    registered (issues #89, #90).
-    """
-    from fleet.core.lineage import sub_namespace_class
-
-    if "." in name:
-        return True
-    cls = _namespace_class(standard)
-    if cls is None:
-        return False
-    for attr in dir(cls):
-        if attr.startswith("_") or not isinstance(getattr(cls, attr, None), property):
-            continue
-        sub = sub_namespace_class(cls, attr)
-        if sub is not None and sub is not cls and callable(getattr(sub, name, None)):
-            return True
-    return False
-
-
 def suggest_algorithm(standard: str, name: str) -> str | None:
-    """Return the closest registered algorithm name to *name*, if any; case is ignored."""
+    """Return the closest registered algorithm name to *name*, if any; case is ignored.
+
+    The name of a sub-namespace verb without its prefix gives the dotted name
+    (``blq_flag`` gives ``pk.blq_flag``), and a shared verb with a prefix gives
+    its own name (``pk.flag`` gives ``flag``).
+    """
+    exact = registered_name(standard, name)
+    if exact is not None:
+        return exact
+    for registered in _DECLARED[standard]:
+        if "." in registered and registered.rpartition(".")[2] == name.lower():
+            return registered
     matches = difflib.get_close_matches(name.lower(), list(_DECLARED[standard]), n=1, cutoff=0.6)
     return matches[0] if matches else None
 
@@ -800,11 +834,28 @@ def _resolve_field(ns: Any, var: SpecVariableBase, f: SpecField, algo: SpecAlgor
 
 
 def _method(ns: Any, verb: str) -> Any:
-    """The bound verb on *ns*, walking sub-namespaces for a dotted name."""
-    obj = ns
-    for part in verb.split("."):
+    """The bound verb on *ns*, walking the sub-namespaces of ``.adam`` for a dotted name.
+
+    The sub-namespace keeps the dataset name of *ns*: ``adsl.age_years`` in an
+    ADLB spec records its lineage under ADLB.
+    """
+    *path, name = verb.split(".")
+    if not path:
+        return getattr(ns, name)
+    obj = ns.adam
+    for part in path:
         obj = getattr(obj, part)
-    return obj
+    obj._domain = getattr(ns, "_domain", None)
+    return getattr(obj, name)
+
+
+def _back_to(ns: Any, out: Any) -> Any:
+    """*out* on the namespace class of *ns*, so the next block finds the verbs of *ns*."""
+    if type(out) is type(ns):
+        return out
+    back = out._sub_namespace(type(ns))
+    back._domain = getattr(ns, "_domain", None)
+    return back
 
 
 def _default_dispatch(ns: Any, var: SpecVariableBase) -> Any:
@@ -830,9 +881,8 @@ def _default_dispatch(ns: Any, var: SpecVariableBase) -> Any:
     codelists = getattr(ns, "_spec_codelists", None)
     if codelists and isinstance(kwargs.get("ct"), str):
         kwargs["ct"] = codelists.get(kwargs["ct"], kwargs["ct"])
-    if algo.takes_target:
-        return method(var.target, **kwargs)
-    return method(**kwargs)
+    out = method(var.target, **kwargs) if algo.takes_target else method(**kwargs)
+    return _back_to(ns, out) if "." in algo.verb else out
 
 
 def _spec_block(var: SpecVariableBase) -> dict[str, Any]:
@@ -844,10 +894,10 @@ def _spec_block(var: SpecVariableBase) -> dict[str, Any]:
     the variable level of a define.yaml.
     """
     data = var.model_dump(by_alias=True, exclude_none=True, exclude_unset=True)
-    # An explicit null on a key with another default is a value: keep it.
+    # An explicit null on a required key, or on a key with another default, is a value.
     for f in type(var)._algo.params:
         if (
-            f.default is not None
+            (f.required or f.default is not None)
             and f.kwarg in var.model_fields_set
             and getattr(var, f.kwarg, None) is None
         ):
@@ -900,6 +950,11 @@ def execute_variable(ns: Any, var: SpecVariableBase) -> Any:
     out = fn(ns, var)
     _attach_spec_lineage(out, var, start)
     return out
+
+
+def written_columns(var: SpecVariableBase) -> list[str]:
+    """The columns the block writes: its variable, then the by-products that are on."""
+    return [var.target, *(c for c, kwarg in type(var)._algo.by_products if getattr(var, kwarg))]
 
 
 def is_identity_copy(var: SpecVariableBase) -> bool:
@@ -1047,6 +1102,8 @@ def derivation_from_lineage(standard: str, node: Any) -> tuple[str, dict | None,
 
     algo = get_algorithm(standard, node.verb) or _dotted_algorithm(standard, node)
     if algo is not None:
+        if algo.fixed_target and node.name != algo.fixed_target:
+            return ("byproduct", None, {})
         block = _build_block(algo, captured, node)
         if block is not None:
             return ("ok", block, meta)
@@ -1100,6 +1157,7 @@ def render_method_text(
     params: Mapping[str, Any],
     *,
     target: str | None = None,
+    variable: Callable[[str], str] = str,
 ) -> str | None:
     """Reviewer-facing derivation text for a Define-XML ``MethodDef``.
 
@@ -1110,7 +1168,8 @@ def render_method_text(
     (API-shaped, generic, and unstable across Fleet versions).
 
     Resolution: the first ``method_text`` shape of the verb whose keys are
-    all given in the block (defaults filled), otherwise text synthesised
+    all given in the block (defaults filled), or the ``method_text``
+    function of a sub-namespace verb, otherwise text synthesised
     from the registry ``description`` plus the given keys.
 
     Args:
@@ -1118,6 +1177,8 @@ def render_method_text(
         algorithm: Algorithm name from the derivation block.
         params: The derivation block minus ``algorithm``.
         target: Variable name, available to templates as ``{target}``.
+        variable: Names a column for the reader (``WEIGHT`` to
+            ``ADSL.WEIGHT``), used by the ``method_text`` functions.
 
     Returns:
         str | None: The rendered text, or ``None`` for an unregistered
@@ -1135,6 +1196,10 @@ def render_method_text(
     if algo is None:
         return None
 
+    if callable(algo.method_text) and all(f.name in params for f in algo.params if f.required):
+        block = {f.name: params.get(f.name, f.default) for f in algo.params}
+        return algo.method_text(block, variable)
+
     given = {k for k, v in params.items() if v is not None}
     if _is_study_day(algorithm, params, target):
         return _STUDY_DAY_TEXT.format(start=params.get("start"), end=params.get("end"))
@@ -1146,7 +1211,7 @@ def render_method_text(
         if raw is None:
             raw = f.default
         values[f.name] = None if raw is None else _fmt_value(raw)
-    for keys, template in algo.method_text:
+    for keys, template in () if callable(algo.method_text) else algo.method_text:
         if keys <= given and all(
             values.get(k) is not None for k in _TEMPLATE_KEYS_RE.findall(template)
         ):
@@ -1202,8 +1267,8 @@ def render_formal_expression(
         args.append(repr(target))
     for f in algo.params:
         value = params.get(f.name)
-        # An explicit null on a key with another default is part of the call.
-        if value is not None or (f.name in params and f.default is not None):
+        # An explicit null on a required key, or with another default, is part of the call.
+        if value is not None or (f.name in params and (f.required or f.default is not None)):
             args.append(f"{f.kwarg}={value!r}")
     return f"{dotted}({', '.join(args)})"
 
@@ -1682,61 +1747,288 @@ spec_verb(
 )
 
 
+#: The other sub-namespace verbs: ``algorithm:`` value → description (issue #90).
+#: The YAML keys come from the signature, the method text from ``_method_text``.
+_SUB_NAMESPACE_VERBS: dict[str, str] = {
+    "adsl.age_from_dates": "Age from a birth date and a reference date.",
+    "adsl.age_years": "Age in years from an age and its unit (AGE, AGEU).",
+    "metabolic.bmi_category_adult": "WHO adult BMI class.",
+    "metabolic.body_fat_pct": "Body fat percentage by the Deurenberg equation.",
+    "metabolic.visceral_fat_flag": "Abdominal obesity flag from waist circumference and sex.",
+    "metabolic.waist_height_ratio": "Waist-to-height ratio.",
+    "metabolic.waist_hip_ratio": "Waist-to-hip ratio.",
+    "neuro.cdrsob_total": "CDR Sum of Boxes from the 6 box scores.",
+    "neuro.centiloid": "Amyloid PET SUVR on the Centiloid scale.",
+    "neuro.mmse_category": "MMSE severity category.",
+    "neuro.moca_category": "MoCA category (Normal, MCI, Impaired).",
+    "neuro.panss_total": "PANSS total from the three subscales.",
+    "occds.onset_recovery": "Flag for an event that started on or after a date and has ended.",
+    "onco.aval_resp": "Numeric code of a RECIST response.",
+    "onco.best_overall_response": "Best overall response per group (RECIST 1.1).",
+    "onco.confirmed_response_flag": "Flag for a CR or PR that a later assessment confirms.",
+    "onco.tumor_response_flag": "Flag for a tumor response in a list (CR or PR).",
+    "ophtha.affected_eye": "Study eye, fellow eye or both eyes (AFEYE).",
+    "ophtha.bcva_criterion": "Flag for a BCVA score that meets a threshold.",
+    "ophtha.etdrs_to_logmar": "ETDRS letter score converted to logMAR.",
+    "ophtha.logmar_to_etdrs": "logMAR value converted to an ETDRS letter score.",
+    "ophtha.study_eye": "Study eye from the FOCID code (OS, OD, OU).",
+    "peds.age_days": "Age in days.",
+    "peds.age_months": "Age in completed calendar months.",
+    "peds.age_years": "Age in completed or decimal years.",
+    "peds.bmi_percentile_category": "BMI-for-age class (CDC 2000 or WHO 2007).",
+    "peds.corrected_age": "Gestational-corrected age in years.",
+    "peds.prematurity_flag": "Flag for a birth before a gestational age in weeks.",
+    "pk.amt": "NONMEM dose amount (AMT) on dose records.",
+    "pk.anl_flag": "Analysis flag for all records, or for records with no DTYPE.",
+    "pk.avalcat": "Concentration as text, with a label for BLQ records.",
+    "pk.blq_flag": "Flag for a concentration below the limit of quantification.",
+    "pk.blq_impute": "Concentration with the BLQ values replaced.",
+    "pk.blqfn": "Numeric BLQ flag (1 or 0).",
+    "pk.cmt": "NONMEM compartment number (CMT).",
+    "pk.dose_normalized": "Concentration divided by dose.",
+    "pk.evid": "NONMEM event identifier (EVID).",
+    "pk.log_conc": "Logarithm of a concentration.",
+    "pk.mdv": "NONMEM missing dependent variable (MDV).",
+    "pk.mrrlt": "Modified relative time: a time before the dose is 0.",
+    "pk.nominal_time": "Nominal time, with a unit conversion.",
+    "pk.predose_flag": "Flag for a sample in the window before the dose.",
+    "vaccine.aval_adis": "Immunogenicity AVAL with the LLOQ and ULOQ rules.",
+    "vaccine.event_flag": "Flag for a reactogenicity event in a group.",
+    "vaccine.fever_flag": "Fever flag from a body temperature.",
+    "vaccine.seroconversion_flag": "Seroconversion flag: a fold rise from baseline.",
+    "vaccine.seroresponse_flag": "Flag for a titer at or above a threshold.",
+}
+for _verb, _description in _SUB_NAMESPACE_VERBS.items():
+    spec_verb(_verb, standard="adam", description=_description, method_text=METHOD_TEXT[_verb])
+
+spec_verb(
+    "tte.aval",
+    standard="adam",
+    takes_target=False,
+    fixed_target="AVAL",
+    by_products=(("AVALU", "avalu"),),
+    description="Time-to-event AVAL (and AVALU) from STARTDT and ADT.",
+    method_text=METHOD_TEXT["tte.aval"],
+)
+
+
 # --------------------------------------------------------------------- #
-# Inline-only verbs (machine-checked allowlist)                           #
+# Verbs with no algorithm of their own                                    #
 # --------------------------------------------------------------------- #
 
-#: Namespace verbs that deliberately have **no** spec form, with the
-#: reason.  The parity test asserts every public verb of the top-level
-#: namespaces is either registered above or listed here.  The verbs of the
-#: sub-namespaces (onco, pk, occds and others) are not swept: they are
-#: inline only, except the dotted verbs registered above (issues #89, #90).
-SPEC_UNSUPPORTED: dict[str, set[str]] = {
+
+@dataclass(frozen=True)
+class InlineOnly:
+    """Why a verb is not an ``algorithm:`` value, and what a define.yaml uses instead.
+
+    Args:
+        reason: One or two sentences for the programmer.
+        kind: ``"inline_only"``, or ``"callable_only"`` when the YAML form is
+            ``algorithm: derivation`` with ``callable:``.
+        alternative: The algorithm that does the same work, if one does.
+        alternative_params: The keys of *alternative* that the verb fixes.
+    """
+
+    reason: str
+    kind: Literal["inline_only", "callable_only"] = "inline_only"
+    alternative: str | None = None
+    alternative_params: Mapping[str, Any] = field(default_factory=dict)
+
+
+_TRIAL_DESIGN = InlineOnly("It reads the trial design datasets, not one source column.")
+_SCAFFOLD = InlineOnly("It builds a trial design dataset; it does not derive a variable.")
+_KEEP = InlineOnly("It selects columns. The variables: list of the dataset does that in a spec.")
+_VERBS = InlineOnly("It lists the verbs; it derives nothing.")
+_STUDY_DAY = InlineOnly(
+    "It reads the reference date from a pinned dataset. In a spec, bring that date into the "
+    "dataset and use duration with start: and end:; a --DY target in days has no day 0.",
+    alternative="duration",
+)
+_CRITERION = InlineOnly("It writes three variables (CRITy, CRITyFL, CRITyFN) in one call.")
+_NEW_RECORDS = InlineOnly("It adds or replaces records; it does not derive one variable.")
+_SDTM_FLAG = InlineOnly(
+    "It has no SDTM algorithm yet; no CDISC rule prevents one. ADaM has it. Use derivation "
+    "with expression: or callable:."
+)
+
+
+_MERGE_REPEATS = (
+    "That merge does not stop: a subject with two ADSL records gets two records for each "
+    "of its own, and there is a warning only when the subject repeats on both sides. A "
+    "variable with predecessor: ADSL.<name> and no derivation: does stop."
+)
+
+
+def _flag_mode(reason: str, **params: Any) -> InlineOnly:
+    return InlineOnly(reason, alternative="flag", alternative_params=params)
+
+
+#: Namespace verbs that deliberately are **not** an ``algorithm:`` value, with
+#: the reason (issue #90).  Dotted for a sub-namespace verb.
+#: ``fleet.introspect.verb_spec_support`` gives these entries to tools, and the
+#: parity test asserts that every public verb of the top-level namespaces is
+#: registered above or listed here.
+INLINE_ONLY: dict[str, dict[str, InlineOnly]] = {
     "sdtm": {
-        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
-        "export_supp",  # terminal exporter; fleet run calls it for qualifier variables
-        "baseline_flag",  # inline flag sugar; no per-variable spec semantics yet
-        "epoch_assign",  # trial-design lookup (TrialDesignMixin)
-        "element_boundaries",  # trial-design lookup (TrialDesignMixin)
-        "visit_map",  # trial-design lookup (TrialDesignMixin)
-        "add_arms",  # TDD scaffolding (TrialDesignMixin)
-        "add_criteria",  # TDD scaffolding (TrialDesignMixin)
-        "add_disease_assessments",  # TDD scaffolding (TrialDesignMixin)
-        "add_elements",  # TDD scaffolding (TrialDesignMixin)
-        "add_milestones",  # TDD scaffolding (TrialDesignMixin)
-        "add_parameters",  # TDD scaffolding (TrialDesignMixin)
-        "add_visits",  # TDD scaffolding (TrialDesignMixin)
-        "fetch_structure",  # TDD scaffolding (TrialDesignMixin)
-        "study_header",  # TDD scaffolding (TrialDesignMixin)
-        "flag",  # inline-only on SDTM (ADaM has the spec verb)
-        "criterion",  # multi-column output; no single-target spec semantics
-        "flag_first",  # per-mode wrapper over flag()
-        "flag_last",  # per-mode wrapper over flag()
-        "flag_extreme",  # per-mode wrapper over flag()
-        "flag_exists",  # per-mode wrapper over flag()
-        "flag_relative",  # per-mode wrapper over flag()
-        "keep",  # column restriction; spec path uses select(spec=...)
-        "verbs",  # discoverability helper, not a derivation
+        "study_day": _STUDY_DAY,
+        "export_supp": InlineOnly(
+            "It writes the SUPPQUAL dataset at the end; fleet run calls it for the "
+            "qualifier variables (algorithm: nsv)."
+        ),
+        "baseline_flag": InlineOnly(
+            "It reads the reference date from a pinned dataset and has no SDTM algorithm yet."
+        ),
+        "epoch_assign": _TRIAL_DESIGN,
+        "element_boundaries": _TRIAL_DESIGN,
+        "visit_map": _TRIAL_DESIGN,
+        "add_arms": _SCAFFOLD,
+        "add_criteria": _SCAFFOLD,
+        "add_disease_assessments": _SCAFFOLD,
+        "add_elements": _SCAFFOLD,
+        "add_milestones": _SCAFFOLD,
+        "add_parameters": _SCAFFOLD,
+        "add_visits": _SCAFFOLD,
+        "fetch_structure": _SCAFFOLD,
+        "study_header": _SCAFFOLD,
+        "flag": _SDTM_FLAG,
+        "criterion": _CRITERION,
+        "flag_first": _SDTM_FLAG,
+        "flag_last": _SDTM_FLAG,
+        "flag_extreme": _SDTM_FLAG,
+        "flag_exists": _SDTM_FLAG,
+        "flag_relative": _SDTM_FLAG,
+        "keep": _KEEP,
+        "verbs": _VERBS,
     },
     "adam": {
-        "study_day",  # pin-based reference join; to_spec_yaml writes duration on a *DY target
-        "source",  # variadic carry-through sugar; to_spec_yaml writes it as assign
-        "join_adsl",  # variadic pin sugar; a define.yaml uses merge
-        "merge_adsl",  # pin sugar; a define.yaml uses merge
-        "transform",  # spec equivalent is derivation with callable:
-        "derive_summary_records",  # frame-reshaping; no single-target semantics
-        "derive_locf_records",  # frame-reshaping; no single-target semantics
-        "derive_param",  # frame-reshaping; no single-target semantics
-        "criterion",  # returns a criterion builder, not a namespace
-        "flag_first",  # per-mode wrapper over flag()
-        "flag_last",  # per-mode wrapper over flag()
-        "flag_extreme",  # per-mode wrapper over flag()
-        "flag_exists",  # per-mode wrapper over flag()
-        "flag_relative",  # per-mode wrapper over flag()
-        "keep",  # column restriction; spec path uses select(spec=...)
-        "verbs",  # discoverability helper, not a derivation
+        "study_day": _STUDY_DAY,
+        "source": InlineOnly(
+            "It carries several columns in one call. In a spec, each variable has its own "
+            "assign block; source: is the variable name when it is left out.",
+            alternative="assign",
+        ),
+        "join_adsl": InlineOnly(
+            "It carries several ADSL columns in one call and stops when ADSL repeats a "
+            "subject. In a spec, use merge with on: USUBJID and keep:. " + _MERGE_REPEATS,
+            alternative="merge",
+            alternative_params={"dataset": "ADSL"},
+        ),
+        "merge_adsl": InlineOnly(
+            "It is merge for ADSL (by= is the on: key) and stops when ADSL repeats a "
+            "subject. " + _MERGE_REPEATS,
+            alternative="merge",
+            alternative_params={"dataset": "ADSL"},
+        ),
+        "transform": InlineOnly(
+            "It runs a study function. In a spec, name that function in callable:.",
+            kind="callable_only",
+            alternative="derivation",
+        ),
+        "derive_summary_records": _NEW_RECORDS,
+        "derive_locf_records": _NEW_RECORDS,
+        "derive_param": _NEW_RECORDS,
+        "criterion": _CRITERION,
+        "flag_first": _flag_mode("It is flag with criteria: first.", criteria="first"),
+        "flag_last": _flag_mode("It is flag with criteria: last.", criteria="last"),
+        "flag_extreme": _flag_mode("It is flag; the mode= value (max or min) goes to criteria:."),
+        "flag_exists": _flag_mode("It is flag with criteria: exists.", criteria="exists"),
+        "flag_relative": _flag_mode(
+            "It is flag; the when= value (before or after) goes to criteria:."
+        ),
+        "keep": _KEEP,
+        "verbs": _VERBS,
+        "adsl.merge": InlineOnly(
+            "It is merge that stops when a key repeats in the right dataset. In a spec, merge "
+            "has this rule only when from_spec runs on df.adam.adsl. On df.adam, a repeated "
+            "key adds records, with no message when the key is one time in the pipeline.",
+            alternative="merge",
+        ),
+        "tte.param": InlineOnly(
+            "It adds the records of one parameter from several event and censor datasets."
+        ),
+        "tte.km_data": InlineOnly(
+            "It returns a plain frame for the survival packages and ends the chain."
+        ),
+        "adsl.derive_period": InlineOnly(
+            "It writes a set of variables for each period (APxxSDT, APxxEDT, TRTxxP). In a "
+            "spec, each of them has its own assign block."
+        ),
+        "onco.filter_pd": InlineOnly(
+            "It removes the records after the first PD; it does not derive a variable."
+        ),
     },
 }
+
+#: The names of :data:`INLINE_ONLY`, per standard.
+SPEC_UNSUPPORTED: dict[str, set[str]] = {
+    standard: set(entries) for standard, entries in INLINE_ONLY.items()
+}
+
+_PIPELINE_STEP = InlineOnly("It is a step of the pipeline; it does not derive a variable.")
+_UNDECLARED = InlineOnly("No spec form is declared for this verb.")
+#: Public methods that are not derivation verbs, so no define.yaml names them.
+PIPELINE_STEPS: dict[str, InlineOnly] = {
+    **dict.fromkeys(
+        (
+            "to_frame",
+            "to_dataset_json",
+            "write_parquet",
+            "inspect",
+            "explain",
+            "trail",
+            "validate",
+            "compare",
+            "select",
+            "from_spec",
+            "to_spec_yaml",
+            "pin",
+            "repin",
+            "pins",
+            "fk_policy",
+            "resume",
+        ),
+        _PIPELINE_STEP,
+    ),
+    "nodup": InlineOnly("It removes records. In a spec, write it under row_steps:."),
+}
+
+
+def inline_only(standard: str, verb: str) -> InlineOnly | None:
+    """Why *verb* is not an ``algorithm:`` value, or ``None`` when it is one or does not exist.
+
+    A shared verb reached through a sub-namespace (``occds.flag_first``) gives
+    the answer of the shared verb.
+
+    Args:
+        standard: ``"sdtm"`` or ``"adam"``.
+        verb: The verb name, dotted for a sub-namespace verb.
+
+    Returns:
+        InlineOnly | None: The declared entry.
+    """
+    entries = INLINE_ONLY[standard]
+    if verb in _DECLARED[standard] or _namespace_method(standard, verb) is None:
+        return None
+    name = verb.rpartition(".")[2]
+    if verb not in entries and name in _DECLARED[standard]:
+        return None
+    return entries.get(verb) or entries.get(name) or PIPELINE_STEPS.get(name) or _UNDECLARED
+
+
+def registered_name(standard: str, verb: str) -> str | None:
+    """The ``algorithm:`` value of *verb*, or ``None`` when it has none.
+
+    A shared verb reached through a sub-namespace (``onco.derivation``) has
+    the name of the shared verb (``derivation``).
+    """
+    if verb in _DECLARED[standard]:
+        return verb
+    if verb in INLINE_ONLY[standard]:
+        return None
+    name = verb.rpartition(".")[2]
+    if "." in verb and name in _DECLARED[standard] and _namespace_method(standard, verb):
+        return name
+    return None
 
 
 def coverage_matrix() -> list[dict[str, Any]]:

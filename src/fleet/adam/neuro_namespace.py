@@ -35,7 +35,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import read_number, sas_round
 from fleet.core.exceptions import DerivationError
 
 # Centiloid calibration table (tracer + pipeline + ref_region → slope, intercept)
@@ -46,6 +46,13 @@ _CENTILOID_CALIBRATIONS: dict[tuple[str, str, str], tuple[float, float]] = {
     ("18F-Florbetapir", "BERKELEY FBP SUVR PIPELINE", "Whole Cerebellum"): (188.22, -189.16),
     ("18F-Florbetaben", "BERKELEY FBB SUVR PIPELINE", "Whole Cerebellum"): (157.15, -151.87),
 }
+
+
+def centiloid_calibration(
+    tracer: str | None, pipeline: str | None, ref_region: str
+) -> tuple[float, float] | None:
+    """The built-in ``(slope, intercept)`` of a tracer, pipeline and reference region, or ``None``."""
+    return _CENTILOID_CALIBRATIONS.get((tracer or "", pipeline or "", ref_region))
 
 
 class NeuroNamespace(SharedADaMVerbsMixin):
@@ -119,15 +126,15 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         if slope is not None and intercept is not None:
             s, i = slope, intercept
         elif tracer and pipeline:
-            key = (tracer, pipeline, ref_region)
-            if key not in _CENTILOID_CALIBRATIONS:
+            calibration = centiloid_calibration(tracer, pipeline, ref_region)
+            if calibration is None:
                 valid = list(_CENTILOID_CALIBRATIONS.keys())
                 raise DerivationError(
                     f"No calibration found for tracer={tracer!r}, "
                     f"pipeline={pipeline!r}, ref_region={ref_region!r}. "
                     f"Valid combinations: {valid}"
                 )
-            s, i = _CENTILOID_CALIBRATIONS[key]
+            s, i = calibration
         else:
             raise DerivationError("Provide either (slope, intercept) or (tracer, pipeline).")
 
@@ -260,9 +267,11 @@ class NeuroNamespace(SharedADaMVerbsMixin):
         """
         if len(domain_cols) != 6:
             raise DerivationError(f"cdrsob_total(): give the 6 CDR boxes, got {len(domain_cols)}.")
-        total = pl.col(domain_cols[0])
-        for col in domain_cols[1:]:
-            total = total + pl.col(col)
+        schema = self._lazy.collect_schema()
+        first, *others = (read_number(c, schema.get(c)) for c in domain_cols)
+        total = first
+        for box in others:
+            total = total + box
         return self._chain(sas_round(total, round_digits).alias(target))
 
     # ------------------------------------------------------------------ #
@@ -378,6 +387,7 @@ class NeuroNamespace(SharedADaMVerbsMixin):
                 raise DerivationError(
                     f"panss_total(): column '{col}' is {dtype}; cast it to a number first."
                 )
-        return self._chain(
-            (pl.col(positive_col) + pl.col(negative_col) + pl.col(general_col)).alias(target)
+        positive, negative, general = (
+            read_number(c, schema.get(c)) for c in (positive_col, negative_col, general_col)
         )
+        return self._chain((positive + negative + general).alias(target))

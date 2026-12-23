@@ -1,0 +1,1157 @@
+# The Define-XML method text of each verb, for review.
+#   text     the text. {option} is a column, a number or a value that the study gives.
+#   uses     the other options of this text. They are not the defaults of Fleet.
+#   options  only what changes when the study gives another option.
+#   code, rendered   fingerprints of the verb and of the full texts.
+# Do not edit. Read the text and the verb, then run:
+#   uv run python scripts/gen_method_text.py --accept <algorithm> ...
+
+adam/adsl.age_from_dates:
+  code: ef6210ff123f7661
+  rendered: ae575b4ad3bee42a
+  text: |-
+    Age in completed years on the reference date. Derived from the date of birth {birth_date} and the reference date {reference_date}. The time of the day is not used.
+    The age is the year of the reference date minus the year of birth, minus 1 when the birthday is not yet reached in that year. A person born on 29 February has the birthday on 1 March in a year that has no 29 February. When the reference date is before the date of birth, the age is the number of completed years between the two dates, with a minus sign.
+    Missing when the date of birth or the reference date is missing or incomplete.
+  uses:
+    unit: years
+  options:
+  - option: 'unit: decimal'
+    changes:
+    - instead_of: Age in completed years on the reference date.
+      text: Age in years, with decimals, on the reference date.
+    - instead_of: |-
+        The age is the year of the reference date minus the year of birth, minus 1 when the birthday is not yet reached in that year.
+        A person born on 29 February has the birthday on 1 March in a year that has no 29 February.
+        When the reference date is before the date of birth, the age is the number of completed years between the two dates, with a minus sign.
+      text: |-
+        The number of days between the two dates is divided by 365.25, the mean number of days in a year.
+        Formula: ({reference_date} - {birth_date}) / 365.25.
+  - option: 'round_digits: 1'
+    together_with: 'unit: decimal'
+    changes:
+    - instead_of: (nothing)
+      text: |-
+        Rounded to {round_digits} decimal place(s).
+        A half is rounded away from zero.
+
+adam/adsl.age_years:
+  code: 27ef218cade4a067
+  rendered: 0d5ab14c2a2e98f0
+  text: |-
+    Age in years. Derived from the age {age_col} and its unit {age_unit_col}. The unit is read in upper or lower case.
+    When the unit is YEARS, the age does not change. MONTHS: the age is divided by 12. WEEKS: the age is multiplied by 7 and divided by 365.25. DAYS: the age is divided by 365.25. HOURS: the age is divided by 8766 (365.25 days of 24 hours).
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when the age is missing, or when the unit is missing or is another word.
+
+adam/metabolic.bmi_category_adult:
+  code: fd65e6667ded92f1
+  rendered: 8bf177a03393c6cd
+  text: |-
+    Weight class of an adult. Derived from the body mass index (BMI) {bmi_col} in kg/m2: 'Underweight' when it is lower than 18.5, 'Normal weight' when it is 18.5 or higher and lower than 25, 'Overweight' when it is 25 or higher and lower than 30, and 'Obese' when it is 30 or higher.
+    Missing when the BMI is missing.
+    Source: World Health Organization, Technical Report Series 894, 2000.
+  options:
+  - option: 'labels: {High: 50.0, Low: 26.0}'
+    changes:
+    - instead_of: |-
+        Derived from the body mass index (BMI) {bmi_col} in kg/m2: 'Underweight' when it is lower than 18.5, 'Normal weight' when it is 18.5 or higher and lower than 25, 'Overweight' when it is 25 or higher and lower than 30, and 'Obese' when it is 30 or higher.
+        Missing when the BMI is missing.
+        Source: World Health Organization, Technical Report Series 894, 2000.
+      text: |-
+        Derived from the body mass index (BMI) {bmi_col} in kg/m2: 'Low' when it is lower than 26 and 'High' when it is 26 or higher and lower than 50.
+        Missing when the BMI is missing or is in no class.
+        The study defines the classes.
+  - option: 'labels: {}'
+    changes:
+    - instead_of: |-
+        Derived from the body mass index (BMI) {bmi_col} in kg/m2: 'Underweight' when it is lower than 18.5, 'Normal weight' when it is 18.5 or higher and lower than 25, 'Overweight' when it is 25 or higher and lower than 30, and 'Obese' when it is 30 or higher.
+        Missing when the BMI is missing.
+        Source: World Health Organization, Technical Report Series 894, 2000.
+      text: The study defines no value for this rule, so the variable is missing for all records.
+
+adam/metabolic.body_fat_pct:
+  code: 3d3ec5d64083411f
+  rendered: b61fc73828c7d0a0
+  text: |-
+    Percentage of body fat, estimated from the body mass index {bmi_col} in kg/m2, the age {age_col} in completed years and the sex {sex_col} ({sex_male_value} = male, {sex_female_value} = female). There is one equation for persons older than 15 years, and one for persons of 15 years or younger.
+    Formula, older than 15 years: 1.2 × {bmi_col} + 0.23 × {age_col} - 10.8 (male only) - 5.4.
+    Formula, 15 years or younger: 1.51 × {bmi_col} - 0.70 × {age_col} - 3.6 (male only) + 1.4.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when the body mass index or the age is missing, or when the sex is not {sex_male_value} or {sex_female_value}.
+    Source: Deurenberg et al., British Journal of Nutrition, 1991.
+
+adam/metabolic.visceral_fat_flag:
+  code: 5fe38f1cd671e7a5
+  rendered: 480dd77957dcd626
+  text: |-
+    Abdominal obesity flag. Shows if the waist is so large that there is too much fat in the abdomen. Derived from the waist circumference {waist_col} in centimeters and the sex {sex_col} ({sex_male_value} = male, {sex_female_value} = female).
+    Set to '{flag_value}' when the waist is {male_threshold} cm or more for a male, or {female_threshold} cm or more for a female.
+    Missing when the waist is smaller, is missing, or is outside 50 to 250, because such a value is not a waist in centimeters. Also missing when the sex is not {sex_male_value} or {sex_female_value}.
+    Source: American Heart Association statement on the metabolic syndrome (Grundy et al., Circulation, 2005).
+  options:
+  - option: 'male_threshold: 110.0'
+    changes:
+    - instead_of: 'Source: American Heart Association statement on the metabolic syndrome (Grundy et al., Circulation, 2005).'
+      text: The study defines the limits.
+  - option: 'female_threshold: 80.0'
+    changes:
+    - instead_of: 'Source: American Heart Association statement on the metabolic syndrome (Grundy et al., Circulation, 2005).'
+      text: The study defines the limits.
+
+adam/metabolic.waist_height_ratio:
+  code: db29c591e2b2c3a1
+  rendered: 056d1722b61b2376
+  text: |-
+    Waist-to-height ratio. Derived as the waist circumference {waist_col} divided by the height {height_col}. The two values are in the same unit.
+    Formula: {waist_col} / {height_col}.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when one of the two values is missing, when the height is 0, or when the ratio before rounding is higher than 2, because the two values are then not in the same unit.
+
+adam/metabolic.waist_hip_ratio:
+  code: 4d28b413307f5e66
+  rendered: 7696b03eedbf4c79
+  text: |-
+    Waist-to-hip ratio. Derived as the waist circumference {waist_col} divided by the hip circumference {hip_col}. The two values are in the same unit.
+    Formula: {waist_col} / {hip_col}.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when one of the two values is missing, when the hip circumference is 0, or when the ratio before rounding is higher than 2, because the two values are then not in the same unit.
+
+adam/neuro.cdrsob_total:
+  code: 417b09c3954aac75
+  rendered: 028e516b5ee14cac
+  text: |-
+    Severity of dementia: the Sum of Boxes of the Clinical Dementia Rating (CDR). The CDR gives a score to 6 areas of daily life, the boxes (memory, orientation, judgment, community affairs, home and hobbies, personal care). A higher sum is more severe. Derived as the sum of the 6 box scores B1, B2, B3, B4, B5 and B6.
+    Formula: B1 + B2 + B3 + B4 + B5 + B6.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when one of the 6 scores is missing.
+    Source: Morris, Neurology, 1993.
+  uses:
+    domain_cols:
+    - B1
+    - B2
+    - B3
+    - B4
+    - B5
+    - B6
+  options:
+  - option: 'round_digits: null'
+    together_with: 'domain_cols: [B1, B2, B3, B4, B5, B7]'
+    changes:
+    - instead_of: |-
+        Rounded to {round_digits} decimal place(s).
+        A half is rounded away from zero.
+      text: (nothing)
+
+adam/neuro.centiloid:
+  code: ee77e15921fb6886
+  rendered: c4124c72ccbd4671
+  text: |-
+    Amount of amyloid (a protein) in the brain on the Centiloid scale. On this scale, 0 is the mean of young healthy persons and 100 is the mean of patients with typical Alzheimer's disease. Derived from the standardized uptake value ratio (SUVR) {suvr_col} of the PET scan. The SUVR is multiplied by a slope, and an intercept is added. The slope and the intercept are those of the tracer 18F-Florbetapir, the image analysis AVID FBP SUVR PIPELINE and the reference region Whole Cerebellum.
+    Formula: 183.07 × {suvr_col} - 177.26.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when the SUVR is missing or is not above 0.
+    Source: Klunk et al., Alzheimer's & Dementia, 2015.
+  uses:
+    tracer: 18F-Florbetapir
+    pipeline: AVID FBP SUVR PIPELINE
+    ref_region: Whole Cerebellum
+  options:
+  - option: 'slope: 100.0, intercept: 1.0'
+    changes:
+    - instead_of: |-
+        The slope and the intercept are those of the tracer 18F-Florbetapir, the image analysis AVID FBP SUVR PIPELINE and the reference region Whole Cerebellum.
+        Formula: 183.07 × {suvr_col} - 177.26.
+      text: |-
+        The study gives the slope and the intercept.
+        Formula: {slope} × {suvr_col} + 1.
+  - option: 'tracer: 18F-Florbetaben, pipeline: AVID FBB SUVR PIPELINE'
+    changes:
+    - instead_of: |-
+        The slope and the intercept are those of the tracer 18F-Florbetapir, the image analysis AVID FBP SUVR PIPELINE and the reference region Whole Cerebellum.
+        Formula: 183.07 × {suvr_col} - 177.26.
+      text: |-
+        The slope and the intercept are those of the tracer 18F-Florbetaben, the image analysis AVID FBB SUVR PIPELINE and the reference region Whole Cerebellum.
+        Formula: 156.06 × {suvr_col} - 148.13.
+
+adam/neuro.mmse_category:
+  code: 60877be7f6a824e1
+  rendered: dd07cdb45a144708
+  text: |-
+    Severity of the loss of mental ability. Derived from the total score {score_col} of the Mini-Mental State Examination (MMSE), a test from 0 to 30 in which a higher score is better: 'Normal' when it is from {normal_threshold} to 30, 'Mild' when it is {mild_threshold} or higher and lower than {normal_threshold}, 'Moderate' when it is {moderate_threshold} or higher and lower than {mild_threshold} and 'Severe' when it is 0 or higher and lower than {moderate_threshold}.
+    Missing when the score is missing or is outside 0 to 30.
+    Source: Tombaugh and McIntyre, Journal of the American Geriatrics Society, 1992.
+  options:
+  - option: 'normal_threshold: 25'
+    changes:
+    - instead_of: 'Source: Tombaugh and McIntyre, Journal of the American Geriatrics Society, 1992.'
+      text: The study defines the limits.
+  - option: 'moderate_threshold: 5'
+    changes:
+    - instead_of: 'Source: Tombaugh and McIntyre, Journal of the American Geriatrics Society, 1992.'
+      text: The study defines the limits.
+
+adam/neuro.moca_category:
+  code: 0a9fe7b94950bd07
+  rendered: 7654aa273211e85c
+  text: |-
+    Category of mental ability. Derived from the total score {score_col} of the Montreal Cognitive Assessment (MoCA), a test from 0 to 30 in which a higher score is better: 'Normal' when it is from {normal_threshold} to 30, 'MCI' when it is {mci_threshold} or higher and lower than {normal_threshold} and 'Impaired' when it is 0 or higher and lower than {mci_threshold}. MCI is mild cognitive impairment.
+    Missing when the score is missing or is outside 0 to 30.
+    Source: Nasreddine et al., Journal of the American Geriatrics Society, 2005, for the limit of {normal_threshold}. The study defines the limit between 'MCI' and 'Impaired'.
+  options:
+  - option: 'normal_threshold: 25'
+    changes:
+    - instead_of: |-
+        Source: Nasreddine et al., Journal of the American Geriatrics Society, 2005, for the limit of {normal_threshold}.
+        The study defines the limit between 'MCI' and 'Impaired'.
+      text: The study defines the limits.
+
+adam/neuro.panss_total:
+  code: 48c73fad6d636e81
+  rendered: b0bd0cf49e323ea8
+  text: |-
+    Severity of the symptoms of schizophrenia: the total score of the Positive and Negative Syndrome Scale (PANSS). A higher score is more severe. Derived as the sum of the positive scale {positive_col}, the negative scale {negative_col} and the general psychopathology scale {general_col}.
+    Formula: {positive_col} + {negative_col} + {general_col}.
+    Missing when one of the three scores is missing.
+    Source: Kay et al., Schizophrenia Bulletin, 1987.
+
+adam/occds.onset_recovery:
+  code: eafc95c7530f9527
+  rendered: 29e1e05381578b32
+  text: |-
+    Recovery flag. Shows if the subject recovered from an event that started on or after the reference date. Derived from the start date of the event {start_date}, the reference date {ref_date} and the outcome of the event {outcome_col}. The time of the day is not used.
+    For an event that started on or after the reference date: 'Y' when the outcome is RECOVERED/RESOLVED or RECOVERED/RESOLVED WITH SEQUELAE, and 'N' when the outcome is RECOVERING/RESOLVING, NOT RECOVERED/NOT RESOLVED or FATAL.
+    Missing when the outcome is UNKNOWN or missing, when the event started before the reference date, or when one of the two dates is missing or incomplete.
+    The study defines if a recovery with sequelae (lasting effects) is a recovery.
+  uses:
+    sequelae_recovered: true
+  options:
+  - option: 'sequelae_recovered: false'
+    changes:
+    - instead_of: 'For an event that started on or after the reference date: ''Y'' when the outcome is RECOVERED/RESOLVED or RECOVERED/RESOLVED WITH SEQUELAE, and ''N'' when the outcome is RECOVERING/RESOLVING, NOT RECOVERED/NOT RESOLVED or FATAL.'
+      text: 'For an event that started on or after the reference date: ''Y'' when the outcome is RECOVERED/RESOLVED, and ''N'' when the outcome is RECOVERING/RESOLVING, NOT RECOVERED/NOT RESOLVED, FATAL or RECOVERED/RESOLVED WITH SEQUELAE.'
+
+adam/onco.aval_resp:
+  code: 792229f8b819bb55
+  rendered: dde6dcdb668d4988
+  text: |-
+    Tumor response as a number. Derived from the tumor response {source}: 1 = complete response (CR), 2 = partial response (PR), 3 = stable disease (SD), 4 = neither complete response nor progressive disease (NON-CR/NON-PD), 5 = progressive disease (PD), 6 = not evaluable (NE), 7 = the text 'MISSING'. A lower number is a better response.
+    Missing when the response is blank, not done (ND) or unknown (UNK).
+
+adam/onco.best_overall_response:
+  code: 0880e2ace0c6c22d
+  rendered: 89734fafcc728752
+  text: |-
+    Best overall response: the most favorable tumor response, up to the first progressive disease (PD). Derived from the tumor response {source}, the assessment date {date_col} and the reference date {reference_date}, for each subject (USUBJID). All records of the subject get the same value.
+    (1) Leave out the assessments after the date of the first PD. When this date is known, also leave out the assessments with no date.
+    (2) Count a stable disease (SD), and a response that is neither complete response nor progressive disease (NON-CR/NON-PD), as not evaluable (NE) when the assessment is earlier than {min_sd_days} day(s) after the reference date, or when one of the two dates is missing.
+    (3) Take the first of these responses that occurs: complete response (CR), partial response (PR), SD, NON-CR/NON-PD, PD, NE.
+    Set to the text 'MISSING' when no response occurs, because all are blank, not done (ND) or unknown (UNK). So the variable is never missing.
+    A second assessment that confirms the response is not necessary.
+    Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009). The study defines the minimum time for SD.
+  uses:
+    stop_at_pd: true
+  options:
+  - option: 'min_sd_days: 0'
+    changes:
+    - instead_of: Derived from the tumor response {source}, the assessment date {date_col} and the reference date {reference_date}, for each subject (USUBJID).
+      text: Derived from the tumor response {source} and the assessment date {date_col}, for each subject (USUBJID).
+    - instead_of: |-
+        (2) Count a stable disease (SD), and a response that is neither complete response nor progressive disease (NON-CR/NON-PD), as not evaluable (NE) when the assessment is earlier than {min_sd_days} day(s) after the reference date, or when one of the two dates is missing.
+        (3) Take the first of these responses that occurs: complete response (CR), partial response (PR), SD, NON-CR/NON-PD, PD, NE.
+      text: '(2) Take the first of these responses that occurs: complete response (CR), partial response (PR), stable disease (SD), neither complete response nor progressive disease (NON-CR/NON-PD), PD, not evaluable (NE).'
+    - instead_of: The study defines the minimum time for SD.
+      text: (nothing)
+  - option: 'by: [AVALC]'
+    changes:
+    - instead_of: |-
+        Derived from the tumor response {source}, the assessment date {date_col} and the reference date {reference_date}, for each subject (USUBJID).
+        All records of the subject get the same value.
+      text: |-
+        Derived from the tumor response {source}, the assessment date {date_col} and the reference date {reference_date}, for each group of records with the same AVALC.
+        All records of the group get the same value.
+  - option: 'stop_at_pd: false'
+    changes:
+    - instead_of: 'Best overall response: the most favorable tumor response, up to the first progressive disease (PD).'
+      text: 'Best overall response: the most favorable tumor response, also after a progressive disease (PD).'
+    - instead_of: |-
+        (1) Leave out the assessments after the date of the first PD.
+        When this date is known, also leave out the assessments with no date.
+        (2) Count a stable disease (SD), and a response that is neither complete response nor progressive disease (NON-CR/NON-PD), as not evaluable (NE) when the assessment is earlier than {min_sd_days} day(s) after the reference date, or when one of the two dates is missing.
+        (3) Take the first of these responses that occurs: complete response (CR), partial response (PR), SD, NON-CR/NON-PD, PD, NE.
+      text: |-
+        (1) Count a stable disease (SD), and a response that is neither complete response nor progressive disease (NON-CR/NON-PD), as not evaluable (NE) when the assessment is earlier than {min_sd_days} day(s) after the reference date, or when one of the two dates is missing.
+        (2) Take the first of these responses that occurs: complete response (CR), partial response (PR), SD, NON-CR/NON-PD, PD, NE.
+    - instead_of: |-
+        Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009).
+        The study defines the minimum time for SD.
+      text: The study defines that a response after a PD counts.
+
+adam/onco.confirmed_response_flag:
+  code: 487becda32c9793f
+  rendered: 3fc08b8d78cfa438
+  text: |-
+    Confirmed response flag. Marks a tumor response, complete (CR) or partial (PR), that a later assessment confirms. Derived from the tumor response {source} and the assessment date {date_col}, for each subject (USUBJID).
+    (1) Leave out the assessments with no date, and those after the date of the first progressive disease (PD).
+    (2) For each CR or PR record, find the first later assessment, {confirmation_days} day(s) or more after it, that has CR for a CR record and CR or PR for a PR record.
+    (3) Check all assessments after the record, up to and including the date of the assessment of step 2. For a CR record, each must be CR or not evaluable (NE). For a PR record, each must be CR, PR or not evaluable (NE), and each PR must be dated before each CR. At most {max_nr_ne} of them can be NE. A blank response is not accepted.
+    (4) Set to '{flag_value}' when step 2 finds an assessment and all rules of step 3 are met.
+    Missing in all other cases.
+    Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009), for the 28 days. The study defines the limits for NE and SD.
+  options:
+  - option: 'confirmation_days: 60'
+    changes:
+    - instead_of: |-
+        Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009), for the 28 days.
+        The study defines the limits for NE and SD.
+      text: The study defines the number of days and the limits for NE and SD.
+  - option: 'responses: [CR]'
+    changes:
+    - instead_of: Marks a tumor response, complete (CR) or partial (PR), that a later assessment confirms.
+      text: Marks a tumor response, complete (CR), that a later assessment confirms.
+    - instead_of: (2) For each CR or PR record, find the first later assessment, {confirmation_days} day(s) or more after it, that has CR for a CR record and CR or PR for a PR record.
+      text: (2) For each CR record, find the first later assessment, {confirmation_days} day(s) or more after it, that has CR for a CR record.
+    - instead_of: For a PR record, each must be CR, PR or not evaluable (NE), and each PR must be dated before each CR.
+      text: (nothing)
+    - instead_of: The study defines the limits for NE and SD.
+      text: The study defines the limit for NE.
+  - option: 'by: [USUBJID, ADT]'
+    changes:
+    - instead_of: Derived from the tumor response {source} and the assessment date {date_col}, for each subject (USUBJID).
+      text: Derived from the tumor response {source} and the assessment date {date_col}, for each group of records with the same USUBJID and ADT.
+  - option: 'max_nr_ne: null'
+    changes:
+    - instead_of: At most {max_nr_ne} of them can be NE.
+      text: The number of NE has no limit.
+  - option: 'max_nr_sd: 1'
+    changes:
+    - instead_of: For a PR record, each must be CR, PR or not evaluable (NE), and each PR must be dated before each CR.
+      text: For a PR record, each must be CR, PR, stable disease (SD) or not evaluable (NE), and each PR must be dated before each CR.
+    - instead_of: (nothing)
+      text: At most {max_nr_sd} of them can be SD.
+  - option: 'max_nr_sd: null'
+    changes:
+    - instead_of: For a PR record, each must be CR, PR or not evaluable (NE), and each PR must be dated before each CR.
+      text: For a PR record, each must be CR, PR, stable disease (SD) or not evaluable (NE), and each PR must be dated before each CR.
+    - instead_of: (nothing)
+      text: The number of SD has no limit.
+
+adam/onco.tumor_response_flag:
+  code: 550158fec7c3829d
+  rendered: 0971aa3551234f56
+  text: |-
+    Tumor response flag. Shows if the assessment is a response to the treatment. Derived from the tumor response {source}.
+    Set to '{flag_value}' when the response is complete response (CR) or partial response (PR).
+    Missing in all other cases.
+    Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009).
+  options:
+  - option: 'responses: [CR, PR, SD]'
+    changes:
+    - instead_of: Set to '{flag_value}' when the response is complete response (CR) or partial response (PR).
+      text: Set to '{flag_value}' when the response is complete response (CR), partial response (PR) or stable disease (SD).
+    - instead_of: 'Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009).'
+      text: The study defines the list of responses.
+  - option: 'responses: []'
+    changes:
+    - instead_of: |-
+        Shows if the assessment is a response to the treatment.
+        Derived from the tumor response {source}.
+        Set to '{flag_value}' when the response is complete response (CR) or partial response (PR).
+        Missing in all other cases.
+        Source: RECIST 1.1 (Eisenhauer et al., European Journal of Cancer, 2009).
+      text: The study defines no value for this rule, so the variable is missing for all records.
+
+adam/ophtha.affected_eye:
+  code: 99643bbdf3bfa731
+  rendered: 3f165969178fecac
+  text: |-
+    Affected eye. Shows if the event or the finding is in the eye that the study treats. Derived from the body location {loc_col}, the side {lat_col} and the study eye {study_eye_col}. The texts are read in upper or lower case.
+    Only for a record with the location EYE, when the side and the study eye are each LEFT, RIGHT or BILATERAL. The first rule that applies gives the value:
+    (1) 'Both Eyes' when the side is BILATERAL.
+    (2) 'Study Eye' when the study eye is BILATERAL, or is the same as the side.
+    (3) 'Fellow Eye', the other eye, in all other cases.
+    Missing for all other records.
+  options:
+  - option: 'loc_values: [LID]'
+    changes:
+    - instead_of: Only for a record with the location EYE, when the side and the study eye are each LEFT, RIGHT or BILATERAL.
+      text: Only for a record with the location LID, when the side and the study eye are each LEFT, RIGHT or BILATERAL.
+
+adam/ophtha.bcva_criterion:
+  code: d132a7e140efb611
+  rendered: 642be4bb67c12dae
+  text: |-
+    Vision criterion flag. Shows if the best corrected visual acuity (BCVA, the vision with the best glasses) meets the limit of the study. Derived from the BCVA score {value_col}.
+    Set to '{flag_value}' when the score is {threshold} or higher.
+    Missing when the score does not meet the limit or is missing.
+    The study defines the limit.
+  uses:
+    direction: ge
+  options:
+  - option: 'direction: gt'
+    changes:
+    - instead_of: Set to '{flag_value}' when the score is {threshold} or higher.
+      text: Set to '{flag_value}' when the score is higher than {threshold}.
+  - option: 'direction: le'
+    changes:
+    - instead_of: Set to '{flag_value}' when the score is {threshold} or higher.
+      text: Set to '{flag_value}' when the score is {threshold} or lower.
+  - option: 'direction: lt'
+    changes:
+    - instead_of: Set to '{flag_value}' when the score is {threshold} or higher.
+      text: Set to '{flag_value}' when the score is lower than {threshold}.
+
+adam/ophtha.etdrs_to_logmar:
+  code: 06b9f62ca7da6f93
+  rendered: ef41317579c47777
+  text: |-
+    Sharpness of vision on the logMAR scale (logarithm of the minimum angle of resolution), on which a lower value is a better vision. Derived from the number of letters read on the ETDRS eye chart (Early Treatment Diabetic Retinopathy Study) {source}: the number of letters is multiplied by 0.02, and the result is subtracted from 1.7.
+    Formula: 1.7 - 0.02 × {source}.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when the number of letters is missing.
+    Source: Beck et al., American Journal of Ophthalmology, 2003.
+
+adam/ophtha.logmar_to_etdrs:
+  code: 96b06ac11fe088ad
+  rendered: a5d77ea19f6dcaab
+  text: |-
+    Sharpness of vision as the number of letters read on the ETDRS eye chart (Early Treatment Diabetic Retinopathy Study). Derived from the value {source} on the logMAR scale (logarithm of the minimum angle of resolution), on which a lower value is a better vision: the value is multiplied by 50, and the result is subtracted from 85.
+    Formula: 85 - 50 × {source}.
+    Missing when the logMAR value is missing.
+    Source: Beck et al., American Journal of Ophthalmology, 2003.
+  options:
+  - option: 'round_digits: 0'
+    changes:
+    - instead_of: (nothing)
+      text: |-
+        Rounded to {round_digits} decimal place(s).
+        A half is rounded away from zero.
+
+adam/ophtha.study_eye:
+  code: c170432cd53fe88b
+  rendered: 0b024846fe14c23a
+  text: |-
+    Eye that the study treats or examines. Derived from the eye code {source}: 'LEFT' when the code is OS (oculus sinister, the left eye), 'RIGHT' when it is OD (oculus dexter, the right eye), and 'BILATERAL' when it is OU (oculus uterque, both eyes). The code is read in upper or lower case.
+    Missing when the code is missing or is another text.
+
+adam/peds.age_days:
+  code: 1e099c376a533304
+  rendered: 795b6e8c41f0bfdd
+  text: |-
+    Age in days on the analysis date. Derived as the number of days from the date of birth {birth_date} to the analysis date {analysis_date}. The age is 0 on the day of birth. The time of the day is not used.
+    Formula: {analysis_date} - {birth_date}.
+    Missing when one of the two dates is missing or incomplete.
+
+adam/peds.age_months:
+  code: 84178d145a26f819
+  rendered: 228f7e898a926f92
+  text: |-
+    Age in completed months on the analysis date. Derived from the date of birth {birth_date} and the analysis date {analysis_date}. The time of the day is not used.
+    The age is 12 times the difference between the two years, plus the difference between the two months, minus 1 when the day of the month of the analysis date is before the day of the month of birth.
+    Formula: 12 × (year of {analysis_date} - year of {birth_date}) + (month of {analysis_date} - month of {birth_date}), minus 1 when the month is not completed.
+    Missing when one of the two dates is missing or incomplete.
+
+adam/peds.age_years:
+  code: 597b34b4ddac131b
+  rendered: c37719ba7e3db873
+  text: |-
+    Age in completed years on the analysis date. Derived from the date of birth {birth_date} and the analysis date {analysis_date}. The time of the day is not used.
+    The age is the year of the analysis date minus the year of birth, minus 1 when the birthday is not yet reached in that year. A person born on 29 February has the birthday on 1 March in a year that has no 29 February. When the analysis date is before the date of birth, the age is the number of completed years between the two dates, with a minus sign.
+    Missing when the date of birth or the analysis date is missing or incomplete.
+  uses:
+    unit: years
+  options:
+  - option: 'unit: decimal'
+    changes:
+    - instead_of: Age in completed years on the analysis date.
+      text: Age in years, with decimals, on the analysis date.
+    - instead_of: |-
+        The age is the year of the analysis date minus the year of birth, minus 1 when the birthday is not yet reached in that year.
+        A person born on 29 February has the birthday on 1 March in a year that has no 29 February.
+        When the analysis date is before the date of birth, the age is the number of completed years between the two dates, with a minus sign.
+      text: |-
+        The number of days between the two dates is divided by 365.25, the mean number of days in a year.
+        Formula: ({analysis_date} - {birth_date}) / 365.25.
+  - option: 'round_digits: 1'
+    together_with: 'unit: decimal'
+    changes:
+    - instead_of: (nothing)
+      text: |-
+        Rounded to {round_digits} decimal place(s).
+        A half is rounded away from zero.
+
+adam/peds.bmi_percentile_category:
+  code: 7d7b8cbde7d3f34f
+  rendered: 0312bf6556559cd3
+  text: |-
+    Weight class of a child, compared with children of the same age and sex. Derived from the body mass index (BMI) {bmi_col} in kg/m2, the age {age_months_col} in months and the sex {sex_col} ({sex_male_value} = male, {sex_female_value} = female). The reference is the BMI-for-age table of the CDC growth charts of 2000 (file bmiagerev.csv).
+    (1) In the table, take the row of the sex, with the age in completed months plus 0.5. For example, for an age of 24.0 to 24.9 months, take the row 24.5.
+    (2) Compare the BMI with the percentiles P5, P85 and P95 of this row: 'Underweight' when it is lower than P5, 'Healthy weight' when it is P5 or higher and lower than P85, 'Overweight' when it is P85 or higher and lower than P95, and 'Obesity' when it is P95 or higher.
+    Missing when one of the three values is missing, when the BMI is not above 0, when the sex is not {sex_male_value} or {sex_female_value}, or when the age is not from 24 to less than 240 months.
+    Source: Centers for Disease Control and Prevention (CDC), growth charts, 2000.
+  uses:
+    reference: CDC2000
+  options:
+  - option: 'reference: WHO2007'
+    changes:
+    - instead_of: |-
+        The reference is the BMI-for-age table of the CDC growth charts of 2000 (file bmiagerev.csv).
+        (1) In the table, take the row of the sex, with the age in completed months plus 0.5.
+        For example, for an age of 24.0 to 24.9 months, take the row 24.5.
+        (2) Compare the BMI with the percentiles P5, P85 and P95 of this row: 'Underweight' when it is lower than P5, 'Healthy weight' when it is P5 or higher and lower than P85, 'Overweight' when it is P85 or higher and lower than P95, and 'Obesity' when it is P95 or higher.
+        Missing when one of the three values is missing, when the BMI is not above 0, when the sex is not {sex_male_value} or {sex_female_value}, or when the age is not from 24 to less than 240 months.
+        Source: Centers for Disease Control and Prevention (CDC), growth charts, 2000.
+      text: |-
+        The reference is the BMI-for-age table of the World Health Organization (WHO) for 5 to 19 years.
+        (1) In the table, take the values L, M and S of the sex for the age in months.
+        When the age is between two months, calculate each value on the straight line between the two months.
+        (2) Calculate the z-score, the distance to the median of the reference.
+        Round it to 2 decimal places.
+        A half is rounded away from zero.
+        (3) Give the class: 'Severe thinness' when the z-score is lower than -3, 'Thinness' when it is -3 or higher and lower than -2, 'Normal' when it is from -2 to 1, 'Overweight' when it is higher than 1 and not higher than 2, and 'Obesity' when it is higher than 2.
+        Formula: z-score = (({bmi_col} / M) to the power L - 1) / (L × S).
+        Missing when one of the three values is missing, when the BMI is not above 0, when the sex is not {sex_male_value} or {sex_female_value}, or when the age is not from 61 to 228 months.
+        Source: WHO growth reference 2007 (de Onis et al., Bulletin of the World Health Organization, 2007).
+
+adam/peds.corrected_age:
+  code: 5789e85b4cdfa0b4
+  rendered: b81e90188b41c3af
+  text: |-
+    Age in years, corrected for a birth that was too early: the age that the child would have if it was born on the due date. Derived from the age {age_days_col} in days and the length of the pregnancy at birth {gestational_weeks_col} in weeks.
+    For each child, the age in days is divided by 365.25, the mean number of days in a year. For a child born before {preterm_weeks} weeks of pregnancy (preterm), with an age of {max_age_years} year(s) or less, the time between the birth and week {term_weeks} is first subtracted, with 7 days for each week.
+    Formula, no correction: {age_days_col} / 365.25.
+    Formula, with correction: ({age_days_col} - 7 × ({term_weeks} - {gestational_weeks_col})) / 365.25.
+    Rounded to {round_digits} decimal place(s). A half is rounded away from zero.
+    Missing when the age is missing. Missing when the length of the pregnancy is missing, or is outside 20 to 45, because such a value is not in weeks. For a child older than {max_age_years} year(s), only the age is necessary.
+    Source: American Academy of Pediatrics, Pediatrics, 2004.
+  options:
+  - option: 'preterm_weeks: 36'
+    changes:
+    - instead_of: 'Source: American Academy of Pediatrics, Pediatrics, 2004.'
+      text: The study defines the limits.
+  - option: 'term_weeks: 37'
+    changes:
+    - instead_of: 'Source: American Academy of Pediatrics, Pediatrics, 2004.'
+      text: The study defines the limits.
+  - option: 'max_age_years: 1'
+    changes:
+    - instead_of: 'Source: American Academy of Pediatrics, Pediatrics, 2004.'
+      text: The study defines the limits.
+  - option: 'max_age_years: null'
+    changes:
+    - instead_of: For a child born before {preterm_weeks} weeks of pregnancy (preterm), with an age of {max_age_years} year(s) or less, the time between the birth and week {term_weeks} is first subtracted, with 7 days for each week.
+      text: For a child born before {preterm_weeks} weeks of pregnancy (preterm), the time between the birth and week {term_weeks} is first subtracted, with 7 days for each week.
+    - instead_of: |-
+        For a child older than {max_age_years} year(s), only the age is necessary.
+        Source: American Academy of Pediatrics, Pediatrics, 2004.
+      text: The study defines the limits.
+
+adam/peds.prematurity_flag:
+  code: 3997ec7bb3746066
+  rendered: 2cd5c7dec4d65ad8
+  text: |-
+    Preterm birth flag. Shows if the child was born too early. Derived from the length of the pregnancy at birth {gestational_weeks_col} in weeks.
+    Set to '{flag_value}' when the child was born before {threshold} weeks.
+    Missing when the child was born later, when the length of the pregnancy is missing, or when it is outside 20 to 45, because such a value is not in weeks.
+    Source: definition of preterm birth of the World Health Organization.
+  options:
+  - option: 'threshold: 41'
+    changes:
+    - instead_of: 'Source: definition of preterm birth of the World Health Organization.'
+      text: The study defines the limit.
+
+adam/pk.amt:
+  code: 9020c21242e5f830
+  rendered: 9a634e1a3d508388
+  text: |-
+    Amount of the dose for the population pharmacokinetic analysis with the program NONMEM. Derived from the dose {dose_col} and the type of the record {evid_col} (0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose).
+    Set to the dose for a dose record (type 1 or 4).
+    Missing for all other records, and when the dose is missing.
+    Source: NONMEM users guide.
+
+adam/pk.anl_flag:
+  code: 693ea03f69202947
+  rendered: e57b8fbc3216ae1d
+  text: |-
+    Analysis flag. Shows the records that are used in the analysis. Derived from the derivation type {dtype_col}, which has a value only when the study calculated the record, for example to replace a missing result.
+    Set to 'Y' when the derivation type is missing or blank: the record was collected and not calculated.
+    Missing for all other records.
+  uses:
+    exclude_dtype: true
+  options:
+  - option: 'exclude_dtype: false'
+    changes:
+    - instead_of: |-
+        Derived from the derivation type {dtype_col}, which has a value only when the study calculated the record, for example to replace a missing result.
+        Set to 'Y' when the derivation type is missing or blank: the record was collected and not calculated.
+        Missing for all other records.
+      text: Set to 'Y' for all records.
+
+adam/pk.avalcat:
+  code: 43cbe7497d3b85fc
+  rendered: 60197e599c015b86
+  text: |-
+    Concentration as text, for a table or a listing. A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is shown as a label. Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+    A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+    Set to '{blq_label}' for a result below the limit. For all other results, the numeric result is written as text, with no zeros at the end of the decimals: 5.0 is '5'.
+    When there is no numeric result, the text result is used. Missing when there is no text result.
+  uses:
+    numeric_below_lloq: true
+  options:
+  - option: 'text_col: null'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        A result is below the limit when the numeric result is lower than {lloq_col}.
+    - instead_of: |-
+        When there is no numeric result, the text result is used.
+        Missing when there is no text result.
+      text: Missing when there is no numeric result.
+  - option: 'numeric_below_lloq: false'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: A result is below the limit when there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+  - option: 'blq_text: ^ND$'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result matches the pattern ^ND$.'
+  - option: 'numeric_below_lloq: false, text_col: null'
+    changes:
+    - instead_of: |-
+        A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is shown as a label.
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+        Set to '{blq_label}' for a result below the limit.
+        For all other results, the numeric result is written as text, with no zeros at the end of the decimals: 5.0 is '5'.
+        When there is no numeric result, the text result is used.
+        Missing when there is no text result.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        The study defines no rule for a result below the limit, so no result is below it.
+        The numeric result is written as text, with no zeros at the end of the decimals: 5.0 is '5'.
+        Missing when there is no numeric result.
+  - option: 'digits: 2'
+    changes:
+    - instead_of: (nothing)
+      text: |-
+        The number is first rounded to {digits} significant digit(s).
+        A half is rounded away from zero.
+
+adam/pk.blq_flag:
+  code: 352047efc4804616
+  rendered: 49d7221a56bda534
+  text: |-
+    Flag for a concentration below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably). Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+    A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+    Set to 'Y' for a result below the limit. Missing for all other results.
+  uses:
+    numeric_below_lloq: true
+  options:
+  - option: 'text_col: null'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        A result is below the limit when the numeric result is lower than {lloq_col}.
+  - option: 'numeric_below_lloq: false'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: A result is below the limit when there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+  - option: 'blq_text: ^ND$'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result matches the pattern ^ND$.'
+  - option: 'numeric_below_lloq: false, text_col: null'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+        Set to 'Y' for a result below the limit.
+        Missing for all other results.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        The study defines no rule for a result below the limit, so no result is below it.
+        Missing for all records.
+
+adam/pk.blq_impute:
+  code: bdd29c3b1efc75f6
+  rendered: 10ad22a68a377434
+  text: |-
+    Analysis concentration. A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by half of that limit. Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+    A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+    Formula for these results: {lloq_col} / 2.
+    All other results keep the value of {conc_col}.
+    Missing when a result below the limit has no value in {lloq_col}, or when there is no numeric result and the text result does not show a result below the limit.
+    No standard sets this rule. The study defines it.
+  uses:
+    method: half_lloq
+    numeric_below_lloq: true
+  options:
+  - option: 'text_col: null'
+    together_with: 'method: zero'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        A result is below the limit when the numeric result is lower than {lloq_col}.
+    - instead_of: Missing when there is no numeric result and the text result does not show a result below the limit.
+      text: Missing when there is no numeric result.
+  - option: 'numeric_below_lloq: false'
+    together_with: 'method: zero'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: A result is below the limit when there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+  - option: 'blq_text: ^ND$'
+    together_with: 'method: zero'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result matches the pattern ^ND$.'
+  - option: 'numeric_below_lloq: false, text_col: null'
+    together_with: 'method: zero'
+    changes:
+    - instead_of: |-
+        A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by 0.
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+        All other results keep the value of {conc_col}.
+        Missing when there is no numeric result and the text result does not show a result below the limit.
+        No standard sets this rule.
+        The study defines it.
+      text: |-
+        Derived from the numeric result {conc_col}, with no change.
+        The study defines no rule for a result below the limit, so no result is below it.
+        Missing when there is no numeric result.
+  - option: 'method: zero'
+    changes:
+    - instead_of: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by half of that limit.
+      text: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by 0.
+    - instead_of: 'Formula for these results: {lloq_col} / 2.'
+      text: (nothing)
+    - instead_of: Missing when a result below the limit has no value in {lloq_col}, or when there is no numeric result and the text result does not show a result below the limit.
+      text: Missing when there is no numeric result and the text result does not show a result below the limit.
+  - option: 'method: lloq'
+    changes:
+    - instead_of: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by half of that limit.
+      text: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by that limit.
+    - instead_of: 'Formula for these results: {lloq_col} / 2.'
+      text: (nothing)
+  - option: 'method: missing'
+    changes:
+    - instead_of: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is replaced by half of that limit.
+      text: A result below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) is set to missing.
+    - instead_of: 'Formula for these results: {lloq_col} / 2.'
+      text: (nothing)
+    - instead_of: Missing when a result below the limit has no value in {lloq_col}, or when there is no numeric result and the text result does not show a result below the limit.
+      text: Missing for a result below the limit, and when there is no numeric result and the text result does not show a result below the limit.
+
+adam/pk.blqfn:
+  code: 8f983f76f8ba98df
+  rendered: cec969ef50c6dcda
+  text: |-
+    Number that shows a concentration below the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably). Derived from the numeric result {conc_col} and the limit {lloq_col}.
+    A result is below the limit when the numeric result is lower than {lloq_col}.
+    Set to 1 for a result below the limit, and to 0 for all other results.
+  uses:
+    numeric_below_lloq: true
+  options:
+  - option: 'text_col: null'
+    together_with: 'text_col: PCSTRESC'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        A result is below the limit when the numeric result is lower than {lloq_col}.
+  - option: 'numeric_below_lloq: false'
+    together_with: 'text_col: PCSTRESC'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: A result is below the limit when there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+  - option: 'blq_text: ^ND$'
+    together_with: 'text_col: PCSTRESC'
+    changes:
+    - instead_of: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with ''<'' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.'
+      text: 'A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result matches the pattern ^ND$.'
+  - option: 'text_col: null, numeric_below_lloq: false'
+    together_with: 'text_col: PCSTRESC'
+    changes:
+    - instead_of: |-
+        Derived from the numeric result {conc_col}, the text result {text_col} and the limit {lloq_col}.
+        A result is below the limit in two cases: (1) the numeric result is lower than {lloq_col}; (2) there is no numeric result, and the text result starts with '<' or is BLQ, BQL, BLOQ or LLOQ, in upper or lower case.
+        Set to 1 for a result below the limit, and to 0 for all other results.
+      text: |-
+        Derived from the numeric result {conc_col} and the limit {lloq_col}.
+        The study defines no rule for a result below the limit, so no result is below it.
+        Set to 0 for all records.
+
+adam/pk.cmt:
+  code: bde442d36c5ae967
+  rendered: 5a1b22e6a904bee7
+  text: |-
+    Compartment number for the population pharmacokinetic analysis with the program NONMEM: the part of the body in the model that receives the dose, or in which the concentration is measured. Derived from the type of the record {evid_col} (0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose).
+    Set to {dose_cmt} for a dose record (type 1 or 4), and to {conc_cmt} for an observation (type 0).
+    Missing for all other records.
+    The model of the study defines the numbers.
+
+adam/pk.dose_normalized:
+  code: 916628776dd902c1
+  rendered: 76f9bf364ad9cd43
+  text: |-
+    Concentration for one unit of dose, to compare subjects with different doses. Derived as the concentration {conc_col} divided by the dose {dose_col}.
+    Formula: {conc_col} / {dose_col}.
+    Missing when the concentration or the dose is missing, or when the dose is 0.
+
+adam/pk.evid:
+  code: 651d00d401bc4a2f
+  rendered: c6268ac0167d370d
+  text: 'Type of the record for the population pharmacokinetic analysis with the program NONMEM (EVID: 0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose). Set to {conc_indicator} for all records.'
+  options:
+  - option: 'from_col: EVID'
+    changes:
+    - instead_of: Set to {conc_indicator} for all records.
+      text: |-
+        Derived from {from_col}, with no change.
+        Missing when that value is missing.
+
+adam/pk.log_conc:
+  code: 7c1f84569062ae13
+  rendered: 4c6a835fff4b1a37
+  text: |-
+    Logarithm with base 2 of the concentration {conc_col}.
+    Formula: log2({conc_col}).
+    Missing when the concentration is missing or is not above 0, because it then has no logarithm.
+  uses:
+    base: '2'
+  options:
+  - option: 'base: ''10'''
+    changes:
+    - instead_of: |-
+        Logarithm with base 2 of the concentration {conc_col}.
+        Formula: log2({conc_col}).
+      text: |-
+        Logarithm with base 10 of the concentration {conc_col}.
+        Formula: log10({conc_col}).
+  - option: 'base: e'
+    changes:
+    - instead_of: |-
+        Logarithm with base 2 of the concentration {conc_col}.
+        Formula: log2({conc_col}).
+      text: |-
+        Natural logarithm (base e) of the concentration {conc_col}.
+        Formula: ln({conc_col}).
+
+adam/pk.mdv:
+  code: 13e2265d90bc4dcc
+  rendered: da2a57df2e137ee1
+  text: |-
+    Missing dependent variable for the population pharmacokinetic analysis with the program NONMEM: shows the records that give no concentration to the analysis. Derived from the concentration {conc_col}.
+    Set to 1 when the concentration is missing or is not a number. Set to 0 in all other cases.
+    Source: NONMEM users guide.
+  options:
+  - option: 'evid_col: null'
+    together_with: 'evid_col: EVID'
+    changes:
+    - instead_of: |-
+        Derived from the type of the record {evid_col} (0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose) and the concentration {conc_col}.
+        Set to 1 when the record is not an observation (its type is not 0, or is missing), or the concentration is missing or is not a number.
+      text: |-
+        Derived from the concentration {conc_col}.
+        Set to 1 when the concentration is missing or is not a number.
+  - option: 'conc_col: null'
+    together_with: 'evid_col: EVID'
+    changes:
+    - instead_of: |-
+        Derived from the type of the record {evid_col} (0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose) and the concentration {conc_col}.
+        Set to 1 when the record is not an observation (its type is not 0, or is missing), or the concentration is missing or is not a number.
+      text: |-
+        Derived from the type of the record {evid_col} (0 = observation, 1 = dose, 2 = other event, 3 = reset, 4 = reset and dose).
+        Set to 1 when the record is not an observation (its type is not 0, or is missing).
+
+adam/pk.mrrlt:
+  code: 56066e6c6656f730
+  rendered: 30fb41b277f9aa71
+  text: |-
+    Time of the sample after the reference dose, with no negative value. Derived from the time {arrlt_col} of the sample after the reference dose.
+    A time below 0, before the dose, is set to 0. All other times do not change.
+    Missing when the time is missing.
+
+adam/pk.nominal_time:
+  code: 497b6e667baec9eb
+  rendered: 7d79d323bbcddb27
+  text: |-
+    Planned time of the sample after the dose, in minutes. Derived from the planned time {from_col} in hours. The value is multiplied by 60.
+    Formula: {from_col} × 60.
+    Missing when the planned time is missing.
+  uses:
+    input_unit: h
+    output_unit: min
+  options:
+  - option: 'input_unit: min'
+    changes:
+    - instead_of: |-
+        Derived from the planned time {from_col} in hours.
+        The value is multiplied by 60.
+        Formula: {from_col} × 60.
+      text: |-
+        Derived from the planned time {from_col} in minutes.
+        The value does not change.
+  - option: 'output_unit: d'
+    changes:
+    - instead_of: Planned time of the sample after the dose, in minutes.
+      text: Planned time of the sample after the dose, in days.
+    - instead_of: |-
+        The value is multiplied by 60.
+        Formula: {from_col} × 60.
+      text: |-
+        The value is divided by 24.
+        Formula: {from_col} / 24.
+
+adam/pk.predose_flag:
+  code: 6893d9c274249daf
+  rendered: ed7068b42066be21
+  text: |-
+    Pre-dose sample flag. Shows if the sample was taken shortly before the dose. Derived from the time {time_col} of the sample in hours after the dose. A time before the dose is negative.
+    Set to 'Y' when the sample was taken before the dose, and not more than {window_hrs} hour(s) before it, or at the time of the dose.
+    Missing in all other cases.
+    The study defines the time limit.
+  uses:
+    include_zero: true
+  options:
+  - option: 'include_zero: false'
+    changes:
+    - instead_of: Set to 'Y' when the sample was taken before the dose, and not more than {window_hrs} hour(s) before it, or at the time of the dose.
+      text: Set to 'Y' when the sample was taken before the dose, and not more than {window_hrs} hour(s) before it.
+
+adam/tte.aval:
+  code: 2e7e07647ca75650
+  rendered: aaf5b3c7255835a4
+  text: |-
+    Time to the event, in weeks. For a subject with no event, the time to the censoring: the last date on which the subject was known to have no event. Derived from the start date STARTDT and the end date ADT. When the dates also exist with a time (STARTDTM, ADTM) and are complete, the date of these variables is used.
+    The time is the number of days from the start date to the end date, plus 1, so that the first and the last day both count. The 1 is not added when the end date is before the start date. The number of days is divided by 7, the number of days in a week.
+    Formula: (end date - start date + 1) / 7.
+    Missing when the start date or the end date is missing or incomplete.
+  uses:
+    unit: weeks
+    add_one: true
+    avalu: true
+  options:
+  - option: 'unit: days'
+    changes:
+    - instead_of: Time to the event, in weeks.
+      text: Time to the event, in days.
+    - instead_of: |-
+        The number of days is divided by 7, the number of days in a week.
+        Formula: (end date - start date + 1) / 7.
+      text: 'Formula: end date - start date + 1.'
+  - option: 'unit: months'
+    changes:
+    - instead_of: Time to the event, in weeks.
+      text: Time to the event, in months.
+    - instead_of: |-
+        The number of days is divided by 7, the number of days in a week.
+        Formula: (end date - start date + 1) / 7.
+      text: |-
+        The number of days is divided by 30.4375, the mean number of days in a month.
+        Formula: (end date - start date + 1) / 30.4375.
+  - option: 'unit: years'
+    changes:
+    - instead_of: Time to the event, in weeks.
+      text: Time to the event, in years.
+    - instead_of: |-
+        The number of days is divided by 7, the number of days in a week.
+        Formula: (end date - start date + 1) / 7.
+      text: |-
+        The number of days is divided by 365.25, the mean number of days in a year.
+        Formula: (end date - start date + 1) / 365.25.
+  - option: 'add_one: false'
+    changes:
+    - instead_of: |-
+        The time is the number of days from the start date to the end date, plus 1, so that the first and the last day both count.
+        The 1 is not added when the end date is before the start date.
+      text: The time is the number of days from the start date to the end date.
+    - instead_of: 'Formula: (end date - start date + 1) / 7.'
+      text: 'Formula: (end date - start date) / 7.'
+
+adam/vaccine.aval_adis:
+  code: 7eb3c8cd42a163fa
+  rendered: d3e2172e5fc52418
+  text: |-
+    Analysis value of the antibody test. A result outside the limits of the test is replaced by a value at the limit. Derived from the numeric result {stresn_col}, the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col}, the upper limit of quantification {uloq_col} and the result as collected {orres_col}.
+    The first rule that applies gives the value:
+    (1) When the numeric result is lower than the lower limit: half of the lower limit.
+    (2) When the numeric result is higher than the upper limit: the upper limit.
+    (3) When there is a numeric result between the limits: this result.
+    (4) When there is no numeric result and the collected result contains '<': half of the lower limit.
+    (5) When there is no numeric result and the collected result contains '>': the upper limit.
+    Formula for half of the lower limit: {lloq_col} / 2.
+    Missing when no rule applies, or when the limit that the rule needs is missing.
+    No standard sets the value for a result below the lower limit. The study defines it.
+  uses:
+    lloq_rule: half
+  options:
+  - option: 'uloq_col: null'
+    changes:
+    - instead_of: Derived from the numeric result {stresn_col}, the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col}, the upper limit of quantification {uloq_col} and the result as collected {orres_col}.
+      text: Derived from the numeric result {stresn_col}, the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col} and the result as collected {orres_col}.
+    - instead_of: |-
+        (2) When the numeric result is higher than the upper limit: the upper limit.
+        (3) When there is a numeric result between the limits: this result.
+        (4) When there is no numeric result and the collected result contains '<': half of the lower limit.
+        (5) When there is no numeric result and the collected result contains '>': the upper limit.
+      text: |-
+        (2) When there is another numeric result: this result.
+        (3) When there is no numeric result and the collected result contains '<': half of the lower limit.
+        (4) When there is no numeric result and the collected result contains '>': the number after the first '>' or '>='.
+        When the text after this sign is not one number, the value is missing.
+  - option: 'orres_col: null'
+    changes:
+    - instead_of: Derived from the numeric result {stresn_col}, the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col}, the upper limit of quantification {uloq_col} and the result as collected {orres_col}.
+      text: Derived from the numeric result {stresn_col}, the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col} and the upper limit of quantification {uloq_col}.
+    - instead_of: |-
+        (4) When there is no numeric result and the collected result contains '<': half of the lower limit.
+        (5) When there is no numeric result and the collected result contains '>': the upper limit.
+      text: (nothing)
+  - option: 'lloq_rule: lloq'
+    changes:
+    - instead_of: '(1) When the numeric result is lower than the lower limit: half of the lower limit.'
+      text: '(1) When the numeric result is lower than the lower limit: the lower limit.'
+    - instead_of: '(4) When there is no numeric result and the collected result contains ''<'': half of the lower limit.'
+      text: '(4) When there is no numeric result and the collected result contains ''<'': the lower limit.'
+    - instead_of: 'Formula for half of the lower limit: {lloq_col} / 2.'
+      text: (nothing)
+  - option: 'round_digits: 0'
+    changes:
+    - instead_of: (nothing)
+      text: |-
+        Rounded to {round_digits} decimal place(s).
+        A half is rounded away from zero.
+
+adam/vaccine.event_flag:
+  code: 7b051fe119457386
+  rendered: d31461726f367c98
+  text: |-
+    Reaction flag. Shows if a reaction to the vaccination occurred at least one time. Derived from the measured value {aval_col}, for each subject (USUBJID).
+    A record shows a reaction when the measured value is {cutoff} or higher.
+    (1) Set to '{flag_value}' on all records of the subject when at least one of its records shows a reaction.
+    (2) Set to '{no_event_value}' on a record of another subject when the measured value is lower than {cutoff}.
+    Missing on all other records.
+    The study defines the limit.
+  uses:
+    by:
+    - USUBJID
+    inclusive: true
+  options:
+  - option: 'inclusive: false'
+    changes:
+    - instead_of: A record shows a reaction when the measured value is {cutoff} or higher.
+      text: A record shows a reaction when the measured value is higher than {cutoff}.
+    - instead_of: (2) Set to '{no_event_value}' on a record of another subject when the measured value is lower than {cutoff}.
+      text: (2) Set to '{no_event_value}' on a record of another subject when the measured value is {cutoff} or lower.
+  - option: 'by: [USUBJID, SIZE]'
+    changes:
+    - instead_of: Derived from the measured value {aval_col}, for each subject (USUBJID).
+      text: Derived from the measured value {aval_col}, for each group of records with the same USUBJID and SIZE.
+    - instead_of: |-
+        (1) Set to '{flag_value}' on all records of the subject when at least one of its records shows a reaction.
+        (2) Set to '{no_event_value}' on a record of another subject when the measured value is lower than {cutoff}.
+      text: |-
+        (1) Set to '{flag_value}' on all records of the group when at least one of its records shows a reaction.
+        (2) Set to '{no_event_value}' on a record of another group when the measured value is lower than {cutoff}.
+  - option: 'severity_col: null'
+    together_with: 'severity_col: SEV'
+    changes:
+    - instead_of: |-
+        Derived from the measured value {aval_col} and the severity {severity_col}, for each subject (USUBJID).
+        A record shows a reaction when the measured value is {cutoff} or higher, or the severity is Y, MILD, MODERATE or SEVERE.
+      text: |-
+        Derived from the measured value {aval_col}, for each subject (USUBJID).
+        A record shows a reaction when the measured value is {cutoff} or higher.
+    - instead_of: (2) Set to '{no_event_value}' on a record of another subject when the measured value is lower than {cutoff}, or the severity is N.
+      text: (2) Set to '{no_event_value}' on a record of another subject when the measured value is lower than {cutoff}.
+  - option: 'severity_values: [SEVERE]'
+    together_with: 'severity_col: SEV'
+    changes:
+    - instead_of: A record shows a reaction when the measured value is {cutoff} or higher, or the severity is Y, MILD, MODERATE or SEVERE.
+      text: A record shows a reaction when the measured value is {cutoff} or higher, or the severity is SEVERE.
+  - option: 'severity_values: []'
+    together_with: 'severity_col: SEV'
+    changes:
+    - instead_of: A record shows a reaction when the measured value is {cutoff} or higher, or the severity is Y, MILD, MODERATE or SEVERE.
+      text: A record shows a reaction when the measured value is {cutoff} or higher.
+
+adam/vaccine.fever_flag:
+  code: 18b4fc711538326d
+  rendered: 70e830e2b30a525d
+  text: |-
+    Fever flag. Shows if the body temperature {temp_col}, in degrees Celsius, is a fever.
+    Set to '{flag_value}' when the temperature is higher than {threshold}.
+    Missing when the temperature is {threshold} or lower, is missing, or is outside 25 to 45, because such a value is not a body temperature in degrees Celsius.
+    The study defines the limit.
+  uses:
+    inclusive: false
+  options:
+  - option: 'inclusive: true'
+    changes:
+    - instead_of: |-
+        Set to '{flag_value}' when the temperature is higher than {threshold}.
+        Missing when the temperature is {threshold} or lower, is missing, or is outside 25 to 45, because such a value is not a body temperature in degrees Celsius.
+        The study defines the limit.
+      text: |-
+        Set to '{flag_value}' when the temperature is {threshold} or higher.
+        Missing when the temperature is lower than {threshold}, is missing, or is outside 25 to 45, because such a value is not a body temperature in degrees Celsius.
+        Source: FDA toxicity grading scale for vaccine trials, 2007.
+
+adam/vaccine.seroconversion_flag:
+  code: 26c861c4531e067f
+  rendered: 9722aeb603f17dd7
+  text: |-
+    Seroconversion flag. Shows if the amount of antibodies in the blood (the titer) rose enough after the vaccination. Derived from the titer {aval_col} and the titer before the vaccination (the baseline) {base_col}, and from the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col} of the baseline sample.
+    Set to '{flag_value}' in one of these cases:
+    (1) The baseline is lower than the limit, and the titer is {fold_rise} times the limit or higher.
+    (2) The baseline is the limit or higher, and the titer is {fold_rise} times the baseline or higher.
+    Missing in all other cases, and when one of the three values is missing.
+    Source: the rule of the FDA guidance for seasonal inactivated influenza vaccines, 2007.
+  options:
+  - option: 'lloq_col: null'
+    together_with: 'fold_rise: 3.0'
+    changes:
+    - instead_of: |-
+        Derived from the titer {aval_col} and the titer before the vaccination (the baseline) {base_col}, and from the lower limit of quantification (LLOQ, the smallest amount that the laboratory can measure reliably) {lloq_col} of the baseline sample.
+        Set to '{flag_value}' in one of these cases:
+        (1) The baseline is lower than the limit, and the titer is {fold_rise} times the limit or higher.
+        (2) The baseline is the limit or higher, and the titer is {fold_rise} times the baseline or higher.
+        Missing in all other cases, and when one of the three values is missing.
+        The study defines the limits.
+      text: |-
+        Derived from the titer {aval_col} and the titer before the vaccination (the baseline) {base_col}.
+        Set to '{flag_value}' when the titer divided by the baseline is {fold_rise} or higher.
+        Formula: {aval_col} / {base_col}.
+        Missing when the result is lower, when one of the two values is missing, or when the baseline is 0.
+        The study defines the limit.
+  - option: 'fold_rise: 9.0'
+    changes:
+    - instead_of: 'Source: the rule of the FDA guidance for seasonal inactivated influenza vaccines, 2007.'
+      text: The study defines the limits.
+  - option: 'seronegative_fold: 0.5'
+    changes:
+    - instead_of: (1) The baseline is lower than the limit, and the titer is {fold_rise} times the limit or higher.
+      text: (1) The baseline is lower than the limit, and the titer is {seronegative_fold} times the limit or higher.
+    - instead_of: 'Source: the rule of the FDA guidance for seasonal inactivated influenza vaccines, 2007.'
+      text: The study defines the limits.
+
+adam/vaccine.seroresponse_flag:
+  code: 813e1e7f4f36632e
+  rendered: 5a91f83ac1957c2c
+  text: |-
+    Antibody level flag. Shows if the amount of antibodies in the blood (the titer) reaches the limit of the study. Derived from the titer {aval_col}.
+    Set to '{flag_value}' when the titer is {threshold} or higher.
+    Missing when the titer is lower or is missing.
+    The study defines the limit.

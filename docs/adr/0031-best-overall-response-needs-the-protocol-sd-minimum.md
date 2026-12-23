@@ -1,5 +1,8 @@
 # Best overall response needs the protocol SD minimum
 
+**Status: partly superseded by ADR-0082.** The verb now stops at the first PD by default; `stop_at_pd=False` gives the rule of this ADR. The rest stands.
+
+
 Alpha audit finding c1-407 found that `best_overall_response` applied no minimum time for SD or NON-CR/NON-PD: a subject with SD on day 14 and PD on day 56 got BOR SD, where RECIST 1.1 gives PD. Finding c1-408 found that the documented chain took the best response over all records, so a response after the first PD set BOR. We decided that the SD minimum is a required argument, and that the verb stays a plain minimum over the records it gets, with `filter_pd` documented first (Mahdi, 4 November 2026).
 
 ## The decision

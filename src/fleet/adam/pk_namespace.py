@@ -53,7 +53,7 @@ _DOSE_EVIDS = (1, 4)
 
 
 def _conc(col: str, *, strict: bool = True) -> pl.Expr:
-    """The concentration as Float64, with NaN read as missing (TA-F11)."""
+    """A number column (concentration, dose, time) as Float64, NaN read as missing (TA-F11)."""
     return pl.col(col).cast(pl.Float64, strict=strict).fill_nan(None)
 
 
@@ -87,7 +87,7 @@ class PKNamespace(SharedADaMVerbsMixin):
         """BLQ on positive evidence: a number below the LLOQ, or no number and a BLQ text."""
         parts: list[pl.Expr] = []
         if numeric_below_lloq and lloq_col is not None:
-            parts.append((conc < pl.col(lloq_col).cast(pl.Float64)).fill_null(False))
+            parts.append((conc < _conc(lloq_col)).fill_null(False))
         if text_col is not None:
             if text_col not in self._lazy.collect_schema().names():
                 raise DerivationError(
@@ -292,9 +292,7 @@ class PKNamespace(SharedADaMVerbsMixin):
                     f"nominal_time unit={u!r} is not supported. "
                     f"Choose one of: {sorted(valid_units)}"
                 )
-        expr = (
-            pl.col(from_col).cast(pl.Float64) * _UNIT_SCALE[input_unit] / _UNIT_SCALE[output_unit]
-        ).alias(target)
+        expr = (_conc(from_col) * _UNIT_SCALE[input_unit] / _UNIT_SCALE[output_unit]).alias(target)
         return self._chain(expr)
 
     def predose_flag(
@@ -343,7 +341,7 @@ class PKNamespace(SharedADaMVerbsMixin):
             No standard fixes the pre-dose window; the caller supplies it from the
             protocol or SAP (ADaMIG-NCA 1.0 leaves it to the study). Check the SAP.
         """
-        t = pl.col(time_col).cast(pl.Float64)
+        t = _conc(time_col)
         upper = (t <= 0.0) if include_zero else (t < 0.0)
         cond = (t >= -window_hrs) & upper
         return self._chain(pl.when(cond).then(pl.lit("Y")).otherwise(pl.lit(None)).alias(target))
@@ -381,8 +379,8 @@ class PKNamespace(SharedADaMVerbsMixin):
             Analysis convention: concentration / dose; a dose of 0 or a missing dose
             gives missing, as SAS gives a missing value for a division by 0.
         """
-        dose = pl.col(dose_col).cast(pl.Float64)
-        conc = pl.col(conc_col).cast(pl.Float64)
+        dose = _conc(dose_col)
+        conc = _conc(conc_col)
         safe_dose = pl.when(dose.is_null() | (dose == 0.0)).then(pl.lit(None)).otherwise(dose)
         return self._chain((conc / safe_dose).alias(target))
 
@@ -420,7 +418,7 @@ class PKNamespace(SharedADaMVerbsMixin):
             other-type event, 3 a reset and 4 a reset and dose.
         """
         if from_col is not None:
-            expr = pl.col(from_col).cast(pl.Int64).alias(target)
+            expr = _conc(from_col).cast(pl.Int64).alias(target)
         else:
             expr = pl.lit(conc_indicator).cast(pl.Int64).alias(target)
         return self._chain(expr)
@@ -456,7 +454,7 @@ class PKNamespace(SharedADaMVerbsMixin):
             admiral ADPC template (``ad_adpc.R``, pharmaverse):
             ``MRRLT = if_else(ARRLT < 0, 0, ARRLT)``.
         """
-        t = pl.col(arrlt_col).cast(pl.Float64)
+        t = _conc(arrlt_col)
         return self._chain(pl.when(t < 0.0).then(pl.lit(0.0)).otherwise(t).alias(target))
 
     def blqfn(
@@ -614,7 +612,7 @@ class PKNamespace(SharedADaMVerbsMixin):
             )
         conditions: list[pl.Expr] = []
         if evid_col is not None:
-            conditions.append(pl.col(evid_col).cast(pl.Int64).ne_missing(0))
+            conditions.append(_conc(evid_col).cast(pl.Int64).ne_missing(0))
         if conc_col is not None:
             conditions.append(_conc(conc_col, strict=False).is_null())
         combined = conditions[0]
@@ -657,8 +655,8 @@ class PKNamespace(SharedADaMVerbsMixin):
             NONMEM users guide: AMT is the dose amount on a dose record (EVID 1, or
             EVID 4 reset and dose); it is not given on an observation.
         """
-        dose = pl.col(dose_col).cast(pl.Float64)
-        evid = pl.col(evid_col).cast(pl.Int64)
+        dose = _conc(dose_col)
+        evid = _conc(evid_col).cast(pl.Int64)
         return self._chain(
             pl.when(evid.is_in(_DOSE_EVIDS))
             .then(dose)
@@ -705,7 +703,7 @@ class PKNamespace(SharedADaMVerbsMixin):
             observation. The compartment numbers come from the PK model, so the caller
             supplies them.
         """
-        evid = pl.col(evid_col).cast(pl.Int64)
+        evid = _conc(evid_col).cast(pl.Int64)
         return self._chain(
             pl.when(evid.is_in(_DOSE_EVIDS))
             .then(pl.lit(dose_cmt))
@@ -794,7 +792,8 @@ class PKNamespace(SharedADaMVerbsMixin):
         """Derive an analysis flag variable (ANL01FL, ANL02FL, etc.).
 
         When *exclude_dtype* is False (default), all records get ``"Y"``.
-        When True, only records with null *dtype_col* get ``"Y"``.
+        When True, only records with a missing *dtype_col* get ``"Y"``; a
+        blank text is missing, as in SAS.
 
         Args:
             target: Name of the output flag column.
@@ -820,7 +819,7 @@ class PKNamespace(SharedADaMVerbsMixin):
         """
         if exclude_dtype:
             expr = (
-                pl.when(pl.col(dtype_col).is_null())
+                pl.when(pl.col(dtype_col).cast(pl.String).str.strip_chars().fill_null("") == "")
                 .then(pl.lit("Y"))
                 .otherwise(pl.lit(None))
                 .alias(target)

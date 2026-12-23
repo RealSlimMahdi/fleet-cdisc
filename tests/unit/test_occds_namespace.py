@@ -4,6 +4,7 @@ import polars as pl
 import pytest
 
 import fleet  # noqa: F401 — triggers namespace registration
+from fleet.core.exceptions import DerivationError
 
 
 @pytest.fixture
@@ -151,32 +152,46 @@ class TestTreatmentEmergent:
 
 
 class TestOnsetRecovery:
-    def test_recovered_flagged(self, ae_frame):
-        result = ae_frame.adam.occds.onset_recovery(
-            "RCVRYFL", start_date="AESTDTC", end_date="AEENDTC", ref_date="TRTSDT"
-        ).to_frame()
-        # Row 0: started on-trt, has end date → Y
-        assert result["RCVRYFL"][0] == "Y"
-        # Row 1: started on-trt, NO end date → null
-        assert result["RCVRYFL"][1] is None
+    """ADR-0082: the outcome decides, not the end date."""
 
-    def test_outcomes_on_the_onset_boundary(self):
+    KEYS = {"start_date": "AESTDTC", "ref_date": "TRTSDT", "outcome_col": "AEOUT"}
+
+    @pytest.mark.parametrize(("sequelae", "flag"), [(True, "Y"), (False, "N")])
+    def test_each_outcome(self, sequelae, flag):
+        outcomes = {
+            "RECOVERED/RESOLVED": "Y",
+            "RECOVERED/RESOLVED WITH SEQUELAE": flag,
+            "RECOVERING/RESOLVING": "N",
+            "NOT RECOVERED/NOT RESOLVED": "N",
+            "FATAL": "N",
+            "UNKNOWN": None,
+            " ": None,
+            None: None,
+        }
+        ae = pl.DataFrame({"AEOUT": list(outcomes)}, schema={"AEOUT": pl.String}).with_columns(
+            AESTDTC=pl.lit("2024-01-12"), AEENDTC=pl.lit("2024-01-20"), TRTSDT=pl.lit("2024-01-10")
+        )
+        out = ae.adam.occds.onset_recovery("RCVRYFL", **self.KEYS, sequelae_recovered=sequelae)
+        assert out.to_frame()["RCVRYFL"].to_list() == list(outcomes.values())
+
+    def test_an_onset_that_is_not_on_or_after_the_reference_is_missing(self):
         ae = pl.from_repr("""
-        ┌──────────────────┬────────────┬────────────┐
-        │ AESTDTC          ┆ AEENDTC    ┆ TRTSDT     │
-        │ ---              ┆ ---        ┆ ---        │
-        │ str              ┆ str        ┆ str        │
-        ╞══════════════════╪════════════╪════════════╡
-        │ 2024-01-10       ┆ 2024-01-12 ┆ 2024-01-10 │
-        │ 2024-01-10T08:00 ┆ 2024-01-11 ┆ 2024-01-10 │
-        │ 2024-01-05       ┆ 2024-01-12 ┆ 2024-01-10 │
-        │ 2024-01          ┆ 2024-01-20 ┆ 2024-01-10 │
-        │ null             ┆ 2024-01-20 ┆ 2024-01-10 │
-        └──────────────────┴────────────┴────────────┘
+        ┌──────────────────┬────────────────────┬────────────┐
+        │ AESTDTC          ┆ AEOUT              ┆ TRTSDT     │
+        │ ---              ┆ ---                ┆ ---        │
+        │ str              ┆ str                ┆ str        │
+        ╞══════════════════╪════════════════════╪════════════╡
+        │ 2024-01-10       ┆ RECOVERED/RESOLVED ┆ 2024-01-10 │
+        │ 2024-01-10T08:00 ┆ FATAL              ┆ 2024-01-10 │
+        │ 2024-01-05       ┆ RECOVERED/RESOLVED ┆ 2024-01-10 │
+        │ 2024-01          ┆ RECOVERED/RESOLVED ┆ 2024-01-10 │
+        │ null             ┆ FATAL              ┆ 2024-01-10 │
+        └──────────────────┴────────────────────┴────────────┘
         """)
-        result = ae.adam.occds.onset_recovery(
-            "RCVRYFL", start_date="AESTDTC", end_date="AEENDTC", ref_date="TRTSDT"
-        ).to_frame()
-        # Onset on the reference day (date or timed text) is on/after it; onset before
-        # it, a partial start and a null start give no flag.
-        assert result["RCVRYFL"].to_list() == ["Y", "Y", None, None, None]
+        out = ae.adam.occds.onset_recovery("RCVRYFL", **self.KEYS, sequelae_recovered=True)
+        assert out.to_frame()["RCVRYFL"].to_list() == ["Y", "N", None, None, None]
+
+    def test_a_text_outside_the_codelist_raises(self):
+        ae = pl.DataFrame({"AESTDTC": ["2024-01-12"], "TRTSDT": ["2024-01-10"], "AEOUT": ["OK"]})
+        with pytest.raises(DerivationError, match=r"\['OK'\], not a term of CDISC CT C66768"):
+            ae.adam.occds.onset_recovery("RCVRYFL", **self.KEYS, sequelae_recovered=True)

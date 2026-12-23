@@ -1,5 +1,8 @@
 # Vaccine flags follow their cited definitions, and the call states the SAP rule
 
+**Status: partly superseded by ADR-0082.** `event_flag` now counts a value equal to the cutoff; `inclusive=False` gives the rule of this ADR. The rest stands.
+
+
 The alpha audit found three vaccine verbs that did not do what their citations say. `fever_flag` flagged only values strictly above 38.0 °C, although the FDA 2007 toxicity grading scale and the Brighton Collaboration start fever at 38.0 °C (c1-417). `seroconversion_flag` applied only AVAL / BASE, so a subject below the LLOQ at baseline (HI '<10', BASE 5) and 20 after vaccination was seroconverted, while the FDA CBER 2007 influenza rule needs a post-vaccination titre of at least 1:40 (c1-416). `event_flag` ignored AVALC unless told, missed the AVALC value Y, spread one event to every FAOBJ of a subject through its default `by=["USUBJID"]`, and gave N to a diary with no data (c1-418). Mahdi decided on 4 November 2026: c1-417 option B, c1-416 option A, c1-418 option A.
 
 ## The decision

@@ -38,7 +38,7 @@ Examples:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Literal
 
@@ -48,6 +48,7 @@ __all__ = [
     "DerivationProblem",
     "ParamInfo",
     "Standard",
+    "VerbSupport",
     "algorithm_doc",
     "algorithms",
     "check_derivation",
@@ -57,6 +58,7 @@ __all__ = [
     "renamed_algorithm",
     "standard_of",
     "suggest_algorithm",
+    "verb_spec_support",
 ]
 
 #: A CDISC standard Fleet can execute spec algorithms for.
@@ -89,12 +91,15 @@ class AlgorithmInfo:
         standard: The standard the algorithm belongs to.
         description: One-line description, possibly empty.
         params: Declared parameters, in spec order.
+        fixed_target: The only variable the algorithm can derive (``tte.aval``
+            derives AVAL), else ``None``.
     """
 
     name: str
     standard: Standard
     description: str
     params: tuple[ParamInfo, ...]
+    fixed_target: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +127,29 @@ class DerivationProblem:
 
     key: str | None
     message: str
+
+
+@dataclass(frozen=True, slots=True)
+class VerbSupport:
+    """How a verb is reachable from a define.yaml (ADR-0080).
+
+    Args:
+        kind: ``"registered"`` when the verb is an ``algorithm:`` value;
+            ``"inline_only"`` when it has no spec form of its own;
+            ``"callable_only"`` when the spec form is ``algorithm:
+            derivation`` with ``callable:``.
+        algorithm: The ``algorithm:`` value when *kind* is ``"registered"``.
+        reason: Why the verb is not an ``algorithm:`` value, else ``None``.
+        alternative: The algorithm that does the same work, if one does.
+        alternative_params: The keys of *alternative* that the verb fixes
+            (``{"criteria": "first"}`` for ``flag_first``).
+    """
+
+    kind: Literal["registered", "inline_only", "callable_only"]
+    algorithm: str | None = None
+    reason: str | None = None
+    alternative: str | None = None
+    alternative_params: dict[str, Any] = field(default_factory=dict)
 
 
 def _check_standard(standard: str) -> None:
@@ -219,6 +247,52 @@ def suggest_algorithm(standard: Standard, name: str) -> str | None:
     return spec_registry.suggest_algorithm(standard, name)
 
 
+def verb_spec_support(standard: Standard, verb: str) -> VerbSupport | None:
+    """Return how *verb* is reachable from a define.yaml, or ``None`` for no such verb.
+
+    The answer covers every public verb of the namespace.  So ``None`` means
+    a misspelled name, and ``"inline_only"`` means a reviewed decision with a
+    reason.
+
+    Args:
+        standard: ``"sdtm"`` or ``"adam"``.
+        verb: The verb as typed after ``df.sdtm.`` or ``df.adam.``: dotted
+            for a sub-namespace verb (``"onco.best_overall_response"``).
+
+    Returns:
+        VerbSupport | None: The support, or ``None`` when the namespace has
+            no such verb.
+
+    Raises:
+        ValueError: If *standard* is not a known CDISC standard.
+
+    Examples:
+        Rewrite an inline ``flag_first`` as a spec block::
+
+            from fleet import introspect
+
+            support = introspect.verb_spec_support("adam", "flag_first")
+            block = {"algorithm": support.alternative, **support.alternative_params}
+            assert block == {"algorithm": "flag", "criteria": "first"}
+    """
+    _check_standard(standard)
+
+    from fleet.core import spec_registry
+
+    algorithm = spec_registry.registered_name(standard, verb)
+    if algorithm is not None:
+        return VerbSupport("registered", algorithm=algorithm)
+    entry = spec_registry.inline_only(standard, verb)
+    if entry is None:
+        return None
+    return VerbSupport(
+        entry.kind,
+        reason=entry.reason,
+        alternative=entry.alternative,
+        alternative_params=dict(entry.alternative_params),
+    )
+
+
 def renamed_algorithm(name: str) -> str | None:
     """Return the current name of a pre-ADR-0008 algorithm name, or ``None``.
 
@@ -249,7 +323,7 @@ def check_derivation(
     standard: Standard,
     block: dict[str, Any],
     *,
-    target: str = "VAR",
+    target: str | None = None,
     codelist: str | None = None,
 ) -> tuple[DerivationProblem, ...]:
     """Return why ``from_spec()`` would refuse one ``derivation:`` block.
@@ -262,7 +336,8 @@ def check_derivation(
     Args:
         standard: ``"sdtm"`` or ``"adam"``.
         block: The ``derivation:`` block, with its ``algorithm`` key.
-        target: The variable the block derives.
+        target: The variable the block derives.  Give it: ``tte.aval``
+            writes AVAL only.
         codelist: The ``codelist:`` of the variable, if any.
 
     Returns:
@@ -292,6 +367,9 @@ def check_derivation(
     except ValueError as exc:
         return (DerivationProblem(None, str(exc)),)
     try:
+        if target is None:
+            algo = spec_registry.get_algorithm(standard, str(data.get("algorithm")))
+            target = (algo.fixed_target if algo else None) or "VAR"
         spec_registry.parse_variable_spec(standard, {"target": target, **data})
     except ValidationError as exc:
         problems = []
@@ -404,6 +482,7 @@ def _to_info(algo: Any) -> AlgorithmInfo:
             ParamInfo(name=p.name, required=p.required, description=p.description)
             for p in algo.params
         ),
+        fixed_target=algo.fixed_target,
     )
 
 

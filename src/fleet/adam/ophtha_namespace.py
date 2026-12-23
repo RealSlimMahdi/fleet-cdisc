@@ -31,7 +31,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import sas_round
+from fleet.adam.utils import read_number, sas_round
 from fleet.core.exceptions import DerivationError
 
 
@@ -82,7 +82,8 @@ class OphthaNamespace(SharedADaMVerbsMixin):
             Ophthalmol. 2003;135(2):194-205. admiralophtha
             ``convert_etdrs_to_logmar`` (pharmaverse) applies the same formula.
         """
-        expr = sas_round(-0.02 * pl.col(source) + 1.7, round_digits)
+        score = read_number(source, self._lazy.collect_schema().get(source))
+        expr = sas_round(-0.02 * score + 1.7, round_digits)
         return self._chain(expr.alias(target))
 
     # ------------------------------------------------------------------ #
@@ -132,7 +133,8 @@ class OphthaNamespace(SharedADaMVerbsMixin):
         """
         # (1.7 - x) / 0.02 is 4.999999999999993 for x = 1.6, and 85 - 50 * x is
         # 29.999999999999993 for x = 1.1.  The product at 15 digits is exact.
-        letters = 85.0 - (50.0 * pl.col(source)).round_sig_figs(15)
+        logmar = read_number(source, self._lazy.collect_schema().get(source))
+        letters = 85.0 - (50.0 * logmar).round_sig_figs(15)
         expr = sas_round(letters, round_digits)
         return self._chain(expr.alias(target))
 

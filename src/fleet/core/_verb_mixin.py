@@ -3430,14 +3430,13 @@ class SharedVerbsMixin:
                         f" '{alg}' is the pre-ADR-0008 spelling of '{ALGORITHM_RENAMES[str(alg)]}';"
                         " rewrite the file with `fleet migrate --spec <define.yaml> --write`."
                     )
+                elif entry := spec_registry.inline_only(standard, str(alg)):
+                    suffix = f" The verb '{alg}' has no spec form of its own. {entry.reason}"
+                    if entry.alternative:
+                        suffix += f" Use algorithm: {entry.alternative}."
                 else:
                     hint = spec_registry.suggest_algorithm(standard, str(alg))
                     suffix = f" Did you mean '{hint}'?" if hint else ""
-                    if spec_registry.is_sub_namespace_verb(standard, str(alg)):
-                        suffix += (
-                            " Sub-namespace verbs are inline only in this release; use "
-                            "algorithm: derivation with callable:."
-                        )
                 if strict:
                     raise SpecError(
                         f"{context}: unknown algorithm '{alg}' for the {standard} "
@@ -3450,7 +3449,7 @@ class SharedVerbsMixin:
                 )
                 continue
 
-            if not algo.takes_target and algo.name != "merge":
+            if not (algo.takes_target or algo.fixed_target or algo.name == "merge"):
                 warnings.warn(
                     f"{context}: algorithm '{algo.name}' is a record step, not a variable "
                     "derivation. Use row_steps: for a record filter (ADR-0034).",
@@ -3471,18 +3470,19 @@ class SharedVerbsMixin:
                 raise SpecError(f"{context}: {err}{migrate_hint(drv)}") from err
 
             columns = ns._lazy.collect_schema().names()
+            existing = next((c for c in spec_registry.written_columns(var) if c in columns), None)
 
             if (
-                algo.takes_target
+                (algo.takes_target or algo.fixed_target)
                 and algo.overwrite_guard
                 and not overwrite
-                and var.target in columns
+                and existing is not None
                 and not spec_registry.is_identity_copy(var)
                 and not getattr(var, "from_callable", None)
             ):
                 raise SpecError(
                     f"{context}: would overwrite the existing column "
-                    f"'{var.target}'. Pass overwrite=True to allow spec "
+                    f"'{existing}'. Pass overwrite=True to allow spec "
                     f"overwrites, or omit=[{var.target!r}] to keep the "
                     f"inline derivation."
                 )

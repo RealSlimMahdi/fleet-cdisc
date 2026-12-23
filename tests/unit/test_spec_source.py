@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import polars as pl
 import pytest
 
 from fleet.core.spec_source import derivations_from_source, program_from_spec
@@ -197,3 +198,73 @@ def test_program_from_spec_applies_the_variable_codelist(tmp_path):
         encoding="utf-8",
     )
     assert "    .assign('SEX', source='sex', ct='C66731')\n" in program_from_spec(spec, "DM")
+
+
+@pytest.mark.parametrize(
+    ("call", "name", "block"),
+    [
+        (
+            'pc.adam.pk.blq_flag("BLQFL", conc_col="C", lloq_col="L")',
+            "BLQFL",
+            {"algorithm": "pk.blq_flag", "conc_col": "C", "lloq_col": "L"},
+        ),
+        ("pc.adam.pk.pin('EX', ex).evid()", "EVID", {"algorithm": "pk.evid"}),
+        ('ae.adam.occds.source("A").adam.chg("CHG")', "CHG", {"algorithm": "chg"}),
+        ('t.adam.tte.aval(unit="months")', "AVAL", {"algorithm": "tte.aval", "unit": "months"}),
+        (
+            'ae.adam.occds.flag_first("AOCCFL", order_by="ASTDT")',
+            "AOCCFL",
+            {"algorithm": "flag", "criteria": "first", "order_by": "ASTDT"},
+        ),
+    ],
+)
+def test_a_sub_namespace_call_gives_its_block(call, name, block):
+    row = derivations_from_source(call)[-1]
+    assert (row["name"], row["status"], row["block"]) == (name, "ok", block)
+
+
+@pytest.mark.parametrize(
+    ("call", "name", "status", "block"),
+    [
+        ("pc.adam.pk.evid(from_col=None)", "EVID", "ok", {"algorithm": "pk.evid"}),
+        (
+            'x.adam.flag_first("FL", order_by="ADT", by=None)',
+            "FL",
+            "ok",
+            {"algorithm": "flag", "criteria": "first", "order_by": "ADT"},
+        ),
+        ("ae.adam.occds.seq()", "ASEQ", "ok", {"algorithm": "seq"}),
+        ('x.adam.flag_exists("FL", from_dataset=advs, on=["USUBJID"])', "FL", "stub", None),
+        ('x.adam.peds.bmi_percentile_category("B", bmi_col="B", age_months_col="A", '
+         'sex_col="S", reference="CDC")', "B", "stub", None),
+    ],
+)  # fmt: skip
+def test_an_ok_block_is_one_that_from_spec_accepts(call, name, status, block):
+    """PR 250 review, 8."""
+    from fleet.introspect import check_derivation
+
+    row = derivations_from_source(call)[-1]
+    assert (row["name"], row["status"], row["block"]) == (name, status, block)
+    assert bool(row["reason"]) == (status == "stub")
+    if block:
+        assert check_derivation("adam", block, target=name) == ()
+
+
+def test_a_generated_program_runs_through_the_sub_namespaces(tmp_path):
+    """PR 250 review, 9: ``.pk.evid().pk.mdv()`` failed on the second ``.pk``."""
+    pc = pl.DataFrame({"DV": [10.0, None], "BASE": [5.0, 5.0], "AVAL": [10.0, 5.0]})
+    ns = (
+        pc.adam.pk.evid()
+        .mdv()
+        .assign("PARAMCD", value="CONC")
+        .adam.chg("CHG")
+        .vaccine.seroresponse_flag("HIFL", aval_col="AVAL", threshold=8.0)
+        .adam.pk.cmt()
+    )
+    spec = tmp_path / "adam" / "define.yaml"
+    spec.parent.mkdir()
+    spec.write_text(ns.to_spec_yaml(dataset="ADPC"), encoding="utf-8")
+    code = program_from_spec(spec, "ADPC")
+    scope = {"adpc_raw": pc}
+    exec(code[code.index("adpc = (") :], scope)  # noqa: S102 — the generated program
+    assert scope["adpc"].equals(ns.to_frame())

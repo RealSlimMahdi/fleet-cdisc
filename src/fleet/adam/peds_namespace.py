@@ -37,7 +37,7 @@ from typing import Literal, Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import day_or_warn, null_unless_plausible, sas_round
+from fleet.adam.utils import day_or_warn, null_unless_plausible, read_number, sas_round
 from fleet.core.exceptions import VerbUsageError
 
 #: A gestational age in weeks outside these limits is in another unit (ADR-0076).
@@ -261,6 +261,7 @@ class PedsNamespace(SharedADaMVerbsMixin):
         *,
         age_days_col: str,
         gestational_weeks_col: str,
+        preterm_weeks: int = 37,
         term_weeks: int = 40,
         max_age_years: float | None = 3,
         round_digits: int | None = None,
@@ -268,11 +269,12 @@ class PedsNamespace(SharedADaMVerbsMixin):
         """Compute gestational-corrected age in decimal years.
 
         Corrected age = (age in days − 7 × (term_weeks − gestational_weeks)) /
-        365.25.  No correction when gestational weeks >= *term_weeks*, or when
-        the chronological age is above *max_age_years*.  Before the term date
-        the corrected age is negative.  A null or NaN gestational age gives a
-        null result; if the SAP assumes term birth, fill the column with
-        *term_weeks* before the call.
+        365.25, for a child born before *preterm_weeks*.  A child born at 37
+        weeks or later is not preterm and keeps the chronological age, and so
+        does a child whose chronological age is above *max_age_years*.  Before
+        the term date the corrected age is negative.  Up to *max_age_years*, a
+        missing gestational age gives a missing result; if the SAP assumes
+        term birth, fill the column with *term_weeks* before the call.
 
         Args:
             target: Name of the output column.
@@ -280,7 +282,11 @@ class PedsNamespace(SharedADaMVerbsMixin):
             gestational_weeks_col: Column containing gestational age in weeks.
                 A value outside 20 to 45 is not in weeks: it gives null and a
                 warning (ADR-0076).
-            term_weeks: Full-term threshold (default ``40``).
+            preterm_weeks: Weeks below which the age is corrected (default
+                ``37``).  A SAP that corrects each birth before the due date
+                gives ``40``.
+            term_weeks: Weeks of the due date, from which the correction is
+                counted (default ``40``).
             max_age_years: Chronological age in years above which the age is
                 not corrected (default ``3``).  ``None`` corrects at all ages.
             round_digits: Decimal places, SAS ``ROUND`` (half away from
@@ -304,15 +310,18 @@ class PedsNamespace(SharedADaMVerbsMixin):
             terminology during the perinatal period. Pediatrics. 2004;114(5):1362-1364:
             corrected age = chronological age minus the weeks born before 40 weeks,
             used for children up to 3 years of age who were born preterm; check the
-            SAP for another limit. One year = 365.25 days, as admiral
-            ``compute_age_years``. ADR-0025, ADR-0074.
+            SAP for another limit. WHO: preterm is before 37 completed weeks. One
+            year = 365.25 days, as admiral ``compute_age_years``. ADR-0025, ADR-0074,
+            ADR-0082.
         """
         ga = _gestational_weeks("corrected_age", gestational_weeks_col)
-        premature_days = 7 * (term_weeks - ga).clip(lower_bound=0)
+        age_days = read_number(age_days_col, self._lazy.collect_schema().get(age_days_col))
+        early = 7 * (term_weeks - ga).clip(lower_bound=0)
+        premature_days = pl.when(ga >= preterm_weeks).then(0.0).otherwise(early)
         if max_age_years is not None:
-            too_old = pl.col(age_days_col) / 365.25 > max_age_years
+            too_old = age_days / 365.25 > max_age_years
             premature_days = pl.when(too_old).then(0.0).otherwise(premature_days)
-        years = (pl.col(age_days_col) - premature_days) / 365.25
+        years = (age_days - premature_days) / 365.25
         return self._chain(sas_round(years, round_digits).alias(target))
 
     # ------------------------------------------------------------------ #
@@ -461,7 +470,23 @@ class PedsNamespace(SharedADaMVerbsMixin):
         result = classed.with_columns(
             pl.when(bmi_ok).then(pl.col("__class__")).alias(target)
         ).select(*[c for c in df.columns if c != target], target)
-        return self._materialise_then(result)
+        from fleet.core.lineage import append_verb_node
+
+        return append_verb_node(
+            self._materialise_then(result),
+            target,
+            "bmi_percentile_category",
+            [bmi_col, age_months_col, sex_col],
+            {
+                "target": target,
+                "bmi_col": bmi_col,
+                "age_months_col": age_months_col,
+                "sex_col": sex_col,
+                "reference": reference,
+                "sex_male_value": sex_male_value,
+                "sex_female_value": sex_female_value,
+            },
+        )
 
     @staticmethod
     def _cdc2000_class(keyed: pl.DataFrame) -> pl.DataFrame:

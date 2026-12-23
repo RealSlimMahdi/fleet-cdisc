@@ -30,7 +30,7 @@ from typing import Self
 import polars as pl
 
 from fleet.adam._mixins import SharedADaMVerbsMixin
-from fleet.adam.utils import null_unless_plausible, sas_round
+from fleet.adam.utils import null_unless_plausible, read_number, sas_round
 from fleet.core.exceptions import DerivationError
 
 #: Plausible limits of a waist in cm and of a ratio of two lengths in one unit (ADR-0076).
@@ -219,7 +219,8 @@ class MetabolicNamespace(SharedADaMVerbsMixin):
             .when(sex == sex_female_value)
             .then(pl.lit(0.0))
         )
-        bmi, age = pl.col(bmi_col), pl.col(age_col)
+        schema = self._lazy.collect_schema()
+        bmi, age = (read_number(c, schema.get(c)) for c in (bmi_col, age_col))
         adult = 1.2 * bmi + 0.23 * age - 10.8 * sex_num - 5.4
         child = 1.51 * bmi - 0.70 * age - 3.6 * sex_num + 1.4
         expr = pl.when(age <= 15).then(child).otherwise(adult)

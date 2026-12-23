@@ -1,5 +1,8 @@
 # Pediatric age is completed calendar months, and corrected only up to three years
 
+**Status: partly superseded by ADR-0082.** `corrected_age` now corrects a child born before 37 weeks only; `preterm_weeks=40` gives the rule of this ADR. The rest stands.
+
+
 The QC report of 9 November 2026 found two problems in `peds`. `age_months` gave floor(days / 30.4375), so a child born on 2021-03-01 was 23 months old on 2023-03-01, the second birthday, while `age_years` gave 2 (TA-F03). The CDC 2000 table starts at 24 months, so the child got no BMI class. `corrected_age` subtracted the weeks born before term at every age, so a child of 3.3 years born at 30 weeks was 3.09 years old (TA-F14). We decided to follow the proposed solutions of the report (27 November 2026).
 
 ## The decision

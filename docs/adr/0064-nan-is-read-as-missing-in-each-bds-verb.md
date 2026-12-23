@@ -1,5 +1,8 @@
 # NaN is read as missing in each BDS verb
 
+**Status: accepted.** ADR-0082 applies this rule to the verbs of the sub-namespaces.
+
+
 The QC report of 9 November 2026 (BDS-F07) found that a Polars float column has two empty values. `null` is the missing value, as the SAS `.`. `NaN` ("not a number") is a float value: it comes from a CSV file with the text "NaN", from numpy data, or from 0/0. Polars orders NaN above each number, so `NaN > 100` is true. `nrind` and `atoxgr` already read NaN as missing. `baseline`, `chg`, `pchg`, `criterion`, `flag` and `derive_locf_records` did not: a NaN baseline gave CRIT1FL "Y", `flag_last(where=AVAL > 100)` took the NaN record, and LOCF did not impute it. ADaMIG has one missing value for a numeric variable, SAS has one, and R `is.na()` is true for NaN. ADR-0033 says that a criterion on a missing value is missing.
 
 ## The decision

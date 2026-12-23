@@ -89,7 +89,7 @@ This cheat sheet summarises the most common verbs across Fleet namespaces. **Eve
 | Verb                                                                    | Description                                      | Example                                                                                  |
 | ----------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | [`.treatment_emergent()`][fleet.adam.OCCDSNamespace.treatment_emergent] | TRTEMFL flag (admiral `derive_var_trtemfl` rules). | `.treatment_emergent("TRTEMFL", start_date="ASTDT", end_date="AENDT", trtsdt="TRTSDT", trtedt="TRTEDT", end_window=30)` |
-| [`.onset_recovery()`][fleet.adam.OCCDSNamespace.onset_recovery]         | Onset and recovery interval flags.               | `.onset_recovery(...)`                                                                   |
+| [`.onset_recovery()`][fleet.adam.OCCDSNamespace.onset_recovery]         | Recovery flag from AEOUT, for an event that started on or after a date. | `.onset_recovery("RCVRYFL", start_date="ASTDT", ref_date="TRTSDT", outcome_col="AEOUT", sequelae_recovered=True)` |
 
 ## PK namespace (`df.adam.pk`)
 

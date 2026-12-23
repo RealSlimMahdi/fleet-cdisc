@@ -22,7 +22,13 @@ _RECIST_MAPPING = [
 ]
 
 # The rank tests have no dates: min_sd_days=0 does not read the date columns.
-NO_SD_MINIMUM = {"date_col": "ADT", "reference_date": "RANDDT", "min_sd_days": 0}
+#: The rank of the texts only: these frames have no dates.
+NO_SD_MINIMUM = {
+    "date_col": "ADT",
+    "reference_date": "RANDDT",
+    "min_sd_days": 0,
+    "stop_at_pd": False,
+}
 
 
 @pytest.fixture

@@ -206,7 +206,12 @@ POST_PD = """\
 """
 
 
-def test_bor_reads_every_record_without_filter_pd() -> None:
+@pytest.mark.parametrize(
+    ("stop_at_pd", "expected"),
+    [(True, {"B10": "PD", "B11": "SD"}), (False, {"B10": "PR", "B11": "CR"})],
+)
+def test_bor_does_not_read_after_the_first_pd(stop_at_pd: bool, expected: dict) -> None:
+    """ADR-0082: PD and then PR is PD (RECIST 1.1); a SAP that counts later responses says so."""
     out = (
         pl.from_repr(POST_PD)
         .adam.onco.best_overall_response(
@@ -216,10 +221,30 @@ def test_bor_reads_every_record_without_filter_pd() -> None:
             reference_date="RANDDT",
             min_sd_days=0,
             by=["USUBJID"],
+            stop_at_pd=stop_at_pd,
         )
         .to_frame()
     )
-    assert dict(out.select("USUBJID", "BOR").unique().rows()) == {"B10": "PR", "B11": "CR"}
+    assert dict(out.select("USUBJID", "BOR").unique().rows()) == expected
+
+
+def test_bor_warns_on_an_assessment_it_cannot_place_around_the_pd() -> None:
+    adrs = pl.from_repr("""
+┌─────────┬───────┬────────────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        ┆ RANDDT     │
+│ ---     ┆ ---   ┆ ---        ┆ ---        │
+│ str     ┆ str   ┆ date       ┆ date       │
+╞═════════╪═══════╪════════════╪════════════╡
+│ B12     ┆ CR    ┆ null       ┆ 2020-01-01 │
+│ B12     ┆ PD    ┆ 2020-02-26 ┆ 2020-01-01 │
+│ B12     ┆ PR    ┆ 2020-02-26 ┆ 2020-01-01 │
+│ B13     ┆ PR    ┆ null       ┆ 2020-01-01 │
+└─────────┴───────┴────────────┴────────────┘
+""")
+    with pytest.warns(UserWarning, match=r"1 assessment\(s\) have no ADT.*B12"):
+        bor = _bor(adrs, 42)
+    # The PR on the date of the PD is read, as filter_pd does.
+    assert bor == {"B12": "PR", "B13": "PR"}
 
 
 def test_documented_chain_cuts_at_first_pd() -> None:

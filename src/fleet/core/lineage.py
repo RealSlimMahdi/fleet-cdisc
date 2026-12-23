@@ -214,8 +214,26 @@ def sanitise_params(params: dict[str, Any]) -> dict[str, Any]:
             continue
         if isinstance(value, tuple):
             value = list(value)
-        out[key] = value if _is_yaml_safe(value) else UNSERIALISABLE
+        # A copy: the program can change its list after the call.
+        out[key] = copy.deepcopy(value) if _is_yaml_safe(value) else UNSERIALISABLE
     return out
+
+
+def _given_nulls(verb_fn: Any, params: dict[str, Any]) -> dict[str, None]:
+    """The arguments given as ``None`` where ``None`` is not the default of the verb.
+
+    ``confirmed_response_flag(max_nr_ne=None)`` is "no limit" and the default
+    is 1, so the spec must write ``max_nr_ne: null``.
+    """
+    try:
+        parameters = inspect.signature(verb_fn).parameters
+    except (TypeError, ValueError):
+        return {}
+    return {
+        name: None
+        for name, value in params.items()
+        if value is None and name in parameters and parameters[name].default is not None
+    }
 
 
 def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
@@ -260,7 +278,6 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
             return None
 
         captured: dict[str, Any] = {}
-        explicit_none: list[str] = []
         for name, param in signature.parameters.items():
             if name == "self" or param.kind in (
                 inspect.Parameter.VAR_POSITIONAL,
@@ -275,10 +292,6 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 # A Polars frame or expression == None warns: test None by identity.
                 if value is default:
                     continue
-                if value is None and default is not inspect.Parameter.empty:
-                    # None in place of another default is a value of its own
-                    # (shift(missing_value=None)): the spec writes it as null.
-                    explicit_none.append(name)
             elif default is not inspect.Parameter.empty and not isinstance(value, _POLARS_OBJECTS):
                 try:
                     if bool(value == default):
@@ -286,7 +299,7 @@ def _capture_verb_params(owner: Any, verb: str) -> dict[str, Any] | None:
                 except Exception:
                     pass  # rich objects — keep and sanitise
             captured[name] = value
-        return {**sanitise_params(captured), **dict.fromkeys(explicit_none)}
+        return {**sanitise_params(captured), **_given_nulls(fn, captured)}
     except Exception:
         return None
     finally:
@@ -521,7 +534,10 @@ def append_verb_node(
             sources=list(dict.fromkeys(sources)),
             method=defining_method_path(type(ns), verb),
             domain=getattr(ns, "_domain", None),
-            params=sanitise_params(params),
+            params={
+                **sanitise_params(params),
+                **_given_nulls(getattr(type(ns), verb, None), params),
+            },
         )
     )
     ns._lineage = lineage

@@ -127,8 +127,35 @@ def test_every_public_verb_is_registered_or_allowlisted(namespace_cls: type, sta
 
     # The allowlist must stay honest: no overlap, no stale entries.
     assert not (allowlisted & registry_verbs), "SPEC_UNSUPPORTED overlaps registered verbs"
-    stale = {v for v in allowlisted if not hasattr(namespace_cls, v)}
+    stale = {v for v in allowlisted if spec_registry._namespace_method(standard, v) is None}
     assert not stale, f"SPEC_UNSUPPORTED lists verbs that no longer exist: {stale}"
+
+
+def _sub_namespaces() -> list[str]:
+    from fleet.core.lineage import sub_namespace_class
+
+    names = [n for n in dir(AdamNamespace) if isinstance(getattr(AdamNamespace, n), property)]
+    return [n for n in names if sub_namespace_class(AdamNamespace, n) not in (None, AdamNamespace)]
+
+
+@pytest.mark.parametrize("sub", _sub_namespaces())
+def test_every_sub_namespace_verb_is_registered_or_has_a_reason(sub: str) -> None:
+    """#89: a new verb of ``df.adam.onco`` fails here until its spec story is written."""
+    from fleet.core.lineage import sub_namespace_class
+
+    cls = sub_namespace_class(AdamNamespace, sub)
+    assert cls is not None
+    own = {
+        f"{sub}.{verb}"
+        for verb in _public_verbs(cls)
+        if getattr(cls, verb) is not getattr(AdamNamespace, verb, None)
+    }
+    declared = {a.verb for a in spec_registry.algorithms("adam")}
+    missing = own - declared - spec_registry.SPEC_UNSUPPORTED["adam"]
+    assert not missing, (
+        f"no spec story for {sorted(missing)}: add each to _SUB_NAMESPACE_VERBS with a "
+        "function in _method_text.py, or to INLINE_ONLY with a reason."
+    )
 
 
 def test_coverage_matrix_shape() -> None:
@@ -1126,6 +1153,460 @@ ADAM_CASES: list[Case] = [
         setup=_register_adam_callable,
     ),
 ]
+
+
+#: One small frame per sub-namespace (issue #90).
+_SUB_FRAMES: dict[str, str] = {
+    "adsl": """
+┌────────────┬────────────┬─────┬────────┐
+│ BRTHDT     ┆ TRTSDT     ┆ AGE ┆ AGEU   │
+│ ---        ┆ ---        ┆ --- ┆ ---    │
+│ date       ┆ date       ┆ i64 ┆ str    │
+╞════════════╪════════════╪═════╪════════╡
+│ 1956-06-01 ┆ 2021-05-31 ┆ 7   ┆ MONTHS │
+│ 1956-06-01 ┆ 2021-06-01 ┆ 40  ┆ YEARS  │
+└────────────┴────────────┴─────┴────────┘
+""",
+    "metabolic": """
+┌───────┬───────┬───────┬──────┬──────┬─────┐
+│ WAIST ┆ HIP   ┆ HGT   ┆ BMI  ┆ AGE  ┆ SEX │
+│ ---   ┆ ---   ┆ ---   ┆ ---  ┆ ---  ┆ --- │
+│ f64   ┆ f64   ┆ f64   ┆ f64  ┆ f64  ┆ str │
+╞═══════╪═══════╪═══════╪══════╪══════╪═════╡
+│ 102.0 ┆ 100.0 ┆ 170.0 ┆ 25.0 ┆ 40.0 ┆ M   │
+│ 87.0  ┆ 0.0   ┆ 174.0 ┆ 31.0 ┆ 10.0 ┆ F   │
+└───────┴───────┴───────┴──────┴──────┴─────┘
+""",
+    "neuro": """
+┌──────┬──────┬──────┬─────┬─────┬─────┬─────┬─────┬──────┐
+│ SUVR ┆ MMSE ┆ MOCA ┆ B1  ┆ B2  ┆ B3  ┆ B4  ┆ B5  ┆ B6   │
+│ ---  ┆ ---  ┆ ---  ┆ --- ┆ --- ┆ --- ┆ --- ┆ --- ┆ ---  │
+│ f64  ┆ i64  ┆ i64  ┆ f64 ┆ f64 ┆ f64 ┆ f64 ┆ f64 ┆ f64  │
+╞══════╪══════╪══════╪═════╪═════╪═════╪═════╪═════╪══════╡
+│ 1.0  ┆ 24   ┆ 25   ┆ 0.5 ┆ 1.0 ┆ 0.5 ┆ 0.0 ┆ 1.0 ┆ 2.0  │
+│ 0.0  ┆ 9    ┆ 17   ┆ 0.5 ┆ 1.0 ┆ 0.5 ┆ 0.0 ┆ 1.0 ┆ null │
+└──────┴──────┴──────┴─────┴─────┴─────┴─────┴─────┴──────┘
+""",
+    "occds": """
+┌────────────┬────────────┬────────────┬──────────────────────────────────┐
+│ ASTDT      ┆ AENDT      ┆ TRTSDT     ┆ AEOUT                            │
+│ ---        ┆ ---        ┆ ---        ┆ ---                              │
+│ date       ┆ date       ┆ date       ┆ str                              │
+╞════════════╪════════════╪════════════╪══════════════════════════════════╡
+│ 2024-01-05 ┆ 2024-01-06 ┆ 2024-01-01 ┆ RECOVERED/RESOLVED WITH SEQUELAE │
+│ 2024-01-05 ┆ null       ┆ 2024-01-01 ┆ FATAL                            │
+└────────────┴────────────┴────────────┴──────────────────────────────────┘
+""",
+    "onco": """
+┌─────────┬───────┬────────────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        ┆ RANDDT     │
+│ ---     ┆ ---   ┆ ---        ┆ ---        │
+│ str     ┆ str   ┆ date       ┆ date       │
+╞═════════╪═══════╪════════════╪════════════╡
+│ S1      ┆ PR    ┆ 2024-02-01 ┆ 2024-01-01 │
+│ S1      ┆ PR    ┆ 2024-03-05 ┆ 2024-01-01 │
+│ S1      ┆ PD    ┆ 2024-05-01 ┆ 2024-01-01 │
+│ S2      ┆ SD    ┆ 2024-01-10 ┆ 2024-01-01 │
+└─────────┴───────┴────────────┴────────────┘
+""",
+    "ophtha": """
+┌───────┬────────┬───────┬───────┬───────┬──────────┐
+│ ETDRS ┆ LOGMAR ┆ FOCID ┆ AELOC ┆ AELAT ┆ STUDYEYE │
+│ ---   ┆ ---    ┆ ---   ┆ ---   ┆ ---   ┆ ---      │
+│ f64   ┆ f64    ┆ str   ┆ str   ┆ str   ┆ str      │
+╞═══════╪════════╪═══════╪═══════╪═══════╪══════════╡
+│ 85.0  ┆ 1.6    ┆ OS    ┆ EYE   ┆ LEFT  ┆ LEFT     │
+│ 60.0  ┆ 0.0    ┆ OU    ┆ EYE   ┆ RIGHT ┆ LEFT     │
+└───────┴────────┴───────┴───────┴───────┴──────────┘
+""",
+    "peds": """
+┌────────────┬────────────┬──────┬──────┬──────┬──────┬─────┐
+│ BRTHDT     ┆ ADT        ┆ AGED ┆ GEST ┆ AGEM ┆ BMI  ┆ SEX │
+│ ---        ┆ ---        ┆ ---  ┆ ---  ┆ ---  ┆ ---  ┆ --- │
+│ date       ┆ date       ┆ i64  ┆ f64  ┆ i64  ┆ f64  ┆ str │
+╞════════════╪════════════╪══════╪══════╪══════╪══════╪═════╡
+│ 2021-03-01 ┆ 2023-03-01 ┆ 700  ┆ 36.0 ┆ 24   ┆ 10.0 ┆ M   │
+│ 2021-03-31 ┆ 2023-04-30 ┆ 700  ┆ 40.0 ┆ 24   ┆ 40.0 ┆ F   │
+└────────────┴────────────┴──────┴──────┴──────┴──────┴─────┘
+""",
+    "pk": """
+┌──────────┬──────────┬────────┬──────┬──────┬──────┬───────┐
+│ PCSTRESN ┆ PCSTRESC ┆ PCLLOQ ┆ TPT  ┆ EVID ┆ DOSE ┆ DTYPE │
+│ ---      ┆ ---      ┆ ---    ┆ ---  ┆ ---  ┆ ---  ┆ ---   │
+│ f64      ┆ str      ┆ f64    ┆ f64  ┆ i64  ┆ f64  ┆ str   │
+╞══════════╪══════════╪════════╪══════╪══════╪══════╪═══════╡
+│ 0.05     ┆ 0.05     ┆ 0.1    ┆ -0.5 ┆ 1    ┆ 2.0  ┆ null  │
+│ null     ┆ <0.1     ┆ 0.1    ┆ 0.0  ┆ 0    ┆ 0.0  ┆ COPY  │
+│ 4.0      ┆ 4        ┆ 0.1    ┆ 2.0  ┆ 2    ┆ 2.0  ┆ null  │
+└──────────┴──────────┴────────┴──────┴──────┴──────┴───────┘
+""",
+    "tte": """
+┌─────────┬────────────┬────────────┐
+│ USUBJID ┆ STARTDT    ┆ ADT        │
+│ ---     ┆ ---        ┆ ---        │
+│ str     ┆ date       ┆ date       │
+╞═════════╪════════════╪════════════╡
+│ S1      ┆ 2024-01-01 ┆ 2024-01-07 │
+│ S2      ┆ 2024-01-01 ┆ 2024-01-14 │
+└─────────┴────────────┴────────────┘
+""",
+    "vaccine": """
+┌─────────┬──────┬──────┬──────┬──────┬──────────┬─────────┬────────┬────────┐
+│ USUBJID ┆ SIZE ┆ TEMP ┆ AVAL ┆ BASE ┆ ISSTRESN ┆ ISORRES ┆ ISLLOQ ┆ ISULOQ │
+│ ---     ┆ ---  ┆ ---  ┆ ---  ┆ ---  ┆ ---      ┆ ---     ┆ ---    ┆ ---    │
+│ str     ┆ f64  ┆ f64  ┆ f64  ┆ f64  ┆ f64      ┆ str     ┆ f64    ┆ f64    │
+╞═════════╪══════╪══════╪══════╪══════╪══════════╪═════════╪════════╪════════╡
+│ V1      ┆ 3.0  ┆ 38.0 ┆ 40.0 ┆ 5.0  ┆ 5.0      ┆ 5       ┆ 10.0   ┆ 100.0  │
+│ V1      ┆ 1.0  ┆ 37.9 ┆ 9.0  ┆ 3.0  ┆ null     ┆ <10     ┆ 10.0   ┆ 100.0  │
+│ V2      ┆ 1.0  ┆ 40.0 ┆ 80.0 ┆ 10.0 ┆ 200.0    ┆ 200     ┆ 10.0   ┆ 100.0  │
+└─────────┴──────┴──────┴──────┴──────┴──────────┴─────────┴────────┴────────┘
+""",
+}
+
+_BLQ = {"conc_col": "PCSTRESN", "lloq_col": "PCLLOQ"}
+_PEDS_DATES = {"birth_date": "BRTHDT", "analysis_date": "ADT"}
+_CENTILOID = {"tracer": "18F-Florbetapir", "pipeline": "AVID FBP SUVR PIPELINE"}
+_RESPONSE = {"source": "AVALC", "date_col": "ADT"}
+
+#: ``(algorithm, keys of the block, expected column)``, worked out by hand from the rule.
+_SUB_BLOCKS: list[tuple[str, dict, list]] = [
+    ("adsl.age_from_dates", {}, [64, 65]),
+    ("adsl.age_years", {"round_digits": 2}, [0.58, 40.0]),
+    ("metabolic.bmi_category_adult", {"bmi_col": "BMI"}, ["Overweight", "Obese"]),
+    (
+        "metabolic.body_fat_pct",
+        {"bmi_col": "BMI", "age_col": "AGE", "sex_col": "SEX", "round_digits": 2},
+        [23.0, 41.21],
+    ),
+    ("metabolic.visceral_fat_flag", {"waist_col": "WAIST", "sex_col": "SEX"}, ["Y", None]),
+    (
+        "metabolic.waist_height_ratio",
+        {"waist_col": "WAIST", "height_col": "HGT", "round_digits": 2},
+        [0.6, 0.5],
+    ),
+    (
+        "metabolic.waist_hip_ratio",
+        {"waist_col": "WAIST", "hip_col": "HIP", "round_digits": 2},
+        [1.02, None],
+    ),
+    ("neuro.cdrsob_total", {"domain_cols": ["B1", "B2", "B3", "B4", "B5", "B6"]}, [5.0, None]),
+    ("neuro.centiloid", {"suvr_col": "SUVR", **_CENTILOID, "round_digits": 2}, [5.81, None]),
+    ("neuro.mmse_category", {"score_col": "MMSE"}, ["Normal", "Severe"]),
+    ("neuro.moca_category", {"score_col": "MOCA"}, ["MCI", "Impaired"]),
+    (
+        "neuro.panss_total",
+        {"positive_col": "MMSE", "negative_col": "MOCA", "general_col": "B1"},
+        [49.5, 26.5],
+    ),
+    (
+        "occds.onset_recovery",
+        {
+            "start_date": "ASTDT",
+            "ref_date": "TRTSDT",
+            "outcome_col": "AEOUT",
+            "sequelae_recovered": True,
+        },
+        ["Y", "N"],
+    ),
+    ("onco.aval_resp", {"source": "AVALC"}, [2.0, 2.0, 5.0, 3.0]),
+    (
+        "onco.best_overall_response",
+        {**_RESPONSE, "reference_date": "RANDDT", "min_sd_days": 42},
+        ["PR", "PR", "PR", "NE"],
+    ),
+    ("onco.confirmed_response_flag", _RESPONSE, ["Y", None, None, None]),
+    ("onco.tumor_response_flag", {"source": "AVALC"}, ["Y", "Y", None, None]),
+    ("ophtha.affected_eye", {"loc_col": "AELOC", "lat_col": "AELAT"}, ["Study Eye", "Fellow Eye"]),
+    ("ophtha.bcva_criterion", {"value_col": "ETDRS", "threshold": 70.0}, ["Y", None]),
+    ("ophtha.etdrs_to_logmar", {"source": "ETDRS", "round_digits": 2}, [0.0, 0.5]),
+    ("ophtha.logmar_to_etdrs", {"source": "LOGMAR"}, [5.0, 85.0]),
+    ("ophtha.study_eye", {"source": "FOCID"}, ["LEFT", "BILATERAL"]),
+    ("peds.age_days", _PEDS_DATES, [730, 760]),
+    ("peds.age_months", _PEDS_DATES, [24, 24]),
+    ("peds.age_years", _PEDS_DATES, [2, 2]),
+    (
+        "peds.bmi_percentile_category",
+        {"bmi_col": "BMI", "age_months_col": "AGEM", "sex_col": "SEX", "reference": "CDC2000"},
+        ["Underweight", "Obesity"],
+    ),
+    (
+        "peds.corrected_age",
+        {"age_days_col": "AGED", "gestational_weeks_col": "GEST", "round_digits": 2},
+        [1.84, 1.92],
+    ),
+    ("peds.prematurity_flag", {"gestational_weeks_col": "GEST"}, ["Y", None]),
+    ("pk.amt", {"dose_col": "DOSE"}, [2.0, None, None]),
+    ("pk.anl_flag", {"exclude_dtype": True}, ["Y", None, "Y"]),
+    ("pk.avalcat", _BLQ, ["BLQ", "BLQ", "4"]),
+    ("pk.blq_flag", _BLQ, ["Y", "Y", None]),
+    ("pk.blq_impute", _BLQ, [0.05, 0.05, 4.0]),
+    ("pk.blqfn", {**_BLQ, "text_col": None}, [1, 0, 0]),
+    ("pk.cmt", {}, [1, 2, None]),
+    ("pk.dose_normalized", {"conc_col": "PCSTRESN", "dose_col": "DOSE"}, [0.025, None, 2.0]),
+    ("pk.evid", {}, [0, 0, 0]),
+    ("pk.log_conc", {"conc_col": "DOSE", "base": "2"}, [1.0, None, 1.0]),
+    ("pk.mdv", {"conc_col": "PCSTRESN", "evid_col": None}, [0, 1, 0]),
+    ("pk.mrrlt", {"arrlt_col": "TPT"}, [0.0, 0.0, 2.0]),
+    ("pk.nominal_time", {"from_col": "TPT", "output_unit": "min"}, [-30.0, 0.0, 120.0]),
+    ("pk.predose_flag", {"time_col": "TPT", "include_zero": True}, ["Y", "Y", None]),
+    ("tte.aval", {"unit": "weeks"}, [1.0, 2.0]),
+    ("vaccine.aval_adis", {}, [5.0, 5.0, 100.0]),
+    (
+        "vaccine.event_flag",
+        {"aval_col": "SIZE", "cutoff": 2.5, "by": ["USUBJID"], "severity_col": None},
+        ["Y", "Y", "N"],
+    ),
+    ("vaccine.fever_flag", {"temp_col": "TEMP", "inclusive": False}, [None, None, "Y"]),
+    (
+        "vaccine.seroconversion_flag",
+        {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": "ISLLOQ"},
+        ["Y", None, "Y"],
+    ),
+    ("vaccine.seroresponse_flag", {"aval_col": "AVAL", "threshold": 40.0}, ["Y", None, "Y"]),
+]
+
+
+def _sub_frame(algorithm: str) -> pl.DataFrame:
+    return pl.from_repr(_SUB_FRAMES[algorithm.partition(".")[0]])
+
+
+def _sub_target(algorithm: str) -> str:
+    return "AVAL" if algorithm == "tte.aval" else "OUT"
+
+
+ADAM_CASES += [
+    Case(
+        algorithm,
+        lambda algorithm=algorithm: _sub_frame(algorithm),
+        [{"target": _sub_target(algorithm), "algorithm": algorithm, **keys}],
+        lambda df, algorithm=algorithm, expected=expected: (
+            df[_sub_target(algorithm)].to_list() == expected
+        ),
+    )
+    for algorithm, keys, expected in _SUB_BLOCKS
+]
+
+
+@pytest.mark.parametrize(("algorithm", "keys"), [b[:2] for b in _SUB_BLOCKS], ids=lambda v: str(v))
+def test_a_sub_namespace_block_is_the_inline_call(algorithm: str, keys: dict) -> None:
+    """The block and the inline call give one column, and the lineage gives the block back."""
+    frame, target = _sub_frame(algorithm), _sub_target(algorithm)
+    sub, verb = algorithm.split(".")
+    args = [] if algorithm == "tte.aval" else [target]
+    inline = getattr(getattr(frame.adam, sub), verb)(*args, **keys)
+    var = spec_registry.parse_variable_spec(
+        "adam", {"target": target, "algorithm": algorithm, **keys}
+    )
+    spec = spec_registry.execute_variable(frame.adam, var)
+    assert spec.to_frame()[target].equals(inline.to_frame()[target], null_equal=True)
+
+    node = next(n for n in lineage_of(inline) if n.name == target)
+    assert spec_registry.derivation_from_lineage("adam", node)[:2] == (
+        "ok",
+        {"algorithm": algorithm, **keys},
+    )
+    text = spec_registry.render_method_text("adam", algorithm, keys, target=target)
+    assert text and "None" not in text and "_col" not in text
+
+
+def test_a_given_none_is_written_as_null(tmp_path) -> None:
+    """``max_nr_ne=None`` is no limit; the default of 1 would lose the flag on replay."""
+    frame = pl.from_repr("""
+┌─────────┬───────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        │
+│ ---     ┆ ---   ┆ ---        │
+│ str     ┆ str   ┆ date       │
+╞═════════╪═══════╪════════════╡
+│ S1      ┆ PR    ┆ 2024-01-01 │
+│ S1      ┆ NE    ┆ 2024-01-10 │
+│ S1      ┆ NE    ┆ 2024-01-20 │
+│ S1      ┆ PR    ┆ 2024-02-15 │
+└─────────┴───────┴────────────┘
+""")
+    inline = frame.adam.onco.confirmed_response_flag(
+        "CRSPFL", source="AVALC", date_col="ADT", max_nr_ne=None
+    )
+    path = tmp_path / "define.yaml"
+    path.write_text(inline.to_spec_yaml(dataset="ADRS"), encoding="utf-8")
+    replay = frame.adam.from_spec(path, dataset="ADRS").to_frame()
+    assert replay["CRSPFL"].to_list() == ["Y", None, None, None]
+
+
+def test_a_spec_mixes_verbs_of_several_sub_namespaces(tmp_path) -> None:
+    """A dotted block hands the chain back, so chg still runs after it, in the same dataset."""
+    path = tmp_path / "spec.yaml"
+    path.write_text(
+        "dataset: ADLB\n"
+        "variables:\n"
+        "  - {target: SRSFL, algorithm: vaccine.seroresponse_flag, aval_col: AVAL, threshold: 40}\n"
+        "  - {target: LOGC, algorithm: pk.log_conc, conc_col: AVAL, base: '10'}\n"
+        "  - {target: CHG, algorithm: chg}\n",
+        encoding="utf-8",
+    )
+    ns = _sub_frame("vaccine.x").adam("ADLB").from_spec(path)
+    assert isinstance(ns, AdamNamespace)
+    assert ns.to_frame()["CHG"].to_list() == [35.0, 6.0, 70.0]
+    assert {node.domain for node in lineage_of(ns)} == {"ADLB"}
+
+
+def test_tte_aval_writes_aval_and_lists_avalu(tmp_path) -> None:
+    """AVALU is a by-product: the frozen spec has one block, on AVAL, and it runs again."""
+    frame = _sub_frame("tte.aval")
+    inline = frame.adam.tte.aval(unit="weeks")
+    text = inline.to_spec_yaml(dataset="ADTTE")
+    variables = {v["name"]: v for v in yaml.safe_load(text)["datasets"][0]["variables"]}
+    assert variables["AVAL"]["derivation"] == {"algorithm": "tte.aval", "unit": "weeks"}
+    assert "derivation" not in variables["AVALU"]
+    path = tmp_path / "define.yaml"
+    path.write_text(text, encoding="utf-8")
+    assert frame.adam.from_spec(path, dataset="ADTTE").to_frame().equals(inline.to_frame())
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "keys", "expected"),
+    [
+        ("vaccine.fever_flag", {"temp_col": "TEMP"}, "the temperature is 38.0 or higher"),
+        (
+            "vaccine.fever_flag",
+            {"temp_col": "TEMP", "inclusive": False},
+            "the temperature is higher than 38.0",
+        ),
+        (
+            "pk.blq_flag",
+            {**_BLQ, "text_col": None},
+            "is below the limit when the numeric result is lower than PCLLOQ.",
+        ),
+        (
+            "vaccine.seroconversion_flag",
+            {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": None},
+            "the titer divided by the baseline is 4 or higher",
+        ),
+        ("neuro.centiloid", {"suvr_col": "SUVR", **_CENTILOID}, "Formula: 183.07 × SUVR - 177.26."),
+        ("neuro.centiloid", {"suvr_col": "SUVR", "tracer": "X"}, "are not known"),
+        (
+            "onco.confirmed_response_flag",
+            {**_RESPONSE, "max_nr_sd": 1},
+            "At most 1 of them can be SD.",
+        ),
+    ],
+)
+def test_method_text_follows_the_value_of_a_key(algorithm: str, keys: dict, expected: str) -> None:
+    """The define states the rule that ran, not the default of the verb."""
+    text = spec_registry.render_method_text("adam", algorithm, keys, target="OUT")
+    assert text is not None and expected in text
+
+
+def _adam_spec(tmp_path, dataset: str, *variables: str):
+    path = tmp_path / "spec.yaml"
+    lines = "".join(f"  - {{{v}}}\n" for v in variables)
+    path.write_text(f"dataset: {dataset}\nvariables:\n{lines}", encoding="utf-8")
+    return path
+
+
+def test_no_blq_rule_is_stated_as_no_blq_record() -> None:
+    """PR 250 review, 1: "Y when no rule applies" was the opposite of the data."""
+    keys = {**_BLQ, "text_col": None, "numeric_below_lloq": False}
+    for verb, value in {
+        "blq_flag": "Missing for all records.",
+        "blqfn": "Set to 0 for all records.",
+        "blq_impute": "Derived from the numeric result PCSTRESN, with no change.",
+        "avalcat": "The numeric result is written as text",
+    }.items():
+        text = spec_registry.render_method_text("adam", f"pk.{verb}", keys)
+        assert text is not None and value in text, verb
+        assert "no rule for a result below the limit, so no result is below it" in text, verb
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_the_confirmation_text_states_the_date_rules() -> None:
+    """PR 250 review, 2: a CR on the date of a PR, and an assessment with no date."""
+    frame = pl.from_repr("""
+┌─────────┬───────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        │
+│ ---     ┆ ---   ┆ ---        │
+│ str     ┆ str   ┆ date       │
+╞═════════╪═══════╪════════════╡
+│ S1      ┆ PR    ┆ 2024-01-01 │
+│ S1      ┆ CR    ┆ 2024-01-29 │
+│ S1      ┆ PR    ┆ 2024-01-29 │
+│ S2      ┆ PR    ┆ 2024-01-01 │
+│ S2      ┆ SD    ┆ null       │
+│ S2      ┆ PR    ┆ 2024-01-29 │
+└─────────┴───────┴────────────┘
+""")
+    out = frame.adam.onco.confirmed_response_flag("OUT", **_RESPONSE).to_frame()
+    assert out["OUT"].to_list() == [None, None, None, "Y", None, None]
+    text = spec_registry.render_method_text("adam", "onco.confirmed_response_flag", _RESPONSE)
+    assert text is not None
+    assert "each PR must be dated before each CR" in text
+    assert "Leave out the assessments with no date, and those after the date of the first" in text
+
+
+def test_a_list_changed_after_the_call_does_not_change_the_spec() -> None:
+    """PR 250 review, 3."""
+    responses = ["CR", "PR"]
+    ns = _sub_frame("onco.x").adam.onco.confirmed_response_flag(
+        "OUT", **_RESPONSE, responses=responses
+    )
+    responses.remove("PR")
+    assert lineage_of(ns)[-1].params["responses"] == ["CR", "PR"]
+
+
+def test_a_required_null_stays_in_the_second_spec_and_the_formal_expression(tmp_path) -> None:
+    """PR 250 review, 4: ``lloq_col: null`` is the plain ratio of the SAP."""
+    keys = {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": None}
+    frame = _sub_frame("vaccine.x")
+    ns = frame.adam.vaccine.seroconversion_flag("OUT", **keys)
+    for generation in range(2):
+        path = tmp_path / f"{generation}.yaml"
+        path.write_text(ns.to_spec_yaml(dataset="ADIS"), encoding="utf-8")
+        ns = frame.adam.from_spec(path, dataset="ADIS")
+        assert "lloq_col: null" in path.read_text()
+    call = spec_registry.render_formal_expression(
+        "adam", "vaccine.seroconversion_flag", keys, target="OUT"
+    )
+    assert call is not None and "lloq_col=None" in call
+
+
+def test_tte_aval_does_not_overwrite_avalu(tmp_path) -> None:
+    """PR 250 review, 5: the overwrite guard reads the by-product too."""
+    from fleet.core.exceptions import SpecError
+
+    frame = _sub_frame("tte.aval")
+    unit = "target: AVALU, algorithm: assign, value: DAYS"
+    with pytest.raises(SpecError, match="overwrite the existing column 'AVALU'"):
+        frame.adam.from_spec(
+            _adam_spec(tmp_path, "ADTTE", unit, "target: AVAL, algorithm: tte.aval, unit: weeks")
+        )
+    kept = frame.adam.from_spec(
+        _adam_spec(tmp_path, "ADTTE", unit, "target: AVAL, algorithm: tte.aval, avalu: false")
+    )
+    assert kept.to_frame()["AVALU"].to_list() == ["DAYS", "DAYS"]
+
+
+def test_the_reason_of_join_adsl_does_not_promise_a_warning(tmp_path, recwarn) -> None:
+    """PR 250 review, 6: one ADLB record and two ADSL records give two, with no message."""
+    from fleet.core.exceptions import DerivationError
+
+    adlb = pl.DataFrame({"USUBJID": ["S1"]})
+    adsl = pl.DataFrame({"USUBJID": ["S1", "S1"], "TRT01P": ["A", "B"]})
+    ns = adlb.adam.pin("ADSL", adsl)
+    spec = _adam_spec(
+        tmp_path, "ADLB", "target: TRT01P, algorithm: merge, dataset: ADSL, on: USUBJID"
+    )
+    assert ns.from_spec(spec).to_frame().height == 2
+    assert not recwarn.list
+    with pytest.raises(DerivationError):
+        ns.join_adsl("TRT01P").to_frame()
+    with pytest.raises(DerivationError):
+        ns.adsl.from_spec(spec).to_frame()  # the ADSL namespace has the stricter merge
+
+    for verb in ("join_adsl", "merge_adsl", "adsl.merge"):
+        entry = spec_registry.inline_only("adam", verb)
+        assert entry is not None and entry.alternative == "merge", verb
+    for verb in ("join_adsl", "merge_adsl"):
+        entry = spec_registry.inline_only("adam", verb)
+        assert entry is not None and "only when the subject repeats on both sides" in entry.reason
 
 
 def test_round_trip_cases_cover_every_algorithm() -> None:

@@ -53,7 +53,9 @@ class TestRegistryRendering:
     @pytest.mark.parametrize("standard", ["sdtm", "adam"])
     def test_every_algorithm_renders_clean_text(self, standard):
         for algo in spec_registry.algorithms(standard):
-            for params in ({}, {p.name: "X" for p in algo.params}):
+            # A method_text function reads typed values: test_spec_parity renders those.
+            filled = {} if callable(algo.method_text) else {p.name: "X" for p in algo.params}
+            for params in ({}, filled):
                 text = spec_registry.render_method_text(
                     standard, algo.name, params, target="TARGET"
                 )
@@ -68,7 +70,7 @@ class TestRegistryRendering:
     @pytest.mark.parametrize("standard", ["sdtm", "adam"])
     def test_templates_reference_only_declared_params(self, standard):
         for algo in spec_registry.algorithms(standard):
-            for shape_keys, template in algo.method_text:
+            for shape_keys, template in () if callable(algo.method_text) else algo.method_text:
                 keys = set(re.findall(r"{(\w+)}", template)) | set(shape_keys)
                 declared = {p.name for p in algo.params} | {"target"}
                 assert keys <= declared, (
