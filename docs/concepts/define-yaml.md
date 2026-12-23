@@ -175,8 +175,9 @@ print(introspect.verb_spec_support("adam", "flag_frist"))
 # None: there is no such verb
 ```
 
-`join_adsl` and `merge_adsl` have the alternative `merge`. When ADSL has two
-rows for one subject, a `merge` block gives each pair of rows and a warning.
+`join_adsl` and `merge_adsl` have the alternative `merge`. It is less strict.
+When ADSL has two rows for one subject, a `merge` block gives each pair of
+rows, and it warns only when the subject also repeats in the dataset itself.
 For a variable that ADAE copies from ADSL, write `predecessor: ADSL.TRTSDT` with
 no `derivation:`. `from_spec` then stops on such an ADSL, as `join_adsl` does.
 

@@ -24,9 +24,15 @@ All notable changes to Fleet are documented here.
 - An `algorithm:` that names an inline-only verb (`join_adsl`) gives the reason
   and the alternative, in `from_spec` and in `fleet lsp`. A sub-namespace verb
   written without its prefix (`aval_resp`) gives the dotted name.
-- `fleet code-to-spec` converts a sub-namespace verb, a verb called with its
-  default target (`.pk.evid()`), and `flag_first`, `flag_last` and
-  `flag_exists` on ADaM.
+- The static converter (the `fleet_code_to_spec` tool of `fleet mcp`) converts
+  a sub-namespace verb, a verb called with its default target (`.pk.evid()`),
+  and `flag_first` and `flag_last` on ADaM. A block that `from_spec` refuses is
+  a stub with the reason, not `ok`.
+- `fleet.introspect.AlgorithmInfo` has a new field `fixed_target`: the only
+  variable an algorithm derives (`tte.aval` derives AVAL).
+- The method text of each verb is checked against its code (ADR-0081). A new
+  verb, a new keyword or a changed rule fails the tests until its text is read
+  again: `scripts/gen_method_text.py`.
 - `fleet.SPEC_UNSUPPORTED["adam"]` also holds the four dotted names.
 
 ### Fixed
@@ -39,7 +45,12 @@ All notable changes to Fleet are documented here.
   stub.
 - `to_spec_yaml()` keeps an argument given as `None` when `None` is not the
   default of the verb, also for a verb that joins or sorts, and for a required
-  argument (`seroconversion_flag(lloq_col=None)`).
+  argument (`seroconversion_flag(lloq_col=None)`). The spec of a `from_spec` run
+  and the FormalExpression of the define keep it too.
+- A list or a dictionary that the program changes after the call does not change
+  the recorded call. Before, `to_spec_yaml()` wrote the changed list.
+- The program that the static converter writes from a spec runs through several
+  sub-namespaces. Before, `.pk.evid().pk.mdv()` failed.
 
 ## [0.2.0a1] — pre-alpha
 

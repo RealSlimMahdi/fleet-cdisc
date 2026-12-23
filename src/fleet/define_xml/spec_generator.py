@@ -1341,6 +1341,8 @@ class DefineSpecGenerator:
                 block = dict(derivation)
             params = {k: v for k, v in block.items() if k != "algorithm"}
             algo = spec_registry.get_algorithm(std, algorithm)
+            if algo is not None and algo.fixed_target not in (None, target):
+                return None, f"algorithm {algorithm} writes {algo.fixed_target}, not {target}"
             if algo is not None and not (
                 algo.takes_target or algo.fixed_target or algorithm == "merge"
             ):

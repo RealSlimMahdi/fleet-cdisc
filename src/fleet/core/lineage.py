@@ -214,7 +214,8 @@ def sanitise_params(params: dict[str, Any]) -> dict[str, Any]:
             continue
         if isinstance(value, tuple):
             value = list(value)
-        out[key] = value if _is_yaml_safe(value) else UNSERIALISABLE
+        # A copy: the program can change its list after the call.
+        out[key] = copy.deepcopy(value) if _is_yaml_safe(value) else UNSERIALISABLE
     return out
 
 

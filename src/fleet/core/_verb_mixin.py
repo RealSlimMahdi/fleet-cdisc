@@ -3470,18 +3470,19 @@ class SharedVerbsMixin:
                 raise SpecError(f"{context}: {err}{migrate_hint(drv)}") from err
 
             columns = ns._lazy.collect_schema().names()
+            existing = next((c for c in spec_registry.written_columns(var) if c in columns), None)
 
             if (
                 (algo.takes_target or algo.fixed_target)
                 and algo.overwrite_guard
                 and not overwrite
-                and var.target in columns
+                and existing is not None
                 and not spec_registry.is_identity_copy(var)
                 and not getattr(var, "from_callable", None)
             ):
                 raise SpecError(
                     f"{context}: would overwrite the existing column "
-                    f"'{var.target}'. Pass overwrite=True to allow spec "
+                    f"'{existing}'. Pass overwrite=True to allow spec "
                     f"overwrites, or omit=[{var.target!r}] to keep the "
                     f"inline derivation."
                 )

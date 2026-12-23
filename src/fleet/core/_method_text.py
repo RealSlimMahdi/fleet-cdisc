@@ -43,6 +43,11 @@ def _rounded(digits: int | None) -> str:
     return f", rounded to {_count(digits, 'decimal place')}, half away from zero"
 
 
+#: A rule that selects no record, as the verb applies it.
+_ALL_NULL = "Null for all records."
+_NO_BLQ = "No record is treated as below the limit of quantification."
+
+
 def _per(by: Any) -> str:
     return ", ".join(by or ["USUBJID"])
 
@@ -117,6 +122,8 @@ def metabolic_bmi_category_adult(block: Block) -> str:
             f"WHO adult class of {bmi}: Underweight (below 18.5), Normal weight (18.5 to below "
             "25), Overweight (25 to below 30), Obese (30 or more); null when missing."
         )
+    if not labels:
+        return _ALL_NULL
     lower, classes = None, []
     for label, upper in labels.items():
         if upper == float("inf"):
@@ -205,6 +212,8 @@ def onco_aval_resp(block: Block) -> str:
 
 def onco_tumor_response_flag(block: Block) -> str:
     responses = ["CR", "PR"] if block["responses"] is None else block["responses"]
+    if not responses:
+        return _ALL_NULL
     return (
         f"Set to '{block['flag_value']}' when {block['source']} is {_any_of(responses)}; "
         "null otherwise."
@@ -236,12 +245,13 @@ def onco_confirmed_response_flag(block: Block) -> str:
     if "PR" in responses:
         how.append("a PR by a later CR or PR")
         sd = "" if max_sd == 0 else (", SD" if max_sd is None else f", at most {max_sd} SD")
-        between.append(f"for a PR, only CR, PR{sd} and {ne}, with no PR after a CR")
+        between.append(f"for a PR, only CR, PR{sd} and {ne}, with each PR dated before each CR")
     return (
         f"Set to '{block['flag_value']}' on a {_any_of(responses)} record of {block['source']} "
         f"that is confirmed per {_per(block['by'])}: {', '.join(how)}, at least "
-        f"{block['confirmation_days']} days later by {block['date_col']}. Assessments up to the "
-        f"confirming one: {'; '.join(between)}. Assessments after the first PD are not used. "
+        f"{block['confirmation_days']} days later by {block['date_col']}. Later assessments, "
+        f"up to the date of the first confirming one: {'; '.join(between)}. Assessments with no "
+        "date, and those after the first PD, are not used. "
         "Null otherwise."
     )
 
@@ -313,8 +323,8 @@ def peds_corrected_age(block: Block) -> str:
     if limit is None:
         return text + f". Null when {weeks} is missing or outside 20 to 45."
     return text + (
-        f", or when the age is above {_num(limit)} years. Null when {weeks} is missing or "
-        f"outside 20 to 45 and the age is not above {_num(limit)} years."
+        f", or when the age is above {_count(limit, 'year')}. Null when {weeks} is missing or "
+        f"outside 20 to 45 and the age is not above {_count(limit, 'year')}."
     )
 
 
@@ -355,7 +365,7 @@ def peds_bmi_percentile_category(block: Block) -> str:
 
 
 def _blq(block: Block) -> str:
-    """The condition for a record below the limit of quantification (ADR-0015)."""
+    """The condition for a BLQ record (ADR-0015); empty when the block reads no BLQ rule."""
     from fleet.adam.pk_namespace import BLQ_TEXT
 
     conc, lloq, text = block["conc_col"], block["lloq_col"], block["text_col"]
@@ -369,15 +379,17 @@ def _blq(block: Block) -> str:
             else f"matches the pattern {block['blq_text']}"
         )
         parts.append(f"{conc} is missing and {text} {rule}")
-    return ", or ".join(parts) or "no rule applies (no LLOQ and no text column is read)"
+    return ", or ".join(parts)
 
 
 def pk_blq_flag(block: Block) -> str:
-    return f"Set to 'Y' when {_blq(block)}; null otherwise."
+    blq = _blq(block)
+    return f"Set to 'Y' when {blq}; null otherwise." if blq else f"{_ALL_NULL} {_NO_BLQ}"
 
 
 def pk_blqfn(block: Block) -> str:
-    return f"1 when {_blq(block)}; 0 otherwise."
+    blq = _blq(block)
+    return f"1 when {blq}; 0 otherwise." if blq else f"0 for all records. {_NO_BLQ}"
 
 
 def pk_blq_impute(block: Block) -> str:
@@ -388,16 +400,17 @@ def pk_blq_impute(block: Block) -> str:
         "lloq": lloq,
         "missing": "null",
     }.get(block["method"], block["method"])
-    return f"{value} when {_blq(block)}; {conc} otherwise."
+    blq = _blq(block)
+    return f"{value} when {blq}; {conc} otherwise." if blq else f"Value of {conc}. {_NO_BLQ}"
 
 
 def pk_avalcat(block: Block) -> str:
     conc, text, digits = block["conc_col"], block["text_col"], block["digits"]
     rounded = "" if digits is None else f" rounded to {_count(digits, 'significant digit')}"
     fallback = "" if text is None else f", or {text} when {conc} is not a number"
-    return (
-        f"'{block['blq_label']}' when {_blq(block)}; otherwise {conc} as text{rounded}{fallback}."
-    )
+    shown = f"{conc} as text{rounded}{fallback}."
+    blq = _blq(block)
+    return f"'{block['blq_label']}' when {blq}; otherwise {shown}" if blq else f"{shown} {_NO_BLQ}"
 
 
 _TIME_UNITS = {"s": "seconds", "min": "minutes", "h": "hours", "d": "days"}

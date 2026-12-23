@@ -162,6 +162,9 @@ class SpecAlgorithm:
         fixed_target: The variable a verb with no target argument always
             writes (``tte.aval`` writes AVAL).  Another column it adds
             (AVALU) is a by-product.
+        by_products: The other columns the verb writes, each with the
+            keyword that turns it on (``tte.aval`` writes AVALU with
+            ``avalu``).  The overwrite guard checks them too.
         default_target: The default of the target argument, read from the
             signature (``pk.evid`` writes EVID).
         method_text: Define-XML ``MethodDef`` text shapes as
@@ -189,6 +192,7 @@ class SpecAlgorithm:
     dispatch: Callable[[Any, SpecVariableBase], Any] | None = None
     description: str = ""
     fixed_target: str | None = None
+    by_products: tuple[tuple[str, str], ...] = ()
     default_target: str | None = None
     method_text: tuple[tuple[frozenset[str], str], ...] | Callable[[Mapping[str, Any]], str] = ()
 
@@ -229,6 +233,11 @@ class SpecVariableBase(BaseModel):
         a value of its own (``shift`` with ``missing_value: null``).
         """
         algo = type(self)._algo
+        if algo.fixed_target and self.target != algo.fixed_target:
+            raise ValueError(
+                f"{algo.name} writes {algo.fixed_target}, not {self.target}. "
+                f"Put the block on the variable {algo.fixed_target}."
+            )
         nulls = sorted(
             f.name
             for f in algo.params
@@ -501,6 +510,7 @@ def spec_verb(
     dispatch: Callable[[Any, SpecVariableBase], Any] | None = None,
     description: str = "",
     fixed_target: str | None = None,
+    by_products: tuple[tuple[str, str], ...] = (),
     method_text: tuple[tuple[set[str] | frozenset[str], str], ...]
     | Callable[[Mapping[str, Any]], str] = (),
 ) -> SpecAlgorithm:
@@ -527,6 +537,7 @@ def spec_verb(
         dispatch: Custom executor for non-tabular call shapes.
         description: One-line description for docs and the JSON schema.
         fixed_target: The variable a verb with no target argument writes.
+        by_products: Other columns it writes, ``(column, keyword)``.
         method_text: Define-XML text shapes, ``(keys, template)``, or a
             function of the block with its defaults filled.
 
@@ -564,6 +575,7 @@ def spec_verb(
         dispatch=dispatch,
         description=description,
         fixed_target=fixed_target,
+        by_products=by_products,
         method_text=method_text
         if callable(method_text)
         else tuple((frozenset(keys), text) for keys, text in method_text),
@@ -694,8 +706,12 @@ def suggest_algorithm(standard: str, name: str) -> str | None:
     """Return the closest registered algorithm name to *name*, if any; case is ignored.
 
     The name of a sub-namespace verb without its prefix gives the dotted name
-    (``blq_flag`` gives ``pk.blq_flag``).
+    (``blq_flag`` gives ``pk.blq_flag``), and a shared verb with a prefix gives
+    its own name (``pk.flag`` gives ``flag``).
     """
+    exact = registered_name(standard, name)
+    if exact is not None:
+        return exact
     for registered in _DECLARED[standard]:
         if "." in registered and registered.rpartition(".")[2] == name.lower():
             return registered
@@ -861,13 +877,6 @@ def _default_dispatch(ns: Any, var: SpecVariableBase) -> Any:
     codelists = getattr(ns, "_spec_codelists", None)
     if codelists and isinstance(kwargs.get("ct"), str):
         kwargs["ct"] = codelists.get(kwargs["ct"], kwargs["ct"])
-    if algo.fixed_target and var.target != algo.fixed_target:
-        from fleet.core.exceptions import SpecError
-
-        raise SpecError(
-            f"algorithm: {algo.name} writes {algo.fixed_target}, not {var.target}. "
-            f"Put the block on the variable {algo.fixed_target}."
-        )
     out = method(var.target, **kwargs) if algo.takes_target else method(**kwargs)
     return _back_to(ns, out) if "." in algo.verb else out
 
@@ -881,10 +890,10 @@ def _spec_block(var: SpecVariableBase) -> dict[str, Any]:
     the variable level of a define.yaml.
     """
     data = var.model_dump(by_alias=True, exclude_none=True, exclude_unset=True)
-    # An explicit null on a key with another default is a value: keep it.
+    # An explicit null on a required key, or on a key with another default, is a value.
     for f in type(var)._algo.params:
         if (
-            f.default is not None
+            (f.required or f.default is not None)
             and f.kwarg in var.model_fields_set
             and getattr(var, f.kwarg, None) is None
         ):
@@ -937,6 +946,11 @@ def execute_variable(ns: Any, var: SpecVariableBase) -> Any:
     out = fn(ns, var)
     _attach_spec_lineage(out, var, start)
     return out
+
+
+def written_columns(var: SpecVariableBase) -> list[str]:
+    """The columns the block writes: its variable, then the by-products that are on."""
+    return [var.target, *(c for c, kwarg in type(var)._algo.by_products if getattr(var, kwarg))]
 
 
 def is_identity_copy(var: SpecVariableBase) -> bool:
@@ -1245,8 +1259,8 @@ def render_formal_expression(
         args.append(repr(target))
     for f in algo.params:
         value = params.get(f.name)
-        # An explicit null on a key with another default is part of the call.
-        if value is not None or (f.name in params and f.default is not None):
+        # An explicit null on a required key, or with another default, is part of the call.
+        if value is not None or (f.name in params and (f.required or f.default is not None)):
             args.append(f"{f.kwarg}={value!r}")
     return f"{dotted}({', '.join(args)})"
 
@@ -1784,6 +1798,7 @@ spec_verb(
     standard="adam",
     takes_target=False,
     fixed_target="AVAL",
+    by_products=(("AVALU", "avalu"),),
     description="Time-to-event AVAL (and AVALU) from STARTDT and ADT.",
     method_text=METHOD_TEXT["tte.aval"],
 )
@@ -1826,6 +1841,13 @@ _NEW_RECORDS = InlineOnly("It adds or replaces records; it does not derive one v
 _SDTM_FLAG = InlineOnly(
     "It has no SDTM algorithm yet; no CDISC rule prevents one. ADaM has it. Use derivation "
     "with expression: or callable:."
+)
+
+
+_MERGE_REPEATS = (
+    "That merge does not stop: a subject with two ADSL records gets two records for each "
+    "of its own, and there is a warning only when the subject repeats on both sides. A "
+    "variable with predecessor: ADSL.<name> and no derivation: does stop."
 )
 
 
@@ -1878,16 +1900,14 @@ INLINE_ONLY: dict[str, dict[str, InlineOnly]] = {
             alternative="assign",
         ),
         "join_adsl": InlineOnly(
-            "It carries several ADSL columns in one call. In a spec, use merge with on: "
-            "USUBJID and keep:, which only warns when ADSL repeats a subject. A variable with "
-            "predecessor: ADSL.<name> and no derivation: stops on a repeated subject.",
+            "It carries several ADSL columns in one call and stops when ADSL repeats a "
+            "subject. In a spec, use merge with on: USUBJID and keep:. " + _MERGE_REPEATS,
             alternative="merge",
             alternative_params={"dataset": "ADSL"},
         ),
         "merge_adsl": InlineOnly(
-            "It is merge for ADSL: by= is the on: key. In a spec, merge only warns when ADSL "
-            "repeats a subject. A variable with predecessor: ADSL.<name> and no derivation: "
-            "stops on a repeated subject.",
+            "It is merge for ADSL (by= is the on: key) and stops when ADSL repeats a "
+            "subject. " + _MERGE_REPEATS,
             alternative="merge",
             alternative_params={"dataset": "ADSL"},
         ),
@@ -1909,6 +1929,12 @@ INLINE_ONLY: dict[str, dict[str, InlineOnly]] = {
         ),
         "keep": _KEEP,
         "verbs": _VERBS,
+        "adsl.merge": InlineOnly(
+            "It is merge that stops when a key repeats in the right dataset. In a spec, merge "
+            "has this rule only when from_spec runs on df.adam.adsl. On df.adam, a repeated "
+            "key adds records, with no message when the key is one time in the pipeline.",
+            alternative="merge",
+        ),
         "tte.param": InlineOnly(
             "It adds the records of one parameter from several event and censor datasets."
         ),
@@ -1989,6 +2015,8 @@ def registered_name(standard: str, verb: str) -> str | None:
     """
     if verb in _DECLARED[standard]:
         return verb
+    if verb in INLINE_ONLY[standard]:
+        return None
     name = verb.rpartition(".")[2]
     if "." in verb and name in _DECLARED[standard] and _namespace_method(standard, verb):
         return name

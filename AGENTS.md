@@ -59,6 +59,13 @@ uv run pytest
 uv run python examples/full_pipeline_example.py && uv run python examples/cdiscpilot01_inline.py && uv run python examples/cdiscpilot01_spec_driven.py && uv run python examples/adnca_example.py && uv run python examples/tdd_example.py && uv run python examples/r2r_ae_example.py
 ```
 
+If you added a verb or changed what a verb does, `pytest` names each MethodDef text to read again. Compare every sentence with the code of the verb, correct `src/fleet/core/_method_text.py`, then accept by name. NEVER accept a verb you did not read: the text goes into a submission (`docs/adr/0081-the-method-text-follows-the-code-of-the-verb.md`).
+
+```bash
+uv run python scripts/gen_method_text.py --check
+uv run python scripts/gen_method_text.py --accept <algorithm> ...
+```
+
 If user-facing API changed (new verbs, signatures, CLI commands):
 
 ```bash

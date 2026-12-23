@@ -88,7 +88,7 @@ Fleet uses **Polars exclusively**. Never introduce Pandas as a dependency or use
 
 ### Add a verb
 
-A verb that a `define.yaml` can call (`algorithm: <verb>`) needs four edits.
+A verb that a `define.yaml` can call (`algorithm: <verb>`) needs five edits.
 The test in brackets fails until the step is done.
 
 1. **Method.** Add the verb to its namespace class or mixin. It returns `Self` and uses
@@ -104,9 +104,26 @@ The test in brackets fails until the step is done.
    sub-namespace verb) in
    `tests/unit/test_spec_parity.py` (`test_round_trip_cases_cover_every_algorithm`).
 
-All three tests are in `tests/unit/test_spec_parity.py`. Then regenerate `llms.txt`
+5. **Method text.** The text goes into a submission, so a test compares it with the verb.
+   For a sub-namespace verb, add a variant to `_VARIANTS` in `tests/unit/test_method_text.py`
+   for each keyword that is not a column
+   (`test_each_key_of_a_verb_is_checked_against_its_text`). Read each sentence next to the
+   code, then accept it by name:
+   `uv run python scripts/gen_method_text.py --accept <algorithm>`
+   (`test_each_method_text_was_read_after_the_last_change_of_its_verb`).
+
+The first tests are in `tests/unit/test_spec_parity.py`. Then regenerate `llms.txt`
 (see the PR checklist). A verb that encodes a clinical rule must also pass the admission
 bar of `docs/adr/0009-an-admission-bar-for-clinical-verbs.md`.
+
+### Change a verb
+
+A change of the rule changes the method text. `uv run python scripts/gen_method_text.py --check`
+names each verb whose code changed since its text was read. Read the sentence in
+`tests/fixtures/goldens/method_text.yaml`, correct `src/fleet/core/_method_text.py` when it is
+wrong, and accept the verb by name. The diff of the golden file is what a clinical reviewer
+reads in the pull request. The reasons are in
+`docs/adr/0081-the-method-text-follows-the-code-of-the-verb.md`.
 
 ---
 

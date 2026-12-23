@@ -91,12 +91,15 @@ class AlgorithmInfo:
         standard: The standard the algorithm belongs to.
         description: One-line description, possibly empty.
         params: Declared parameters, in spec order.
+        fixed_target: The only variable the algorithm can derive (``tte.aval``
+            derives AVAL), else ``None``.
     """
 
     name: str
     standard: Standard
     description: str
     params: tuple[ParamInfo, ...]
+    fixed_target: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,7 +323,7 @@ def check_derivation(
     standard: Standard,
     block: dict[str, Any],
     *,
-    target: str = "VAR",
+    target: str | None = None,
     codelist: str | None = None,
 ) -> tuple[DerivationProblem, ...]:
     """Return why ``from_spec()`` would refuse one ``derivation:`` block.
@@ -333,7 +336,8 @@ def check_derivation(
     Args:
         standard: ``"sdtm"`` or ``"adam"``.
         block: The ``derivation:`` block, with its ``algorithm`` key.
-        target: The variable the block derives.
+        target: The variable the block derives.  Give it: ``tte.aval``
+            writes AVAL only.
         codelist: The ``codelist:`` of the variable, if any.
 
     Returns:
@@ -363,6 +367,9 @@ def check_derivation(
     except ValueError as exc:
         return (DerivationProblem(None, str(exc)),)
     try:
+        if target is None:
+            algo = spec_registry.get_algorithm(standard, str(data.get("algorithm")))
+            target = (algo.fixed_target if algo else None) or "VAR"
         spec_registry.parse_variable_spec(standard, {"target": target, **data})
     except ValidationError as exc:
         problems = []
@@ -475,6 +482,7 @@ def _to_info(algo: Any) -> AlgorithmInfo:
             ParamInfo(name=p.name, required=p.required, description=p.description)
             for p in algo.params
         ),
+        fixed_target=algo.fixed_target,
     )
 
 

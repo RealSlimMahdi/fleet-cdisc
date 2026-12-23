@@ -131,6 +131,33 @@ def test_every_public_verb_is_registered_or_allowlisted(namespace_cls: type, sta
     assert not stale, f"SPEC_UNSUPPORTED lists verbs that no longer exist: {stale}"
 
 
+def _sub_namespaces() -> list[str]:
+    from fleet.core.lineage import sub_namespace_class
+
+    names = [n for n in dir(AdamNamespace) if isinstance(getattr(AdamNamespace, n), property)]
+    return [n for n in names if sub_namespace_class(AdamNamespace, n) not in (None, AdamNamespace)]
+
+
+@pytest.mark.parametrize("sub", _sub_namespaces())
+def test_every_sub_namespace_verb_is_registered_or_has_a_reason(sub: str) -> None:
+    """#89: a new verb of ``df.adam.onco`` fails here until its spec story is written."""
+    from fleet.core.lineage import sub_namespace_class
+
+    cls = sub_namespace_class(AdamNamespace, sub)
+    assert cls is not None
+    own = {
+        f"{sub}.{verb}"
+        for verb in _public_verbs(cls)
+        if getattr(cls, verb) is not getattr(AdamNamespace, verb, None)
+    }
+    declared = {a.verb for a in spec_registry.algorithms("adam")}
+    missing = own - declared - spec_registry.SPEC_UNSUPPORTED["adam"]
+    assert not missing, (
+        f"no spec story for {sorted(missing)}: add each to _SUB_NAMESPACE_VERBS with a "
+        "function in _method_text.py, or to INLINE_ONLY with a reason."
+    )
+
+
 def test_coverage_matrix_shape() -> None:
     """The published matrix has one well-formed row per canonical algorithm."""
     matrix = spec_registry.coverage_matrix()
@@ -1419,8 +1446,6 @@ def test_a_spec_mixes_verbs_of_several_sub_namespaces(tmp_path) -> None:
 
 def test_tte_aval_writes_aval_and_lists_avalu(tmp_path) -> None:
     """AVALU is a by-product: the frozen spec has one block, on AVAL, and it runs again."""
-    from fleet.core.exceptions import SpecError
-
     frame = _sub_frame("tte.aval")
     inline = frame.adam.tte.aval(unit="weeks")
     text = inline.to_spec_yaml(dataset="ADTTE")
@@ -1430,10 +1455,6 @@ def test_tte_aval_writes_aval_and_lists_avalu(tmp_path) -> None:
     path = tmp_path / "define.yaml"
     path.write_text(text, encoding="utf-8")
     assert frame.adam.from_spec(path, dataset="ADTTE").to_frame().equals(inline.to_frame())
-
-    var = spec_registry.parse_variable_spec("adam", {"target": "AVALU", "algorithm": "tte.aval"})
-    with pytest.raises(SpecError, match="writes AVAL, not AVALU"):
-        spec_registry.execute_variable(frame.adam, var)
 
 
 @pytest.mark.parametrize(
@@ -1460,6 +1481,121 @@ def test_method_text_follows_the_value_of_a_key(algorithm: str, keys: dict, expe
     """The define states the rule that ran, not the default of the verb."""
     text = spec_registry.render_method_text("adam", algorithm, keys, target="OUT")
     assert text is not None and expected in text
+
+
+def _adam_spec(tmp_path, dataset: str, *variables: str):
+    path = tmp_path / "spec.yaml"
+    lines = "".join(f"  - {{{v}}}\n" for v in variables)
+    path.write_text(f"dataset: {dataset}\nvariables:\n{lines}", encoding="utf-8")
+    return path
+
+
+def test_no_blq_rule_is_stated_as_no_blq_record() -> None:
+    """PR 250 review, 1: "Y when no rule applies" was the opposite of the data."""
+    keys = {**_BLQ, "text_col": None, "numeric_below_lloq": False}
+    texts = {
+        verb: spec_registry.render_method_text("adam", f"pk.{verb}", keys)
+        for verb in ("blq_flag", "blqfn", "blq_impute", "avalcat")
+    }
+    note = " No record is treated as below the limit of quantification."
+    assert texts == {
+        "blq_flag": "Null for all records." + note,
+        "blqfn": "0 for all records." + note,
+        "blq_impute": "Value of PCSTRESN." + note,
+        "avalcat": "PCSTRESN as text." + note,
+    }
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_the_confirmation_text_states_the_date_rules() -> None:
+    """PR 250 review, 2: a CR on the date of a PR, and an assessment with no date."""
+    frame = pl.from_repr("""
+┌─────────┬───────┬────────────┐
+│ USUBJID ┆ AVALC ┆ ADT        │
+│ ---     ┆ ---   ┆ ---        │
+│ str     ┆ str   ┆ date       │
+╞═════════╪═══════╪════════════╡
+│ S1      ┆ PR    ┆ 2024-01-01 │
+│ S1      ┆ CR    ┆ 2024-01-29 │
+│ S1      ┆ PR    ┆ 2024-01-29 │
+│ S2      ┆ PR    ┆ 2024-01-01 │
+│ S2      ┆ SD    ┆ null       │
+│ S2      ┆ PR    ┆ 2024-01-29 │
+└─────────┴───────┴────────────┘
+""")
+    out = frame.adam.onco.confirmed_response_flag("OUT", **_RESPONSE).to_frame()
+    assert out["OUT"].to_list() == [None, None, None, "Y", None, None]
+    text = spec_registry.render_method_text("adam", "onco.confirmed_response_flag", _RESPONSE)
+    assert text is not None
+    assert "each PR dated before each CR" in text
+    assert "Assessments with no date, and those after the first PD, are not used" in text
+
+
+def test_a_list_changed_after_the_call_does_not_change_the_spec() -> None:
+    """PR 250 review, 3."""
+    responses = ["CR", "PR"]
+    ns = _sub_frame("onco.x").adam.onco.confirmed_response_flag(
+        "OUT", **_RESPONSE, responses=responses
+    )
+    responses.remove("PR")
+    assert lineage_of(ns)[-1].params["responses"] == ["CR", "PR"]
+
+
+def test_a_required_null_stays_in_the_second_spec_and_the_formal_expression(tmp_path) -> None:
+    """PR 250 review, 4: ``lloq_col: null`` is the plain ratio of the SAP."""
+    keys = {"aval_col": "AVAL", "base_col": "BASE", "lloq_col": None}
+    frame = _sub_frame("vaccine.x")
+    ns = frame.adam.vaccine.seroconversion_flag("OUT", **keys)
+    for generation in range(2):
+        path = tmp_path / f"{generation}.yaml"
+        path.write_text(ns.to_spec_yaml(dataset="ADIS"), encoding="utf-8")
+        ns = frame.adam.from_spec(path, dataset="ADIS")
+        assert "lloq_col: null" in path.read_text()
+    call = spec_registry.render_formal_expression(
+        "adam", "vaccine.seroconversion_flag", keys, target="OUT"
+    )
+    assert call is not None and "lloq_col=None" in call
+
+
+def test_tte_aval_does_not_overwrite_avalu(tmp_path) -> None:
+    """PR 250 review, 5: the overwrite guard reads the by-product too."""
+    from fleet.core.exceptions import SpecError
+
+    frame = _sub_frame("tte.aval")
+    unit = "target: AVALU, algorithm: assign, value: DAYS"
+    with pytest.raises(SpecError, match="overwrite the existing column 'AVALU'"):
+        frame.adam.from_spec(
+            _adam_spec(tmp_path, "ADTTE", unit, "target: AVAL, algorithm: tte.aval, unit: weeks")
+        )
+    kept = frame.adam.from_spec(
+        _adam_spec(tmp_path, "ADTTE", unit, "target: AVAL, algorithm: tte.aval, avalu: false")
+    )
+    assert kept.to_frame()["AVALU"].to_list() == ["DAYS", "DAYS"]
+
+
+def test_the_reason_of_join_adsl_does_not_promise_a_warning(tmp_path, recwarn) -> None:
+    """PR 250 review, 6: one ADLB record and two ADSL records give two, with no message."""
+    from fleet.core.exceptions import DerivationError
+
+    adlb = pl.DataFrame({"USUBJID": ["S1"]})
+    adsl = pl.DataFrame({"USUBJID": ["S1", "S1"], "TRT01P": ["A", "B"]})
+    ns = adlb.adam.pin("ADSL", adsl)
+    spec = _adam_spec(
+        tmp_path, "ADLB", "target: TRT01P, algorithm: merge, dataset: ADSL, on: USUBJID"
+    )
+    assert ns.from_spec(spec).to_frame().height == 2
+    assert not recwarn.list
+    with pytest.raises(DerivationError):
+        ns.join_adsl("TRT01P").to_frame()
+    with pytest.raises(DerivationError):
+        ns.adsl.from_spec(spec).to_frame()  # the ADSL namespace has the stricter merge
+
+    for verb in ("join_adsl", "merge_adsl", "adsl.merge"):
+        entry = spec_registry.inline_only("adam", verb)
+        assert entry is not None and entry.alternative == "merge", verb
+    for verb in ("join_adsl", "merge_adsl"):
+        entry = spec_registry.inline_only("adam", verb)
+        assert entry is not None and "only when the subject repeats on both sides" in entry.reason
 
 
 def test_round_trip_cases_cover_every_algorithm() -> None:
