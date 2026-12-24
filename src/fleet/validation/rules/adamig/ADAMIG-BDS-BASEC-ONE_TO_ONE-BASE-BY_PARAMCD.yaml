@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE-BY_PARAMCD
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BASEC and BASE are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.BASEC.one_to_one.BASE.by_PARAMCD
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: BASEC
+    operator: non_empty
+  - name: BASE
+    operator: non_empty
+  - any:
+    - name: BASEC
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BASE
+    - name: BASE
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BASEC
+Outcome:
+  Message: BASEC and BASE are not one-to-one within PARAMCD

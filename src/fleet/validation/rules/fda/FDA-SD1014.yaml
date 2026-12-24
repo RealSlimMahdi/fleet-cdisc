@@ -1,0 +1,60 @@
+Core:
+  Id: FDA-SD1014
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TAETORD is not in TA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - INTERVENTIONS
+    - EVENTS
+    - FINDINGS
+    - FINDINGS ABOUT
+    - SPECIAL PURPOSE
+  Domains:
+    Include:
+    - ALL
+Check:
+  all:
+  - name: TAETORD
+    operator: non_empty
+  - name: TAETORD
+    operator: is_not_contained_by
+    value: $known
+Outcome:
+  Message: TAETORD is not in TA (FDA SD1014)
+Operations:
+- id: $known
+  operator: distinct
+  name: TAETORD
+  domain: TA

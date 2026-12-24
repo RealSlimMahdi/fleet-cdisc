@@ -1,0 +1,60 @@
+Core:
+  Id: PMDA-SD1014
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TAETORD is not in TA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1014
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - INTERVENTIONS
+    - EVENTS
+    - FINDINGS
+    - FINDINGS ABOUT
+    - SPECIAL PURPOSE
+  Domains:
+    Include:
+    - ALL
+Check:
+  all:
+  - name: TAETORD
+    operator: non_empty
+  - name: TAETORD
+    operator: is_not_contained_by
+    value: $known
+Outcome:
+  Message: TAETORD is not in TA (PMDA SD1014, Error)
+Operations:
+- id: $known
+  operator: distinct
+  name: TAETORD
+  domain: TA

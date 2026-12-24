@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0288
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AERELN has more than one value for one AEREL.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0288
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: AERELN
+    operator: non_empty
+  - name: AEREL
+    operator: non_empty
+  - name: AERELN
+    operator: is_inconsistent_across_dataset
+    value:
+    - AEREL
+Outcome:
+  Message: AERELN has more than one value for one AEREL (PMDA AD0288, Error)

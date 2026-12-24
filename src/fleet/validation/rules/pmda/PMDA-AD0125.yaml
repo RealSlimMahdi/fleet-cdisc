@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0125
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when PARCATy has more than one value for one PARCATyN.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0125
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: PARCATy
+    operator: non_empty
+  - name: PARCATyN
+    operator: non_empty
+  - name: PARCATy
+    operator: is_inconsistent_across_dataset
+    value:
+    - PARCATyN
+Outcome:
+  Message: PARCATy has more than one value for one PARCATyN (PMDA AD0125, Error)

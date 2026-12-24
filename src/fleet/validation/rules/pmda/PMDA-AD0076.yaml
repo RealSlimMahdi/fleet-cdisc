@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0076
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTxxPN has more than one value for one TRTxxP.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0076
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTxxPN
+    operator: non_empty
+  - name: TRTxxP
+    operator: non_empty
+  - name: TRTxxPN
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTxxP
+Outcome:
+  Message: TRTxxPN has more than one value for one TRTxxP (PMDA AD0076, Error)

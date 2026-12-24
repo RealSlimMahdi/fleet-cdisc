@@ -1,0 +1,65 @@
+Core:
+  Id: ADAMIG-BDS-TRTP-TEXT
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTP is not a value of TRTxxP or TRTSEQP or TRxxPGy or TSEQPGy in ADSL.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.TRTP.text
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.TRTP.text
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.TRTP.text
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: TRTP
+    operator: non_empty
+  - name: TRTP
+    operator: is_not_contained_by
+    value: $known
+Outcome:
+  Message: TRTP is not a value of TRTxxP or TRTSEQP or TRxxPGy or TSEQPGy in ADSL
+Operations:
+- id: $known
+  operator: distinct
+  name: TRTxxP
+  domain: ADSL
+- id: $known
+  operator: distinct
+  name: TRTSEQP
+  domain: ADSL
+- id: $known
+  operator: distinct
+  name: TRxxPGy
+  domain: ADSL
+- id: $known
+  operator: distinct
+  name: TSEQPGy
+  domain: ADSL

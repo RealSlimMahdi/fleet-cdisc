@@ -1,0 +1,34 @@
+Core:
+  Id: PMDA-AD0083
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTSDT is not equal to TR01SDT.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0083
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTSDT
+    operator: non_empty
+  - name: TR01SDT
+    operator: non_empty
+  - name: TRTSDT
+    operator: not_equal_to
+    value: TR01SDT
+Outcome:
+  Message: TRTSDT is not equal to TR01SDT (PMDA AD0083, Warning)

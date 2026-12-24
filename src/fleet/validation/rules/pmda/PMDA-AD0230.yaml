@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0230
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTSEQAN has more than one value for one TRTSEQA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0230
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTSEQAN
+    operator: non_empty
+  - name: TRTSEQA
+    operator: non_empty
+  - name: TRTSEQAN
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTSEQA
+Outcome:
+  Message: TRTSEQAN has more than one value for one TRTSEQA (PMDA AD0230, Error)

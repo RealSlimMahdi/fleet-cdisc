@@ -1,0 +1,41 @@
+Core:
+  Id: ADAMIG-BDS-PARAMTYP-CODELIST
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when PARAMTYP is not DERIVED or null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.PARAMTYP.codelist
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.PARAMTYP.codelist
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: PARAMTYP
+    operator: non_empty
+  - name: PARAMTYP
+    operator: is_not_contained_by
+    value:
+    - DERIVED
+Outcome:
+  Message: PARAMTYP is not DERIVED or null

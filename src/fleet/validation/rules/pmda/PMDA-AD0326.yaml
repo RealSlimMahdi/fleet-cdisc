@@ -1,0 +1,54 @@
+Core:
+  Id: PMDA-AD0326
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ASPERC has more than one value for one ASPER within APERIOD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0326
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0326
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0326
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: ASPERC
+    operator: non_empty
+  - name: ASPER
+    operator: non_empty
+  - name: ASPERC
+    operator: is_inconsistent_across_dataset
+    value:
+    - APERIOD
+    - ASPER
+Outcome:
+  Message: ASPERC has more than one value for one ASPER within APERIOD (PMDA AD0326, Error)

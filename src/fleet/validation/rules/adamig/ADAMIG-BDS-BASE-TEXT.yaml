@@ -1,0 +1,65 @@
+Core:
+  Id: ADAMIG-BDS-BASE-TEXT
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BASE is populated, but no record of the subject and PARAMCD has ABLFL
+  = Y.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.BASE.text
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.BASE.text
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.BASE.text
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.BASE.text
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: BASE
+    operator: non_empty
+  - name: $baseline
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: BASE is populated, but no record of the subject and PARAMCD has ABLFL = Y
+Operations:
+- id: $baseline
+  operator: record_count
+  group:
+  - USUBJID
+  - PARAMCD
+  filter:
+    ABLFL: Y

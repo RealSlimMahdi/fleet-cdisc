@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: STRATAR
     operator: non_empty
-  - name: STRATARN
-    operator: is_not_unique_relationship
-    value: STRATAR
+  - any:
+    - name: STRATARN
+      operator: is_inconsistent_across_dataset
+      value:
+      - STRATAR
+    - name: STRATAR
+      operator: is_inconsistent_across_dataset
+      value:
+      - STRATARN
 Outcome:
   Message: STRATARN and STRATAR are not one-to-one

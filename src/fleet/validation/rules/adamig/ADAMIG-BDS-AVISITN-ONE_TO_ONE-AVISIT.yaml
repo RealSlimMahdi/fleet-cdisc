@@ -1,0 +1,50 @@
+Core:
+  Id: ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AVISITN and AVISIT are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.AVISITN.one_to_one.AVISIT
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.AVISITN.one_to_one.AVISIT
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: AVISITN
+    operator: non_empty
+  - name: AVISIT
+    operator: non_empty
+  - any:
+    - name: AVISITN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - AVISIT
+    - name: AVISIT
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - AVISITN
+Outcome:
+  Message: AVISITN and AVISIT are not one-to-one within PARAMCD

@@ -10,6 +10,14 @@ Authorities:
 - Organization: CDISC
   Standards:
   - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.PARCATyN.one_to_one.PARCATy
+        Version: '1'
+  - Name: ADaMIG
     Version: '1.2'
     References:
     - Origin: ADaMIG variable definition
@@ -35,8 +43,14 @@ Check:
     operator: non_empty
   - name: PARCATy
     operator: non_empty
-  - name: PARCATyN
-    operator: is_not_unique_relationship
-    value: PARCATy
+  - any:
+    - name: PARCATyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARCATy
+    - name: PARCATy
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARCATyN
 Outcome:
   Message: PARCATyN and PARCATy are not one-to-one

@@ -13,6 +13,7 @@ Usage::
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,7 +40,6 @@ PMDA_DATASETS = {
     "ADAMOTHER": "OTHER",
 }
 
-NULL_COUNTS = "CORE counts a null as a value here, so correct data would give a finding."
 type Check = tuple[dict, str]
 
 
@@ -118,16 +118,73 @@ def pair(a: str, b: str) -> Check:
 
 def one_to_one(a: str, b: str, group: str | None = None) -> Check:
     """*a* and *b* are populated, but not one-to-one (within *group*)."""
-    if group is None:
-        unequal = _is(a, "is_not_unique_relationship", b)
-    else:
-        unequal = _any(
-            _is(a, "is_inconsistent_across_dataset", [group, b]),
-            _is(b, "is_inconsistent_across_dataset", [group, a]),
-        )
+    keys = [group] if group else []
     where = f" within {group}" if group else ""
-    return _all(_is(a, "non_empty"), _is(b, "non_empty"), unequal), (
-        f"{a} and {b} are not one-to-one{where}"
+    return _all(
+        _is(a, "non_empty"),
+        _is(b, "non_empty"),
+        _any(
+            _is(a, "is_inconsistent_across_dataset", [*keys, b]),
+            _is(b, "is_inconsistent_across_dataset", [*keys, a]),
+        ),
+    ), f"{a} and {b} are not one-to-one{where}"
+
+
+def consistent(name: str, by: str, group: str | None = None) -> Check:
+    """*name* has more than one value for one value of *by* (within *group*)."""
+    keys = [group] if group else []
+    where = f" within {group}" if group else ""
+    return _all(
+        _is(name, "non_empty"),
+        _is(by, "non_empty"),
+        _is(name, "is_inconsistent_across_dataset", [*keys, by]),
+    ), f"{name} has more than one value for one {by}{where}"
+
+
+def is_text(name: str) -> Check:
+    """*name* is a character variable."""
+    return _all(
+        _is("variable_name", "equal_to", name), _is("variable_data_type", "equal_to", "Char")
+    ), f"{name} is not a numeric variable"
+
+
+def no_period_date(part: str) -> Check:
+    """There are several periods, but one has no start or end date."""
+    return _all(
+        _is("TRT02P", "exists"),
+        _is("TRTxxP", "exists"),
+        _is(f"TRxx{part}DT", "not_exists"),
+        _is(f"TRxx{part}DTM", "not_exists"),
+    ), f"TRTxxP is present with several periods, but TRxx{part}DT and TRxx{part}DTM are not"
+
+
+def no_baseline(name: str) -> Check:
+    """*name* is populated, but the subject has no baseline record (``$baseline``)."""
+    return _all(_is(name, "non_empty"), _is("$baseline", "equal_to", 0)), (
+        f"{name} is populated, but no record of the subject and PARAMCD has ABLFL = Y"
+    )
+
+
+def two_baselines(basetype: str) -> Check:
+    """A subject has more than one baseline record. *basetype* is an operator on BASETYPE."""
+    return _all(
+        _is("ABLFL", "equal_to", "Y"),
+        _is("BASETYPE", basetype),
+        _is("$baseline", "greater_than", 1),
+    ), "The subject has more than one record with ABLFL = Y for one PARAMCD"
+
+
+def partly_filled(*names: str) -> Check:
+    """Some of *names* are populated, and some are not."""
+    return _all(
+        _any(*(_is(n, "non_empty") for n in names)), _any(*(_is(n, "empty") for n in names))
+    ), f"Only some of {_names([*names], 'and')} are populated"
+
+
+def not_in(name: str, dataset: str) -> Check:
+    """*name* has a value that *dataset* does not have (``$known``)."""
+    return _all(_is(name, "non_empty"), _is(name, "is_not_contained_by", "$known")), (
+        f"{name} is not in {dataset}"
     )
 
 
@@ -146,6 +203,12 @@ def listed(name: str, allowed: list[str | int]) -> Check:
     """
     flag = {"Y": ["Y", "N"], 1: [1, 0]}.get(allowed[0]) if len(allowed) == 1 else None
     return values(name, *(flag or allowed))
+
+
+def codelist(name: str, terms: list[str]) -> Check:
+    """*name* has a value outside its CDISC codelist. All *DTF and *TMF flags share a rule."""
+    flag = next((f"*{end}" for end in ("DTF", "TMF") if name.endswith(end)), name)
+    return values(flag, *terms)
 
 
 def null(name: str) -> Check:
@@ -219,6 +282,68 @@ def imputed(flag: str, part: str, datetime: str) -> list[Check]:
 
 FLAGS = ("FASFL", "SAFFL", "ITTFL", "PPROTFL", "COMPLFL", "RANDFL", "ENRLFL")
 
+
+def not_in_adsl(name: str, *sources: str) -> Check:
+    """No variable of ADSL in *sources* has the value of *name*."""
+    return _all(_is(name, "non_empty"), _is(name, "is_not_contained_by", "$known")), (
+        f"{name} is not a value of {_names([*sources], 'or')} in ADSL"
+    )
+
+
+def partly_typed(name: str) -> Check:
+    """BASETYPE is null on a record with *name*, but another record of the PARAMCD has it."""
+    return _all(
+        _is("BASETYPE", "empty"), _is(name, "non_empty"), _is("$blank", "not_equal_to", "$records")
+    ), f"BASETYPE is used for the PARAMCD, but it is null on a record with {name}"
+
+
+def partly_numbered() -> Check:
+    """PARAMN is null, but another record of the PARAM has it."""
+    return _all(_is("PARAMN", "empty"), _is("$number", "non_empty")), (
+        "PARAMN is populated on some records of the PARAM only"
+    )
+
+
+def _baselines(*group: str) -> list[dict]:
+    """The CORE operation that counts the baseline records of a group."""
+    where = {"ABLFL": "Y"}
+    return [{"id": "$baseline", "operator": "record_count", "group": [*group], "filter": where}]
+
+
+def _known(name: str, dataset: str) -> list[dict]:
+    """The CORE operation that reads the values of *name* in another dataset."""
+    return [{"id": "$known", "operator": "distinct", "name": name, "domain": dataset}]
+
+
+def _operations(check: Check) -> list[dict]:
+    """The CORE operations an ADaM check needs, from the results it names."""
+    text = json.dumps(check[0])
+    if "$known" in text:
+        name = check[0]["all"][0]["name"]
+        return [_known(n, "ADSL")[0] for n in ADSL_SOURCES.get(name, [name])]
+    if "$number" in text:
+        return [{"id": "$number", "operator": "max", "name": "PARAMN", "group": ["PARAM"]}]
+    if "$blank" in text:
+        count = {"operator": "record_count", "group": ["PARAMCD"]}
+        return [{"id": "$records"} | count, {"id": "$blank"} | count | {"filter": {"BASETYPE": ""}}]
+    if "$baseline" in text:
+        by_type = '"BASETYPE", "operator": "non_empty"' in text
+        return _baselines("USUBJID", "PARAMCD", *(["BASETYPE"] if by_type else []))
+    return []
+
+
+#: The ADSL variables that hold the possible values of a BDS variable.
+ADSL_SOURCES = {
+    "TRTP": ["TRTxxP", "TRTSEQP", "TRxxPGy", "TSEQPGy"],
+    "TRTA": ["TRTxxA", "TRTSEQA", "TRxxAGy", "TSEQAGy"],
+    "APHASE": ["APHASEw"],
+    "ASPERC": ["PxxSw"],
+}
+SECOND_STANDARD = (
+    "CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088)."
+)
+VALUE_NOT_NAME = "CORE cannot compare a value with a variable name."
+
 #: ADaMIG definitions whose requirement has no fixed phrase. The second item says
 #: what the rule leaves out, when it checks a part only.
 TEXT_CHECKS: dict[str, tuple[list[Check], str | None]] = {
@@ -232,6 +357,10 @@ TEXT_CHECKS: dict[str, tuple[list[Check], str | None]] = {
     "BDS.PARAMCD.text": ([null("PARAMCD"), paramcd()], None),
     "BDS.AVAL.text": ([absent("AVAL", "AVALC")], None),
     "BDS.AVALC.text": ([absent("AVAL", "AVALC")], None),
+    "BDS.BASE.text": ([no_baseline("BASE")], None),
+    "BDS.ABLFL.text": ([no_baseline("BASE")], "Not checked: DTYPE of a derived baseline."),
+    **{f"ADSL.TRxxS{part}.text": ([no_period_date("S")], None) for part in ("DT", "DTM")},
+    **{f"ADSL.TRxxE{part}.text": ([no_period_date("E")], None) for part in ("DT", "DTM")},
     "BDS.R2AyLO.text": ([needs("R2AyLO", "AyLO")], None),
     "BDS.R2AyHI.text": ([needs("R2AyHI", "AyHI")], None),
     "BDS.AyLO.text": ([needs("R2AyLO", "AyLO")], None),
@@ -240,9 +369,199 @@ TEXT_CHECKS: dict[str, tuple[list[Check], str | None]] = {
         [needs("ARELTM", "ARELTMU")],
         "Not checked: the anchor time variable, which only the metadata names.",
     ),
+    **{
+        f"BDS.{name}.text": (
+            [not_in_adsl(name, *sources)],
+            "Checked against the values of all subjects, not of the subject alone.",
+        )
+        for name, sources in ADSL_SOURCES.items()
+    },
+    "BDS.BASETYPE.text": ([partly_typed("BASE"), partly_typed("BASEC")], None),
+    "BDS.PARAMN.text": ([partly_numbered()], None),
+    **{f"ADSL.{name}.text": ([], SECOND_STANDARD) for name in "AGE AGEU SEX RACE AAGE".split()},
+    **{f"BDS.{name}.text": ([], VALUE_NOT_NAME) for name in ("APHASEN", "ASPER")},
 }
+#: ADaMIG 1.0 has another text for TRTA, about the analysis.
+TEXT_SINCE = {"BDS.TRTA.text": "1.1"}
+
+_ANALYSIS = "It depends on the analysis, which the data does not show."
+_METADATA = "The variable metadata must say it, and a person must read that."
+_TIMING = "The guide does not list the variables that meet it."
+#: ADaMIG and OCCDS definitions with a requirement that the data cannot show.
+NOT_CHECKABLE = {
+    **{
+        f"ADSL.{name}.text": "The data does not show that the study has an investigational product."
+        for name in ("TRTSDT", "TRTSDTM", "TRTEDT", "TRTEDTM")
+    },
+    **dict.fromkeys(
+        ("ADSL.TRTSEQA.text", "BDS.AVISIT.text", "BDS.ATPT.text", "OCCDS.TREMxxFL.text"), _ANALYSIS
+    ),
+    **dict.fromkeys(("BDS.ANLzzFL.text", "BDS.DTYPE.text"), _METADATA),
+    **dict.fromkeys(("BDS.ADY.text", "BDS.ASTDY.text", "BDS.AENDY.text"), _TIMING),
+    "BDS.BASEC.text": "One flag, ABLFL, marks the baseline of BASE and BASEC.",
+}
+IMPUTED = "An ADaM dataset does not show that a date or a time was imputed."
+
+
+def _not_checkable(row: dict) -> str | None:
+    """Why the data cannot show the requirement of a definition, or ``None``."""
+    if row["kind"] == "text" and row["variables"][0].endswith(("DTF", "TMF")):
+        return IMPUTED
+    return NOT_CHECKABLE.get(row["id"])
+
+
+#: PMDA rules "Inconsistent value for": the rule IDs, then the variable, the variable it
+#: must follow, and the group.
+CONSISTENT = """
+AD0037 AD0037B | *GRyN *GRy
+AD0038 AD0038B | *GRy *GRyN
+AD0076 AD0076B | TRTxxPN TRTxxP
+AD0077 AD0077B | TRTxxP TRTxxPN
+AD0092 AD0092B | TRTPN TRTP
+AD0093 AD0093B | TRTP TRTPN
+AD0095 AD0095B | TRTAN TRTA
+AD0096 AD0096B | TRTA TRTAN
+AD0105 AD0105B | APERIODC APERIOD
+AD0106 AD0106B | APERIOD APERIODC
+AD0109 AD0109B | AVISITN AVISIT PARAMCD
+AD0110 AD0110B | AVISIT AVISITN PARAMCD
+AD0117 AD0117B | ATPT ATPTN PARAMCD
+AD0118 AD0118B | ATPTN ATPT PARAMCD
+AD0123 | PARAMTYP PARAMCD
+AD0124 | PARCATy PARAMCD
+AD0125 AD0125B | PARCATy PARCATyN
+AD0126 AD0126B | PARCATyN PARCATy
+AD0129 | BASE BASEC PARAMCD
+AD0130 | BASEC BASE PARAMCD
+AD0135 AD0135B | SHIFTy SHIFTyN PARAMCD
+AD0136 AD0136B | SHIFTyN SHIFTy PARAMCD
+AD0141 | PARAM PARAMCD
+AD0142 | PARAMCD PARAM
+AD0146 AD0146B | PARAM PARAMN
+AD0147 AD0147B | PARAMN PARAM
+AD0149 AD0149B | AVALC AVAL PARAMCD
+AD0150 | AVAL AVALC PARAMCD
+AD0151 | CRITy PARAMCD
+AD0227 AD0227B | TRTSEQP TRTSEQPN
+AD0228 AD0228B | TRTSEQPN TRTSEQP
+AD0229 AD0229B | TRTSEQA TRTSEQAN
+AD0230 AD0230B | TRTSEQAN TRTSEQA
+AD0231 | TRxxPGy TRTxxP
+AD0232 AD0232B | TRxxPGy TRxxPGyN
+AD0233 | TRxxPGyN TRxxPGy
+AD0234 | TRxxAGy TRTxxA
+AD0235 AD0235B | TRxxAGy TRxxAGyN
+AD0236 AD0236B | TRxxAGyN TRxxAGy
+AD0237 AD0237B | TRTPGy TRTPGyN
+AD0238 AD0238B | TRTPGyN TRTPGy
+AD0240 AD0240B | TRTAGy TRTAGyN
+AD0241 AD0241B | TRTAGyN TRTAGy
+AD0242 AD0242B | TRTxxAN TRTxxA
+AD0243 AD0243B | TRTxxA TRTxxAN
+AD0280 AD0280B | AESEV AESEVN
+AD0281 AD0281B | AESEVN AESEV
+AD0283 AD0283B | ASEV ASEVN
+AD0284 AD0284B | ASEVN ASEV
+AD0287 AD0287B | AEREL AERELN
+AD0288 AD0288B | AERELN AEREL
+AD0289 AD0289B | AREL ARELN
+AD0290 AD0290B | ARELN AREL
+AD0293 AD0293B | AETOXGR AETOXGRN
+AD0294 AD0294B | AETOXGRN AETOXGR
+AD0295 AD0295B | ATOXGR ATOXGRN
+AD0296 AD0296B | ATOXGRN ATOXGR
+AD0310 AD0310B | SMQzzSC SMQzzSCN
+AD0311 AD0311B | SMQzzSCN SMQzzSC
+AD0322 | TRTPGy TRTP
+AD0323 | APHASEN APHASE
+AD0324 | APHASE APHASEN
+AD0325 | ASPER ASPERC APERIOD
+AD0326 | ASPERC ASPER APERIOD
+AD0327 | AVALCATy AVALCAyN PARAMCD
+AD0328 | AVALCAyN AVALCATy PARAMCD
+AD0329 | BASECATy BASECAyN PARAMCD
+AD0330 | BASECAyN BASECATy PARAMCD
+AD0331 | CHGCATy CHGCATyN PARAMCD
+AD0332 | CHGCATyN CHGCATy PARAMCD
+AD0333 | PCHGCATy PCHGCAyN PARAMCD
+AD0334 | PCHGCAyN PCHGCATy PARAMCD
+AD0340 | MCRITyML MCRITyMN PARAMCD
+AD0341 | MCRITyMN MCRITyML PARAMCD
+AD0342 | ANRLO ANRLOC PARAMCD
+AD0343 | ANRLOC ANRLO PARAMCD
+AD0344 | ANRHI ANRHIC PARAMCD
+AD0345 | ANRHIC ANRHI PARAMCD
+AD0347 | AyLO AyLOC PARAMCD
+AD0348 | AyLOC AyLO PARAMCD
+AD0350 | AyHI AyHIC PARAMCD
+AD0351 | AyHIC AyHI PARAMCD
+AD0355 | REGIONy REGIONyN
+AD0356 | REGIONyN REGIONy
+AD0359 | DTHCAUS DTHCAUSN
+AD0360 | DTHCAUSN DTHCAUS
+AD0382 | BTOXGRN BTOXGR PARAMCD
+AD0384 | BTOXGRLN BTOXGRL PARAMCD
+AD0388 | BTOXGRHN BTOXGRH PARAMCD
+AD0396 | ATOXGRLN ATOXGRL PARAMCD
+AD0400 | ATOXGRHN ATOXGRH PARAMCD
+AD0403 | ATOXDSCL PARAMCD USUBJID
+AD0405 | ATOXDSCH PARAMCD USUBJID
+AD0468 | STRATAR STRATARN
+AD0469 | STRATARN STRATAR
+AD0472 | STRATwR STRATwRN
+AD0473 | STRATwRN STRATwR
+AD0476 | STRATAV STRATAVN
+AD0477 | STRATAVN STRATAV
+AD0480 | STRATwV STRATwVN
+AD0481 | STRATwVN STRATwV
+AD0584 | BCHGCATy BCHGCAyN PARAMCD
+AD0585 | BCHGCAyN BCHGCATy PARAMCD
+AD0588 | PBCHGCAy PBCHGCyN PARAMCD
+AD0589 | PBCHGCyN PBCHGCAy PARAMCD
+AD0616 | TRCMPGy TRCMPGyN
+AD0617 | TRCMPGyN TRCMPGy
+"""
+
+PERIOD_VARIABLES = [f"PxxSw{part}" for part in ("SDT", "STM", "SDM", "SDF", "STF")]
+PERIOD_VARIABLES += [f"PxxSw{part}" for part in ("EDT", "ETM", "EDM", "EDF", "ETF")]
+
+#: PMDA rules that Fleet rules of another source cover, by the end of the rule ID.
+PMDA_COVERED_BY = {"AD0047": "-REQUIRED", "CT2001": "-CODELIST"}
 
 PMDA_CHECKS: dict[str, Check | list[Check]] = {
+    "AD0058": is_text("*DT"),
+    "AD0059": is_text("*TM"),
+    "AD0060": is_text("*DTM"),
+    "AD0078": no_period_date("S"),
+    "AD0079": no_period_date("E"),
+    "AD0083": (
+        _all(
+            _is("TRTSDT", "non_empty"),
+            _is("TR01SDT", "non_empty"),
+            _is("TRTSDT", "not_equal_to", "TR01SDT"),
+        ),
+        "TRTSDT is not equal to TR01SDT",
+    ),
+    "AD0090": absent(
+        *("TRTP", "TRTA", "TRTPG1", "TRTAG1", "TRT01P", "TRT01A", "TR01PG1", "TR01AG1"),
+        *("TRTSEQP", "TRTSEQA"),
+    ),
+    "AD0127": [no_baseline("BASE"), no_baseline("BASEC")],
+    "AD0148": (
+        _all(_is("PARAMN", "non_empty"), _is("PARAMN", "not_matches_regex", r"^-?[0-9]+(\.0+)?$")),
+        "PARAMN is not an integer",
+    ),
+    "AD0154": [two_baselines("not_exists"), two_baselines("non_empty")],
+    "AD0159": filled("AWTDIFF", "AWTARGET"),
+    "AD0169": (
+        _all(_is("CNSR", "non_empty"), _is("CNSR", "not_matches_regex", r"^[0-9]+(\.0+)?$")),
+        "CNSR is not an integer of 0 or more",
+    ),
+    "AD0247": [filled("CNSR", "AVAL", "STARTDT"), *imputed("CNSR", "ADT", "ADTM")],
+    "AD0256": not_in("USUBJID", "ADSL"),
+    "AD0282A": [null("ASEV"), null("ASEVN")],
+    "AD0304": partly_filled("SMQzzNAM", "SMQzzCD", "SMQzzSC"),
+    "AD0570": [needs(name, "TRTxxP") for name in PERIOD_VARIABLES],
     "AD0005": values("*FL", "Y", "N"),
     "AD0005B": values("*FL", "Y", "N"),
     "AD0006": values("*FN", 0, 1),
@@ -375,6 +694,8 @@ PMDA_CHECKS: dict[str, Check | list[Check]] = {
     "AD0667": filled("DOSPCTDF", "TRTA"),
 }
 
+NO_ARITHMETIC = "CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored value."
+NO_NAME = "The finding would not name the variable."
 #: Why a PMDA rule has no Fleet rule yet, by the start of its ID or in full.
 PMDA_REASONS = {
     **dict.fromkeys(("CT", "SD"), "Needs controlled terminology or the Define-XML."),
@@ -385,22 +706,47 @@ PMDA_REASONS = {
         ("AD0016", "AD0018", "AD0320"), "Needs the label, which Fleet does not pass to CORE."
     ),
     **dict.fromkeys(
-        ("AD0001", "AD0053", "AD0061", "AD0102", "AD0103", "AD0104", "AD020", "AD0210", "AD0253")
-        + ("AD0256", "AD0258", "AD0367", "AD0605", "AD0607", "AD0609", "AD0611", "AD0613")
-        + ("AD0615", "AD1024", "AD1025", "AD1026"),
-        "Needs a second dataset, for example ADSL or DM.",
+        ("AD0053", "AD0061", "AD0204", "AD0205", "AD0206", "AD0207", "AD0208", "AD0209")
+        + ("AD0210", "AD0253", "AD0258", "AD0367", "AD1024", "AD1025", "AD1026"),
+        SECOND_STANDARD,
+    ),
+    "AD0001": "A single dataset cannot show that the study lacks another one.",
+    **dict.fromkeys(("AD0102", "AD0103", "AD0104"), VALUE_NOT_NAME),
+    **dict.fromkeys(
+        ("AD0605", "AD0607", "AD0609", "AD0611", "AD0613", "AD0615"),
+        "Needs a join with ADSL on the number of the phase.",
     ),
     **dict.fromkeys(
-        ("AD0132", "AD0133", "AD0134", "AD0223", "AD0225", "AD0582", "AD0586"),
-        "Needs arithmetic with a rounding tolerance.",
+        ("AD0132", "AD0133", "AD0134", "AD0223", "AD0225", "AD0582", "AD0586", "AD0084"),
+        NO_ARITHMETIC,
     ),
+    **dict.fromkeys(
+        ("AD0013", "AD0215", "AD0273", "AD0299", "AD0303", "AD0314", "AD1018", "AD1019"), NO_NAME
+    ),
+    **dict.fromkeys(
+        ("AD0044", "AD0045"), "CORE cannot take the date or the time out of a datetime."
+    ),
+    "AD0048": "CORE cannot check that no variable name ends in FL.",
+    **dict.fromkeys(
+        ("AD0376", "AD1011", "AD1012A"),
+        "Any two names can look like a pair. The ADaMIG rules check the pairs the guide names.",
+    ),
+    "AD0221": "The sheet names a pattern, not the variable that decides the category.",
+    "AD0252": "The sheet does not list the prohibited variables.",
+    "AD0381": "The sheet does not name the variables.",
+    "AD0492": "SHIFTy does not say which pair of variables it describes.",
+    "AD9999": "Not a check of the data.",
 }
+DEVICE = "Belongs to the guide for medical devices (ADaMIG-MD)."
+#: Rules that DatasetChecker.check() covers when the study has a define.yaml.
+IN_FLEET = frozenset("SD0037 SD0054 SD0059 SD0060".split())
 
 
 # ── PMDA and FDA rules for SDTM ─────────────────────────────────────────────────── #
 
 EVENTS = ["INTERVENTIONS", "EVENTS"]
 FINDINGS = ["FINDINGS", "FINDINGS ABOUT"]
+REFERENCE_DATES = "RFSTDTC RFENDTC RFXSTDTC RFXENDTC RFICDTC RFPENDTC DTHDTC BRTHDTC".split()
 #: Trial Summary parameters FDA asks for in every study, with their FDA rule.
 #: The list is the one `fleet tdd audit` uses.
 TS_SINGLE = {
@@ -420,6 +766,14 @@ TREATED = _all(
     _is("ACTARMCD", "non_empty"),
     _is("ACTARMCD", "is_not_contained_by_case_insensitive", ["SCRNFAIL", "NOTASSGN", "NOTTRT"]),
 )["all"]
+
+
+def invalid(name: str, operator: str, what: str) -> Check:
+    """*name* is not ISO 8601. An interval (start/end) is accepted as a duration."""
+    interval = [_is(name, "does_not_contain", "/")] if what == "duration" else []
+    return _all(_is(name, "non_empty"), *interval, _is(name, operator)), (
+        f"{name} is not an ISO 8601 {what}"
+    )
 
 
 def ts_value(parameter: str, operator: str, value: object, text: str) -> Check:
@@ -507,9 +861,22 @@ OPERATIONS: dict[str, list[dict]] = {
         for rule, (_, trigger, value) in TS_NULL_WHEN.items()
     },
     "SD1306": [_count("$trigger", "HLTSUBJI", "Y")],
+    "SD0066": _known("ARMCD", "TA"),
+    "SD1014": _known("TAETORD", "TA"),
+    "SD1017": _known("VISITNUM", "TV"),
+    "SD1097": [{"id": "$records", "operator": "record_count", "filter": {"QNAM": "AETRTEM"}}],
 }
 
 SDTM_CHECKS: dict[str, tuple[list[str], list[str], list[Check]]] = {
+    "SD0003": (
+        [],
+        [],
+        [
+            *(invalid(name, "invalid_date", "date") for name in ("--DTC", "--STDTC", "--ENDTC")),
+            *(invalid(name, "invalid_date", "date") for name in REFERENCE_DATES),
+            invalid("--DUR", "invalid_duration", "duration"),
+        ],
+    ),
     "SD0012": (EVENTS, [], [after("--STDY", "--ENDY")]),
     "SD0024": (FINDINGS, [], [filled("--ENDTC", "--DTC")]),
     "SD0049": ([*EVENTS, *FINDINGS], [], [filled("--STRTPT", "--STTPT")]),
@@ -553,6 +920,40 @@ SDTM_CHECKS: dict[str, tuple[list[str], list[str], list[Check]]] = {
         )
         for rule, parameter in TS_SINGLE.items()
     },
+    "SD0066": (
+        [],
+        ["DM"],
+        [
+            (
+                _all(
+                    _is("ARMCD", "non_empty"),
+                    _is("ARMCD", "is_not_contained_by_case_insensitive", ["SCRNFAIL", "NOTASSGN"]),
+                    _is("ARMCD", "is_not_contained_by", "$known"),
+                ),
+                "ARMCD is not in TA",
+            )
+        ],
+    ),
+    "SD1014": ([*EVENTS, *FINDINGS, "SPECIAL PURPOSE"], [], [not_in("TAETORD", "TA")]),
+    "SD1017": (
+        [],
+        ["SV"],
+        [
+            (
+                _all(
+                    _is("VISITNUM", "non_empty"),
+                    _is("SVUPDES", "empty"),
+                    _is("VISITNUM", "is_not_contained_by", "$known"),
+                ),
+                "The visit is planned (no SVUPDES), but VISITNUM is not in TV",
+            )
+        ],
+    ),
+    "SD1097": (
+        [],
+        ["SUPPAE"],
+        [(_all(_is("$records", "equal_to", 0)), "SUPPAE has no AETRTEM record")],
+    ),
     "SD1019": (
         [],
         ["SV"],
@@ -611,7 +1012,7 @@ SDTM_CHECKS: dict[str, tuple[list[str], list[str], list[Check]]] = {
     },
     **{
         rule: ([], ["TS"], [ts_value(parm, "invalid_date", None, "an ISO 8601 date")])
-        for rule, parm in (("SD2245", "DCUTDTC"), ("SD2247", "SSTDTC"), ("SD2248", "SENDTC"))
+        for rule, parm in (("SD2245", "DCUTDTC"), ("SD2248", "SENDTC"))
     },
     "SD1269": (
         [],
@@ -656,6 +1057,7 @@ IN_CORE = {
     "SD1087": ["CORE-000328"],
     "SD1091": ["CORE-000776"],
     "SD1121": ["CORE-001043"],
+    "SD1122": ["CORE-000863"],
     "SD1123": ["CORE-000099"],
     "SD1124": ["CORE-000774"],
     "SD1130": ["CORE-000302"],
@@ -682,6 +1084,7 @@ IN_CORE = {
     "SD1347": ["CORE-000841"],
     "SD1439": ["CORE-000914"],
     "SD1445": ["CORE-000915"],
+    "SD2247": ["CORE-000505"],
     "SD1448": ["CORE-000732"],
     "SD1452": ["CORE-000518"],
     "SD2005": ["CORE-000705"],
@@ -736,9 +1139,12 @@ SDTM_NOT_RELEVANT = {
     "SD1462": "A sponsor can use another class than the primary SOC for the analysis.",
     "SD1463": "A sponsor can use another class than the primary SOC for the analysis.",
     "SD1476": "Some countries do not allow the collection of race.",
+    "SD0082": "A subject on treatment has no final disposition record yet.",
+    "SD1446": "A subject on treatment has no final disposition record yet.",
+    "SD1340": "SDTMIG 3.4 gives the reason in ARMNRS, which CORE checks.",
     "SD2223": "A device study has no pharmacological class.",
 }
-OUTSIDE = "Needs a dictionary, controlled terminology or the Define-XML."
+SDTM_OUTSIDE = "Needs a dictionary, controlled terminology or the Define-XML."
 NOT_FOR_34 = "The PMDA sheet does not mark it for SDTMIG 3.4."
 EXTERNAL = frozenset(
     """
@@ -750,9 +1156,7 @@ EXTERNAL = frozenset(
     SD2283 SD2285
     """.split()
 )
-SECOND_DATASET = frozenset(
-    "SD0066 SD0082 SD1014 SD1017 SD1097 SD1233 SD1318 SD1321 SD1340 SD1446".split()
-)
+SECOND_DATASET = frozenset("SD1233 SD1318 SD1321".split())
 #: TS parameters the FDA conformance guide lists as desired.
 DESIRED = frozenset("SD2274 SD2276 SD2277 SD2278 SD2279 SD2282 SD2287".split())
 NOT_WRITTEN = {
@@ -767,6 +1171,19 @@ NOT_WRITTEN = {
     ),
     **dict.fromkeys(("SD1457", "SD1474"), "The finding would not name the dataset or variable."),
     "SD1475": "Needs the label, which Fleet does not pass to CORE.",
+    "SD0006": "A subject can have no baseline record.",
+    "SD0062": "Fleet reads the file before CORE, and names a file it cannot read.",
+    "SD1029": "CORE checks named variables, and this rule is for every variable.",
+    "SD1077": "The sheet does not list the variables that the agency expects.",
+    "SD1078": "CORE checks named variables, and this rule is for every variable.",
+    "SD1082": "Needs the stored length, which only the XPT file has.",
+    "SD1096": "Needs the stored length, which only the XPT file has.",
+    "SD1116": "Needs the stored length, which only the XPT file has.",
+    "SD1120": "Only a person can see that a supplemental qualifier is a comment.",
+    "SD1234": "Belongs to the guide for medical devices (SDTMIG-MD).",
+    "SD1260": "The sheet does not list the terminologies that have a version.",
+    "SD1263": "It uses the test code ORGANISM, which a study can replace by another one.",
+    "SD9999": "Not a check of the data.",
     "SD1348": "The test name tells the interval in free text.",
 }
 
@@ -778,7 +1195,7 @@ def _sdtm_reason(row: dict, marked: set[str]) -> tuple[str, str]:
     if row["id"] not in marked:
         return "not_relevant", NOT_FOR_34
     if row["id"].startswith("CT") or row["id"] in EXTERNAL:
-        return "not_implemented", OUTSIDE
+        return "not_implemented", SDTM_OUTSIDE
     if row["id"] in SECOND_DATASET:
         return "not_implemented", "Needs a second dataset, for example DM or TA."
     if row["id"] in DESIRED:
@@ -801,6 +1218,9 @@ def _sdtm_sheet(
         in_core = row.get("core", {})
         if "3.4" in in_core:
             row["status"] = "in_core"
+            continue
+        if row["id"] in IN_FLEET:
+            row["status"] = "in_fleet"
             continue
         classes, domains, checks = SDTM_CHECKS.get(row["id"], ([], [], []))
         if not checks:
@@ -832,7 +1252,9 @@ def _sdtm_sheet(
             }
             if row["id"] in OPERATIONS:
                 rule["Operations"] = OPERATIONS[row["id"]]
-                if "TSPARMCD" not in json.dumps(check):
+                if check["all"][0]["name"] in ("$records", "$trigger") and "TSPARMCD" not in str(
+                    check
+                ):
                     rule["Sensitivity"] = "Dataset"
             files[rule_id] = rule
             row["rule"].append(rule_id)
@@ -850,6 +1272,7 @@ class Rules:
     ) -> list[str]:
         """Add one check and return the IDs of the rules that cover it."""
         body, message = check
+        operations = _operations(check)
         key = json.dumps(body)
         covering, wanted = [], {(s, v) for s in structures for v in versions}
         for structure, version in sorted(wanted):
@@ -867,7 +1290,7 @@ class Rules:
                 self._known.setdefault((key, structure, version), rule_id)
         self.files[rule_id] = _rule(
             rule_id, body, message, left_structures, left_versions, **source
-        )
+        ) | ({"Operations": operations} if operations else {})
         return [*covering, rule_id]
 
 
@@ -886,11 +1309,13 @@ def _rule(
     standard: str = "ADaMIG",
 ) -> dict:
     """One rule in the CORE rule schema."""
-    presence = "non_empty" not in json.dumps(check) and "_exists" in json.dumps(check)
+    operators = set(re.findall(r'"operator": "(\w+)"', json.dumps(check)))
+    presence = operators <= {"exists", "not_exists"}
+    metadata = '"variable_name"' in json.dumps(check)
     return {
         "Core": {"Id": rule_id, "Status": "Draft", "Version": "1"},
         "Description": f"Raise a finding when {message}.",
-        "Rule Type": "Record Data",
+        "Rule Type": "Variable Metadata Check" if metadata else "Record Data",
         "Sensitivity": "Dataset" if presence else "Record",
         "Executability": "Fully Executable",
         "Authorities": [
@@ -919,7 +1344,7 @@ def _rule(
     }
 
 
-def _adamig_checks(row: dict, paired: dict[tuple[str, ...], list[str]]) -> tuple[list, list, str]:
+def _adamig_checks(row: dict, groups: dict[frozenset[str], str]) -> tuple[list, list, str]:
     """The checks of one ADaMIG row, the versions they hold for, and what is left out."""
     names, versions = row["variables"], row["versions"]
     match row["kind"]:
@@ -937,12 +1362,14 @@ def _adamig_checks(row: dict, paired: dict[tuple[str, ...], list[str]]) -> tuple
         case "both_or_none":
             return [pair(*names)], versions, ""
         case "one_to_one":
-            safe = [v for v in versions if v in paired.get(tuple(names), [])]
-            left = [v for v in versions if v not in safe]
-            reason = f"Not checked for {', '.join(left)}: {NULL_COUNTS}" if left else ""
-            return ([one_to_one(*names, row.get("group"))] if safe else []), safe, reason
+            # Some versions name the group in another sentence, or not at all.
+            group = groups.get(frozenset(names))
+            return [one_to_one(*names, group)], versions, ""
+        case "codelist":
+            return [codelist(names[0], row["values"])], versions, ""
         case "text":
             checks, reason = TEXT_CHECKS.get(row["id"], ([], "A person must read the definition."))
+            versions = [v for v in versions if v >= TEXT_SINCE.get(row["id"], "1.0")]
             return checks, versions, reason or ""
     return [], versions, row.get("reason", "")
 
@@ -958,8 +1385,10 @@ def _occds_checks(row: dict) -> tuple[list[Check], str]:
         if row["versions"] == ["1.0"] and name != "AESER":
             return [], "OCCDS 1.1 gives a CDISC codelist instead, which can hold more values."
         return [listed(name, row["values"])], ""
+    if row["kind"] == "codelist":
+        return [codelist(name, row["values"])], ""
     if row["kind"] != "required":
-        return [], "A person must read the definition."
+        return [], VALUE_NOT_NAME if name == "APERIOD" else "A person must read the definition."
     if not both:
         only = row["versions"][0]
         return [], f"Only OCCDS {only} requires it, and a study does not name its OCCDS version."
@@ -968,6 +1397,16 @@ def _occds_checks(row: dict) -> tuple[list[Check], str]:
     if name == "CMTRT":
         return [needs("CMDECOD", "CMTRT")], ""
     return [absent(name)], ""
+
+
+def _pmda_consistent() -> dict[str, tuple[str, str, str | None]]:
+    """PMDA rule ID to the variable, the one it follows and the group."""
+    found = {}
+    for line in CONSISTENT.strip().splitlines():
+        ids, _, names = line.partition(" | ")
+        name, by, *group = names.split()
+        found |= {rule_id: (name, by, group[0] if group else None) for rule_id in ids.split()}
+    return found
 
 
 def _pmda_reason(rule_id: str) -> str:
@@ -981,12 +1420,10 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
     """The rule files, and the register with the status of each row."""
     register = yaml.safe_load((ROOT / "register.yaml").read_text(encoding="utf-8"))
     rules = Rules()
-    # PARAM and PARAMCD may never be null, so a null there is a finding in any case.
-    paired: dict[tuple[str, ...], list[str]] = {("PARAMCD", "PARAM"): ["1.0", "1.1", "1.2", "1.3"]}
-    paired |= {
-        tuple(row["variables"]): row["versions"]
-        for row in register["adamig"]
-        if row["kind"] == "both_or_none"
+    #: One-to-one pair, group, data structure and version to the rule that checks it.
+    mutual: dict[tuple, str] = {}
+    groups = {
+        frozenset(row["variables"]): row["group"] for row in register["adamig"] if "group" in row
     }
 
     def settle(row: dict, covering: list[str], reason: str) -> None:
@@ -1000,10 +1437,16 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
         if reason:
             row["reason"] = reason
 
+    for row in (*register["adamig"], *register["occds"]):
+        if reason := _not_checkable(row):
+            row |= {"status": "not_checkable", "reason": reason}
+
     for row in register["adamig"]:
-        checks, versions, reason = _adamig_checks(row, paired)
+        checks, versions, reason = _adamig_checks(row, groups)
         structure = row["id"].split(".")[0]
         stem = "ADAMIG-" + row["id"].replace(".", "-").replace("*", "x").upper()
+        if row["kind"] == "codelist":
+            stem = f"ADAMIG-{structure}-{checks[0][0]['all'][0]['name'].replace('*', 'x')}-CODELIST".upper()
         covering: list[str] = []
         for number, check in enumerate(checks, start=1):
             rule_id = stem if len(checks) == 1 else f"{stem}-{number}"
@@ -1014,12 +1457,18 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
                 "source_id": row["id"],
             }
             covering += rules.add(rule_id, check, [structure], versions, source)
+            if row["kind"] == "one_to_one":
+                key = (frozenset(row["variables"]), groups.get(frozenset(row["variables"])))
+                for version in versions:
+                    mutual.setdefault((*key, structure, version), covering[-1])
         settle(row, list(dict.fromkeys(covering)), reason)
 
     for row in register["occds"]:
         checks, reason = _occds_checks(row)
         rule_id = row["id"].replace("--", "").replace(".", "-").upper()
         rule_id = rule_id if rule_id.startswith("OCCDS-") else f"OCCDS-{rule_id}"
+        if row["kind"] == "codelist":
+            rule_id = f"OCCDS-{checks[0][0]['all'][0]['name'].replace('*', 'x')}-CODELIST".upper()
         source = {
             "organization": "CDISC",
             "origin": "ADaM OCCDS variable definition",
@@ -1032,13 +1481,34 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
             covering += rules.add(rule_id, check, [structure], OCCDS_ADAMIG, source)
         settle(row, covering, reason)
 
+    consistency = _pmda_consistent()
+    others = list(rules.files)
     for row in register["pmda_adam_6_0"]:
+        if row["id"] in IN_FLEET:
+            row.pop("reason", None)
+            row["status"] = "in_fleet"
+            continue
+        if row["id"] in PMDA_COVERED_BY:
+            end = PMDA_COVERED_BY[row["id"]]
+            settle(row, [r for r in others if r.endswith(end)], "Checked for some variables only.")
+            continue
         found = PMDA_CHECKS.get(row["id"], [])
         checks = found if isinstance(found, list) else [found]
         structures = list(
             dict.fromkeys(PMDA_DATASETS[d] for d in row["datasets"] if d in PMDA_DATASETS)
         )
         covering = []
+        versions = row["versions"]
+        if row["id"] in consistency:
+            name, by, group = consistency[row["id"]]
+            keys = {
+                (s, v): (frozenset((name, by)), group, s, v) for s in structures for v in versions
+            }
+            covering = [mutual[key] for key in keys.values() if key in mutual]
+            left = [pair for pair, key in keys.items() if key not in mutual]
+            structures = [s for s in structures if any(pair[0] == s for pair in left)]
+            versions = [v for v in versions if any(pair[1] == v for pair in left)]
+            checks = [consistent(name, by, group)] if left else []
         for number, check in enumerate(checks, start=1):
             rule_id = f"PMDA-{row['id']}" if len(checks) == 1 else f"PMDA-{row['id']}-{number}"
             source = {
@@ -1048,8 +1518,12 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
                 "source_id": row["id"],
                 "note": f" (PMDA {row['id']}, {row['severity']})",
             }
-            covering += rules.add(rule_id, check, structures, row["versions"], source)
-        reason = "" if checks else _pmda_reason(row["id"])
+            covering += rules.add(rule_id, check, structures, versions, source)
+        reason = "" if covering else _pmda_reason(row["id"])
+        if not structures and not covering:
+            reason = DEVICE
+        if row["id"] == "AD0159":
+            reason = "Not checked: ADY and ARELTM."
         settle(row, list(dict.fromkeys(covering)), reason)
 
     pmda = ("pmda_sdtm_6_0", "PMDA", "PMDA Validation Rules", "6.0")

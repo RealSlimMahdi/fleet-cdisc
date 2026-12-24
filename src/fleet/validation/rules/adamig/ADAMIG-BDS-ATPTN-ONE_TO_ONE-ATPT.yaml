@@ -1,0 +1,50 @@
+Core:
+  Id: ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ATPTN and ATPT are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.ATPTN.one_to_one.ATPT
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.ATPTN.one_to_one.ATPT
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: ATPTN
+    operator: non_empty
+  - name: ATPT
+    operator: non_empty
+  - any:
+    - name: ATPTN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - ATPT
+    - name: ATPT
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - ATPTN
+Outcome:
+  Message: ATPTN and ATPT are not one-to-one within PARAMCD

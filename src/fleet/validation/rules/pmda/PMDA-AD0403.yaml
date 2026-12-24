@@ -1,0 +1,45 @@
+Core:
+  Id: PMDA-AD0403
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ATOXDSCL has more than one value for one PARAMCD within USUBJID.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0403
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0403
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: ATOXDSCL
+    operator: non_empty
+  - name: PARAMCD
+    operator: non_empty
+  - name: ATOXDSCL
+    operator: is_inconsistent_across_dataset
+    value:
+    - USUBJID
+    - PARAMCD
+Outcome:
+  Message: ATOXDSCL has more than one value for one PARAMCD within USUBJID (PMDA AD0403, Warning)

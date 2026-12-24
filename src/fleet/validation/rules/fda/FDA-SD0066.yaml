@@ -1,0 +1,53 @@
+Core:
+  Id: FDA-SD0066
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ARMCD is not in TA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD0066
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD0066
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DM
+Check:
+  all:
+  - name: ARMCD
+    operator: non_empty
+  - name: ARMCD
+    operator: is_not_contained_by_case_insensitive
+    value:
+    - SCRNFAIL
+    - NOTASSGN
+  - name: ARMCD
+    operator: is_not_contained_by
+    value: $known
+Outcome:
+  Message: ARMCD is not in TA (FDA SD0066)
+Operations:
+- id: $known
+  operator: distinct
+  name: ARMCD
+  domain: TA

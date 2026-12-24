@@ -11,22 +11,6 @@ Authorities:
 - Organization: CDISC
   Standards:
   - Name: ADaMIG
-    Version: '1.0'
-    References:
-    - Origin: ADaMIG variable definition
-      Version: '1.0'
-      Rule Identifier:
-        Id: BDS.PARAMCD.text
-        Version: '1'
-  - Name: ADaMIG
-    Version: '1.1'
-    References:
-    - Origin: ADaMIG variable definition
-      Version: '1.1'
-      Rule Identifier:
-        Id: BDS.PARAMCD.text
-        Version: '1'
-  - Name: ADaMIG
     Version: '1.2'
     References:
     - Origin: ADaMIG variable definition

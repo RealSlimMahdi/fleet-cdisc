@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: REGIONy
     operator: non_empty
-  - name: REGIONyN
-    operator: is_not_unique_relationship
-    value: REGIONy
+  - any:
+    - name: REGIONyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - REGIONy
+    - name: REGIONy
+      operator: is_inconsistent_across_dataset
+      value:
+      - REGIONyN
 Outcome:
   Message: REGIONyN and REGIONy are not one-to-one

@@ -1,0 +1,36 @@
+Core:
+  Id: PMDA-AD0296
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ATOXGRN has more than one value for one ATOXGR.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0296
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: ATOXGRN
+    operator: non_empty
+  - name: ATOXGR
+    operator: non_empty
+  - name: ATOXGRN
+    operator: is_inconsistent_across_dataset
+    value:
+    - ATOXGR
+Outcome:
+  Message: ATOXGRN has more than one value for one ATOXGR (PMDA AD0296, Error)

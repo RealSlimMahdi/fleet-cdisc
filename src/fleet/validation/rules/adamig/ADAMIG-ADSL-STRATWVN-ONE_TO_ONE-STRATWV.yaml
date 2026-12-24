@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: STRATwV
     operator: non_empty
-  - name: STRATwVN
-    operator: is_not_unique_relationship
-    value: STRATwV
+  - any:
+    - name: STRATwVN
+      operator: is_inconsistent_across_dataset
+      value:
+      - STRATwV
+    - name: STRATwV
+      operator: is_inconsistent_across_dataset
+      value:
+      - STRATwVN
 Outcome:
   Message: STRATwVN and STRATwV are not one-to-one

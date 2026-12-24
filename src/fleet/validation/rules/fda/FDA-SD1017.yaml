@@ -1,0 +1,42 @@
+Core:
+  Id: FDA-SD1017
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when The visit is planned (no SVUPDES), but VISITNUM is not in TV.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1017
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - SV
+Check:
+  all:
+  - name: VISITNUM
+    operator: non_empty
+  - name: SVUPDES
+    operator: empty
+  - name: VISITNUM
+    operator: is_not_contained_by
+    value: $known
+Outcome:
+  Message: The visit is planned (no SVUPDES), but VISITNUM is not in TV (FDA SD1017)
+Operations:
+- id: $known
+  operator: distinct
+  name: VISITNUM
+  domain: TV

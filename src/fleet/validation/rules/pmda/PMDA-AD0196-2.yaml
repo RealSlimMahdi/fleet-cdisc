@@ -45,6 +45,7 @@ Scope:
   Data Structures:
     Include:
     - SUBJECT LEVEL ANALYSIS DATASET
+    - BASIC DATA STRUCTURE
 Check:
   all:
   - name: PARAMCD

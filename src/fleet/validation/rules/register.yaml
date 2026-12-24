@@ -3,6 +3,7 @@
 #
 # status: implemented      a Fleet rule checks it (named in `rule`)
 #         in_core          the CDISC rules check it already (named in `core`)
+#         in_fleet         DatasetChecker.check() compares the data with the define.yaml
 #         not_implemented  a candidate for a new feature
 #         not_relevant     it does not fit SDTMIG 3.4, or it reports correct data (see `reason`)
 #         not_checkable    the data cannot show it, or it is not a requirement (see `reason`)
@@ -42,31 +43,47 @@ adamig:
   variables: [AGE]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: ADSL.AGEU.required
   kind: required
   variables: [AGEU]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-AGEU-REQUIRED]
+- id: ADSL.AGEU.codelist
+  kind: codelist
+  variables: [AGEU]
+  codelist: AGEU
+  values: [YEARS, MONTHS, WEEKS, DAYS, HOURS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEU-CODELIST]
 - id: ADSL.AGEU.text
   kind: text
   variables: [AGEU]
   versions: ['1.0']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: ADSL.SEX.required
   kind: required
   variables: [SEX]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-SEX-REQUIRED]
+- id: ADSL.SEX.codelist
+  kind: codelist
+  variables: [SEX]
+  codelist: SEX
+  values: [F, M, U, UNDIFFERENTIATED, INTERSEX]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SEX-CODELIST]
 - id: ADSL.SEX.text
   kind: text
   variables: [SEX]
   versions: ['1.0', '1.1']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: ADSL.RACE.required
   kind: required
   variables: [RACE]
@@ -78,7 +95,7 @@ adamig:
   variables: [RACE]
   versions: ['1.0', '1.1']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: ADSL.FASFL.values
   kind: values
   variables: [FASFL]
@@ -186,32 +203,128 @@ adamig:
   kind: text
   variables: [TRTSEQA]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: It depends on the analysis, which the data does not show.
 - id: ADSL.TRTSDT.text
   kind: text
   variables: [TRTSDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The data does not show that the study has an investigational product.
 - id: ADSL.TRTSDTM.text
   kind: text
   variables: [TRTSDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The data does not show that the study has an investigational product.
+- id: ADSL.TRTSDTF.codelist
+  kind: codelist
+  variables: [TRTSDTF]
+  codelist: DATEFL
+  values: &id001 [Y, M, D]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.TRTSTMF.codelist
+  kind: codelist
+  variables: [TRTSTMF]
+  codelist: TIMEFL
+  values: &id002 [H, M, S]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
 - id: ADSL.TRTEDT.text
   kind: text
   variables: [TRTEDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The data does not show that the study has an investigational product.
 - id: ADSL.TRTEDTM.text
   kind: text
   variables: [TRTEDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The data does not show that the study has an investigational product.
+- id: ADSL.TRTEDTF.codelist
+  kind: codelist
+  variables: [TRTEDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.TRTETMF.codelist
+  kind: codelist
+  variables: [TRTETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
+- id: ADSL.TRxxSDTF.codelist
+  kind: codelist
+  variables: [TRxxSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.TRxxSTMF.codelist
+  kind: codelist
+  variables: [TRxxSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
+- id: ADSL.TRxxEDTF.codelist
+  kind: codelist
+  variables: [TRxxEDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.TRxxETMF.codelist
+  kind: codelist
+  variables: [TRxxETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
+- id: ADSL.APxxSDTF.codelist
+  kind: codelist
+  variables: [APxxSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.APxxSTMF.codelist
+  kind: codelist
+  variables: [APxxSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
+- id: ADSL.APxxEDTF.codelist
+  kind: codelist
+  variables: [APxxEDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.APxxETMF.codelist
+  kind: codelist
+  variables: [APxxETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
 - id: BDS.STUDYID.required
   kind: required
   variables: [STUDYID]
@@ -234,28 +347,75 @@ adamig:
   kind: text
   variables: [TRTA]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTA-TEXT]
+  reason: Checked against the values of all subjects, not of the subject alone.
+- id: BDS.ADTF.codelist
+  kind: codelist
+  variables: [ADTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.ATMF.codelist
+  kind: codelist
+  variables: [ATMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.ASTDTF.codelist
+  kind: codelist
+  variables: [ASTDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.ASTTMF.codelist
+  kind: codelist
+  variables: [ASTTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.AENDTF.codelist
+  kind: codelist
+  variables: [AENDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.AENTMF.codelist
+  kind: codelist
+  variables: [AENTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.AVISITN.one_to_one.AVISIT
   kind: one_to_one
   variables: [AVISITN, AVISIT]
   versions: ['1.0', '1.1']
-  status: not_implemented
-  reason: 'Not checked for 1.0, 1.1: CORE counts a null as a value here, so correct data would give a
-    finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT]
 - id: BDS.ATPT.text
   kind: text
   variables: [ATPT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: It depends on the analysis, which the data does not show.
 - id: BDS.ATPTN.one_to_one.ATPT
   kind: one_to_one
   variables: [ATPTN, ATPT]
   versions: ['1.0', '1.1']
-  status: not_implemented
-  reason: 'Not checked for 1.0, 1.1: CORE counts a null as a value here, so correct data would give a
-    finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT]
 - id: BDS.APERIOD.text
   kind: text
   variables: [APERIOD]
@@ -276,6 +436,86 @@ adamig:
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ARELTM-TEXT]
+- id: BDS.APERSDTF.codelist
+  kind: codelist
+  variables: [APERSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.APERSTMF.codelist
+  kind: codelist
+  variables: [APERSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.APEREDTF.codelist
+  kind: codelist
+  variables: [APEREDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.APERETMF.codelist
+  kind: codelist
+  variables: [APERETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.*DTF.codelist
+  kind: codelist
+  variables: ['*DTF']
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.*TMF.codelist
+  kind: codelist
+  variables: ['*TMF']
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.*SDTF.codelist
+  kind: codelist
+  variables: ['*SDTF']
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.*STMF.codelist
+  kind: codelist
+  variables: ['*STMF']
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
+- id: BDS.*EDTF.codelist
+  kind: codelist
+  variables: ['*EDTF']
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.*ETMF.codelist
+  kind: codelist
+  variables: ['*ETMF']
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.PARAM.required
   kind: required
   variables: [PARAM]
@@ -295,18 +535,26 @@ adamig:
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-PARAMCD-REQUIRED]
-- id: BDS.PARAMCD.text
-  kind: text
-  variables: [PARAMCD]
+- id: BDS.PARAMCD.one_to_one.PARAM
+  kind: one_to_one
+  variables: [PARAMCD, PARAM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-PARAMCD-TEXT-1, ADAMIG-BDS-PARAMCD-TEXT-2]
-- id: BDS.PARAMN.text
-  kind: text
-  variables: [PARAMN]
+  rule: [ADAMIG-BDS-PARAMCD-ONE_TO_ONE-PARAM]
+- id: BDS.PARAMN.one_to_one.PARAM
+  kind: one_to_one
+  variables: [PARAMN, PARAM]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM]
+- id: BDS.PARAMTYP.codelist
+  kind: codelist
+  variables: [PARAMTYP]
+  codelist: PARAMTYP
+  values: [DERIVED]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMTYP-CODELIST]
 - id: BDS.AVAL.required
   kind: required
   variables: [AVAL]
@@ -324,15 +572,8 @@ adamig:
   variables: [AVALC, AVAL]
   group: PARAMCD
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.0, 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would
-    give a finding.'
-- id: BDS.AVALC.text
-  kind: text
-  variables: [AVALC]
-  versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-AVAL-REQUIRED, ADAMIG-BDS-AVALC-TEXT]
+  rule: [ADAMIG-BDS-AVALC-ONE_TO_ONE-AVAL-BY_PARAMCD]
 - id: BDS.AVALCATy.not_one_to_one.AVAL
   kind: not_one_to_one
   variables: [AVALCATy, AVAL]
@@ -343,21 +584,21 @@ adamig:
   kind: text
   variables: [BASE]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-BASE-TEXT]
 - id: BDS.BASEC.one_to_one.BASE.by_PARAMCD
   kind: one_to_one
   variables: [BASEC, BASE]
   group: PARAMCD
   versions: ['1.0']
-  status: not_implemented
-  reason: 'Not checked for 1.0: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE-BY_PARAMCD]
 - id: BDS.BASEC.text
   kind: text
   variables: [BASEC]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: One flag, ABLFL, marks the baseline of BASE and BASEC.
 - id: BDS.BASECATy.not_one_to_one.BASE
   kind: not_one_to_one
   variables: [BASECATy, BASE]
@@ -392,8 +633,8 @@ adamig:
   kind: text
   variables: [DTYPE]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The variable metadata must say it, and a person must read that.
 - id: BDS.AyLO.text
   kind: text
   variables: [AyLO]
@@ -423,8 +664,9 @@ adamig:
   kind: text
   variables: [ABLFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-BASE-TEXT]
+  reason: 'Not checked: DTYPE of a derived baseline.'
 - id: BDS.ABLFN.values
   kind: values
   variables: [ABLFN]
@@ -443,8 +685,8 @@ adamig:
   kind: text
   variables: [ANLzzFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The variable metadata must say it, and a person must read that.
 - id: BDS.ANLzzFN.values
   kind: values
   variables: [ANLzzFN]
@@ -639,250 +881,376 @@ adamig:
   variables: [AAGE]
   versions: ['1.1', '1.2', '1.3']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: ADSL.TRTSDTF.text
   kind: text
   variables: [TRTSDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRTSTMF.text
   kind: text
   variables: [TRTSTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRTEDTF.text
   kind: text
   variables: [TRTEDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRTETMF.text
   kind: text
   variables: [TRTETMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRxxSDTF.text
   kind: text
   variables: [TRxxSDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRxxSTMF.text
   kind: text
   variables: [TRxxSTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRxxEDTF.text
   kind: text
   variables: [TRxxEDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: ADSL.TRxxETMF.text
   kind: text
   variables: [TRxxETMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: ADSL.PxxSwSDF.codelist
+  kind: codelist
+  variables: [PxxSwSDF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PXXSWSDF-CODELIST]
+- id: ADSL.PxxSwSTF.codelist
+  kind: codelist
+  variables: [PxxSwSTF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PXXSWSTF-CODELIST]
+- id: ADSL.PxxSwEDF.codelist
+  kind: codelist
+  variables: [PxxSwEDF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PXXSWEDF-CODELIST]
+- id: ADSL.PxxSwETF.codelist
+  kind: codelist
+  variables: [PxxSwETF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PXXSWETF-CODELIST]
+- id: ADSL.PHwSDTF.codelist
+  kind: codelist
+  variables: [PHwSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.PHwSTMF.codelist
+  kind: codelist
+  variables: [PHwSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
+- id: ADSL.PHwEDTF.codelist
+  kind: codelist
+  variables: [PHwEDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
+- id: ADSL.PHwETMF.codelist
+  kind: codelist
+  variables: [PHwETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-XTMF-CODELIST]
 - id: ADSL.DTHDTF.text
   kind: text
   variables: [DTHDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.TRTP.text
   kind: text
   variables: [TRTP]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTP-TEXT]
+  reason: Checked against the values of all subjects, not of the subject alone.
 - id: BDS.ADTF.text
   kind: text
   variables: [ADTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.ATMF.text
   kind: text
   variables: [ATMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.ASTDTF.text
   kind: text
   variables: [ASTDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.ASTTMF.text
   kind: text
   variables: [ASTTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.AENDTF.text
   kind: text
   variables: [AENDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.AENTMF.text
   kind: text
   variables: [AENTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.AVISIT.text
   kind: text
   variables: [AVISIT]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: It depends on the analysis, which the data does not show.
 - id: BDS.APHASEN.one_to_one.APHASE
   kind: one_to_one
   variables: [APHASEN, APHASE]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-APHASEN-ONE_TO_ONE-APHASE]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
 - id: BDS.APERSDTF.text
   kind: text
   variables: [APERSDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.APERSTMF.text
   kind: text
   variables: [APERSTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.APEREDTF.text
   kind: text
   variables: [APEREDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.APERETMF.text
   kind: text
   variables: [APERETMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.ASPRSDTF.codelist
+  kind: codelist
+  variables: [ASPRSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
 - id: BDS.ASPRSDTF.text
   kind: text
   variables: [ASPRSDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.ASPRSTMF.codelist
+  kind: codelist
+  variables: [ASPRSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.ASPRSTMF.text
   kind: text
   variables: [ASPRSTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.ASPREDTF.codelist
+  kind: codelist
+  variables: [ASPREDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
 - id: BDS.ASPREDTF.text
   kind: text
   variables: [ASPREDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.ASPRETMF.codelist
+  kind: codelist
+  variables: [ASPRETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.ASPRETMF.text
   kind: text
   variables: [ASPRETMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.PHSDTF.codelist
+  kind: codelist
+  variables: [PHSDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
 - id: BDS.PHSDTF.text
   kind: text
   variables: [PHSDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.PHSTMF.codelist
+  kind: codelist
+  variables: [PHSTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.PHSTMF.text
   kind: text
   variables: [PHSTMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.PHEDTF.codelist
+  kind: codelist
+  variables: [PHEDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
 - id: BDS.PHEDTF.text
   kind: text
   variables: [PHEDTF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
+- id: BDS.PHETMF.codelist
+  kind: codelist
+  variables: [PHETMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.PHETMF.text
   kind: text
   variables: [PHETMF]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*DTF.text
   kind: text
   variables: ['*DTF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*TMF.text
   kind: text
   variables: ['*TMF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*SDTF.text
   kind: text
   variables: ['*SDTF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*STMF.text
   kind: text
   variables: ['*STMF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*EDTF.text
   kind: text
   variables: ['*EDTF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.*ETMF.text
   kind: text
   variables: ['*ETMF']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: An ADaM dataset does not show that a date or a time was imputed.
 - id: BDS.PARCATyN.one_to_one.PARCATy
   kind: one_to_one
   variables: [PARCATyN, PARCATy]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-PARCATYN-ONE_TO_ONE-PARCATY]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
-- id: BDS.PARCATyN.text
-  kind: text
-  variables: [PARCATyN]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.AVAL.text
   kind: text
   variables: [AVAL]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-AVALC-TEXT]
+  rule: [ADAMIG-BDS-AVAL-TEXT]
 - id: BDS.AVALC.one_to_one.AVAL
   kind: one_to_one
   variables: [AVALC, AVAL]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-AVALC-ONE_TO_ONE-AVAL-BY_PARAMCD]
+- id: BDS.AVALC.text
+  kind: text
+  variables: [AVALC]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVAL-TEXT]
 - id: BDS.AVALCAyN.one_to_one.AVALCATy.by_PARAMCD
   kind: one_to_one
   variables: [AVALCAyN, AVALCATy]
@@ -890,20 +1258,12 @@ adamig:
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-AVALCAYN-ONE_TO_ONE-AVALCATY-BY_PARAMCD]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
-- id: BDS.AVALCAyN.text
-  kind: text
-  variables: [AVALCAyN]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.BASEC.one_to_one.BASE
   kind: one_to_one
   variables: [BASEC, BASE]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE]
 - id: BDS.BASECAyN.one_to_one.BASECATy.by_PARAMCD
   kind: one_to_one
   variables: [BASECAyN, BASECATy]
@@ -911,13 +1271,6 @@ adamig:
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-BASECAYN-ONE_TO_ONE-BASECATY-BY_PARAMCD]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
-- id: BDS.BASECAyN.text
-  kind: text
-  variables: [BASECAyN]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.CHGCATyN.one_to_one.CHGCATy.by_PARAMCD
   kind: one_to_one
   variables: [CHGCATyN, CHGCATy]
@@ -925,13 +1278,6 @@ adamig:
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-CHGCATYN-ONE_TO_ONE-CHGCATY-BY_PARAMCD]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
-- id: BDS.CHGCATyN.text
-  kind: text
-  variables: [CHGCATyN]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.PCHGCAyN.one_to_one.PCHGCATy.by_PARAMCD
   kind: one_to_one
   variables: [PCHGCAyN, PCHGCATy]
@@ -939,130 +1285,104 @@ adamig:
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-PCHGCAYN-ONE_TO_ONE-PCHGCATY-BY_PARAMCD]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
-- id: BDS.PCHGCAyN.text
-  kind: text
-  variables: [PCHGCAyN]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.CRITyFN.one_to_one.CRITyFL
   kind: one_to_one
   variables: [CRITyFN, CRITyFL]
   versions: ['1.1']
-  status: not_implemented
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFN-ONE_TO_ONE-CRITYFL]
 - id: BDS.MCRITyMN.one_to_one.MCRITyML
   kind: one_to_one
   variables: [MCRITyMN, MCRITyML]
   versions: ['1.1']
-  status: not_implemented
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML]
+- id: BDS.STARTDTF.codelist
+  kind: codelist
+  variables: [STARTDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XDTF-CODELIST]
+- id: BDS.STARTTMF.codelist
+  kind: codelist
+  variables: [STARTTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-XTMF-CODELIST]
 - id: BDS.ANRLOC.one_to_one.ANRLO.by_PARAMCD
   kind: one_to_one
   variables: [ANRLOC, ANRLO]
   group: PARAMCD
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ANRLOC-ONE_TO_ONE-ANRLO-BY_PARAMCD]
 - id: BDS.ANRLOC.one_to_one.ANRLO
   kind: one_to_one
   variables: [ANRLOC, ANRLO]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
-- id: BDS.ANRLOC.text
-  kind: text
-  variables: [ANRLOC]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRLOC-ONE_TO_ONE-ANRLO-BY_PARAMCD]
 - id: BDS.ANRHIC.one_to_one.ANRHI.by_PARAMCD
   kind: one_to_one
   variables: [ANRHIC, ANRHI]
   group: PARAMCD
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ANRHIC-ONE_TO_ONE-ANRHI-BY_PARAMCD]
 - id: BDS.ANRHIC.one_to_one.ANRHI
   kind: one_to_one
   variables: [ANRHIC, ANRHI]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
-- id: BDS.ANRHIC.text
-  kind: text
-  variables: [ANRHIC]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRHIC-ONE_TO_ONE-ANRHI-BY_PARAMCD]
 - id: BDS.AyLOC.one_to_one.AyLO.by_PARAMCD
   kind: one_to_one
   variables: [AyLOC, AyLO]
   group: PARAMCD
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-AYLOC-ONE_TO_ONE-AYLO-BY_PARAMCD]
 - id: BDS.AyLOC.one_to_one.AyLO
   kind: one_to_one
   variables: [AyLOC, AyLO]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
-- id: BDS.AyLOC.text
-  kind: text
-  variables: [AyLOC]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-AYLOC-ONE_TO_ONE-AYLO-BY_PARAMCD]
 - id: BDS.AyHIC.one_to_one.AyHI.by_PARAMCD
   kind: one_to_one
   variables: [AyHIC, AyHI]
   group: PARAMCD
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-AYHIC-ONE_TO_ONE-AYHI-BY_PARAMCD]
 - id: BDS.AyHIC.one_to_one.AyHI
   kind: one_to_one
   variables: [AyHIC, AyHI]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
-    a finding.'
-- id: BDS.AyHIC.text
-  kind: text
-  variables: [AyHIC]
-  versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-AYHIC-ONE_TO_ONE-AYHI-BY_PARAMCD]
 - id: BDS.ANLzzFN.one_to_one.ANLzzFL
   kind: one_to_one
   variables: [ANLzzFN, ANLzzFL]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ANLZZFN-ONE_TO_ONE-ANLZZFL]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
 - id: BDS.ONTRTFN.one_to_one.ONTRTFL
   kind: one_to_one
   variables: [ONTRTFN, ONTRTFL]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ONTRTFN-ONE_TO_ONE-ONTRTFL]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
 - id: BDS.LVOTFN.one_to_one.LVOTFL
   kind: one_to_one
   variables: [LVOTFN, LVOTFL]
   versions: ['1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-LVOTFN-ONE_TO_ONE-LVOTFL]
-  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
 - id: BDS.COMPLRFL.values
   kind: values
   variables: [COMPLRFL]
@@ -1095,12 +1415,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-SITEGRYN-BOTH_OR_NONE-SITEGRY]
-- id: ADSL.SITEGRyN.text
-  kind: text
-  variables: [SITEGRyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.REGIONyN.needs.REGIONy
   kind: needs
   variables: [REGIONyN, REGIONy]
@@ -1119,12 +1433,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-REGIONYN-BOTH_OR_NONE-REGIONY]
-- id: ADSL.REGIONyN.text
-  kind: text
-  variables: [REGIONyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.AGEGRyN.needs.AGEGRy
   kind: needs
   variables: [AGEGRyN, AGEGRy]
@@ -1143,12 +1451,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-AGEGRYN-BOTH_OR_NONE-AGEGRY]
-- id: ADSL.AGEGRyN.text
-  kind: text
-  variables: [AGEGRyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.RACEGRyN.needs.RACEGRy
   kind: needs
   variables: [RACEGRyN, RACEGRy]
@@ -1167,12 +1469,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-RACEGRYN-BOTH_OR_NONE-RACEGRY]
-- id: ADSL.RACEGRyN.text
-  kind: text
-  variables: [RACEGRyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRTxxPN.needs.TRTxxP
   kind: needs
   variables: [TRTxxPN, TRTxxP]
@@ -1191,12 +1487,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRTXXPN-BOTH_OR_NONE-TRTXXP]
-- id: ADSL.TRTxxPN.text
-  kind: text
-  variables: [TRTxxPN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRTxxAN.needs.TRTxxA
   kind: needs
   variables: [TRTxxAN, TRTxxA]
@@ -1215,12 +1505,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRTXXAN-BOTH_OR_NONE-TRTXXA]
-- id: ADSL.TRTxxAN.text
-  kind: text
-  variables: [TRTxxAN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRTSEQPN.needs.TRTSEQP
   kind: needs
   variables: [TRTSEQPN, TRTSEQP]
@@ -1239,12 +1523,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRTSEQPN-BOTH_OR_NONE-TRTSEQP]
-- id: ADSL.TRTSEQPN.text
-  kind: text
-  variables: [TRTSEQPN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRTSEQAN.needs.TRTSEQA
   kind: needs
   variables: [TRTSEQAN, TRTSEQA]
@@ -1263,12 +1541,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRTSEQAN-BOTH_OR_NONE-TRTSEQA]
-- id: ADSL.TRTSEQAN.text
-  kind: text
-  variables: [TRTSEQAN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRxxPGyN.needs.TRxxPGy
   kind: needs
   variables: [TRxxPGyN, TRxxPGy]
@@ -1287,12 +1559,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRXXPGYN-BOTH_OR_NONE-TRXXPGY]
-- id: ADSL.TRxxPGyN.text
-  kind: text
-  variables: [TRxxPGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRxxAGyN.needs.TRxxAGy
   kind: needs
   variables: [TRxxAGyN, TRxxAGy]
@@ -1311,12 +1577,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRXXAGYN-BOTH_OR_NONE-TRXXAGY]
-- id: ADSL.TRxxAGyN.text
-  kind: text
-  variables: [TRxxAGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TSEQPGyN.needs.TSEQPGy
   kind: needs
   variables: [TSEQPGyN, TSEQPGy]
@@ -1335,12 +1595,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TSEQPGYN-BOTH_OR_NONE-TSEQPGY]
-- id: ADSL.TSEQPGyN.text
-  kind: text
-  variables: [TSEQPGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TSEQAGyN.needs.TSEQAGy
   kind: needs
   variables: [TSEQAGyN, TSEQAGy]
@@ -1359,12 +1613,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TSEQAGYN-BOTH_OR_NONE-TSEQAGY]
-- id: ADSL.TSEQAGyN.text
-  kind: text
-  variables: [TSEQAGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.TRCMPGyN.needs.TRCMPGy
   kind: needs
   variables: [TRCMPGyN, TRCMPGy]
@@ -1383,12 +1631,14 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-TRCMPGYN-BOTH_OR_NONE-TRCMPGY]
-- id: ADSL.TRCMPGyN.text
-  kind: text
-  variables: [TRCMPGyN]
+- id: ADSL.DTHDTF.codelist
+  kind: codelist
+  variables: [DTHDTF]
+  codelist: DATEFL
+  values: *id001
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-ADSL-XDTF-CODELIST]
 - id: ADSL.DTHCAUSN.needs.DTHCAUS
   kind: needs
   variables: [DTHCAUSN, DTHCAUS]
@@ -1407,37 +1657,24 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-DTHCAUSN-BOTH_OR_NONE-DTHCAUS]
-- id: ADSL.DTHCAUSN.text
-  kind: text
-  variables: [DTHCAUSN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
-- id: ADSL.DTHCGyN.needs.DTHCGy
+- id: ADSL.DTHCGRyN.needs.DTHCGRy
   kind: needs
-  variables: [DTHCGyN, DTHCGy]
+  variables: [DTHCGRyN, DTHCGRy]
   versions: ['1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-ADSL-DTHCGYN-NEEDS-DTHCGY]
+  rule: [ADAMIG-ADSL-DTHCGRYN-NEEDS-DTHCGRY]
 - id: ADSL.DTHCGRyN.one_to_one.DTHCGRy
   kind: one_to_one
   variables: [DTHCGRyN, DTHCGRy]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
-    finding.'
-- id: ADSL.DTHCGRyN.both_or_none.DTHCGy
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCGRYN-ONE_TO_ONE-DTHCGRY]
+- id: ADSL.DTHCGRyN.both_or_none.DTHCGRy
   kind: both_or_none
-  variables: [DTHCGRyN, DTHCGy]
+  variables: [DTHCGRyN, DTHCGRy]
   versions: ['1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-ADSL-DTHCGRYN-BOTH_OR_NONE-DTHCGY]
-- id: ADSL.DTHCGRyN.text
-  kind: text
-  variables: [DTHCGRyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  rule: [ADAMIG-ADSL-DTHCGRYN-BOTH_OR_NONE-DTHCGRY]
 - id: ADSL.STRATARN.needs.STRATAR
   kind: needs
   variables: [STRATARN, STRATAR]
@@ -1456,12 +1693,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-STRATARN-BOTH_OR_NONE-STRATAR]
-- id: ADSL.STRATARN.text
-  kind: text
-  variables: [STRATARN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.STRATwRN.needs.STRATwR
   kind: needs
   variables: [STRATwRN, STRATwR]
@@ -1480,12 +1711,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-STRATWRN-BOTH_OR_NONE-STRATWR]
-- id: ADSL.STRATwRN.text
-  kind: text
-  variables: [STRATwRN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.STRATAVN.needs.STRATAV
   kind: needs
   variables: [STRATAVN, STRATAV]
@@ -1504,12 +1729,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-STRATAVN-BOTH_OR_NONE-STRATAV]
-- id: ADSL.STRATAVN.text
-  kind: text
-  variables: [STRATAVN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: ADSL.STRATwVN.needs.STRATwV
   kind: needs
   variables: [STRATwVN, STRATwV]
@@ -1528,12 +1747,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-STRATWVN-BOTH_OR_NONE-STRATWV]
-- id: ADSL.STRATwVN.text
-  kind: text
-  variables: [STRATwVN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.TRTPN.needs.TRTP
   kind: needs
   variables: [TRTPN, TRTP]
@@ -1552,12 +1765,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-TRTPN-BOTH_OR_NONE-TRTP]
-- id: BDS.TRTPN.text
-  kind: text
-  variables: [TRTPN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.TRTAN.needs.TRTA
   kind: needs
   variables: [TRTAN, TRTA]
@@ -1576,12 +1783,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-TRTAN-BOTH_OR_NONE-TRTA]
-- id: BDS.TRTAN.text
-  kind: text
-  variables: [TRTAN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.TRTPGyN.needs.TRTPGy
   kind: needs
   variables: [TRTPGyN, TRTPGy]
@@ -1600,12 +1801,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-TRTPGYN-BOTH_OR_NONE-TRTPGY]
-- id: BDS.TRTPGyN.text
-  kind: text
-  variables: [TRTPGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.TRTAGyN.needs.TRTAGy
   kind: needs
   variables: [TRTAGyN, TRTAGy]
@@ -1624,12 +1819,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-TRTAGYN-BOTH_OR_NONE-TRTAGY]
-- id: BDS.TRTAGyN.text
-  kind: text
-  variables: [TRTAGyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.AVISITN.needs.AVISIT
   kind: needs
   variables: [AVISITN, AVISIT]
@@ -1641,9 +1830,8 @@ adamig:
   variables: [AVISITN, AVISIT]
   group: PARAMCD
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
-    finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT-BY_PARAMCD]
 - id: BDS.AVISITN.text
   kind: text
   variables: [AVISITN]
@@ -1669,18 +1857,13 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ATPTN-BOTH_OR_NONE-ATPT]
-- id: BDS.ATPTN.text
-  kind: text
-  variables: [ATPTN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.APHASE.text
   kind: text
   variables: [APHASE]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-APHASE-TEXT]
+  reason: Checked against the values of all subjects, not of the subject alone.
 - id: BDS.APHASEN.needs.APHASE
   kind: needs
   variables: [APHASEN, APHASE]
@@ -1698,7 +1881,7 @@ adamig:
   variables: [APHASEN]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE cannot compare a value with a variable name.
 - id: BDS.APERIOD.required_if_present.ASPER
   kind: required_if_present
   variables: [APERIOD, ASPER]
@@ -1723,18 +1906,12 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-APERIODC-BOTH_OR_NONE-APERIOD]
-- id: BDS.APERIODC.text
-  kind: text
-  variables: [APERIODC]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ASPER.text
   kind: text
   variables: [ASPER]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE cannot compare a value with a variable name.
 - id: BDS.ASPERC.needs.ASPER
   kind: needs
   variables: [ASPERC, ASPER]
@@ -1758,21 +1935,21 @@ adamig:
   kind: text
   variables: [ASPERC]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
-- id: BDS.PARAMCD.one_to_one.PARAM
-  kind: one_to_one
-  variables: [PARAMCD, PARAM]
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-TEXT]
+  reason: Checked against the values of all subjects, not of the subject alone.
+- id: BDS.PARAMCD.text
+  kind: text
+  variables: [PARAMCD]
   versions: ['1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-PARAMCD-ONE_TO_ONE-PARAM]
-- id: BDS.PARAMN.one_to_one.PARAM
-  kind: one_to_one
-  variables: [PARAMN, PARAM]
+  rule: [ADAMIG-BDS-PARAMCD-TEXT-1, ADAMIG-BDS-PARAMCD-TEXT-2]
+- id: BDS.PARAMN.text
+  kind: text
+  variables: [PARAMN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
-    finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-TEXT]
 - id: BDS.PARCATyN.needs.PARCATy
   kind: needs
   variables: [PARCATyN, PARCATy]
@@ -1852,12 +2029,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-SHIFTYN-BOTH_OR_NONE-SHIFTY]
-- id: BDS.SHIFTyN.text
-  kind: text
-  variables: [SHIFTyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.BCHGCATy.not_one_to_one.BCHG
   kind: not_one_to_one
   variables: [BCHGCATy, BCHG]
@@ -1883,12 +2054,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-BCHGCAYN-BOTH_OR_NONE-BCHGCATY]
-- id: BDS.BCHGCAyN.text
-  kind: text
-  variables: [BCHGCAyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.PBCHGCAy.not_one_to_one.PBCHG
   kind: not_one_to_one
   variables: [PBCHGCAy, PBCHG]
@@ -1914,12 +2079,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-PBCHGCYN-BOTH_OR_NONE-PBCHGCAY]
-- id: BDS.PBCHGCyN.text
-  kind: text
-  variables: [PBCHGCyN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.CRITyFN.needs.CRITyFL
   kind: needs
   variables: [CRITyFN, CRITyFL]
@@ -1939,12 +2098,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-CRITYFN-BOTH_OR_NONE-CRITYFL]
-- id: BDS.CRITyFN.text
-  kind: text
-  variables: [CRITyFN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.MCRITyMN.needs.MCRITyML
   kind: needs
   variables: [MCRITyMN, MCRITyML]
@@ -1964,12 +2117,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-MCRITYMN-BOTH_OR_NONE-MCRITYML]
-- id: BDS.MCRITyMN.text
-  kind: text
-  variables: [MCRITyMN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ATOXGRN.needs.ATOXGR
   kind: needs
   variables: [ATOXGRN, ATOXGR]
@@ -1989,12 +2136,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ATOXGRN-BOTH_OR_NONE-ATOXGR]
-- id: BDS.ATOXGRN.text
-  kind: text
-  variables: [ATOXGRN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.BTOXGRN.needs.BTOXGR
   kind: needs
   variables: [BTOXGRN, BTOXGR]
@@ -2014,12 +2155,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-BTOXGRN-BOTH_OR_NONE-BTOXGR]
-- id: BDS.BTOXGRN.text
-  kind: text
-  variables: [BTOXGRN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ATOXGRLN.needs.ATOXGRL
   kind: needs
   variables: [ATOXGRLN, ATOXGRL]
@@ -2039,12 +2174,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ATOXGRLN-BOTH_OR_NONE-ATOXGRL]
-- id: BDS.ATOXGRLN.text
-  kind: text
-  variables: [ATOXGRLN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ATOXGRHN.needs.ATOXGRH
   kind: needs
   variables: [ATOXGRHN, ATOXGRH]
@@ -2064,12 +2193,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ATOXGRHN-BOTH_OR_NONE-ATOXGRH]
-- id: BDS.ATOXGRHN.text
-  kind: text
-  variables: [ATOXGRHN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.BTOXGRLN.needs.BTOXGRL
   kind: needs
   variables: [BTOXGRLN, BTOXGRL]
@@ -2089,12 +2212,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-BTOXGRLN-BOTH_OR_NONE-BTOXGRL]
-- id: BDS.BTOXGRLN.text
-  kind: text
-  variables: [BTOXGRLN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.BTOXGRHN.needs.BTOXGRH
   kind: needs
   variables: [BTOXGRHN, BTOXGRH]
@@ -2114,26 +2231,20 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-BTOXGRHN-BOTH_OR_NONE-BTOXGRH]
-- id: BDS.BTOXGRHN.text
-  kind: text
-  variables: [BTOXGRHN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ATOXDSCL.one_to_one.ATOXDCSL.by_USUBJID
   kind: one_to_one
   variables: [ATOXDSCL, ATOXDCSL]
   group: USUBJID
   versions: ['1.2']
-  status: not_implemented
-  reason: 'Not checked for 1.2: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXDSCL-ONE_TO_ONE-ATOXDCSL-BY_USUBJID]
 - id: BDS.ATOXDSCH.one_to_one.ATOXDCSH.by_USUBJID
   kind: one_to_one
   variables: [ATOXDSCH, ATOXDCSH]
   group: USUBJID
   versions: ['1.2']
-  status: not_implemented
-  reason: 'Not checked for 1.2: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXDSCH-ONE_TO_ONE-ATOXDCSH-BY_USUBJID]
 - id: BDS.ABLFN.needs.ABLFL
   kind: needs
   variables: [ABLFN, ABLFL]
@@ -2152,12 +2263,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ABLFN-BOTH_OR_NONE-ABLFL]
-- id: BDS.ABLFN.text
-  kind: text
-  variables: [ABLFN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ANLzzFN.needs.ANLzzFL
   kind: needs
   variables: [ANLzzFN, ANLzzFL]
@@ -2170,12 +2275,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ANLZZFN-BOTH_OR_NONE-ANLZZFL]
-- id: BDS.ANLzzFN.text
-  kind: text
-  variables: [ANLzzFN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ONTRTFN.needs.ONTRTFL
   kind: needs
   variables: [ONTRTFN, ONTRTFL]
@@ -2188,12 +2287,6 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-ONTRTFN-BOTH_OR_NONE-ONTRTFL]
-- id: BDS.ONTRTFN.text
-  kind: text
-  variables: [ONTRTFN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.LVOTFN.needs.LVOTFL
   kind: needs
   variables: [LVOTFN, LVOTFL]
@@ -2206,50 +2299,44 @@ adamig:
   versions: ['1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-LVOTFN-BOTH_OR_NONE-LVOTFL]
-- id: BDS.LVOTFN.text
-  kind: text
-  variables: [LVOTFN]
-  versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: A person must read the definition.
 - id: BDS.ADY.text
   kind: text
   variables: [ADY]
   versions: ['1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The guide does not list the variables that meet it.
 - id: BDS.ASTDY.text
   kind: text
   variables: [ASTDY]
   versions: ['1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The guide does not list the variables that meet it.
 - id: BDS.AENDY.text
   kind: text
   variables: [AENDY]
   versions: ['1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: The guide does not list the variables that meet it.
 - id: BDS.BASETYPE.text
   kind: text
   variables: [BASETYPE]
   versions: ['1.3']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: implemented
+  rule: [ADAMIG-BDS-BASETYPE-TEXT-1, ADAMIG-BDS-BASETYPE-TEXT-2]
 - id: BDS.ATOXDSCL.one_to_one.PARAM.by_USUBJID
   kind: one_to_one
   variables: [ATOXDSCL, PARAM]
   group: USUBJID
   versions: ['1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.3: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXDSCL-ONE_TO_ONE-PARAM-BY_USUBJID]
 - id: BDS.ATOXDSCH.one_to_one.PARAM.by_USUBJID
   kind: one_to_one
   variables: [ATOXDSCH, PARAM]
   group: USUBJID
   versions: ['1.3']
-  status: not_implemented
-  reason: 'Not checked for 1.3: CORE counts a null as a value here, so correct data would give a finding.'
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXDSCH-ONE_TO_ONE-PARAM-BY_USUBJID]
 occds:
 - id: OCCDS.STUDYID.required
   kind: required
@@ -2306,12 +2393,44 @@ occds:
   versions: ['1.0', '1.1']
   status: implemented
   rule: [OCCDS-CMTRT-REQUIRED]
+- id: OCCDS.ASTDTF.codelist
+  kind: codelist
+  variables: [ASTDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-XDTF-CODELIST]
+- id: OCCDS.ASTTMF.codelist
+  kind: codelist
+  variables: [ASTTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-XTMF-CODELIST]
+- id: OCCDS.AENDTF.codelist
+  kind: codelist
+  variables: [AENDTF]
+  codelist: DATEFL
+  values: *id001
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-XDTF-CODELIST]
+- id: OCCDS.AENTMF.codelist
+  kind: codelist
+  variables: [AENTMF]
+  codelist: TIMEFL
+  values: *id002
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-XTMF-CODELIST]
 - id: OCCDS.APERIOD.text
   kind: text
   variables: [APERIOD]
   versions: ['1.0', '1.1']
   status: not_implemented
-  reason: A person must read the definition.
+  reason: CORE cannot compare a value with a variable name.
 - id: OCCDS.AEOCCUR.values
   kind: values
   variables: [AEOCCUR]
@@ -2475,8 +2594,8 @@ occds:
   kind: text
   variables: [TREMxxFL]
   versions: ['1.1']
-  status: not_implemented
-  reason: A person must read the definition.
+  status: not_checkable
+  reason: It depends on the analysis, which the data does not show.
 - id: OCCDS.TRTEMwFL.values
   kind: values
   variables: [TRTEMwFL]
@@ -2613,7 +2732,7 @@ pmda_adam_6_0:
   variables: [ADSL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0005
   severity: Error
   datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
@@ -2676,7 +2795,7 @@ pmda_adam_6_0:
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0016
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -2740,29 +2859,29 @@ pmda_adam_6_0:
   datasets: [ADSL, BDS, ADAE, ADAMOTHER]
   variables: ['*GRyN']
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0037]
 - id: AD0037B
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*GRyN']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0037B]
 - id: AD0038
   severity: Error
   datasets: [ADSL, BDS, ADAE, ADAMOTHER]
   variables: ['*GRy']
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0038]
 - id: AD0038B
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*GRy']
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0038B]
 - id: AD0041
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -2811,14 +2930,14 @@ pmda_adam_6_0:
   variables: ['*DTM', '*TM']
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE cannot take the date or the time out of a datetime.
 - id: AD0045
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*DT', '*DTM']
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE cannot take the date or the time out of a datetime.
 - id: AD0046
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -2831,22 +2950,28 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STUDYID-REQUIRED, ADAMIG-ADSL-USUBJID-REQUIRED, ADAMIG-ADSL-SUBJID-REQUIRED, ADAMIG-ADSL-SITEID-REQUIRED,
+    ADAMIG-ADSL-AGE-REQUIRED, ADAMIG-ADSL-AGEU-REQUIRED, ADAMIG-ADSL-SEX-REQUIRED, ADAMIG-ADSL-RACE-REQUIRED,
+    ADAMIG-ADSL-ARM-REQUIRED, ADAMIG-ADSL-TRTXXP-REQUIRED, ADAMIG-BDS-STUDYID-REQUIRED, ADAMIG-BDS-USUBJID-REQUIRED,
+    ADAMIG-BDS-TRTP-REQUIRED, ADAMIG-BDS-PARAM-REQUIRED, ADAMIG-BDS-PARAMCD-REQUIRED, ADAMIG-BDS-AVAL-REQUIRED,
+    OCCDS-STUDYID-REQUIRED, OCCDS-USUBJID-REQUIRED, OCCDS-ADAE-AESEQ-REQUIRED, OCCDS-TERM-REQUIRED, OCCDS-ADAE-AETERM-REQUIRED,
+    OCCDS-ADAE-AEDECOD-REQUIRED, OCCDS-ADAE-AEBODSYS-REQUIRED, OCCDS-CMTRT-REQUIRED, OCCDS-ADAE-AESER-REQUIRED]
+  reason: Checked for some variables only.
 - id: AD0048
   severity: Error
   datasets: [ADSL]
   variables: ['*FL']
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE cannot check that no variable name ends in FL.
 - id: AD0053
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [DM, SDTM, STUDYID, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0054
   severity: Error
   datasets: [ADSL]
@@ -2859,36 +2984,36 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*DT']
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0058]
 - id: AD0059
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*TM']
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0059]
 - id: AD0060
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: ['*DTM']
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0060]
 - id: AD0061
   severity: Error
   datasets: [GLOBAL]
   variables: [ADSL, EX, SDTM, TRTSDT, TRTSDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0061A
   severity: Error
   datasets: [GLOBAL]
   variables: [ADSL, EX, SDTM, TRTEDT, TRTEDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0064
   severity: Error
   datasets: [ADSL, ADDL]
@@ -2922,43 +3047,43 @@ pmda_adam_6_0:
   datasets: [ADSL]
   variables: [TRTxxPN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0076]
 - id: AD0076B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxPN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-ONE_TO_ONE-TRTXXP, PMDA-AD0076B]
 - id: AD0077
   severity: Error
   datasets: [ADSL]
   variables: [TRTxxP]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0077]
 - id: AD0077B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxP]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-ONE_TO_ONE-TRTXXP, PMDA-AD0077B]
 - id: AD0078
   severity: Warning
   datasets: [ADSL, ADDL]
   variables: [TRTxxP, TRxxSDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0078]
 - id: AD0079
   severity: Warning
   datasets: [ADSL, ADDL]
   variables: [TRTxxP, TRxxEDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0079]
 - id: AD0080
   severity: Error
   datasets: [ADSL, ADDL]
@@ -2971,78 +3096,79 @@ pmda_adam_6_0:
   datasets: [ADSL]
   variables: [TR01SDT, TRTSDT]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0083]
 - id: AD0084
   severity: Warning
   datasets: [ADSL, ADDL]
   variables: [Max, TRTEDT, TRxxEDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0090
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [IG]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0090]
 - id: AD0092
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTPN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0092]
 - id: AD0092B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTPN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPN-ONE_TO_ONE-TRTP, PMDA-AD0092B]
 - id: AD0093
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTP]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0093]
 - id: AD0093B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTP]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPN-ONE_TO_ONE-TRTP, PMDA-AD0093B]
 - id: AD0095
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTAN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0095]
 - id: AD0095B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTAN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAN-ONE_TO_ONE-TRTA, PMDA-AD0095B]
 - id: AD0096
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTA]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0096]
 - id: AD0096B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTA]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAN-ONE_TO_ONE-TRTA, PMDA-AD0096B]
 - id: AD0097
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3070,77 +3196,77 @@ pmda_adam_6_0:
   variables: [ADSL, APERIOD, TRTxxP]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE cannot compare a value with a variable name.
 - id: AD0103
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APERIOD, TRxxSDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE cannot compare a value with a variable name.
 - id: AD0104
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APERIOD, TRxxEDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE cannot compare a value with a variable name.
 - id: AD0105
   severity: Error
   datasets: [BDS, ADAE, ADAMOTHER]
   variables: [APERIODC]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0105]
 - id: AD0105B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [APERIODC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-APERIODC-ONE_TO_ONE-APERIOD, PMDA-AD0105B]
 - id: AD0106
   severity: Error
   datasets: [BDS, ADAE, ADAMOTHER]
   variables: [APERIOD]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0106]
 - id: AD0106B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [APERIOD]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-APERIODC-ONE_TO_ONE-APERIOD, PMDA-AD0106B]
 - id: AD0109
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [AVISITN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT, PMDA-AD0109]
 - id: AD0109B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [AVISITN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT, ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT-BY_PARAMCD, PMDA-AD0109B]
 - id: AD0110
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [AVISIT]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT, PMDA-AD0110]
 - id: AD0110B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [AVISIT]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT, ADAMIG-BDS-AVISITN-ONE_TO_ONE-AVISIT-BY_PARAMCD, PMDA-AD0110B]
 - id: AD0111
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3167,29 +3293,29 @@ pmda_adam_6_0:
   datasets: [BDS, ADAMOTHER]
   variables: [ATPT]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT, PMDA-AD0117]
 - id: AD0117B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATPT]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT, ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT-BY_PARAMCD, PMDA-AD0117B]
 - id: AD0118
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [ATPTN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT, PMDA-AD0118]
 - id: AD0118B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATPTN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT, ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT-BY_PARAMCD, PMDA-AD0118B]
 - id: AD0121
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -3209,50 +3335,50 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAMTYP]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0123]
 - id: AD0124
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAMCD, PARCATy]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0124]
 - id: AD0125
   severity: Error
   datasets: [BDS]
   variables: [PARCATy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0125]
 - id: AD0125B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARCATy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARCATYN-ONE_TO_ONE-PARCATY]
 - id: AD0126
   severity: Error
   datasets: [BDS]
   variables: [PARCATyN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0126]
 - id: AD0126B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARCATyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARCATYN-ONE_TO_ONE-PARCATY]
 - id: AD0127
   severity: Error
   datasets: [BDS, ADNCA]
   variables: [BASE, BASEC, PARAMCD, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BASE-TEXT, PMDA-AD0127-2]
 - id: AD0127A
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3265,22 +3391,23 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA]
   variables: [BASE]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE-BY_PARAMCD, ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE]
 - id: AD0130
   severity: Warning
   datasets: [BDS, ADNCA]
   variables: [BASEC]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE-BY_PARAMCD, ADAMIG-BDS-BASEC-ONE_TO_ONE-BASE]
 - id: AD0132
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVAL, BASE, R2BASE]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0132A
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3294,14 +3421,16 @@ pmda_adam_6_0:
   variables: [AVAL, BASE, CHG, PCHG, R2BASE]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0133
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVAL, AyLO, R2AyLO]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0133A
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3329,7 +3458,8 @@ pmda_adam_6_0:
   variables: [AVAL, AyHI, R2AyHI]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0134A
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3356,29 +3486,29 @@ pmda_adam_6_0:
   datasets: [BDS]
   variables: [SHIFTy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0135]
 - id: AD0135B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [SHIFTy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-SHIFTYN-ONE_TO_ONE-SHIFTY-BY_PARAMCD, PMDA-AD0135B]
 - id: AD0136
   severity: Error
   datasets: [BDS]
   variables: [SHIFTyN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0136]
 - id: AD0136B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [SHIFTyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-SHIFTYN-ONE_TO_ONE-SHIFTY-BY_PARAMCD, PMDA-AD0136B]
 - id: AD0137
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3391,85 +3521,85 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAM, PARAMCD]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-ONE_TO_ONE-PARAM]
 - id: AD0142
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAM, PARAMCD]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-ONE_TO_ONE-PARAM]
 - id: AD0143
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAMCD]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-PARAMCD-TEXT-2]
+  rule: [ADAMIG-BDS-PARAMCD-TEXT-2, PMDA-AD0143]
 - id: AD0146
   severity: Error
   datasets: [BDS]
   variables: [PARAM]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM]
 - id: AD0146B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAM]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM]
 - id: AD0147
   severity: Error
   datasets: [BDS]
   variables: [PARAMN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM]
 - id: AD0147B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PARAMN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM]
 - id: AD0148
   severity: Error
   datasets: [BDS]
   variables: [PARAMN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0148]
 - id: AD0149
   severity: Warning
   datasets: [BDS]
   variables: [AVALC]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVALC-ONE_TO_ONE-AVAL-BY_PARAMCD]
 - id: AD0149B
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVALC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVALC-ONE_TO_ONE-AVAL-BY_PARAMCD]
 - id: AD0150
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVAL]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVALC-ONE_TO_ONE-AVAL-BY_PARAMCD]
 - id: AD0151
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [CRITy, PARAMCD]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0151]
 - id: AD0152
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3482,8 +3612,8 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA]
   variables: [BASETYPE, PARAMCD, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0154-1, PMDA-AD0154-2]
 - id: AD0156
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3503,8 +3633,9 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ADY, ARELTM, AWTARGET, AWTDIFF]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0159]
+  reason: 'Not checked: ADY and ARELTM.'
 - id: AD0160
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3559,8 +3690,8 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [CNSR]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0169]
 - id: AD0170
   severity: Error
   datasets: [BDS]
@@ -3595,7 +3726,7 @@ pmda_adam_6_0:
   variables: [AVAL, AVALC]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [ADAMIG-BDS-AVAL-REQUIRED, ADAMIG-BDS-AVALC-TEXT]
+  rule: [ADAMIG-BDS-AVAL-REQUIRED, ADAMIG-BDS-AVAL-TEXT]
 - id: AD0201
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -3609,49 +3740,49 @@ pmda_adam_6_0:
   variables: [ADSL, AGE, DM, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0205
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, AGEU, DM, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0206
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, DM, SEX, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0207
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, DM, RACE, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0208
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, DM, SUBJID, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0209
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, DM, SITEID, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0210
   severity: Error
   datasets: [ADSL]
   variables: [ADSL, ARM, DM, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0211
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3672,28 +3803,30 @@ pmda_adam_6_0:
   variables: [RACEGRy]
   versions: ['1.0']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0221
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: ['*CATy']
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet names a pattern, not the variable that decides the category.
 - id: AD0223
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVAL, BASE, CHG]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0225
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVAL, BASE, PCHG]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0225A
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3706,148 +3839,148 @@ pmda_adam_6_0:
   datasets: [ADSL]
   variables: [TRTSEQP]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0227]
 - id: AD0227B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTSEQP]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQPN-ONE_TO_ONE-TRTSEQP, PMDA-AD0227B]
 - id: AD0228
   severity: Error
   datasets: [ADSL]
   variables: [TRTSEQPN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0228]
 - id: AD0228B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTSEQPN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQPN-ONE_TO_ONE-TRTSEQP, PMDA-AD0228B]
 - id: AD0229
   severity: Error
   datasets: [ADSL]
   variables: [TRTSEQA]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0229]
 - id: AD0229B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTSEQA]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQAN-ONE_TO_ONE-TRTSEQA, PMDA-AD0229B]
 - id: AD0230
   severity: Error
   datasets: [ADSL]
   variables: [TRTSEQAN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0230]
 - id: AD0230B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTSEQAN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQAN-ONE_TO_ONE-TRTSEQA, PMDA-AD0230B]
 - id: AD0231
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxP, TRxxPGy]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0231]
 - id: AD0232
   severity: Error
   datasets: [ADSL]
   variables: [TRxxPGy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0232]
 - id: AD0232B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRxxPGy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-ONE_TO_ONE-TRXXPGY, PMDA-AD0232B]
 - id: AD0233
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRxxPGyN]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-ONE_TO_ONE-TRXXPGY, PMDA-AD0233]
 - id: AD0234
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxA, TRxxAGy]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0234]
 - id: AD0235
   severity: Error
   datasets: [ADSL]
   variables: [TRxxAGy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0235]
 - id: AD0235B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRxxAGy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-ONE_TO_ONE-TRXXAGY, PMDA-AD0235B]
 - id: AD0236
   severity: Error
   datasets: [ADSL]
   variables: [TRxxAGyN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0236]
 - id: AD0236B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRxxAGyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-ONE_TO_ONE-TRXXAGY, PMDA-AD0236B]
 - id: AD0237
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTPGy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0237]
 - id: AD0237B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTPGy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-ONE_TO_ONE-TRTPGY, PMDA-AD0237B]
 - id: AD0238
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTPGyN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0238]
 - id: AD0238B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTPGyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-ONE_TO_ONE-TRTPGY, PMDA-AD0238B]
 - id: AD0239
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3867,57 +4000,57 @@ pmda_adam_6_0:
   datasets: [BDS, ADAMOTHER]
   variables: [TRTAGy]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0240]
 - id: AD0240B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTAGy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-ONE_TO_ONE-TRTAGY, PMDA-AD0240B]
 - id: AD0241
   severity: Error
   datasets: [BDS, ADAMOTHER]
   variables: [TRTAGyN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0241]
 - id: AD0241B
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTAGyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-ONE_TO_ONE-TRTAGY, PMDA-AD0241B]
 - id: AD0242
   severity: Error
   datasets: [ADSL]
   variables: [TRTxxAN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0242]
 - id: AD0242B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxAN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-ONE_TO_ONE-TRTXXA, PMDA-AD0242B]
 - id: AD0243
   severity: Error
   datasets: [ADSL]
   variables: [TRTxxA]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0243]
 - id: AD0243B
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRTxxA]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-ONE_TO_ONE-TRTXXA, PMDA-AD0243B]
 - id: AD0245
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3937,8 +4070,8 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ADT, ADTM, AVAL, CNSR, STARTDT]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0247-1, PMDA-AD0247-2, PMDA-AD0247-3, PMDA-AD0247-4]
 - id: AD0250
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -3959,28 +4092,28 @@ pmda_adam_6_0:
   variables: [ADaM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not list the prohibited variables.
 - id: AD0253
   severity: Error
   datasets: [AE]
   variables: [ADAE, ADaM, AE, SDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0256
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, ADaM, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  status: implemented
+  rule: [PMDA-AD0256]
 - id: AD0258
   severity: Error
   datasets: [ADAE]
   variables: [ADAE, ADaM, AE, SDTM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0263
   severity: Error
   datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
@@ -4022,7 +4155,7 @@ pmda_adam_6_0:
   variables: [AOCCzzFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0274
   severity: Error
   datasets: [ADAE, ADAMOTHER]
@@ -4049,225 +4182,225 @@ pmda_adam_6_0:
   datasets: [ADAE]
   variables: [AESEV]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0280]
 - id: AD0280B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [AESEV]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0280B]
 - id: AD0281
   severity: Error
   datasets: [ADAE]
   variables: [AESEVN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0281]
 - id: AD0281B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [AESEVN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0281B]
 - id: AD0282A
   severity: Error
   datasets: [OCCDS, ADAE]
   variables: [Analy]
   versions: ['1.0', '1.1']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0282A-1, PMDA-AD0279-3]
 - id: AD0283
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [ASEV]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0283]
 - id: AD0283B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ASEV]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0283B]
 - id: AD0284
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [ASEVN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0284]
 - id: AD0284B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ASEVN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0284B]
 - id: AD0287
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [AEREL]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0287]
 - id: AD0287B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [AEREL]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0287B]
 - id: AD0288
   severity: Error
   datasets: [ADAE]
   variables: [AERELN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0288]
 - id: AD0288B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [AERELN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0288B]
 - id: AD0289
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [AREL]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0289]
 - id: AD0289B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [AREL]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0289B]
 - id: AD0290
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [ARELN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0290]
 - id: AD0290B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ARELN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0290B]
 - id: AD0293
   severity: Error
   datasets: [ADAE]
   variables: [AETOXGR]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0293]
 - id: AD0293B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [AETOXGR]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0293B]
 - id: AD0294
   severity: Error
   datasets: [ADAE]
   variables: [AETOXGRN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0294]
 - id: AD0294B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [AETOXGRN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0294B]
 - id: AD0295
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [ATOXGR]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0295]
 - id: AD0295B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ATOXGR]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0295B]
 - id: AD0296
   severity: Error
   datasets: [ADAE, ADAMOTHER]
   variables: [ATOXGRN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0296]
 - id: AD0296B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ATOXGRN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0296B]
 - id: AD0299
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [CD, NAM, SC, SCN, SMQzz]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0303
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [CQzzNAM]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0304
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [Only, SMQzzCD, SMQzzNAM, SMQzzSC]
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0304]
 - id: AD0310
   severity: Error
   datasets: [ADAE]
   variables: [SMQzzSC]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0310]
 - id: AD0310B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [SMQzzSC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0310B]
 - id: AD0311
   severity: Error
   datasets: [ADAE]
   variables: [SMQzzSCN]
   versions: ['1.0']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0311]
 - id: AD0311B
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [SMQzzSCN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0311B]
 - id: AD0312
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
@@ -4288,7 +4421,7 @@ pmda_adam_6_0:
   variables: ['*ORGy', MedDRA]
   versions: ['1.0']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD0320
   severity: Error
   datasets: [ADSL]
@@ -4302,98 +4435,98 @@ pmda_adam_6_0:
   variables: []
   versions: ['1.3']
   status: not_implemented
-  reason: Needs the label, which Fleet does not pass to CORE.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0322
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [TRTP, TRTPGy]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0322]
 - id: AD0323
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
   variables: [APHASEN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-APHASEN-ONE_TO_ONE-APHASE, PMDA-AD0323]
 - id: AD0324
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
   variables: [APHASE]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-APHASEN-ONE_TO_ONE-APHASE, PMDA-AD0324]
 - id: AD0325
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ASPER]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-ONE_TO_ONE-ASPER-BY_APERIOD, PMDA-AD0325]
 - id: AD0326
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ASPERC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-ONE_TO_ONE-ASPER-BY_APERIOD, PMDA-AD0326]
 - id: AD0327
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVALCAT*]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-ONE_TO_ONE-AVALCATY-BY_PARAMCD]
 - id: AD0328
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AVALCAyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-ONE_TO_ONE-AVALCATY-BY_PARAMCD]
 - id: AD0329
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [BASECAT*]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-ONE_TO_ONE-BASECATY-BY_PARAMCD]
 - id: AD0330
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [BASECAyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-ONE_TO_ONE-BASECATY-BY_PARAMCD]
 - id: AD0331
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [CHGCAT*]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-ONE_TO_ONE-CHGCATY-BY_PARAMCD]
 - id: AD0332
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [CHGCAT*N]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-ONE_TO_ONE-CHGCATY-BY_PARAMCD]
 - id: AD0333
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PCHGCAT*]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-ONE_TO_ONE-PCHGCATY-BY_PARAMCD]
 - id: AD0334
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [PCHGCAyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-ONE_TO_ONE-PCHGCATY-BY_PARAMCD]
 - id: AD0337
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -4420,43 +4553,45 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [MCRITyML]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML, ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML-BY_PARAMCD,
+    PMDA-AD0340]
 - id: AD0341
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [MCRITyMN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML, ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML-BY_PARAMCD,
+    PMDA-AD0341]
 - id: AD0342
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ANRLO]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRLOC-ONE_TO_ONE-ANRLO-BY_PARAMCD]
 - id: AD0343
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ANRLOC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRLOC-ONE_TO_ONE-ANRLO-BY_PARAMCD]
 - id: AD0344
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ANRHI]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRHIC-ONE_TO_ONE-ANRHI-BY_PARAMCD]
 - id: AD0345
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ANRHIC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ANRHIC-ONE_TO_ONE-ANRHI-BY_PARAMCD]
 - id: AD0346
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -4469,15 +4604,15 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AyLO]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AYLOC-ONE_TO_ONE-AYLO-BY_PARAMCD]
 - id: AD0348
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AyLOC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AYLOC-ONE_TO_ONE-AYLO-BY_PARAMCD]
 - id: AD0349
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -4490,15 +4625,15 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AyHI]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AYHIC-ONE_TO_ONE-AYHI-BY_PARAMCD]
 - id: AD0351
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [AyHIC]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-AYHIC-ONE_TO_ONE-AYHI-BY_PARAMCD]
 - id: AD0352
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
@@ -4518,29 +4653,29 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL]
   variables: [REGION*]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-REGIONYN-ONE_TO_ONE-REGIONY, PMDA-AD0355]
 - id: AD0356
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [REGION*N]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-REGIONYN-ONE_TO_ONE-REGIONY, PMDA-AD0356]
 - id: AD0359
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [DTHCAUS]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCAUSN-ONE_TO_ONE-DTHCAUS, PMDA-AD0359]
 - id: AD0360
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [DTHCAUSN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCAUSN-ONE_TO_ONE-DTHCAUS, PMDA-AD0360]
 - id: AD0361
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -4589,7 +4724,7 @@ pmda_adam_6_0:
   variables: [ACTARM, ADSL, DM, USUBJID]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: CORE runs one standard at a time, so it does not see SDTM and ADaM together (ADR 0088).
 - id: AD0369
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -4610,49 +4745,49 @@ pmda_adam_6_0:
   variables: [Primary]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Any two names can look like a pair. The ADaMIG rules check the pairs the guide names.
 - id: AD0381
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [PARAMCD]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not name the variables.
 - id: AD0382
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [BTOXGRN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRN-ONE_TO_ONE-BTOXGR-BY_PARAMCD, PMDA-AD0382]
 - id: AD0384
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [BTOXGRLN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRLN-ONE_TO_ONE-BTOXGRL-BY_PARAMCD, PMDA-AD0384]
 - id: AD0388
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [BTOXGRHN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRHN-ONE_TO_ONE-BTOXGRH-BY_PARAMCD, PMDA-AD0388]
 - id: AD0396
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATOXGRLN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRLN-ONE_TO_ONE-ATOXGRL-BY_PARAMCD, PMDA-AD0396]
 - id: AD0400
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATOXGRHN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRHN-ONE_TO_ONE-ATOXGRH-BY_PARAMCD, PMDA-AD0400]
 - id: AD0401
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -4672,15 +4807,15 @@ pmda_adam_6_0:
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATOXDSCL]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0403]
 - id: AD0405
   severity: Warning
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [ATOXDSCH]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0405]
 - id: AD0450
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -4700,57 +4835,57 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL]
   variables: [STRATAR]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATARN-ONE_TO_ONE-STRATAR]
 - id: AD0469
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATARN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATARN-ONE_TO_ONE-STRATAR]
 - id: AD0472
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATwR]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWRN-ONE_TO_ONE-STRATWR]
 - id: AD0473
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATwRN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWRN-ONE_TO_ONE-STRATWR]
 - id: AD0476
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATAV]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATAVN-ONE_TO_ONE-STRATAV]
 - id: AD0477
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATAVN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATAVN-ONE_TO_ONE-STRATAV]
 - id: AD0480
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATwV]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWVN-ONE_TO_ONE-STRATWV]
 - id: AD0481
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [STRATwVN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWVN-ONE_TO_ONE-STRATWV]
 - id: AD0482
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
@@ -4786,7 +4921,7 @@ pmda_adam_6_0:
     BTOXGR, BTOXGRH, BTOXGRL, ByIND, SHIFTy]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: SHIFTy does not say which pair of variables it describes.
 - id: AD0499
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -4855,106 +4990,109 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL]
   variables: [TRTxxP]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-AD0570-1, PMDA-AD0570-2, PMDA-AD0570-3, PMDA-AD0570-4, PMDA-AD0570-5, PMDA-AD0570-6, PMDA-AD0570-7,
+    PMDA-AD0570-8, PMDA-AD0570-9, PMDA-AD0570-10]
 - id: AD0582
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [AVAL, BASE, BCHG]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0584
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [BCHGCATy, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-ONE_TO_ONE-BCHGCATY-BY_PARAMCD, PMDA-AD0584]
 - id: AD0585
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [BCHGCAyN, PARAMCD]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-ONE_TO_ONE-BCHGCATY-BY_PARAMCD, PMDA-AD0585]
 - id: AD0586
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [AVAL, BASE, PBCHG]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs arithmetic with a rounding tolerance.
+  reason: CORE cannot calculate (ADR 0088). When it is written, compare at the decimals of the stored
+    value.
 - id: AD0588
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [PARAMCD, PBCHGCAy]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-ONE_TO_ONE-PBCHGCAY-BY_PARAMCD, PMDA-AD0588]
 - id: AD0589
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
   variables: [PARAMCD, PBCHGCyN]
   versions: ['1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-ONE_TO_ONE-PBCHGCAY-BY_PARAMCD, PMDA-AD0589]
 - id: AD0605
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHSDT, PHwSDT]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0607
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHSTM, PHwSTM]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0609
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHSDTM, PHwSDTM]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0611
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHEDT, PHwEDT]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0613
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHETM, PHwETM]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0615
   severity: Error
   datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [ADSL, APHASEN, PHEDTM, PHwEDTM]
   versions: ['1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Needs a join with ADSL on the number of the phase.
 - id: AD0616
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRCMPGy]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRCMPGYN-ONE_TO_ONE-TRCMPGY, PMDA-AD0616]
 - id: AD0617
   severity: Error
   datasets: [ADSL, ADDL]
   variables: [TRCMPGyN]
   versions: ['1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [ADAMIG-ADSL-TRCMPGYN-ONE_TO_ONE-TRCMPGY, PMDA-AD0617]
 - id: AD0647
   severity: Error
   datasets: [ADAE]
@@ -5052,133 +5190,137 @@ pmda_adam_6_0:
   variables: [DEVTYGy]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0678
   severity: Error
   datasets: [ADDL]
   variables: [DEVTYGyN]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0681
   severity: Error
   datasets: [ADDL]
   variables: [MODELGy]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0682
   severity: Error
   datasets: [ADDL]
   variables: [MODELGyN]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0687
   severity: Error
   datasets: [ADDL]
   variables: [DEVIPDT, DEVXPDT]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0688
   severity: Error
   datasets: [ADDL]
   variables: [SPDEVID]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0691
   severity: Error
   datasets: [MDBDS]
   variables: [BASE, BASEC, PARAMCD, SPDEVID, USUBJID]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0693
   severity: Error
   datasets: [MDBDS]
   variables: [BASE]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0694
   severity: Error
   datasets: [MDBDS]
   variables: [BASEC]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD0696
   severity: Error
   datasets: [MDBDS]
   variables: [BASETYPE, PARAMCD, SPDEVID, USUBJID]
   versions: ['1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD1011
   severity: Warning
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, MDOCCDS, ADAMOTHER]
   variables: [Secondary]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Any two names can look like a pair. The ADaMIG rules check the pairs the guide names.
 - id: AD1012A
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: [Secondary]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Any two names can look like a pair. The ADaMIG rules check the pairs the guide names.
 - id: AD1018
   severity: Error
   datasets: [BDS, ADNCA, MDBDS]
   variables: [ANLzzFL, FN]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD1019
   severity: Error
   datasets: [ADSL]
   variables: [ADSL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The finding would not name the variable.
 - id: AD1024
   severity: Error
   datasets: [GLOBAL]
   variables: [DM, Traceability]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD1025
   severity: Error
   datasets: [GLOBAL]
   variables: [AE, Traceability]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD1026
   severity: Error
   datasets: [GLOBAL]
   variables: [EX, Traceability]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs a second dataset, for example ADSL or DM.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: AD9999
   severity: Warning
   datasets: [UNRECOGNIZED]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: CT2001
   severity: Reject
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEU-CODELIST, ADAMIG-ADSL-SEX-CODELIST, ADAMIG-ADSL-XDTF-CODELIST, ADAMIG-ADSL-XTMF-CODELIST,
+    ADAMIG-BDS-XDTF-CODELIST, ADAMIG-BDS-XTMF-CODELIST, ADAMIG-BDS-PARAMTYP-CODELIST, ADAMIG-ADSL-PXXSWSDF-CODELIST,
+    ADAMIG-ADSL-PXXSWSTF-CODELIST, ADAMIG-ADSL-PXXSWEDF-CODELIST, ADAMIG-ADSL-PXXSWETF-CODELIST, OCCDS-XDTF-CODELIST,
+    OCCDS-XTMF-CODELIST]
+  reason: Checked for some variables only.
 - id: CT2002
   severity: Warning
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
@@ -5226,36 +5368,32 @@ pmda_adam_6_0:
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0054
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0059
   severity: Warning
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0060
   severity: Error
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
-  status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0061
   severity: Error
   datasets: [GLOBAL]
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
-  reason: Needs controlled terminology or the Define-XML.
+  reason: Belongs to the guide for medical devices (ADaMIG-MD).
 - id: SD0062
   severity: Reject
   datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER, SUPPAE, AE, DM, EX]
@@ -5385,8 +5523,9 @@ pmda_sdtm_6_0:
   severity: Error
   domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [PMDA-SD0003-1, PMDA-SD0003-2, PMDA-SD0003-3, PMDA-SD0003-4, PMDA-SD0003-5, PMDA-SD0003-6, PMDA-SD0003-7,
+    PMDA-SD0003-8, PMDA-SD0003-9, PMDA-SD0003-10, PMDA-SD0003-11, PMDA-SD0003-12]
 - id: SD0004
   severity: Warning
   domains: [ALL (-POOLDEF, -RELREC, -RELSPEC, -RELSUB, -SUPPQUAL)]
@@ -5411,14 +5550,14 @@ pmda_sdtm_6_0:
   domains: [EG, LB, MB, MS, PC, VS]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: A subject can have no baseline record.
 - id: SD0007
   severity: Warning
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id001 [CORE-000699]
+    '3.4': &id003 [CORE-000699]
 - id: SD0008
   severity: Error
   domains: [AE, CE, MH]
@@ -5460,21 +5599,21 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id002 [CORE-000711, CORE-000718]
+    '3.4': &id004 [CORE-000711, CORE-000718]
 - id: SD0014
   severity: Error
   domains: [INTERVENTIONS]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id003 [CORE-000308]
+    '3.4': &id005 [CORE-000308]
 - id: SD0015
   severity: Error
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TE]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id004 [CORE-000305]
+    '3.4': &id006 [CORE-000305]
 - id: SD0016
   severity: Warning
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5553,7 +5692,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id005 [CORE-000866]
+    '3.4': &id007 [CORE-000866]
 - id: SD0026
   severity: Warning
   domains: [FINDINGS (-IE, -QS, -SC, -SS), FINDINGS ABOUT]
@@ -5575,7 +5714,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id006 [CORE-000672]
+    '3.4': &id008 [CORE-000672]
 - id: SD0029
   severity: Warning
   domains: [FINDINGS (-IE, -QS, -SC, -SS), FINDINGS ABOUT]
@@ -5597,7 +5736,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id007 [CORE-000892]
+    '3.4': &id009 [CORE-000892]
 - id: SD0032
   severity: Warning
   domains: [CO, INTERVENTIONS (-DX), FINDINGS, EVENTS (-DS), FINDINGS ABOUT]
@@ -5645,8 +5784,7 @@ pmda_sdtm_6_0:
   severity: Error
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0038
   severity: Error
   domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
@@ -5662,7 +5800,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id008 [CORE-000303]
+    '3.4': &id010 [CORE-000303]
 - id: SD0041
   severity: Warning
   domains: [INTERVENTIONS (-EX), EVENTS (-AE, -DS, -DV)]
@@ -5714,7 +5852,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id009 [CORE-000302]
+    '3.4': &id011 [CORE-000302]
 - id: SD0047
   severity: Warning
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5766,8 +5904,7 @@ pmda_sdtm_6_0:
   severity: Error
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0055
   severity: Warning
   domains: [ALL]
@@ -5808,14 +5945,12 @@ pmda_sdtm_6_0:
   severity: Warning
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0060
   severity: Error
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0061
   severity: Error
   domains: [ALL]
@@ -5827,7 +5962,7 @@ pmda_sdtm_6_0:
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Fleet reads the file before CORE, and names a file it cannot read.
 - id: SD0063
   severity: Warning
   domains: [ALL (-APAE, -APMH, -APRELSUB, -RELSUB, -APDM)]
@@ -5868,8 +6003,8 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   core:
     '3.2': [CORE-000531]
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [PMDA-SD0066]
 - id: SD0067
   severity: Error
   domains: [SE, TA]
@@ -5902,7 +6037,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id010 [CORE-000885]
+    '3.4': &id012 [CORE-000885]
 - id: SD0071
   severity: Error
   domains: [DM]
@@ -5945,20 +6080,20 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id011 [CORE-000927]
+    '3.4': &id013 [CORE-000927]
 - id: SD0080
   severity: Warning
   domains: [AE]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id012 [CORE-000717]
+    '3.4': &id014 [CORE-000717]
 - id: SD0082
   severity: Warning
   domains: [EX]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: A subject on treatment has no final disposition record yet.
 - id: SD0083
   severity: Error
   domains: [DM]
@@ -6075,7 +6210,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id013 [CORE-000711]
+    '3.4': &id015 [CORE-000711]
 - id: SD1003
   severity: Warning
   domains: [DM]
@@ -6162,8 +6297,8 @@ pmda_sdtm_6_0:
   severity: Error
   domains: [SPECIAL PURPOSE (-DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [PMDA-SD1014]
 - id: SD1015
   severity: Error
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS (-SC), EVENTS, FINDINGS ABOUT]
@@ -6189,8 +6324,8 @@ pmda_sdtm_6_0:
   core:
     '3.2': [CORE-000842]
     '3.3': [CORE-000842]
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [PMDA-SD1017]
 - id: SD1018
   severity: Warning
   domains: [SV]
@@ -6221,7 +6356,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id014 [CORE-000867, CORE-000890]
+    '3.4': &id016 [CORE-000867, CORE-000890]
 - id: SD1022
   severity: Error
   domains: [SUPPQUAL]
@@ -6263,7 +6398,7 @@ pmda_sdtm_6_0:
   domains: [FINDINGS, FINDINGS ABOUT, SUPPQUAL, TI, TS, STUDY REFERENCE]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE checks named variables, and this rule is for every variable.
 - id: SD1030
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
@@ -6296,21 +6431,21 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id015 [CORE-000318]
+    '3.4': &id017 [CORE-000318]
 - id: SD1034
   severity: Error
   domains: [DM, TA, TV]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id016 [CORE-000318]
+    '3.4': &id018 [CORE-000318]
 - id: SD1035
   severity: Warning
   domains: [DS]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id017 [CORE-000522]
+    '3.4': &id019 [CORE-000522]
 - id: SD1036
   severity: Warning
   domains: [CP, CV, EG, LB, MI, PC, PP, RE, VS, AE, CE, MH]
@@ -6380,7 +6515,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id018 [CORE-000303]
+    '3.4': &id020 [CORE-000303]
 - id: SD1044
   severity: Warning
   domains: [FINDINGS]
@@ -6429,7 +6564,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id019 [CORE-000132]
+    '3.4': &id021 [CORE-000132]
 - id: SD1051
   severity: Warning
   domains: [SUPPQUAL]
@@ -6534,14 +6669,14 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id020 [CORE-000179]
+    '3.4': &id022 [CORE-000179]
 - id: SD1070
   severity: Warning
   domains: [TS, STUDY REFERENCE]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id021 [CORE-000179]
+    '3.4': &id023 [CORE-000179]
 - id: SD1072
   severity: Warning
   domains: [RELREC, SUPPQUAL]
@@ -6594,13 +6729,13 @@ pmda_sdtm_6_0:
       (-DE, -DT, -MH), FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not list the variables that the agency expects.
 - id: SD1078
   severity: Warning
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE checks named variables, and this rule is for every variable.
 - id: SD1079
   severity: Warning
   domains: [ALL]
@@ -6615,21 +6750,21 @@ pmda_sdtm_6_0:
   domains: [ALL]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1083
   severity: Warning
   domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id022 [CORE-000321]
+    '3.4': &id024 [CORE-000321]
 - id: SD1084
   severity: Warning
   domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id023 [CORE-000853]
+    '3.4': &id025 [CORE-000853]
 - id: SD1085
   severity: Warning
   domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
@@ -6654,7 +6789,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id024 [CORE-000328]
+    '3.4': &id026 [CORE-000328]
 - id: SD1088
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
@@ -6688,7 +6823,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id025 [CORE-000776]
+    '3.4': &id027 [CORE-000776]
 - id: SD1092
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
@@ -6730,13 +6865,13 @@ pmda_sdtm_6_0:
   domains: [EVENTS]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1097
   severity: Warning
   domains: [AE]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [PMDA-SD1097]
 - id: SD1098
   severity: Warning
   domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
@@ -6870,7 +7005,7 @@ pmda_sdtm_6_0:
   domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1117
   severity: Warning
   domains: [FINDINGS (-DA, -MB, -MS, -RS, -TR, -TU), FINDINGS ABOUT]
@@ -6897,27 +7032,28 @@ pmda_sdtm_6_0:
   domains: [SUPPQUAL]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Only a person can see that a supplemental qualifier is a comment.
 - id: SD1121
   severity: Error
   domains: [DM]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id026 [CORE-001043]
+    '3.4': &id028 [CORE-001043]
 - id: SD1122
   severity: Error
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
-  status: not_implemented
-  reason: No check written yet.
+  status: in_core
+  core:
+    '3.4': &id029 [CORE-000863]
 - id: SD1123
   severity: Warning
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id027 [CORE-000099]
+    '3.4': &id030 [CORE-000099]
 - id: SD1125
   severity: Warning
   domains: [CO, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
@@ -6963,14 +7099,14 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id028 [CORE-000302]
+    '3.4': &id031 [CORE-000302]
 - id: SD1131
   severity: Warning
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id029 [CORE-000643]
+    '3.4': &id032 [CORE-000643]
 - id: SD1132
   severity: Error
   domains: [AE]
@@ -6986,14 +7122,14 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id030 [CORE-000791]
+    '3.4': &id033 [CORE-000791]
 - id: SD1134
   severity: Error
   domains: [DM]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id031 [CORE-000791]
+    '3.4': &id034 [CORE-000791]
 - id: SD1135
   severity: Warning
   domains: [EC, EX]
@@ -7049,14 +7185,14 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id032 [CORE-000743]
+    '3.4': &id035 [CORE-000743]
 - id: SD1151
   severity: Error
   domains: [TI]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id033 [CORE-000743]
+    '3.4': &id036 [CORE-000743]
 - id: SD1152
   severity: Error
   domains: [ALL]
@@ -7081,42 +7217,42 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id034 [CORE-000720]
+    '3.4': &id037 [CORE-000720]
 - id: SD1204
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id035 [CORE-000952]
+    '3.4': &id038 [CORE-000952]
 - id: SD1205
   severity: Error
   domains: [EX]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id036 [CORE-000239]
+    '3.4': &id039 [CORE-000239]
 - id: SD1206
   severity: Error
   domains: [EX]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id037 [CORE-000238]
+    '3.4': &id040 [CORE-000238]
 - id: SD1207
   severity: Error
   domains: [EX]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id038 [CORE-000238]
+    '3.4': &id041 [CORE-000238]
 - id: SD1208
   severity: Error
   domains: [DM]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id039 [CORE-000714]
+    '3.4': &id042 [CORE-000714]
 - id: SD1209
   severity: Warning
   domains: [DM]
@@ -7135,7 +7271,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id040 [CORE-000542]
+    '3.4': &id043 [CORE-000542]
 - id: SD1213
   severity: Warning
   domains: [DM]
@@ -7270,7 +7406,7 @@ pmda_sdtm_6_0:
   domains: [DI]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (SDTMIG-MD).
 - id: SD1235
   severity: Warning
   domains: [DU]
@@ -7300,7 +7436,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id041 [CORE-000248]
+    '3.4': &id044 [CORE-000248]
 - id: SD1240
   severity: Warning
   domains: [DM]
@@ -7350,7 +7486,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id042 [CORE-000165]
+    '3.4': &id045 [CORE-000165]
 - id: SD1246
   severity: Error
   domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
@@ -7472,7 +7608,7 @@ pmda_sdtm_6_0:
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not list the terminologies that have a version.
 - id: SD1261
   severity: Warning
   domains: [SS]
@@ -7498,7 +7634,7 @@ pmda_sdtm_6_0:
   core:
     '3.2': [CORE-000332]
   status: not_implemented
-  reason: No check written yet.
+  reason: It uses the test code ORGANISM, which a study can replace by another one.
 - id: SD1264
   severity: Error
   domains: [RELREC]
@@ -7873,14 +8009,14 @@ pmda_sdtm_6_0:
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id043 [CORE-000741]
+    '3.4': &id046 [CORE-000741]
   status: in_core
 - id: SD1311
   severity: Warning
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id044 [CORE-000741]
+    '3.4': &id047 [CORE-000741]
   status: in_core
 - id: SD1312
   severity: Warning
@@ -7896,7 +8032,7 @@ pmda_sdtm_6_0:
   domains: [DS]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id045 [CORE-000701]
+    '3.4': &id048 [CORE-000701]
   status: in_core
 - id: SD1314
   severity: Warning
@@ -8023,7 +8159,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id046 [CORE-000707]
+    '3.4': &id049 [CORE-000707]
 - id: SD1331
   severity: Error
   domains: [INTERVENTIONS, EVENTS (-BE)]
@@ -8036,28 +8172,28 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id047 [CORE-000657]
+    '3.4': &id050 [CORE-000657]
 - id: SD1333
   severity: Warning
   domains: [AE]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id048 [CORE-000659]
+    '3.4': &id051 [CORE-000659]
 - id: SD1334
   severity: Warning
   domains: [DM]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id049 [CORE-000713]
+    '3.4': &id052 [CORE-000713]
 - id: SD1335
   severity: Warning
   domains: [DM]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id050 [CORE-000658]
+    '3.4': &id053 [CORE-000658]
 - id: SD1336
   severity: Error
   domains: [TR]
@@ -8092,13 +8228,13 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id051 [CORE-000701]
+    '3.4': &id054 [CORE-000701]
 - id: SD1340
   severity: Warning
   domains: [EX]
   versions: ['3.3', '3.4']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: SDTMIG 3.4 gives the reason in ARMNRS, which CORE checks.
 - id: SD1342
   severity: Warning
   domains: [DM]
@@ -8117,7 +8253,7 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id052 [CORE-000841]
+    '3.4': &id055 [CORE-000841]
 - id: SD1349
   severity: Error
   domains: [DM]
@@ -8366,7 +8502,7 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id053 [CORE-000914]
+    '3.4': &id056 [CORE-000914]
 - id: SD1440
   severity: Warning
   domains: [AE, CE, MH]
@@ -8403,20 +8539,20 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id054 [CORE-000915]
+    '3.4': &id057 [CORE-000915]
 - id: SD1446
   severity: Warning
   domains: [EX]
   versions: ['3.4']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: A subject on treatment has no final disposition record yet.
 - id: SD1448
   severity: Error
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.4']
   status: in_core
   core:
-    '3.4': &id055 [CORE-000732]
+    '3.4': &id058 [CORE-000732]
 - id: SD1449
   severity: Warning
   domains: [AE]
@@ -8442,7 +8578,7 @@ pmda_sdtm_6_0:
   versions: ['3.4']
   status: in_core
   core:
-    '3.4': &id056 [CORE-000518]
+    '3.4': &id059 [CORE-000518]
 - id: SD1453
   severity: Error
   domains: [DI]
@@ -8607,7 +8743,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id057 [CORE-000705]
+    '3.4': &id060 [CORE-000705]
 - id: SD2006
   severity: Warning
   domains: [SUPPQUAL]
@@ -8728,7 +8864,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id058 [CORE-000068]
+    '3.4': &id061 [CORE-000068]
 - id: SD2021
   severity: Warning
   domains: [DM]
@@ -8743,7 +8879,7 @@ pmda_sdtm_6_0:
   domains: [DM]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id059 [CORE-000189]
+    '3.4': &id062 [CORE-000189]
   status: in_core
 - id: SD2023
   severity: Warning
@@ -8751,7 +8887,7 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id060 [CORE-001043]
+    '3.4': &id063 [CORE-001043]
 - id: SD2024
   severity: Error
   domains: [SPECIAL PURPOSE (-DM, -SE, -SM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, RELATIONSHIP
@@ -8998,7 +9134,7 @@ pmda_sdtm_6_0:
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id061 [CORE-000741]
+    '3.4': &id064 [CORE-000741]
   status: in_core
 - id: SD2229
   severity: Warning
@@ -9023,7 +9159,7 @@ pmda_sdtm_6_0:
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
   core:
-    '3.4': &id062 [CORE-000741]
+    '3.4': &id065 [CORE-000741]
   status: in_core
 - id: SD2232
   severity: Warning
@@ -9064,14 +9200,14 @@ pmda_sdtm_6_0:
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id063 [CORE-000655]
+    '3.4': &id066 [CORE-000655]
 - id: SD2237
   severity: Warning
   domains: [DM]
   versions: ['3.2', '3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id064 [CORE-000656]
+    '3.4': &id067 [CORE-000656]
 - id: SD2238
   severity: Error
   domains: [INTERVENTIONS (-DX, -EC, -PR), EVENTS (-DE, -DT, -HO)]
@@ -9136,8 +9272,9 @@ pmda_sdtm_6_0:
   severity: Error
   domains: [TS]
   versions: ['3.2', '3.3', '3.4']
-  status: implemented
-  rule: [PMDA-SD2247]
+  status: in_core
+  core:
+    '3.4': &id068 [CORE-000505]
 - id: SD2247A
   severity: Error
   domains: [TS]
@@ -9255,21 +9392,21 @@ pmda_sdtm_6_0:
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id065 [CORE-000700]
+    '3.4': &id069 [CORE-000700]
 - id: SD2271
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id066 [CORE-000862]
+    '3.4': &id070 [CORE-000862]
 - id: SD2272
   severity: Warning
   domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.3', '3.4']
   status: in_core
   core:
-    '3.4': &id067 [CORE-000864]
+    '3.4': &id071 [CORE-000864]
 - id: SD2283
   severity: Warning
   domains: [TS]
@@ -9300,7 +9437,7 @@ pmda_sdtm_6_0:
   domains: [UNRECOGNIZED]
   versions: ['3.2', '3.3', '3.4']
   status: not_implemented
-  reason: No check written yet.
+  reason: Not a check of the data.
 fda_sdtm_1_6:
 - id: CT2001
   publisher: FDAB017
@@ -9360,8 +9497,9 @@ fda_sdtm_1_6:
   publisher: CG0238, 66, 67, 68
   domains: [ALL]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [FDA-SD0003-1, FDA-SD0003-2, FDA-SD0003-3, FDA-SD0003-4, FDA-SD0003-5, FDA-SD0003-6, FDA-SD0003-7,
+    FDA-SD0003-8, FDA-SD0003-9, FDA-SD0003-10, FDA-SD0003-11, FDA-SD0003-12]
 - id: SD0004
   publisher: CG0413, 1
   domains: [ALL]
@@ -9385,14 +9523,14 @@ fda_sdtm_1_6:
   domains: [EG, LB, MB, MS, PC, VS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A subject can have no baseline record.
 - id: SD0007
   publisher: FDAB030
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id001
+    '3.4': *id003
 - id: SD0008
   publisher: FDAB003
   domains: [AE, CE, MH]
@@ -9434,21 +9572,21 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id002
+    '3.4': *id004
 - id: SD0014
   publisher: FDAB040
   domains: [INTERVENTIONS]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id003
+    '3.4': *id005
 - id: SD0015
   publisher: FDAB040
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT, TE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id004
+    '3.4': *id006
 - id: SD0016
   publisher: CG0348, CG0397, 172
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -9527,7 +9665,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id005
+    '3.4': *id007
 - id: SD0026
   publisher: CG0425
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -9549,7 +9687,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id006
+    '3.4': *id008
 - id: SD0029
   publisher: CG0425, 193
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -9571,7 +9709,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id007
+    '3.4': *id009
 - id: SD0032
   publisher: CG0091, 207
   domains: [CO, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -9619,8 +9757,7 @@ fda_sdtm_1_6:
   publisher: TCG 4.1.4.5
   domains: [ALL]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0038
   publisher: CG0006, 71, 72, 73, 74
   domains: [CO, DM, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -9636,7 +9773,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id008
+    '3.4': *id010
 - id: SD0041
   publisher: CG0086, CG0087, CG0089, CG0654
   domains: [INTERVENTIONS, EVENTS]
@@ -9688,7 +9825,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id009
+    '3.4': *id011
 - id: SD0047
   publisher: CG0348, 85, 144, 145
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -9740,8 +9877,7 @@ fda_sdtm_1_6:
   publisher: TCG 4.1.4.5
   domains: [ALL]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0055
   publisher: CG0012
   domains: [ALL]
@@ -9782,14 +9918,12 @@ fda_sdtm_1_6:
   publisher: TCG 4.1.4.5
   domains: [ALL]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0060
   publisher: TCG 4.1.4.5
   domains: [ALL]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a dictionary, controlled terminology or the Define-XML.
+  status: in_fleet
 - id: SD0061
   publisher: TCG 4.1.4.5
   domains: [ALL]
@@ -9801,7 +9935,7 @@ fda_sdtm_1_6:
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Fleet reads the file before CORE, and names a file it cannot read.
 - id: SD0063
   publisher: CG0303
   domains: [ALL]
@@ -9842,8 +9976,8 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   core:
     '3.2': [CORE-000531]
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [FDA-SD0066]
 - id: SD0067
   publisher: CG0414, 123
   domains: [SE, TA]
@@ -9876,7 +10010,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id010
+    '3.4': *id012
 - id: SD0071
   publisher: CG0120, CG0121, CG0126, CG0128, CG0516, CG0518, 223, 224, 225
   domains: [DM]
@@ -9919,20 +10053,20 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id011
+    '3.4': *id013
 - id: SD0080
   publisher: FDAB034
   domains: [AE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id012
+    '3.4': *id014
 - id: SD0082
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: A subject on treatment has no final disposition record yet.
 - id: SD0083
   publisher: CG0151, 37, 97
   domains: [DI, DM]
@@ -10049,7 +10183,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id013
+    '3.4': *id015
 - id: SD1003
   publisher: CG0433, CG0666
   domains: [DM]
@@ -10135,8 +10269,8 @@ fda_sdtm_1_6:
   publisher: CG0418, 226
   domains: [CO, SE, SM, SV, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [FDA-SD1014]
 - id: SD1015
   publisher: CG0009
   domains: [SE, SM, SV, INTERVENTIONS, FINDINGS, FINDINGS ABOUT, EVENTS, STUDY REFERENCE]
@@ -10162,8 +10296,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000842]
     '3.3': [CORE-000842]
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [FDA-SD1017]
 - id: SD1018
   publisher: CG0031, CG0032, CG0033, CG0215, CG0657
   domains: [SV]
@@ -10194,7 +10328,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id014
+    '3.4': *id016
 - id: SD1022
   publisher: CG0417, 20, 21, 22, 23
   domains: [SUPPQUAL]
@@ -10236,7 +10370,7 @@ fda_sdtm_1_6:
   domains: [FINDINGS, FINDINGS ABOUT, RELREC, SUPPQUAL, TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE checks named variables, and this rule is for every variable.
 - id: SD1030
   publisher: CG0226
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10269,21 +10403,21 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id015
+    '3.4': *id017
 - id: SD1034
   publisher: FDAB009
   domains: [DM, TA, TV]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id016
+    '3.4': *id018
 - id: SD1035
   publisher: FDAB014
   domains: [DS]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id017
+    '3.4': *id019
 - id: SD1036
   publisher: CG0428
   domains: [CV, EG, FT, LB, MK, NV, OE, PC, PP, RE, UR, AE, CE, MH]
@@ -10353,7 +10487,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id018
+    '3.4': *id020
 - id: SD1044
   publisher: TCG 4.1.4.1
   domains: [FINDINGS]
@@ -10402,7 +10536,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id019
+    '3.4': *id021
 - id: SD1051
   publisher: CG0203, CG0204
   domains: [SUPPQUAL]
@@ -10507,14 +10641,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id020
+    '3.4': *id022
 - id: SD1070
   publisher: FDAB009
   domains: [DI, TS, TX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id021
+    '3.4': *id023
 - id: SD1071
   publisher: FDAB024
   domains: [ALL]
@@ -10574,13 +10708,13 @@ fda_sdtm_1_6:
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not list the variables that the agency expects.
 - id: SD1078
   publisher: CG0015
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: CORE checks named variables, and this rule is for every variable.
 - id: SD1079
   publisher: CG0330, CG0664, 48
   domains: [ALL]
@@ -10595,21 +10729,21 @@ fda_sdtm_1_6:
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1083
   publisher: FDAB016
   domains: [CO, DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id022
+    '3.4': *id024
 - id: SD1084
   publisher: FDAB016
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id023
+    '3.4': *id025
 - id: SD1085
   publisher: CG0007, 71, 72, 73, 74
   domains: [CO, DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10634,7 +10768,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id024
+    '3.4': *id026
 - id: SD1088
   publisher: CG0220, 71, 72, 73, 74
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10668,7 +10802,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id025
+    '3.4': *id027
 - id: SD1092
   publisher: CG0222, 71, 72, 73, 74
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10710,13 +10844,13 @@ fda_sdtm_1_6:
   domains: [EVENTS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1097
   publisher: FDAB001
   domains: [SUPPAE]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: implemented
+  rule: [FDA-SD1097]
 - id: SD1098
   publisher: CG0429
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10850,7 +10984,7 @@ fda_sdtm_1_6:
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs the stored length, which only the XPT file has.
 - id: SD1117
   publisher: CG0019, 142, 150, 168, 169, 188, 191, 192, 195, 199, 206, 208, 355, 364, 370
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -10877,27 +11011,28 @@ fda_sdtm_1_6:
   domains: [SUPPQUAL]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Only a person can see that a supplemental qualifier is a comment.
 - id: SD1121
   publisher: FDAB005, FDAB086
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id026
+    '3.4': *id028
 - id: SD1122
   publisher: FDAB031
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: in_core
+  core:
+    '3.4': *id029
 - id: SD1123
   publisher: FDAB042
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id027
+    '3.4': *id030
 - id: SD1124
   publisher: FDAB042
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -10950,14 +11085,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id028
+    '3.4': *id031
 - id: SD1131
   publisher: FDAB026
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id029
+    '3.4': *id032
 - id: SD1132
   publisher: CG0041
   domains: [AE]
@@ -10973,14 +11108,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id030
+    '3.4': *id033
 - id: SD1134
   publisher: FDAB009
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id031
+    '3.4': *id034
 - id: SD1135
   publisher: FDAB036
   domains: [EC, EX]
@@ -11047,14 +11182,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id032
+    '3.4': *id035
 - id: SD1151
   publisher: FDAB009
   domains: [TI]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id033
+    '3.4': *id036
 - id: SD1201
   publisher: CG0019, 140
   domains: [EVENTS]
@@ -11073,42 +11208,42 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id034
+    '3.4': *id037
 - id: SD1204
   publisher: FDAB034
   domains: [DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id035
+    '3.4': *id038
 - id: SD1205
   publisher: FDAB008
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id036
+    '3.4': *id039
 - id: SD1206
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id037
+    '3.4': *id040
 - id: SD1207
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id038
+    '3.4': *id041
 - id: SD1208
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id039
+    '3.4': *id042
 - id: SD1209
   publisher: FDAB043
   domains: [DM]
@@ -11127,7 +11262,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id040
+    '3.4': *id043
 - id: SD1213
   publisher: FDAB038
   domains: [DM]
@@ -11262,7 +11397,7 @@ fda_sdtm_1_6:
   domains: [DI]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Belongs to the guide for medical devices (SDTMIG-MD).
 - id: SD1235
   publisher: CG0554
   domains: [DU]
@@ -11292,7 +11427,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id041
+    '3.4': *id044
 - id: SD1240
   publisher: CG0143
   domains: [DM]
@@ -11342,7 +11477,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id042
+    '3.4': *id045
 - id: SD1246
   publisher: CG0092, 84, 279
   domains: [ALL]
@@ -11464,7 +11599,7 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The sheet does not list the terminologies that have a version.
 - id: SD1261
   publisher: CG0171
   domains: [SS]
@@ -11490,7 +11625,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000332]
   status: not_implemented
-  reason: No check written yet.
+  reason: It uses the test code ORGANISM, which a study can replace by another one.
 - id: SD1264
   publisher: CG0201
   domains: [RELREC]
@@ -11864,14 +11999,14 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id043
+    '3.4': *id046
   status: in_core
 - id: SD1311
   publisher: CG0278
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id044
+    '3.4': *id047
   status: in_core
 - id: SD1312
   publisher: CG0279
@@ -11887,7 +12022,7 @@ fda_sdtm_1_6:
   domains: [DS]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id045
+    '3.4': *id048
   status: in_core
 - id: SD1314
   publisher: CG0065
@@ -12014,7 +12149,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id046
+    '3.4': *id049
 - id: SD1331
   publisher: FDAB034
   domains: [INTERVENTIONS, EVENTS]
@@ -12027,28 +12162,28 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id047
+    '3.4': *id050
 - id: SD1333
   publisher: FDAB034
   domains: [AE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id048
+    '3.4': *id051
 - id: SD1334
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id049
+    '3.4': *id052
 - id: SD1335
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id050
+    '3.4': *id053
 - id: SD1336
   publisher: CG0024
   domains: [TR]
@@ -12082,13 +12217,13 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id051
+    '3.4': *id054
 - id: SD1340
   publisher: FDAB023
   domains: [EX]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: SDTMIG 3.4 gives the reason in ARMNRS, which CORE checks.
 - id: SD1342
   publisher: FDAB038
   domains: [DM]
@@ -12125,7 +12260,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id052
+    '3.4': *id055
 - id: SD1348
   publisher: '295'
   domains: [PP]
@@ -12391,7 +12526,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id053
+    '3.4': *id056
 - id: SD1440
   publisher: FDAB003
   domains: [AE, CE, MH]
@@ -12428,20 +12563,20 @@ fda_sdtm_1_6:
   versions: ['3.3']
   status: in_core
   core:
-    '3.4': *id054
+    '3.4': *id057
 - id: SD1446
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: Needs a second dataset, for example DM or TA.
+  status: not_relevant
+  reason: A subject on treatment has no final disposition record yet.
 - id: SD1448
   publisher: FDAB031
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id055
+    '3.4': *id058
 - id: SD1449
   publisher: FDAB003, TCG 6.3.1.1
   domains: [AE]
@@ -12467,7 +12602,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id056
+    '3.4': *id059
 - id: SD1453
   publisher: CG0028
   domains: [DI]
@@ -12519,7 +12654,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id057
+    '3.4': *id060
 - id: SD2006
   publisher: FDAB003
   domains: [SUPPQUAL]
@@ -12640,7 +12775,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id058
+    '3.4': *id061
 - id: SD2021
   publisher: CG0433, CG0434, 104
   domains: [DM]
@@ -12655,7 +12790,7 @@ fda_sdtm_1_6:
   domains: [DM]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id059
+    '3.4': *id062
   status: in_core
 - id: SD2023
   publisher: FDAB005, FDAB086
@@ -12663,7 +12798,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id060
+    '3.4': *id063
 - id: SD2024
   publisher: CG0361, CG0362, 36, 132
   domains: [CO, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT, RELSUB, SUPPQUAL]
@@ -12909,7 +13044,7 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id061
+    '3.4': *id064
   status: in_core
 - id: SD2229
   publisher: CG0287
@@ -12934,7 +13069,7 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.4': *id062
+    '3.4': *id065
   status: in_core
 - id: SD2232
   publisher: eCTD 1734, FDAB011
@@ -12975,14 +13110,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id063
+    '3.4': *id066
 - id: SD2237
   publisher: FDAB025
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id064
+    '3.4': *id067
 - id: SD2238
   publisher: CG0059, CG0060, CG0061, CG0062
   domains: [INTERVENTIONS, EVENTS]
@@ -13053,8 +13188,9 @@ fda_sdtm_1_6:
   publisher: eCTD 1734, FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
-  status: implemented
-  rule: [FDA-SD2247]
+  status: in_core
+  core:
+    '3.4': *id068
 - id: SD2248
   publisher: CG0286
   domains: [TS]
@@ -13208,21 +13344,21 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id065
+    '3.4': *id069
 - id: SD2271
   publisher: FDAB038
   domains: [CO, DM, DR, SE, SM, SV, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id066
+    '3.4': *id070
 - id: SD2272
   publisher: FDAB038
   domains: [CO, DM, DR, SE, SM, SV, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': *id067
+    '3.4': *id071
 - id: SD2273
   publisher: FDAB011
   domains: [TS]
@@ -13300,4 +13436,4 @@ fda_sdtm_1_6:
   domains: [UNRECOGNIZED]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Not a check of the data.

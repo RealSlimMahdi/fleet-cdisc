@@ -1,0 +1,32 @@
+Core:
+  Id: PMDA-AD0148
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when PARAMN is not an integer.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0148
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: PARAMN
+    operator: non_empty
+  - name: PARAMN
+    operator: not_matches_regex
+    value: ^-?[0-9]+(\.0+)?$
+Outcome:
+  Message: PARAMN is not an integer (PMDA AD0148, Error)

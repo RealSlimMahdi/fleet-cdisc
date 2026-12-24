@@ -4,7 +4,7 @@ Core:
   Version: '1'
 Description: Raise a finding when DSSTDTC, DSDTC and DSSTDY are all missing.
 Rule Type: Record Data
-Sensitivity: Dataset
+Sensitivity: Record
 Executability: Fully Executable
 Authorities:
 - Organization: PMDA
