@@ -24,8 +24,10 @@ import polars as pl
 import yaml
 
 #: The agencies whose rules Fleet can add to the CDISC rules.
-Authority = Literal["pmda"]
+Authority = Literal["pmda", "fda"]
 AUTHORITIES: tuple[str, ...] = get_args(Authority)
+#: The standard each agency has rules for in Fleet. The others are in the register.
+AUTHORITY_STANDARD = {"pmda": "adam", "fda": "sdtm"}
 
 RULES_DIR = Path(__file__).parent / "rules"
 
@@ -81,13 +83,12 @@ def select_rules(standard: str, version: str, authority: str | None = None) -> l
         authority: An agency whose rules are added, or ``None``.
 
     Returns:
-        list[dict]: The rules, not yet resolved against datasets. Empty for
-            SDTM: CORE ships the SDTMIG rules, and Fleet has no agency rule
-            for SDTM yet.
+        list[dict]: The rules, not yet resolved against datasets. SDTM has
+            agency rules only: CORE ships the SDTMIG rules.
     """
-    if standard != "adam":
-        return []
-    rules = [*_load("adamig"), *(_load(authority) if authority else ())]
+    rules = list(_load("adamig")) if standard == "adam" else []
+    if authority and AUTHORITY_STANDARD[authority] == standard:
+        rules += _load(authority)
     return [
         rule
         for rule in rules
@@ -175,6 +176,9 @@ def resolve_rules(rules: list[dict], frames: Mapping[str, pl.DataFrame]) -> dict
     out: dict[str, dict] = {}
     for rule in rules:
         rule_id = rule["Core"]["Id"]
+        if "Data Structures" not in rule["Scope"]:
+            out[rule_id] = rule  # An SDTM rule: CORE knows its classes and the -- prefix.
+            continue
         conditions = list(_conditions(rule["Check"]))
         names = {n for c in conditions for n in (c["name"], *_others(c))}
         valued = {

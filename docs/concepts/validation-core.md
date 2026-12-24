@@ -245,7 +245,7 @@ mid-2026 that means:
 
 Fleet closes a part of this gap with its own rules.
 
-## Fleet rules for ADaM and PMDA
+## Fleet rules for ADaM, PMDA and FDA
 
 Fleet ships rules in the CORE rule schema (ADR-0084). They run in the same
 engine, in a run of their own, and each finding shows the source `(fleet)`.
@@ -253,7 +253,8 @@ engine, in a run of their own, and each finding shows the source `(fleet)`.
 | Rules | When they run | Source |
 | --- | --- | --- |
 | ADaMIG 1.0 to 1.3 | every validation of ADSL or a BDS dataset | the variable definitions of the ADaMIG |
-| PMDA, ADaM sheet | with `authority="pmda"` | PMDA Validation Rules 6.0 |
+| PMDA, ADaM sheet | ADaM, with `authority="pmda"` | PMDA Validation Rules 6.0 |
+| FDA, SDTMIG rows | SDTM, with `authority="fda"` | FDA Validator Rules 1.6 |
 
 One validation takes one authority. The CDISC rules always run too:
 
@@ -263,6 +264,7 @@ adlb.adam.validate("ADLB", authority="pmda")
 
 ```bash
 fleet validate data/adam --pmda
+fleet validate data/sdtm --fda
 ```
 
 ```yaml
@@ -282,8 +284,15 @@ guide, which the register does not hold yet.
 **A `PASS` does not mean that every ADaM rule was checked.** The register
 [`register.yaml`](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/src/fleet/validation/rules/register.yaml)
 lists each source rule with its status: `implemented` (with the rule ID),
-`not_implemented` or `not_checkable`, and the reason. Fleet has no PMDA rule
-for SDTM yet, and the report header says so.
+`in_core` (CORE checks it), `not_implemented`, `not_relevant` or
+`not_checkable`, and the reason. Fleet has no PMDA rule for SDTM and no FDA
+rule for ADaM yet, and the report header says so.
+
+**The FDA sheet stops at SDTMIG 3.3.** Fleet runs an FDA rule on 3.4 only when
+the rule fits SDTMIG 3.4, CORE does not check it, and it does not report
+correct data. For example FDA rule SD0087 asks for RFSTDTC for every
+randomized subject. In 3.4 a subject who is randomized but not treated can
+have none, so Fleet does not run it.
 
 ## Where CORE sits in Fleet's validation stack
 

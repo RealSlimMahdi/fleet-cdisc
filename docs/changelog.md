@@ -13,6 +13,9 @@ All notable changes to Fleet are documented here.
   The rules cover ADSL and BDS datasets. ADAE has rules only with an authority.
 - `authority="pmda"`, `fleet validate --pmda` or `validation.authority: pmda`
   adds the PMDA rules for ADaM to the CDISC rules.
+- `authority="fda"`, `fleet validate --fda` or `validation.authority: fda` adds
+  the FDA Validator Rules for SDTM that CORE does not check and that fit
+  SDTMIG 3.4 (ADR-0085).
 - `src/fleet/validation/rules/register.yaml` lists every source rule with its
   status, so a rule that Fleet does not check yet is named with its reason.
 

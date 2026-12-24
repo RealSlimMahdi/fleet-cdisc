@@ -1,0 +1,54 @@
+Core:
+  Id: FDA-SD0012
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when --STDY is after --ENDY.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD0012
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD0012
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD0012
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - INTERVENTIONS
+    - EVENTS
+  Domains:
+    Include:
+    - ALL
+Check:
+  all:
+  - name: --STDY
+    operator: non_empty
+  - name: --ENDY
+    operator: non_empty
+  - name: --STDY
+    operator: greater_than
+    value: --ENDY
+Outcome:
+  Message: --STDY is after --ENDY (FDA SD0012)

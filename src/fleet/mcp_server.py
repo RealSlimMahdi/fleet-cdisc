@@ -127,7 +127,7 @@ def fleet_validate(
     standard: Literal["sdtm", "adam"] | None = None,
     version: str | None = None,
     custom_rules: str | None = None,
-    authority: Literal["pmda"] | None = None,
+    authority: Literal["pmda", "fda"] | None = None,
 ) -> dict[str, Any]:
     """Validate a dataset file with the CDISC Rules Engine.
 

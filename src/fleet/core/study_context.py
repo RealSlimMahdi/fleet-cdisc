@@ -128,9 +128,9 @@ class ValidationConfig(_ConfigModel):
             "Passed to the engine via -lr flag. Absolute or relative to study root."
         ),
     )
-    authority: Literal["pmda"] | None = Field(
+    authority: Literal["pmda", "fda"] | None = Field(
         default=None,
-        description="Agency whose rules run with the CDISC rules, e.g. ``pmda``.",
+        description="Agency whose rules run with the CDISC rules: ``pmda`` (ADaM) or ``fda`` (SDTM).",
     )
     timeout: float | None = Field(
         default=None,

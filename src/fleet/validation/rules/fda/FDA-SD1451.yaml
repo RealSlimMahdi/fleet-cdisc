@@ -1,0 +1,53 @@
+Core:
+  Id: FDA-SD1451
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when --ENINT is present, but --STINT is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1451
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1451
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1451
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - CV
+    - EG
+    - PP
+    - RE
+Check:
+  all:
+  - name: --ENINT
+    operator: exists
+  - name: --STINT
+    operator: not_exists
+Outcome:
+  Message: --ENINT is present, but --STINT is not (FDA SD1451)

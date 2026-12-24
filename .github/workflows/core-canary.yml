@@ -64,5 +64,5 @@ jobs:
       - name: Run each shipped sdtmchecks rule on a bad and a good record
         run: uv run pytest tests/unit/test_sdtmchecks_rules.py -rs
 
-      - name: Run each Fleet rule for ADaM and PMDA on a record that breaks it
+      - name: Run each Fleet rule (ADaMIG, PMDA, FDA) on a record that breaks it
         run: uv run pytest tests/unit/test_rule_pack.py -rs

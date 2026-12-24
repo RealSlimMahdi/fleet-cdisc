@@ -2718,7 +2718,7 @@ class SharedVerbsMixin:
         version: str | None = None,
         rules_engine_path: Path | None = None,
         custom_rules: str | Path | None = None,
-        authority: Literal["pmda"] | None = None,
+        authority: Literal["pmda", "fda"] | None = None,
         report: Literal["smart", "summary", "full"] = "smart",
         on_fail: Literal["warn", "raise", "ignore"] = "warn",
     ) -> Self:
@@ -2754,8 +2754,8 @@ class SharedVerbsMixin:
             custom_rules: Directory of custom rule YAML files, passed to
                 the engine via ``-lr``.  Defaults to
                 ``validation.custom_rules``.
-            authority: Agency whose rules run with the CDISC rules, for
-                example ``"pmda"``.  Defaults to ``validation.authority``,
+            authority: Agency whose rules run with the CDISC rules:
+                ``"pmda"`` (ADaM) or ``"fda"`` (SDTM).  Defaults to ``validation.authority``,
                 else the CDISC rules only.
             report: Report detail level — ``"smart"`` (default) for a
                 deduplicated view grouping identical findings with row
