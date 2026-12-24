@@ -2,7 +2,7 @@
 
 Reads ``src/fleet/validation/rules/register.yaml`` (see
 ``scripts/gen_rule_register.py``) and writes one CORE rule file per check to
-``rules/adamig``, ``rules/pmda`` and ``rules/fda``. Two rows that state the same check share
+``rules/adamig``, ``rules/occds``, ``rules/pmda`` and ``rules/fda``. Two rows that state the same check share
 one rule, so one problem gives one finding.
 
 Usage::
@@ -26,6 +26,7 @@ STRUCTURES = {
     "BDS": "BASIC DATA STRUCTURE",
     "OCCDS": "OCCURRENCE DATA STRUCTURE",
     "OTHER": "ADAM OTHER",
+    "ADAE": "OCCURRENCE DATA STRUCTURE",  # with the subclass ADVERSE EVENT
 }
 #: Dataset names of the PMDA sheet to the structure Fleet finds. The device
 #: datasets (ADDL, MDBDS, MDOCCDS) belong to another guide and are left out.
@@ -135,6 +136,16 @@ def values(name: str, *allowed: str | int) -> Check:
     return _all(_is(name, "non_empty"), _is(name, "is_not_contained_by", list(allowed))), (
         f"{name} is not {', '.join(map(str, allowed))} or null"
     )
+
+
+def listed(name: str, allowed: list[str | int]) -> Check:
+    """*name* has a value outside the list of the guide. A flag may also be N (or 0).
+
+    The guides list Y only for many flags, and add that "a codelist of Y, N,
+    null may be used". So N is no finding here; PMDA reports it (AD0269).
+    """
+    flag = {"Y": ["Y", "N"], 1: [1, 0]}.get(allowed[0]) if len(allowed) == 1 else None
+    return values(name, *(flag or allowed))
 
 
 def null(name: str) -> Check:
@@ -727,7 +738,8 @@ def _rule(
                 ],
             }
         ],
-        "Scope": {"Data Structures": {"Include": [STRUCTURES[s] for s in structures]}},
+        "Scope": {"Data Structures": {"Include": [STRUCTURES[s] for s in structures]}}
+        | ({"Subclasses": {"Include": ["ADVERSE EVENT"]}} if structures == ["ADAE"] else {}),
         "Check": check,
         "Outcome": {"Message": f"{message}{note}"},
     }
@@ -746,6 +758,8 @@ def _adamig_checks(row: dict, paired: dict[tuple[str, ...], list[str]]) -> tuple
         case "needs" | "required_if_present":
             first, second = names if row["kind"] == "needs" else reversed(names)
             return [needs(first, second)], versions, ""
+        case "values":
+            return [listed(names[0], row["values"])], versions, ""
         case "both_or_none":
             return [pair(*names)], versions, ""
         case "one_to_one":
@@ -757,6 +771,29 @@ def _adamig_checks(row: dict, paired: dict[tuple[str, ...], list[str]]) -> tuple
             checks, reason = TEXT_CHECKS.get(row["id"], ([], "A person must read the definition."))
             return checks, versions, reason or ""
     return [], versions, row.get("reason", "")
+
+
+#: OCCDS 1.0 and 1.1 are both used with ADaMIG 1.1, 1.2 and 1.3.
+OCCDS_ADAMIG = ["1.1", "1.2", "1.3"]
+
+
+def _occds_checks(row: dict) -> tuple[list[Check], str]:
+    """The checks of one OCCDS row, and what is left out."""
+    name, both = row["variables"][0], len(row["versions"]) == 2
+    if row["kind"] == "values":
+        if row["versions"] == ["1.0"] and name != "AESER":
+            return [], "OCCDS 1.1 gives a CDISC codelist instead, which can hold more values."
+        return [listed(name, row["values"])], ""
+    if row["kind"] != "required":
+        return [], "A person must read the definition."
+    if not both:
+        only = row["versions"][0]
+        return [], f"Only OCCDS {only} requires it, and a study does not name its OCCDS version."
+    if name == "--TERM":
+        return [needs("MHDECOD", "MHTERM")], "Checked for medical history; ADAE has its own row."
+    if name == "CMTRT":
+        return [needs("CMDECOD", "CMTRT")], ""
+    return [absent(name)], ""
 
 
 def _pmda_reason(rule_id: str) -> str:
@@ -804,6 +841,22 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
             }
             covering += rules.add(rule_id, check, [structure], versions, source)
         settle(row, list(dict.fromkeys(covering)), reason)
+
+    for row in register["occds"]:
+        checks, reason = _occds_checks(row)
+        rule_id = row["id"].replace("--", "").replace(".", "-").upper()
+        rule_id = rule_id if rule_id.startswith("OCCDS-") else f"OCCDS-{rule_id}"
+        source = {
+            "organization": "CDISC",
+            "origin": "ADaM OCCDS variable definition",
+            "origin_version": row["versions"][-1],
+            "source_id": row["id"],
+        }
+        structure = row["id"].split(".")[0]
+        covering = []
+        for check in checks:
+            covering += rules.add(rule_id, check, [structure], OCCDS_ADAMIG, source)
+        settle(row, covering, reason)
 
     for row in register["pmda_adam_6_0"]:
         found = PMDA_CHECKS.get(row["id"], [])

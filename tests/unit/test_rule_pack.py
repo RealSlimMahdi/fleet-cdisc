@@ -16,7 +16,7 @@ from fleet.validation.run_setup import build_run_setup
 needs_engine = pytest.mark.skipif(discover_engine() is None, reason="CORE is not installed")
 
 _REGISTER = yaml.safe_load((rule_pack.RULES_DIR / "register.yaml").read_text(encoding="utf-8"))
-_ALL_RULES = [r for folder in ("adamig", "pmda", "fda") for r in rule_pack._load(folder)]
+_ALL_RULES = [r for folder in ("adamig", "occds", "pmda", "fda") for r in rule_pack._load(folder)]
 
 
 def _resolve(rule_id: str, name: str, frame: pl.DataFrame) -> list[dict]:
@@ -77,6 +77,18 @@ class TestResolve:
             if i.startswith("ADAMIG-BDS")
         }
         assert scopes == {"ADLB"}
+
+    def test_the_adae_rules_leave_other_occurrence_datasets_out(self) -> None:
+        rules = [r for r in _ALL_RULES if r["Core"]["Id"] == "OCCDS-ADAE-AESEQ-REQUIRED"]
+        frames = {
+            "ADAE": pl.DataFrame({"USUBJID": ["1"]}),
+            "ADAESI": pl.DataFrame({"AETERM": ["RASH"]}),
+            "ADCM": pl.DataFrame({"CMTRT": ["ASPIRIN"]}),
+        }
+
+        resolved = rule_pack.resolve_rules(rules, frames)
+
+        assert {i.partition("@")[2] for i in resolved} == {"ADAE", "ADAESI"}
 
     def test_a_date_column_is_compared_as_a_date(self) -> None:
         adae = pl.DataFrame(
@@ -213,6 +225,7 @@ def test_every_rule_fires_on_data_that_breaks_it(
         frame = pl.DataFrame(columns)
         structure = rule["Scope"]["Data Structures"]["Include"][0]
         monkeypatch.setattr(rule_pack, "data_structure", lambda *_, s=structure: s)
+        monkeypatch.setattr(rule_pack, "is_adverse_event", lambda *_: True)
         dataset = f"AD{number:04d}"
         resolved = rule_pack.resolve_rules([rule], {dataset: frame})
         assert resolved, rule["Core"]["Id"]
@@ -376,3 +389,33 @@ def test_correct_sdtm_has_no_fda_finding() -> None:
     )
 
     assert _fda_findings({"DM": dm, "AE": ae}, "3.4") == set()
+
+
+@needs_engine
+def test_correct_adae_passes_and_each_mistake_is_named() -> None:
+    adae = pl.from_repr("""
+    ┌─────────┬─────────┬───────┬────────┬──────────┬──────────┬───────┬────────┬─────────┬────────┐
+    │ STUDYID ┆ USUBJID ┆ AESEQ ┆ AETERM ┆ AEDECOD  ┆ AEBODSYS ┆ AESER ┆ AESEVN ┆ TRTEMFL ┆ AOCCFL │
+    │ ---     ┆ ---     ┆ ---   ┆ ---    ┆ ---      ┆ ---      ┆ ---   ┆ ---    ┆ ---     ┆ ---    │
+    │ str     ┆ str     ┆ i64   ┆ str    ┆ str      ┆ str      ┆ str   ┆ i64    ┆ str     ┆ str    │
+    ╞═════════╪═════════╪═══════╪════════╪══════════╪══════════╪═══════╪════════╪═════════╪════════╡
+    │ S1      ┆ S1-001  ┆ 1     ┆ RASH   ┆ Rash     ┆ Skin     ┆ N     ┆ 1      ┆ Y       ┆ Y      │
+    │ S1      ┆ S1-001  ┆ 2     ┆ HEAD   ┆ Headache ┆ Nervous  ┆ Y     ┆ null   ┆ N       ┆ null   │
+    └─────────┴─────────┴───────┴────────┴──────────┴──────────┴───────┴────────┴─────────┴────────┘
+    """)
+    wrong = adae.drop("AESEQ").with_columns(AESEVN=pl.lit(4), TRTEMFL=pl.lit("YES"))
+
+    def found(frame: pl.DataFrame, authority: str | None = None) -> set[str]:
+        result = ValidationService().validate_adam(frame, "ADAE", "1.3", authority=authority)
+        assert result.could_not_run is None
+        assert result.rules_executed
+        return {issue.rule_id for issue in result.errors}
+
+    # OCCDS lets a sponsor use N; PMDA AD0269 does not.
+    assert found(adae) == set()
+    assert found(adae, "pmda") == {"PMDA-AD0269-1"}
+    assert found(wrong) == {
+        "OCCDS-ADAE-AESEQ-REQUIRED",
+        "OCCDS-AESEVN-VALUES",
+        "OCCDS-TRTEMFL-VALUES",
+    }

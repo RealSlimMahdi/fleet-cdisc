@@ -1,0 +1,48 @@
+Core:
+  Id: OCCDS-ADAE-AEDECOD-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AEDECOD is not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: ADAE.AEDECOD.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: ADAE.AEDECOD.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: ADAE.AEDECOD.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+  Subclasses:
+    Include:
+    - ADVERSE EVENT
+Check:
+  all:
+  - name: AEDECOD
+    operator: not_exists
+Outcome:
+  Message: AEDECOD is not present

@@ -323,13 +323,14 @@ ERRORS (11):
 CDISC Validation Report: ADAE
 ======================================================================
 Dataset Type: adamig v1.3
-Status: NOT ASSESSED
+Status: PASS
 Rules (engine run, official): 0 executed, 0 skipped, 0 could not run
+Rules (engine run, fleet): 13 executed, 10 skipped, 0 could not run, 0 not loaded
 Total Issues: 0
   Errors: 0, Warnings (accepted): 0, Info: 0
 ----------------------------------------------------------------------
 
-  No rule executed, so nothing was assessed.
+  No issues found.
 
 ======================================================================
 ```

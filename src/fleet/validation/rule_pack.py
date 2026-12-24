@@ -63,9 +63,14 @@ def data_structure(name: str, columns: list[str]) -> str:
         return "SUBJECT LEVEL ANALYSIS DATASET"
     if _BDS_NAMES & set(columns):
         return "BASIC DATA STRUCTURE"
-    if any(_OCCDS_NAME.fullmatch(c) for c in columns):
+    if name.upper() == "ADAE" or any(_OCCDS_NAME.fullmatch(c) for c in columns):
         return "OCCURRENCE DATA STRUCTURE"
     return "ADAM OTHER"
+
+
+def is_adverse_event(name: str, columns: list[str]) -> bool:
+    """Whether an occurrence dataset holds adverse events: it is ADAE, or it has AETERM."""
+    return name.upper() == "ADAE" or "AETERM" in columns
 
 
 @cache
@@ -86,7 +91,7 @@ def select_rules(standard: str, version: str, authority: str | None = None) -> l
         list[dict]: The rules, not yet resolved against datasets. SDTM has
             agency rules only: CORE ships the SDTMIG rules.
     """
-    rules = list(_load("adamig")) if standard == "adam" else []
+    rules = [*_load("adamig"), *_load("occds")] if standard == "adam" else []
     if authority and AUTHORITY_STANDARD[authority] == standard:
         rules += _load(authority)
     return [
@@ -192,6 +197,8 @@ def resolve_rules(rules: list[dict], frames: Mapping[str, pl.DataFrame]) -> dict
             if structure not in rule["Scope"]["Data Structures"]["Include"]:
                 continue
             frame = frames[dataset]
+            if "Subclasses" in rule["Scope"] and not is_adverse_event(dataset, frame.columns):
+                continue
             bindings = _bindings(names, frame.columns) if indexed else [{}]
             for binding in bindings:
                 if indexed and not {_fill(n, binding) for n in valued} <= set(frame.columns):

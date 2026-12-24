@@ -1,0 +1,50 @@
+Core:
+  Id: OCCDS-AOCCPIFL-VALUES
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AOCCPIFL is not Y, N or null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.AOCCPIFL.values
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.AOCCPIFL.values
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.AOCCPIFL.values
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: AOCCPIFL
+    operator: non_empty
+  - name: AOCCPIFL
+    operator: is_not_contained_by
+    value:
+    - Y
+    - N
+Outcome:
+  Message: AOCCPIFL is not Y, N or null
