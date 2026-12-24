@@ -127,6 +127,7 @@ def fleet_validate(
     standard: Literal["sdtm", "adam"] | None = None,
     version: str | None = None,
     custom_rules: str | None = None,
+    authority: Literal["pmda"] | None = None,
 ) -> dict[str, Any]:
     """Validate a dataset file with the CDISC Rules Engine.
 
@@ -148,6 +149,8 @@ def fleet_validate(
             config, else 3.4 for SDTM and 1.3 for ADaM.
         custom_rules: Directory of custom CORE rules.  Default:
             ``validation.custom_rules`` in the study config.
+        authority: Agency whose rules run with the CDISC rules.  Default:
+            ``validation.authority`` in the study config, else none.
 
     Returns:
         dict: ``{"outcome": "pass" | "fail", "status", "dataset", "standard",
@@ -183,6 +186,7 @@ def fleet_validate(
             standard=standard,
             version=version,
             custom_rules=custom_rules,
+            authority=authority,
             start=path.resolve().parent,
         )
     except ValidationSetupError as exc:
@@ -210,6 +214,7 @@ def fleet_validate(
         version=setup.ig_version.value,
         custom_rules=setup.custom_rules.value,
         timeout=setup.timeout.value,
+        authority=setup.authority.value,
     )
     result = results[name]
     result.apply_setup(setup)
@@ -228,6 +233,7 @@ def fleet_validate(
         "standard": setup.standard,
         "ig_version": setup.ig_version,
         "custom_rules": setup.custom_rules,
+        "authority": setup.authority,
         "engine": setup.engine,
         "timeout": setup.timeout,
     }

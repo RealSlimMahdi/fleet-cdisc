@@ -21,6 +21,7 @@ class ValidationProvider(ABC):
         version: str,
         custom_rules: Path | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         pass
 
@@ -32,6 +33,7 @@ class ValidationProvider(ABC):
         version: str,
         custom_rules: Path | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         pass
 
@@ -43,13 +45,21 @@ class ValidationProvider(ABC):
         custom_rules: Path | None = None,
         timeout: float = 300,
         define_xml: Path | None = None,
+        authority: str | None = None,
     ) -> dict[str, ValidationResult]:
         """Validate several datasets of one standard; one at a time unless overridden."""
         if define_xml is not None:
             raise NotImplementedError(f"{type(self).__name__} cannot check a Define-XML.")
         validate = self.validate_adam if standard == "adam" else self.validate_sdtm
         return {
-            name: validate(df, name, version, custom_rules=custom_rules, timeout=timeout)
+            name: validate(
+                df,
+                name,
+                version,
+                custom_rules=custom_rules,
+                timeout=timeout,
+                authority=authority,
+            )
             for name, df in datasets.items()
         }
 
@@ -67,6 +77,7 @@ class OfficialRulesEngineProvider(ValidationProvider):
         version: str,
         custom_rules: Path | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         return self.validator.validate_dataset(
             data=df,
@@ -76,6 +87,7 @@ class OfficialRulesEngineProvider(ValidationProvider):
             domain=domain,
             custom_rules=custom_rules,
             timeout=timeout,
+            authority=authority,
         )
 
     def validate_adam(
@@ -85,6 +97,7 @@ class OfficialRulesEngineProvider(ValidationProvider):
         version: str,
         custom_rules: Path | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         return self.validator.validate_dataset(
             data=df,
@@ -94,6 +107,7 @@ class OfficialRulesEngineProvider(ValidationProvider):
             domain=dataset,
             custom_rules=custom_rules,
             timeout=timeout,
+            authority=authority,
         )
 
     def validate_datasets(
@@ -104,6 +118,7 @@ class OfficialRulesEngineProvider(ValidationProvider):
         custom_rules: Path | None = None,
         timeout: float = 300,
         define_xml: Path | None = None,
+        authority: str | None = None,
     ) -> dict[str, ValidationResult]:
         return self.validator.validate_datasets(
             datasets,
@@ -111,5 +126,6 @@ class OfficialRulesEngineProvider(ValidationProvider):
             version=version.replace(".", "-"),
             custom_rules=custom_rules,
             timeout=timeout,
+            authority=authority,
             define_xml=define_xml,
         )

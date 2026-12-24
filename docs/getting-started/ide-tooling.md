@@ -108,7 +108,7 @@ Each is a thin wrapper over a public Fleet API:
 | `fleet_execution_order(spec_paths)` | topological dataset build order from define.yaml |
 | `fleet_impacted_by(spec_paths, node)` | what must re-run if a dataset changes |
 | `fleet_lineage(dag_json_path, dataset)` | variable-level lineage from a pipeline DAG export (call `dag.inject_lineage(ns, "ADSL")` before `dag.generate(path)`, or the record has no variables) |
-| `fleet_validate(dataset_path, standard?, version?, custom_rules?)` | CDISC Rules Engine validation from the run setup |
+| `fleet_validate(dataset_path, standard?, version?, custom_rules?, authority?)` | CDISC Rules Engine validation from the run setup |
 | `fleet_ct_terms(codelist, ct_path?)` | valid terms for a codelist (`ct_path` is a local CT file, never a URL) |
 | `fleet_tlg_catalog()` | all registered TLG templates |
 | `fleet_tlg_run(spec_path, data_path, adsl_path?, groupby?, adsl_groupby?)` | run a TLG spec YAML, return rendered HTML; a table that uses ADSL needs `adsl_path`, as `fleet tlg run` needs `--adsl` |
@@ -133,6 +133,7 @@ configured data directory that holds the file names it, else the file stem
     "standard": {"value": "adam", "source": "data directory"},
     "ig_version": {"value": "1.3", "source": "study config"},
     "custom_rules": {"value": "/study/metadata/custom_rules", "source": "study config"},
+    "authority": {"value": null, "source": "default"},
     "engine": {"value": "/home/me/.fleet/cdisc-rules-engine/core/core", "source": "default"},
     "engine_version": "0.15.0",
     "study_config": "/study/study_config.yaml"

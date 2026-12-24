@@ -1,0 +1,53 @@
+Core:
+  Id: ADAMIG-BDS-USUBJID-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when USUBJID is not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.USUBJID.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.USUBJID.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.USUBJID.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.USUBJID.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: USUBJID
+    operator: not_exists
+Outcome:
+  Message: USUBJID is not present

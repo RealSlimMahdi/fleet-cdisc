@@ -1,0 +1,53 @@
+Core:
+  Id: ADAMIG-ADSL-AGE-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AGE is not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: ADSL.AGE.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: ADSL.AGE.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.AGE.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.AGE.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: AGE
+    operator: not_exists
+Outcome:
+  Message: AGE is not present

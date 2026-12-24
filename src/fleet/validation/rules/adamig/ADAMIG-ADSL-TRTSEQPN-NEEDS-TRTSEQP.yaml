@@ -1,0 +1,39 @@
+Core:
+  Id: ADAMIG-ADSL-TRTSEQPN-NEEDS-TRTSEQP
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTSEQPN is present, but TRTSEQP is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.TRTSEQPN.needs.TRTSEQP
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.TRTSEQPN.needs.TRTSEQP
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTSEQPN
+    operator: exists
+  - name: TRTSEQP
+    operator: not_exists
+Outcome:
+  Message: TRTSEQPN is present, but TRTSEQP is not

@@ -4,6 +4,7 @@ Adapted from pharmaversepy study/config.py.
 """
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -126,6 +127,10 @@ class ValidationConfig(_ConfigModel):
             "Directory containing custom validation rule YAML files. "
             "Passed to the engine via -lr flag. Absolute or relative to study root."
         ),
+    )
+    authority: Literal["pmda"] | None = Field(
+        default=None,
+        description="Agency whose rules run with the CDISC rules, e.g. ``pmda``.",
     )
     timeout: float | None = Field(
         default=None,

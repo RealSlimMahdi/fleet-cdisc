@@ -29,6 +29,7 @@ from fleet.core.study_context import (
     load_study_context,
 )
 from fleet.validation.engine import engine_version, find_engine, untested_note
+from fleet.validation.rule_pack import AUTHORITIES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -85,6 +86,8 @@ class RunSetup:
         accepted: The findings ``validation.accepted`` accepts (ADR-0017).
         define_xml: The Define-XML CORE checks with the datasets (``-dxp``),
             or ``None``.  Only an argument sets it; it is never a default.
+        authority: The agency whose rules are added to the CDISC rules
+            (``"pmda"``), or ``None``.
     """
 
     standard: Resolved[Standard]
@@ -95,6 +98,7 @@ class RunSetup:
     timeout: Resolved[float] = Resolved(DEFAULT_TIMEOUT, "default")
     accepted: tuple[AcceptedFinding, ...] = ()
     define_xml: Resolved[Path | None] = Resolved(None, "default")
+    authority: Resolved[str | None] = Resolved(None, "default")
 
     @property
     def engine_version(self) -> str:
@@ -111,6 +115,17 @@ class RunSetup:
         """The IG version in the dashed form the engine takes (``"3-4"``)."""
         return self.ig_version.value.replace(".", "-")
 
+    def _authority_text(self) -> str:
+        agency = self.authority.value
+        if agency is None:
+            return f"none, CDISC rules only ({self.authority.source})"
+        if self.standard.value == "sdtm":
+            return (
+                f"{agency.upper()} ({self.authority.source}): Fleet has no {agency.upper()} "
+                "rule for SDTM yet, so only the CDISC rules run"
+            )
+        return f"{agency.upper()} ({self.authority.source})"
+
     def header_lines(self) -> list[str]:
         """Each input with its source, for the report header."""
         rules = self.custom_rules.value
@@ -123,6 +138,7 @@ class RunSetup:
         return [
             f"Standard:     {_IG_LABELS[self.standard.value]} ({self.standard.source})",
             f"IG version:   {self.ig_version.value} ({self.ig_version.source})",
+            f"Authority:    {self._authority_text()}",
             f"Custom rules: {rules if rules is not None else 'none'} ({self.custom_rules.source})",
             *define,
             f"Engine:       {engine if engine is not None else 'not found'} ({self.engine.source})",
@@ -147,6 +163,7 @@ def build_run_setup(
     start: Path | None = None,
     environ: Mapping[str, str] | None = None,
     define_xml: str | Path | None = None,
+    authority: str | None = None,
 ) -> RunSetup:
     """Resolve every input of one validation and record where each came from.
 
@@ -168,6 +185,8 @@ def build_run_setup(
             (default: ``os.environ``).
         define_xml: A Define-XML file CORE checks with the datasets.
             Opt-in only: Fleet never passes a define by default.
+        authority: An agency whose rules are added to the CDISC rules
+            (``"pmda"``).
 
     Returns:
         RunSetup: The frozen record of the inputs.
@@ -201,6 +220,7 @@ def build_run_setup(
         timeout=_resolve_timeout(timeout, ctx),
         accepted=tuple(ctx.config.validation.accepted) if ctx is not None else (),
         define_xml=_resolve_define_xml(define_xml),
+        authority=_resolve_authority(authority, ctx),
     )
 
 
@@ -295,6 +315,7 @@ def build_sweep(
     start: Path | None = None,
     environ: Mapping[str, str] | None = None,
     define_xml: str | Path | None = None,
+    authority: str | None = None,
 ) -> Sweep:
     """Resolve the run setup of every dataset a ``fleet validate`` call names.
 
@@ -317,6 +338,8 @@ def build_sweep(
         environ: Environment for ``FLEET_RULES_ENGINE``
             (default: ``os.environ``).
         define_xml: A Define-XML file CORE checks with the datasets (opt-in).
+        authority: An agency whose rules are added to the CDISC rules
+            (``"pmda"``).
 
     Returns:
         Sweep: Every dataset with its run setup or its reason.
@@ -349,6 +372,7 @@ def build_sweep(
                 config=config_path,
                 environ=environ,
                 define_xml=define_xml,
+                authority=authority,
             )
         except ValidationSetupError as exc:
             datasets.append(SweepDataset(path, None, str(exc)))
@@ -550,6 +574,15 @@ def _resolve_custom_rules(
     if not rules.is_dir():
         raise _refuse(f"the custom rules directory {rules} (from the {source}) does not exist.")
     return Resolved(rules, source)
+
+
+def _resolve_authority(authority: str | None, ctx: StudyContext | None) -> Resolved[str | None]:
+    configured = ctx.config.validation.authority if ctx is not None else None
+    if authority is None:
+        return Resolved(configured, "study config" if configured else "default")
+    if authority not in AUTHORITIES:
+        raise _refuse(f"unknown authority {authority!r}. Choose {', '.join(AUTHORITIES)}.")
+    return Resolved(authority, "argument")
 
 
 def _resolve_timeout(timeout: float | None, ctx: StudyContext | None) -> Resolved[float]:

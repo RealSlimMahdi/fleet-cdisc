@@ -1,0 +1,39 @@
+Core:
+  Id: ADAMIG-ADSL-TSEQAGYN-NEEDS-TSEQAGY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSEQAGyN is present, but TSEQAGy is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.TSEQAGyN.needs.TSEQAGy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.TSEQAGyN.needs.TSEQAGy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TSEQAGyN
+    operator: exists
+  - name: TSEQAGy
+    operator: not_exists
+Outcome:
+  Message: TSEQAGyN is present, but TSEQAGy is not

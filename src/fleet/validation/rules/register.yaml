@@ -1,0 +1,4697 @@
+# Source rules and their status in Fleet. Generated: do not edit.
+# To add a check, edit scripts/gen_validation_rules.py and run it.
+#
+# status: implemented      a Fleet rule checks it (named in `rule`)
+#         not_implemented  a candidate for a new feature
+#         not_checkable    the data cannot show it, or it is not a requirement (see `reason`)
+adamig:
+- id: ADSL.STUDYID.required
+  kind: required
+  variables: [STUDYID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STUDYID-REQUIRED]
+- id: ADSL.USUBJID.required
+  kind: required
+  variables: [USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-USUBJID-REQUIRED]
+- id: ADSL.SUBJID.required
+  kind: required
+  variables: [SUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SUBJID-REQUIRED]
+- id: ADSL.SITEID.required
+  kind: required
+  variables: [SITEID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SITEID-REQUIRED]
+- id: ADSL.AGE.required
+  kind: required
+  variables: [AGE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGE-REQUIRED]
+- id: ADSL.AGE.text
+  kind: text
+  variables: [AGE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.AGEU.required
+  kind: required
+  variables: [AGEU]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEU-REQUIRED]
+- id: ADSL.AGEU.text
+  kind: text
+  variables: [AGEU]
+  versions: ['1.0']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.SEX.required
+  kind: required
+  variables: [SEX]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SEX-REQUIRED]
+- id: ADSL.SEX.text
+  kind: text
+  variables: [SEX]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.RACE.required
+  kind: required
+  variables: [RACE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RACE-REQUIRED]
+- id: ADSL.RACE.text
+  kind: text
+  variables: [RACE]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.FASFL.text
+  kind: text
+  variables: [FASFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-FASFL-TEXT]
+- id: ADSL.SAFFL.text
+  kind: text
+  variables: [SAFFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SAFFL-TEXT]
+- id: ADSL.ITTFL.text
+  kind: text
+  variables: [ITTFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-ITTFL-TEXT]
+- id: ADSL.PPROTFL.text
+  kind: text
+  variables: [PPROTFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PPROTFL-TEXT]
+- id: ADSL.COMPLFL.text
+  kind: text
+  variables: [COMPLFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-COMPLFL-TEXT]
+- id: ADSL.RANDFL.text
+  kind: text
+  variables: [RANDFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RANDFL-TEXT]
+- id: ADSL.ENRLFL.text
+  kind: text
+  variables: [ENRLFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-ENRLFL-TEXT]
+- id: ADSL.ARM.required
+  kind: required
+  variables: [ARM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-ARM-REQUIRED]
+- id: ADSL.TRTxxP.required
+  kind: required
+  variables: [TRTxxP]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXP-REQUIRED]
+- id: ADSL.TRTSEQA.text
+  kind: text
+  variables: [TRTSEQA]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSDT.text
+  kind: text
+  variables: [TRTSDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSDTM.text
+  kind: text
+  variables: [TRTSDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTEDT.text
+  kind: text
+  variables: [TRTEDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTEDTM.text
+  kind: text
+  variables: [TRTEDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.STUDYID.required
+  kind: required
+  variables: [STUDYID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-STUDYID-REQUIRED]
+- id: BDS.USUBJID.required
+  kind: required
+  variables: [USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-USUBJID-REQUIRED]
+- id: BDS.TRTP.required
+  kind: required
+  variables: [TRTP]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTP-REQUIRED]
+- id: BDS.TRTA.text
+  kind: text
+  variables: [TRTA]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AVISITN.one_to_one.AVISIT
+  kind: one_to_one
+  variables: [AVISITN, AVISIT]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: 'Not checked for 1.0, 1.1: CORE counts a null as a value here, so correct data would give a
+    finding.'
+- id: BDS.ATPT.text
+  kind: text
+  variables: [ATPT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATPTN.one_to_one.ATPT
+  kind: one_to_one
+  variables: [ATPTN, ATPT]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: 'Not checked for 1.0, 1.1: CORE counts a null as a value here, so correct data would give a
+    finding.'
+- id: BDS.APERIOD.text
+  kind: text
+  variables: [APERIOD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIOD-TEXT]
+  reason: 'Not checked: APERIOD against the TRTxxP names of ADSL.'
+- id: BDS.ARELTM.text
+  kind: text
+  variables: [ARELTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ARELTM-TEXT]
+  reason: 'Not checked: the anchor time variable, which only the metadata names.'
+- id: BDS.ARELTMU.required_if_present.ARELTM
+  kind: required_if_present
+  variables: [ARELTMU, ARELTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ARELTM-TEXT]
+- id: BDS.PARAM.required
+  kind: required
+  variables: [PARAM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAM-REQUIRED]
+- id: BDS.PARAM.text
+  kind: text
+  variables: [PARAM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAM-TEXT]
+  reason: 'Not checked: whether PARAM describes the parameter.'
+- id: BDS.PARAMCD.required
+  kind: required
+  variables: [PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-REQUIRED]
+- id: BDS.PARAMCD.text
+  kind: text
+  variables: [PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-TEXT-1, ADAMIG-BDS-PARAMCD-TEXT-2]
+- id: BDS.PARAMN.text
+  kind: text
+  variables: [PARAMN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AVAL.required
+  kind: required
+  variables: [AVAL]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-AVAL-REQUIRED]
+- id: BDS.AVALC.required
+  kind: required
+  variables: [AVALC]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-AVAL-REQUIRED]
+- id: BDS.AVALC.one_to_one.AVAL.by_PARAMCD
+  kind: one_to_one
+  variables: [AVALC, AVAL]
+  group: PARAMCD
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.0, 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would
+    give a finding.'
+- id: BDS.AVALC.text
+  kind: text
+  variables: [AVALC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVAL-REQUIRED, ADAMIG-BDS-AVALC-TEXT]
+- id: BDS.AVALCATy.not_one_to_one.AVAL
+  kind: not_one_to_one
+  variables: [AVALCATy, AVAL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.BASE.text
+  kind: text
+  variables: [BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BASEC.one_to_one.BASE.by_PARAMCD
+  kind: one_to_one
+  variables: [BASEC, BASE]
+  group: PARAMCD
+  versions: ['1.0']
+  status: not_implemented
+  reason: 'Not checked for 1.0: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.BASEC.text
+  kind: text
+  variables: [BASEC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BASECATy.not_one_to_one.BASE
+  kind: not_one_to_one
+  variables: [BASECATy, BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.CHGCATy.not_one_to_one.CHG
+  kind: not_one_to_one
+  variables: [CHGCATy, CHG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.PCHGCATy.not_one_to_one.PCHG
+  kind: not_one_to_one
+  variables: [PCHGCATy, PCHG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.R2AyLO.text
+  kind: text
+  variables: [R2AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYLO-TEXT]
+- id: BDS.R2AyHI.text
+  kind: text
+  variables: [R2AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYHI-TEXT]
+- id: BDS.DTYPE.text
+  kind: text
+  variables: [DTYPE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AyLO.text
+  kind: text
+  variables: [AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYLO-TEXT]
+- id: BDS.AyHI.text
+  kind: text
+  variables: [AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYHI-TEXT]
+- id: BDS.ABLFL.required_if_present.BASE
+  kind: required_if_present
+  variables: [ABLFL, BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFL-REQUIRED_IF_PRESENT-BASE]
+- id: BDS.ABLFL.text
+  kind: text
+  variables: [ABLFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ANLzzFL.text
+  kind: text
+  variables: [ANLzzFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.AAGE.text
+  kind: text
+  variables: [AAGE]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSDTF.text
+  kind: text
+  variables: [TRTSDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSTMF.text
+  kind: text
+  variables: [TRTSTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTEDTF.text
+  kind: text
+  variables: [TRTEDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTETMF.text
+  kind: text
+  variables: [TRTETMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxSDTF.text
+  kind: text
+  variables: [TRxxSDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxSTMF.text
+  kind: text
+  variables: [TRxxSTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxEDTF.text
+  kind: text
+  variables: [TRxxEDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxETMF.text
+  kind: text
+  variables: [TRxxETMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.DTHDTF.text
+  kind: text
+  variables: [DTHDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.TRTP.text
+  kind: text
+  variables: [TRTP]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ADTF.text
+  kind: text
+  variables: [ADTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATMF.text
+  kind: text
+  variables: [ATMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASTDTF.text
+  kind: text
+  variables: [ASTDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASTTMF.text
+  kind: text
+  variables: [ASTTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AENDTF.text
+  kind: text
+  variables: [AENDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AENTMF.text
+  kind: text
+  variables: [AENTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AVISIT.text
+  kind: text
+  variables: [AVISIT]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APHASEN.one_to_one.APHASE
+  kind: one_to_one
+  variables: [APHASEN, APHASE]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APHASEN-ONE_TO_ONE-APHASE]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.APERSDTF.text
+  kind: text
+  variables: [APERSDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APERSTMF.text
+  kind: text
+  variables: [APERSTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APEREDTF.text
+  kind: text
+  variables: [APEREDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APERETMF.text
+  kind: text
+  variables: [APERETMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPRSDTF.text
+  kind: text
+  variables: [ASPRSDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPRSTMF.text
+  kind: text
+  variables: [ASPRSTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPREDTF.text
+  kind: text
+  variables: [ASPREDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPRETMF.text
+  kind: text
+  variables: [ASPRETMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PHSDTF.text
+  kind: text
+  variables: [PHSDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PHSTMF.text
+  kind: text
+  variables: [PHSTMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PHEDTF.text
+  kind: text
+  variables: [PHEDTF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PHETMF.text
+  kind: text
+  variables: [PHETMF]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*DTF.text
+  kind: text
+  variables: ['*DTF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*TMF.text
+  kind: text
+  variables: ['*TMF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*SDTF.text
+  kind: text
+  variables: ['*SDTF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*STMF.text
+  kind: text
+  variables: ['*STMF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*EDTF.text
+  kind: text
+  variables: ['*EDTF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.*ETMF.text
+  kind: text
+  variables: ['*ETMF']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PARCATyN.one_to_one.PARCATy
+  kind: one_to_one
+  variables: [PARCATyN, PARCATy]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARCATYN-ONE_TO_ONE-PARCATY]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.PARCATyN.text
+  kind: text
+  variables: [PARCATyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AVAL.text
+  kind: text
+  variables: [AVAL]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVALC-TEXT]
+- id: BDS.AVALC.one_to_one.AVAL
+  kind: one_to_one
+  variables: [AVALC, AVAL]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.AVALCAyN.one_to_one.AVALCATy.by_PARAMCD
+  kind: one_to_one
+  variables: [AVALCAyN, AVALCATy]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-ONE_TO_ONE-AVALCATY-BY_PARAMCD]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.AVALCAyN.text
+  kind: text
+  variables: [AVALCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BASEC.one_to_one.BASE
+  kind: one_to_one
+  variables: [BASEC, BASE]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.BASECAyN.one_to_one.BASECATy.by_PARAMCD
+  kind: one_to_one
+  variables: [BASECAyN, BASECATy]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-ONE_TO_ONE-BASECATY-BY_PARAMCD]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.BASECAyN.text
+  kind: text
+  variables: [BASECAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.CHGCATyN.one_to_one.CHGCATy.by_PARAMCD
+  kind: one_to_one
+  variables: [CHGCATyN, CHGCATy]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-ONE_TO_ONE-CHGCATY-BY_PARAMCD]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.CHGCATyN.text
+  kind: text
+  variables: [CHGCATyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PCHGCAyN.one_to_one.PCHGCATy.by_PARAMCD
+  kind: one_to_one
+  variables: [PCHGCAyN, PCHGCATy]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-ONE_TO_ONE-PCHGCATY-BY_PARAMCD]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.PCHGCAyN.text
+  kind: text
+  variables: [PCHGCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.CRITyFN.one_to_one.CRITyFL
+  kind: one_to_one
+  variables: [CRITyFN, CRITyFL]
+  versions: ['1.1']
+  status: not_implemented
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.MCRITyMN.one_to_one.MCRITyML
+  kind: one_to_one
+  variables: [MCRITyMN, MCRITyML]
+  versions: ['1.1']
+  status: not_implemented
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.ANRLOC.one_to_one.ANRLO.by_PARAMCD
+  kind: one_to_one
+  variables: [ANRLOC, ANRLO]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.ANRLOC.one_to_one.ANRLO
+  kind: one_to_one
+  variables: [ANRLOC, ANRLO]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.ANRLOC.text
+  kind: text
+  variables: [ANRLOC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ANRHIC.one_to_one.ANRHI.by_PARAMCD
+  kind: one_to_one
+  variables: [ANRHIC, ANRHI]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.ANRHIC.one_to_one.ANRHI
+  kind: one_to_one
+  variables: [ANRHIC, ANRHI]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.ANRHIC.text
+  kind: text
+  variables: [ANRHIC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AyLOC.one_to_one.AyLO.by_PARAMCD
+  kind: one_to_one
+  variables: [AyLOC, AyLO]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.AyLOC.one_to_one.AyLO
+  kind: one_to_one
+  variables: [AyLOC, AyLO]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.AyLOC.text
+  kind: text
+  variables: [AyLOC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AyHIC.one_to_one.AyHI.by_PARAMCD
+  kind: one_to_one
+  variables: [AyHIC, AyHI]
+  group: PARAMCD
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.AyHIC.one_to_one.AyHI
+  kind: one_to_one
+  variables: [AyHIC, AyHI]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.1, 1.2, 1.3: CORE counts a null as a value here, so correct data would give
+    a finding.'
+- id: BDS.AyHIC.text
+  kind: text
+  variables: [AyHIC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ANLzzFN.one_to_one.ANLzzFL
+  kind: one_to_one
+  variables: [ANLzzFN, ANLzzFL]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ANLZZFN-ONE_TO_ONE-ANLZZFL]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.ONTRTFN.one_to_one.ONTRTFL
+  kind: one_to_one
+  variables: [ONTRTFN, ONTRTFL]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ONTRTFN-ONE_TO_ONE-ONTRTFL]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.LVOTFN.one_to_one.LVOTFL
+  kind: one_to_one
+  variables: [LVOTFN, LVOTFL]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-LVOTFN-ONE_TO_ONE-LVOTFL]
+  reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: ADSL.SITEGRyN.needs.SITEGRy
+  kind: needs
+  variables: [SITEGRyN, SITEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SITEGRYN-NEEDS-SITEGRY]
+- id: ADSL.SITEGRyN.one_to_one.SITEGRy
+  kind: one_to_one
+  variables: [SITEGRyN, SITEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SITEGRYN-ONE_TO_ONE-SITEGRY]
+- id: ADSL.SITEGRyN.both_or_none.SITEGRy
+  kind: both_or_none
+  variables: [SITEGRyN, SITEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SITEGRYN-BOTH_OR_NONE-SITEGRY]
+- id: ADSL.SITEGRyN.text
+  kind: text
+  variables: [SITEGRyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.REGIONyN.needs.REGIONy
+  kind: needs
+  variables: [REGIONyN, REGIONy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-REGIONYN-NEEDS-REGIONY]
+- id: ADSL.REGIONyN.one_to_one.REGIONy
+  kind: one_to_one
+  variables: [REGIONyN, REGIONy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-REGIONYN-ONE_TO_ONE-REGIONY]
+- id: ADSL.REGIONyN.both_or_none.REGIONy
+  kind: both_or_none
+  variables: [REGIONyN, REGIONy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-REGIONYN-BOTH_OR_NONE-REGIONY]
+- id: ADSL.REGIONyN.text
+  kind: text
+  variables: [REGIONyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.AGEGRyN.needs.AGEGRy
+  kind: needs
+  variables: [AGEGRyN, AGEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEGRYN-NEEDS-AGEGRY]
+- id: ADSL.AGEGRyN.one_to_one.AGEGRy
+  kind: one_to_one
+  variables: [AGEGRyN, AGEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEGRYN-ONE_TO_ONE-AGEGRY]
+- id: ADSL.AGEGRyN.both_or_none.AGEGRy
+  kind: both_or_none
+  variables: [AGEGRyN, AGEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-AGEGRYN-BOTH_OR_NONE-AGEGRY]
+- id: ADSL.AGEGRyN.text
+  kind: text
+  variables: [AGEGRyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.RACEGRyN.needs.RACEGRy
+  kind: needs
+  variables: [RACEGRyN, RACEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RACEGRYN-NEEDS-RACEGRY]
+- id: ADSL.RACEGRyN.one_to_one.RACEGRy
+  kind: one_to_one
+  variables: [RACEGRyN, RACEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RACEGRYN-ONE_TO_ONE-RACEGRY]
+- id: ADSL.RACEGRyN.both_or_none.RACEGRy
+  kind: both_or_none
+  variables: [RACEGRyN, RACEGRy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RACEGRYN-BOTH_OR_NONE-RACEGRY]
+- id: ADSL.RACEGRyN.text
+  kind: text
+  variables: [RACEGRyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTxxPN.needs.TRTxxP
+  kind: needs
+  variables: [TRTxxPN, TRTxxP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-NEEDS-TRTXXP]
+- id: ADSL.TRTxxPN.one_to_one.TRTxxP
+  kind: one_to_one
+  variables: [TRTxxPN, TRTxxP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-ONE_TO_ONE-TRTXXP]
+- id: ADSL.TRTxxPN.both_or_none.TRTxxP
+  kind: both_or_none
+  variables: [TRTxxPN, TRTxxP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-BOTH_OR_NONE-TRTXXP]
+- id: ADSL.TRTxxPN.text
+  kind: text
+  variables: [TRTxxPN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTxxAN.needs.TRTxxA
+  kind: needs
+  variables: [TRTxxAN, TRTxxA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-NEEDS-TRTXXA]
+- id: ADSL.TRTxxAN.one_to_one.TRTxxA
+  kind: one_to_one
+  variables: [TRTxxAN, TRTxxA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-ONE_TO_ONE-TRTXXA]
+- id: ADSL.TRTxxAN.both_or_none.TRTxxA
+  kind: both_or_none
+  variables: [TRTxxAN, TRTxxA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-BOTH_OR_NONE-TRTXXA]
+- id: ADSL.TRTxxAN.text
+  kind: text
+  variables: [TRTxxAN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSEQPN.needs.TRTSEQP
+  kind: needs
+  variables: [TRTSEQPN, TRTSEQP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQPN-NEEDS-TRTSEQP]
+- id: ADSL.TRTSEQPN.one_to_one.TRTSEQP
+  kind: one_to_one
+  variables: [TRTSEQPN, TRTSEQP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQPN-ONE_TO_ONE-TRTSEQP]
+- id: ADSL.TRTSEQPN.both_or_none.TRTSEQP
+  kind: both_or_none
+  variables: [TRTSEQPN, TRTSEQP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQPN-BOTH_OR_NONE-TRTSEQP]
+- id: ADSL.TRTSEQPN.text
+  kind: text
+  variables: [TRTSEQPN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRTSEQAN.needs.TRTSEQA
+  kind: needs
+  variables: [TRTSEQAN, TRTSEQA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQAN-NEEDS-TRTSEQA]
+- id: ADSL.TRTSEQAN.one_to_one.TRTSEQA
+  kind: one_to_one
+  variables: [TRTSEQAN, TRTSEQA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQAN-ONE_TO_ONE-TRTSEQA]
+- id: ADSL.TRTSEQAN.both_or_none.TRTSEQA
+  kind: both_or_none
+  variables: [TRTSEQAN, TRTSEQA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTSEQAN-BOTH_OR_NONE-TRTSEQA]
+- id: ADSL.TRTSEQAN.text
+  kind: text
+  variables: [TRTSEQAN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxPGyN.needs.TRxxPGy
+  kind: needs
+  variables: [TRxxPGyN, TRxxPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-NEEDS-TRXXPGY]
+- id: ADSL.TRxxPGyN.one_to_one.TRxxPGy
+  kind: one_to_one
+  variables: [TRxxPGyN, TRxxPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-ONE_TO_ONE-TRXXPGY]
+- id: ADSL.TRxxPGyN.both_or_none.TRxxPGy
+  kind: both_or_none
+  variables: [TRxxPGyN, TRxxPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-BOTH_OR_NONE-TRXXPGY]
+- id: ADSL.TRxxPGyN.text
+  kind: text
+  variables: [TRxxPGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRxxAGyN.needs.TRxxAGy
+  kind: needs
+  variables: [TRxxAGyN, TRxxAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-NEEDS-TRXXAGY]
+- id: ADSL.TRxxAGyN.one_to_one.TRxxAGy
+  kind: one_to_one
+  variables: [TRxxAGyN, TRxxAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-ONE_TO_ONE-TRXXAGY]
+- id: ADSL.TRxxAGyN.both_or_none.TRxxAGy
+  kind: both_or_none
+  variables: [TRxxAGyN, TRxxAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-BOTH_OR_NONE-TRXXAGY]
+- id: ADSL.TRxxAGyN.text
+  kind: text
+  variables: [TRxxAGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TSEQPGyN.needs.TSEQPGy
+  kind: needs
+  variables: [TSEQPGyN, TSEQPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQPGYN-NEEDS-TSEQPGY]
+- id: ADSL.TSEQPGyN.one_to_one.TSEQPGy
+  kind: one_to_one
+  variables: [TSEQPGyN, TSEQPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQPGYN-ONE_TO_ONE-TSEQPGY]
+- id: ADSL.TSEQPGyN.both_or_none.TSEQPGy
+  kind: both_or_none
+  variables: [TSEQPGyN, TSEQPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQPGYN-BOTH_OR_NONE-TSEQPGY]
+- id: ADSL.TSEQPGyN.text
+  kind: text
+  variables: [TSEQPGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TSEQAGyN.needs.TSEQAGy
+  kind: needs
+  variables: [TSEQAGyN, TSEQAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQAGYN-NEEDS-TSEQAGY]
+- id: ADSL.TSEQAGyN.one_to_one.TSEQAGy
+  kind: one_to_one
+  variables: [TSEQAGyN, TSEQAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQAGYN-ONE_TO_ONE-TSEQAGY]
+- id: ADSL.TSEQAGyN.both_or_none.TSEQAGy
+  kind: both_or_none
+  variables: [TSEQAGyN, TSEQAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TSEQAGYN-BOTH_OR_NONE-TSEQAGY]
+- id: ADSL.TSEQAGyN.text
+  kind: text
+  variables: [TSEQAGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.TRCMPGyN.needs.TRCMPGy
+  kind: needs
+  variables: [TRCMPGyN, TRCMPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRCMPGYN-NEEDS-TRCMPGY]
+- id: ADSL.TRCMPGyN.one_to_one.TRCMPGy
+  kind: one_to_one
+  variables: [TRCMPGyN, TRCMPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRCMPGYN-ONE_TO_ONE-TRCMPGY]
+- id: ADSL.TRCMPGyN.both_or_none.TRCMPGy
+  kind: both_or_none
+  variables: [TRCMPGyN, TRCMPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRCMPGYN-BOTH_OR_NONE-TRCMPGY]
+- id: ADSL.TRCMPGyN.text
+  kind: text
+  variables: [TRCMPGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.DTHCAUSN.needs.DTHCAUS
+  kind: needs
+  variables: [DTHCAUSN, DTHCAUS]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCAUSN-NEEDS-DTHCAUS]
+- id: ADSL.DTHCAUSN.one_to_one.DTHCAUS
+  kind: one_to_one
+  variables: [DTHCAUSN, DTHCAUS]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCAUSN-ONE_TO_ONE-DTHCAUS]
+- id: ADSL.DTHCAUSN.both_or_none.DTHCAUS
+  kind: both_or_none
+  variables: [DTHCAUSN, DTHCAUS]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCAUSN-BOTH_OR_NONE-DTHCAUS]
+- id: ADSL.DTHCAUSN.text
+  kind: text
+  variables: [DTHCAUSN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.DTHCGyN.needs.DTHCGy
+  kind: needs
+  variables: [DTHCGyN, DTHCGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCGYN-NEEDS-DTHCGY]
+- id: ADSL.DTHCGRyN.one_to_one.DTHCGRy
+  kind: one_to_one
+  variables: [DTHCGRyN, DTHCGRy]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
+    finding.'
+- id: ADSL.DTHCGRyN.both_or_none.DTHCGy
+  kind: both_or_none
+  variables: [DTHCGRyN, DTHCGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-DTHCGRYN-BOTH_OR_NONE-DTHCGY]
+- id: ADSL.DTHCGRyN.text
+  kind: text
+  variables: [DTHCGRyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.STRATARN.needs.STRATAR
+  kind: needs
+  variables: [STRATARN, STRATAR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATARN-NEEDS-STRATAR]
+- id: ADSL.STRATARN.one_to_one.STRATAR
+  kind: one_to_one
+  variables: [STRATARN, STRATAR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATARN-ONE_TO_ONE-STRATAR]
+- id: ADSL.STRATARN.both_or_none.STRATAR
+  kind: both_or_none
+  variables: [STRATARN, STRATAR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATARN-BOTH_OR_NONE-STRATAR]
+- id: ADSL.STRATARN.text
+  kind: text
+  variables: [STRATARN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.STRATwRN.needs.STRATwR
+  kind: needs
+  variables: [STRATwRN, STRATwR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWRN-NEEDS-STRATWR]
+- id: ADSL.STRATwRN.one_to_one.STRATwR
+  kind: one_to_one
+  variables: [STRATwRN, STRATwR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWRN-ONE_TO_ONE-STRATWR]
+- id: ADSL.STRATwRN.both_or_none.STRATwR
+  kind: both_or_none
+  variables: [STRATwRN, STRATwR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWRN-BOTH_OR_NONE-STRATWR]
+- id: ADSL.STRATwRN.text
+  kind: text
+  variables: [STRATwRN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.STRATAVN.needs.STRATAV
+  kind: needs
+  variables: [STRATAVN, STRATAV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATAVN-NEEDS-STRATAV]
+- id: ADSL.STRATAVN.one_to_one.STRATAV
+  kind: one_to_one
+  variables: [STRATAVN, STRATAV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATAVN-ONE_TO_ONE-STRATAV]
+- id: ADSL.STRATAVN.both_or_none.STRATAV
+  kind: both_or_none
+  variables: [STRATAVN, STRATAV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATAVN-BOTH_OR_NONE-STRATAV]
+- id: ADSL.STRATAVN.text
+  kind: text
+  variables: [STRATAVN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: ADSL.STRATwVN.needs.STRATwV
+  kind: needs
+  variables: [STRATwVN, STRATwV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWVN-NEEDS-STRATWV]
+- id: ADSL.STRATwVN.one_to_one.STRATwV
+  kind: one_to_one
+  variables: [STRATwVN, STRATwV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWVN-ONE_TO_ONE-STRATWV]
+- id: ADSL.STRATwVN.both_or_none.STRATwV
+  kind: both_or_none
+  variables: [STRATwVN, STRATwV]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-STRATWVN-BOTH_OR_NONE-STRATWV]
+- id: ADSL.STRATwVN.text
+  kind: text
+  variables: [STRATwVN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.TRTPN.needs.TRTP
+  kind: needs
+  variables: [TRTPN, TRTP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPN-NEEDS-TRTP]
+- id: BDS.TRTPN.one_to_one.TRTP
+  kind: one_to_one
+  variables: [TRTPN, TRTP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPN-ONE_TO_ONE-TRTP]
+- id: BDS.TRTPN.both_or_none.TRTP
+  kind: both_or_none
+  variables: [TRTPN, TRTP]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPN-BOTH_OR_NONE-TRTP]
+- id: BDS.TRTPN.text
+  kind: text
+  variables: [TRTPN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.TRTAN.needs.TRTA
+  kind: needs
+  variables: [TRTAN, TRTA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAN-NEEDS-TRTA]
+- id: BDS.TRTAN.one_to_one.TRTA
+  kind: one_to_one
+  variables: [TRTAN, TRTA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAN-ONE_TO_ONE-TRTA]
+- id: BDS.TRTAN.both_or_none.TRTA
+  kind: both_or_none
+  variables: [TRTAN, TRTA]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAN-BOTH_OR_NONE-TRTA]
+- id: BDS.TRTAN.text
+  kind: text
+  variables: [TRTAN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.TRTPGyN.needs.TRTPGy
+  kind: needs
+  variables: [TRTPGyN, TRTPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-NEEDS-TRTPGY]
+- id: BDS.TRTPGyN.one_to_one.TRTPGy
+  kind: one_to_one
+  variables: [TRTPGyN, TRTPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-ONE_TO_ONE-TRTPGY]
+- id: BDS.TRTPGyN.both_or_none.TRTPGy
+  kind: both_or_none
+  variables: [TRTPGyN, TRTPGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-BOTH_OR_NONE-TRTPGY]
+- id: BDS.TRTPGyN.text
+  kind: text
+  variables: [TRTPGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.TRTAGyN.needs.TRTAGy
+  kind: needs
+  variables: [TRTAGyN, TRTAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-NEEDS-TRTAGY]
+- id: BDS.TRTAGyN.one_to_one.TRTAGy
+  kind: one_to_one
+  variables: [TRTAGyN, TRTAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-ONE_TO_ONE-TRTAGY]
+- id: BDS.TRTAGyN.both_or_none.TRTAGy
+  kind: both_or_none
+  variables: [TRTAGyN, TRTAGy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-BOTH_OR_NONE-TRTAGY]
+- id: BDS.TRTAGyN.text
+  kind: text
+  variables: [TRTAGyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AVISITN.needs.AVISIT
+  kind: needs
+  variables: [AVISITN, AVISIT]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-NEEDS-AVISIT]
+- id: BDS.AVISITN.one_to_one.AVISIT.by_PARAMCD
+  kind: one_to_one
+  variables: [AVISITN, AVISIT]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
+    finding.'
+- id: BDS.AVISITN.text
+  kind: text
+  variables: [AVISITN]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVISITN-TEXT]
+- id: BDS.ATPTN.needs.ATPT
+  kind: needs
+  variables: [ATPTN, ATPT]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-NEEDS-ATPT]
+- id: BDS.ATPTN.one_to_one.ATPT.by_PARAMCD
+  kind: one_to_one
+  variables: [ATPTN, ATPT]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-ONE_TO_ONE-ATPT-BY_PARAMCD]
+- id: BDS.ATPTN.both_or_none.ATPT
+  kind: both_or_none
+  variables: [ATPTN, ATPT]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATPTN-BOTH_OR_NONE-ATPT]
+- id: BDS.ATPTN.text
+  kind: text
+  variables: [ATPTN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APHASE.text
+  kind: text
+  variables: [APHASE]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APHASEN.needs.APHASE
+  kind: needs
+  variables: [APHASEN, APHASE]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APHASEN-NEEDS-APHASE]
+- id: BDS.APHASEN.both_or_none.APHASE
+  kind: both_or_none
+  variables: [APHASEN, APHASE]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APHASEN-BOTH_OR_NONE-APHASE]
+- id: BDS.APHASEN.text
+  kind: text
+  variables: [APHASEN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.APERIOD.required_if_present.ASPER
+  kind: required_if_present
+  variables: [APERIOD, ASPER]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIOD-REQUIRED_IF_PRESENT-ASPER]
+- id: BDS.APERIODC.needs.APERIOD
+  kind: needs
+  variables: [APERIODC, APERIOD]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIODC-NEEDS-APERIOD]
+- id: BDS.APERIODC.one_to_one.APERIOD
+  kind: one_to_one
+  variables: [APERIODC, APERIOD]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIODC-ONE_TO_ONE-APERIOD]
+- id: BDS.APERIODC.both_or_none.APERIOD
+  kind: both_or_none
+  variables: [APERIODC, APERIOD]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIODC-BOTH_OR_NONE-APERIOD]
+- id: BDS.APERIODC.text
+  kind: text
+  variables: [APERIODC]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPER.text
+  kind: text
+  variables: [ASPER]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASPERC.needs.ASPER
+  kind: needs
+  variables: [ASPERC, ASPER]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-NEEDS-ASPER]
+- id: BDS.ASPERC.one_to_one.ASPER.by_APERIOD
+  kind: one_to_one
+  variables: [ASPERC, ASPER]
+  group: APERIOD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-ONE_TO_ONE-ASPER-BY_APERIOD]
+- id: BDS.ASPERC.both_or_none.ASPER
+  kind: both_or_none
+  variables: [ASPERC, ASPER]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ASPERC-BOTH_OR_NONE-ASPER]
+- id: BDS.ASPERC.text
+  kind: text
+  variables: [ASPERC]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PARAMCD.one_to_one.PARAM
+  kind: one_to_one
+  variables: [PARAMCD, PARAM]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-ONE_TO_ONE-PARAM]
+- id: BDS.PARAMN.one_to_one.PARAM
+  kind: one_to_one
+  variables: [PARAMN, PARAM]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.2, 1.3: CORE counts a null as a value here, so correct data would give a
+    finding.'
+- id: BDS.PARCATyN.needs.PARCATy
+  kind: needs
+  variables: [PARCATyN, PARCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARCATYN-NEEDS-PARCATY]
+- id: BDS.PARCATyN.both_or_none.PARCATy
+  kind: both_or_none
+  variables: [PARCATyN, PARCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARCATYN-BOTH_OR_NONE-PARCATY]
+- id: BDS.AVALCAyN.needs.AVALCATy
+  kind: needs
+  variables: [AVALCAyN, AVALCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-NEEDS-AVALCATY]
+- id: BDS.AVALCAyN.both_or_none.AVALCATy
+  kind: both_or_none
+  variables: [AVALCAyN, AVALCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-BOTH_OR_NONE-AVALCATY]
+- id: BDS.BASECAyN.needs.BASECATy
+  kind: needs
+  variables: [BASECAyN, BASECATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-NEEDS-BASECATY]
+- id: BDS.BASECAyN.both_or_none.BASECATy
+  kind: both_or_none
+  variables: [BASECAyN, BASECATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-BOTH_OR_NONE-BASECATY]
+- id: BDS.CHGCATyN.needs.CHGCATy
+  kind: needs
+  variables: [CHGCATyN, CHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-NEEDS-CHGCATY]
+- id: BDS.CHGCATyN.both_or_none.CHGCATy
+  kind: both_or_none
+  variables: [CHGCATyN, CHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-BOTH_OR_NONE-CHGCATY]
+- id: BDS.PCHGCAyN.needs.PCHGCATy
+  kind: needs
+  variables: [PCHGCAyN, PCHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-NEEDS-PCHGCATY]
+- id: BDS.PCHGCAyN.both_or_none.PCHGCATy
+  kind: both_or_none
+  variables: [PCHGCAyN, PCHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-BOTH_OR_NONE-PCHGCATY]
+- id: BDS.SHIFTyN.needs.SHIFTy
+  kind: needs
+  variables: [SHIFTyN, SHIFTy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-SHIFTYN-NEEDS-SHIFTY]
+- id: BDS.SHIFTyN.one_to_one.SHIFTy.by_PARAMCD
+  kind: one_to_one
+  variables: [SHIFTyN, SHIFTy]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-SHIFTYN-ONE_TO_ONE-SHIFTY-BY_PARAMCD]
+- id: BDS.SHIFTyN.both_or_none.SHIFTy
+  kind: both_or_none
+  variables: [SHIFTyN, SHIFTy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-SHIFTYN-BOTH_OR_NONE-SHIFTY]
+- id: BDS.SHIFTyN.text
+  kind: text
+  variables: [SHIFTyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BCHGCATy.not_one_to_one.BCHG
+  kind: not_one_to_one
+  variables: [BCHGCATy, BCHG]
+  versions: ['1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.BCHGCAyN.needs.BCHGCATy
+  kind: needs
+  variables: [BCHGCAyN, BCHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-NEEDS-BCHGCATY]
+- id: BDS.BCHGCAyN.one_to_one.BCHGCATy.by_PARAMCD
+  kind: one_to_one
+  variables: [BCHGCAyN, BCHGCATy]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-ONE_TO_ONE-BCHGCATY-BY_PARAMCD]
+- id: BDS.BCHGCAyN.both_or_none.BCHGCATy
+  kind: both_or_none
+  variables: [BCHGCAyN, BCHGCATy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-BOTH_OR_NONE-BCHGCATY]
+- id: BDS.BCHGCAyN.text
+  kind: text
+  variables: [BCHGCAyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.PBCHGCAy.not_one_to_one.PBCHG
+  kind: not_one_to_one
+  variables: [PBCHGCAy, PBCHG]
+  versions: ['1.2', '1.3']
+  status: not_checkable
+  reason: The ADaMIG allows several categories for one value.
+- id: BDS.PBCHGCyN.needs.PBCHGCAy
+  kind: needs
+  variables: [PBCHGCyN, PBCHGCAy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-NEEDS-PBCHGCAY]
+- id: BDS.PBCHGCyN.one_to_one.PBCHGCAy.by_PARAMCD
+  kind: one_to_one
+  variables: [PBCHGCyN, PBCHGCAy]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-ONE_TO_ONE-PBCHGCAY-BY_PARAMCD]
+- id: BDS.PBCHGCyN.both_or_none.PBCHGCAy
+  kind: both_or_none
+  variables: [PBCHGCyN, PBCHGCAy]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-BOTH_OR_NONE-PBCHGCAY]
+- id: BDS.PBCHGCyN.text
+  kind: text
+  variables: [PBCHGCyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.CRITyFN.needs.CRITyFL
+  kind: needs
+  variables: [CRITyFN, CRITyFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFN-NEEDS-CRITYFL]
+- id: BDS.CRITyFN.one_to_one.CRITyFL.by_PARAMCD
+  kind: one_to_one
+  variables: [CRITyFN, CRITyFL]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFN-ONE_TO_ONE-CRITYFL-BY_PARAMCD]
+- id: BDS.CRITyFN.both_or_none.CRITyFL
+  kind: both_or_none
+  variables: [CRITyFN, CRITyFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFN-BOTH_OR_NONE-CRITYFL]
+- id: BDS.CRITyFN.text
+  kind: text
+  variables: [CRITyFN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.MCRITyMN.needs.MCRITyML
+  kind: needs
+  variables: [MCRITyMN, MCRITyML]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-NEEDS-MCRITYML]
+- id: BDS.MCRITyMN.one_to_one.MCRITyML.by_PARAMCD
+  kind: one_to_one
+  variables: [MCRITyMN, MCRITyML]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML-BY_PARAMCD]
+- id: BDS.MCRITyMN.both_or_none.MCRITyML
+  kind: both_or_none
+  variables: [MCRITyMN, MCRITyML]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-BOTH_OR_NONE-MCRITYML]
+- id: BDS.MCRITyMN.text
+  kind: text
+  variables: [MCRITyMN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATOXGRN.needs.ATOXGR
+  kind: needs
+  variables: [ATOXGRN, ATOXGR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRN-NEEDS-ATOXGR]
+- id: BDS.ATOXGRN.one_to_one.ATOXGR.by_PARAMCD
+  kind: one_to_one
+  variables: [ATOXGRN, ATOXGR]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRN-ONE_TO_ONE-ATOXGR-BY_PARAMCD]
+- id: BDS.ATOXGRN.both_or_none.ATOXGR
+  kind: both_or_none
+  variables: [ATOXGRN, ATOXGR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRN-BOTH_OR_NONE-ATOXGR]
+- id: BDS.ATOXGRN.text
+  kind: text
+  variables: [ATOXGRN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BTOXGRN.needs.BTOXGR
+  kind: needs
+  variables: [BTOXGRN, BTOXGR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRN-NEEDS-BTOXGR]
+- id: BDS.BTOXGRN.one_to_one.BTOXGR.by_PARAMCD
+  kind: one_to_one
+  variables: [BTOXGRN, BTOXGR]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRN-ONE_TO_ONE-BTOXGR-BY_PARAMCD]
+- id: BDS.BTOXGRN.both_or_none.BTOXGR
+  kind: both_or_none
+  variables: [BTOXGRN, BTOXGR]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRN-BOTH_OR_NONE-BTOXGR]
+- id: BDS.BTOXGRN.text
+  kind: text
+  variables: [BTOXGRN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATOXGRLN.needs.ATOXGRL
+  kind: needs
+  variables: [ATOXGRLN, ATOXGRL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRLN-NEEDS-ATOXGRL]
+- id: BDS.ATOXGRLN.one_to_one.ATOXGRL.by_PARAMCD
+  kind: one_to_one
+  variables: [ATOXGRLN, ATOXGRL]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRLN-ONE_TO_ONE-ATOXGRL-BY_PARAMCD]
+- id: BDS.ATOXGRLN.both_or_none.ATOXGRL
+  kind: both_or_none
+  variables: [ATOXGRLN, ATOXGRL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRLN-BOTH_OR_NONE-ATOXGRL]
+- id: BDS.ATOXGRLN.text
+  kind: text
+  variables: [ATOXGRLN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATOXGRHN.needs.ATOXGRH
+  kind: needs
+  variables: [ATOXGRHN, ATOXGRH]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRHN-NEEDS-ATOXGRH]
+- id: BDS.ATOXGRHN.one_to_one.ATOXGRH.by_PARAMCD
+  kind: one_to_one
+  variables: [ATOXGRHN, ATOXGRH]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRHN-ONE_TO_ONE-ATOXGRH-BY_PARAMCD]
+- id: BDS.ATOXGRHN.both_or_none.ATOXGRH
+  kind: both_or_none
+  variables: [ATOXGRHN, ATOXGRH]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ATOXGRHN-BOTH_OR_NONE-ATOXGRH]
+- id: BDS.ATOXGRHN.text
+  kind: text
+  variables: [ATOXGRHN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BTOXGRLN.needs.BTOXGRL
+  kind: needs
+  variables: [BTOXGRLN, BTOXGRL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRLN-NEEDS-BTOXGRL]
+- id: BDS.BTOXGRLN.one_to_one.BTOXGRL.by_PARAMCD
+  kind: one_to_one
+  variables: [BTOXGRLN, BTOXGRL]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRLN-ONE_TO_ONE-BTOXGRL-BY_PARAMCD]
+- id: BDS.BTOXGRLN.both_or_none.BTOXGRL
+  kind: both_or_none
+  variables: [BTOXGRLN, BTOXGRL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRLN-BOTH_OR_NONE-BTOXGRL]
+- id: BDS.BTOXGRLN.text
+  kind: text
+  variables: [BTOXGRLN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BTOXGRHN.needs.BTOXGRH
+  kind: needs
+  variables: [BTOXGRHN, BTOXGRH]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRHN-NEEDS-BTOXGRH]
+- id: BDS.BTOXGRHN.one_to_one.BTOXGRH.by_PARAMCD
+  kind: one_to_one
+  variables: [BTOXGRHN, BTOXGRH]
+  group: PARAMCD
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRHN-ONE_TO_ONE-BTOXGRH-BY_PARAMCD]
+- id: BDS.BTOXGRHN.both_or_none.BTOXGRH
+  kind: both_or_none
+  variables: [BTOXGRHN, BTOXGRH]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BTOXGRHN-BOTH_OR_NONE-BTOXGRH]
+- id: BDS.BTOXGRHN.text
+  kind: text
+  variables: [BTOXGRHN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATOXDSCL.one_to_one.ATOXDCSL.by_USUBJID
+  kind: one_to_one
+  variables: [ATOXDSCL, ATOXDCSL]
+  group: USUBJID
+  versions: ['1.2']
+  status: not_implemented
+  reason: 'Not checked for 1.2: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.ATOXDSCH.one_to_one.ATOXDCSH.by_USUBJID
+  kind: one_to_one
+  variables: [ATOXDSCH, ATOXDCSH]
+  group: USUBJID
+  versions: ['1.2']
+  status: not_implemented
+  reason: 'Not checked for 1.2: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.ABLFN.needs.ABLFL
+  kind: needs
+  variables: [ABLFN, ABLFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFN-NEEDS-ABLFL]
+- id: BDS.ABLFN.one_to_one.ABLFL
+  kind: one_to_one
+  variables: [ABLFN, ABLFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFN-ONE_TO_ONE-ABLFL]
+- id: BDS.ABLFN.both_or_none.ABLFL
+  kind: both_or_none
+  variables: [ABLFN, ABLFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFN-BOTH_OR_NONE-ABLFL]
+- id: BDS.ABLFN.text
+  kind: text
+  variables: [ABLFN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ANLzzFN.needs.ANLzzFL
+  kind: needs
+  variables: [ANLzzFN, ANLzzFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ANLZZFN-NEEDS-ANLZZFL]
+- id: BDS.ANLzzFN.both_or_none.ANLzzFL
+  kind: both_or_none
+  variables: [ANLzzFN, ANLzzFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ANLZZFN-BOTH_OR_NONE-ANLZZFL]
+- id: BDS.ANLzzFN.text
+  kind: text
+  variables: [ANLzzFN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ONTRTFN.needs.ONTRTFL
+  kind: needs
+  variables: [ONTRTFN, ONTRTFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ONTRTFN-NEEDS-ONTRTFL]
+- id: BDS.ONTRTFN.both_or_none.ONTRTFL
+  kind: both_or_none
+  variables: [ONTRTFN, ONTRTFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ONTRTFN-BOTH_OR_NONE-ONTRTFL]
+- id: BDS.ONTRTFN.text
+  kind: text
+  variables: [ONTRTFN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.LVOTFN.needs.LVOTFL
+  kind: needs
+  variables: [LVOTFN, LVOTFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-LVOTFN-NEEDS-LVOTFL]
+- id: BDS.LVOTFN.both_or_none.LVOTFL
+  kind: both_or_none
+  variables: [LVOTFN, LVOTFL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-LVOTFN-BOTH_OR_NONE-LVOTFL]
+- id: BDS.LVOTFN.text
+  kind: text
+  variables: [LVOTFN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ADY.text
+  kind: text
+  variables: [ADY]
+  versions: ['1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ASTDY.text
+  kind: text
+  variables: [ASTDY]
+  versions: ['1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.AENDY.text
+  kind: text
+  variables: [AENDY]
+  versions: ['1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.BASETYPE.text
+  kind: text
+  variables: [BASETYPE]
+  versions: ['1.3']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: BDS.ATOXDSCL.one_to_one.PARAM.by_USUBJID
+  kind: one_to_one
+  variables: [ATOXDSCL, PARAM]
+  group: USUBJID
+  versions: ['1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.3: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.ATOXDSCH.one_to_one.PARAM.by_USUBJID
+  kind: one_to_one
+  variables: [ATOXDSCH, PARAM]
+  group: USUBJID
+  versions: ['1.3']
+  status: not_implemented
+  reason: 'Not checked for 1.3: CORE counts a null as a value here, so correct data would give a finding.'
+pmda_adam_6_0:
+- id: AD0001
+  severity: Reject
+  datasets: [GLOBAL]
+  variables: [ADSL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0005
+  severity: Error
+  datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
+  variables: ['*FL']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0005]
+- id: AD0005B
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FL']
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0005B]
+- id: AD0006
+  severity: Error
+  datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
+  variables: ['*FN']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0006]
+- id: AD0006B
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FN']
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0006B]
+- id: AD0007
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FL', '*FN', Secondary]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0007]
+- id: AD0010
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FL', '*FN']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0010]
+- id: AD0011
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FL', '*FN']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0011]
+- id: AD0012
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*FL', '*FN', Secondary]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0012]
+- id: AD0013
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0016
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the label, which Fleet does not pass to CORE.
+- id: AD0018
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADaM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the label, which Fleet does not pass to CORE.
+- id: AD0019
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-FASFL-TEXT, PMDA-AD0019-1, ADAMIG-ADSL-SAFFL-TEXT, PMDA-AD0019-2, ADAMIG-ADSL-ITTFL-TEXT,
+    PMDA-AD0019-3, ADAMIG-ADSL-PPROTFL-TEXT, PMDA-AD0019-4, ADAMIG-ADSL-COMPLFL-TEXT, PMDA-AD0019-5, ADAMIG-ADSL-RANDFL-TEXT,
+    PMDA-AD0019-6, ADAMIG-ADSL-ENRLFL-TEXT, PMDA-AD0019-7]
+- id: AD0026
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0026-1, PMDA-AD0026-2, PMDA-AD0026-3, PMDA-AD0026-4, PMDA-AD0026-5, PMDA-AD0026-6, PMDA-AD0026-7]
+- id: AD0033
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: ['*RFL']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0033]
+- id: AD0034
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: ['*PFL']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0034]
+- id: AD0035
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: ['*RFN']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0035]
+- id: AD0036
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: ['*PFN']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0036]
+- id: AD0037
+  severity: Error
+  datasets: [ADSL, BDS, ADAE, ADAMOTHER]
+  variables: ['*GRyN']
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0037B
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*GRyN']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0038
+  severity: Error
+  datasets: [ADSL, BDS, ADAE, ADAMOTHER]
+  variables: ['*GRy']
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0038B
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*GRy']
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0041
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DT', ADaM, SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0041A
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DT', SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0042
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*TM', ADaM, SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0042A
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*TM', SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0043
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DTM', ADaM, SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0043A
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DTM', SAS]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the SAS format, which Fleet does not pass to CORE.
+- id: AD0044
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DTM', '*TM']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0045
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DT', '*DTM']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0046
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DY']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0046]
+- id: AD0047
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0048
+  severity: Error
+  datasets: [ADSL]
+  variables: ['*FL']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0053
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [DM, SDTM, STUDYID, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0054
+  severity: Error
+  datasets: [ADSL]
+  variables: [USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0054]
+- id: AD0058
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DT']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0059
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*TM']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0060
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DTM']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0061
+  severity: Error
+  datasets: [GLOBAL]
+  variables: [ADSL, EX, SDTM, TRTSDT, TRTSDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0061A
+  severity: Error
+  datasets: [GLOBAL]
+  variables: [ADSL, EX, SDTM, TRTEDT, TRTEDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0064
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxA, TRTxxAN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXAN-NEEDS-TRTXXA, PMDA-AD0064]
+- id: AD0066
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxPGy, TRxxPGyN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXPGYN-NEEDS-TRXXPGY, PMDA-AD0066]
+- id: AD0070
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxAGy, TRxxAGyN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRXXAGYN-NEEDS-TRXXAGY, PMDA-AD0070]
+- id: AD0075
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP, TRTxxPN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-TRTXXPN-NEEDS-TRTXXP, PMDA-AD0075]
+- id: AD0076
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTxxPN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0076B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxPN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0077
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTxxP]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0077B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0078
+  severity: Warning
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP, TRxxSDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0079
+  severity: Warning
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP, TRxxEDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0080
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxA, TRTxxP]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0080]
+- id: AD0083
+  severity: Warning
+  datasets: [ADSL]
+  variables: [TR01SDT, TRTSDT]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0084
+  severity: Warning
+  datasets: [ADSL, ADDL]
+  variables: [Max, TRTEDT, TRxxEDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0090
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [IG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0092
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTPN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0092B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTPN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0093
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTP]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0093B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTP]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0095
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTAN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0095B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTAN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0096
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTA]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0096B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTA]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0097
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTPGy, TRTPGyN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTPGYN-NEEDS-TRTPGY, PMDA-AD0097]
+- id: AD0098
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*EDY', '*SDY']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0098]
+- id: AD0099
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*ENDY', '*STDY']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0099]
+- id: AD0102
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APERIOD, TRTxxP]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0103
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APERIOD, TRxxSDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0104
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APERIOD, TRxxEDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0105
+  severity: Error
+  datasets: [BDS, ADAE, ADAMOTHER]
+  variables: [APERIODC]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0105B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [APERIODC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0106
+  severity: Error
+  datasets: [BDS, ADAE, ADAMOTHER]
+  variables: [APERIOD]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0106B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [APERIOD]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0109
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [AVISITN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0109B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AVISITN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0110
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [AVISIT]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0110B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AVISIT]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0111
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ARELTM, ARELTMU]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ARELTM-TEXT, PMDA-AD0111]
+- id: AD0112
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ARELTM, ARELTMU, Only]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0112]
+- id: AD0113
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ARELTM, ARELTMU]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0113]
+- id: AD0117
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [ATPT]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0117B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATPT]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0118
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [ATPTN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0118B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATPTN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0121
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*EDT', '*SDT']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0121]
+- id: AD0122
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*EDTM', '*SDTM']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0122]
+- id: AD0123
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAMTYP]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0124
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAMCD, PARCATy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0125
+  severity: Error
+  datasets: [BDS]
+  variables: [PARCATy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0125B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARCATy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0126
+  severity: Error
+  datasets: [BDS]
+  variables: [PARCATyN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0126B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARCATyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0127
+  severity: Error
+  datasets: [BDS, ADNCA]
+  variables: [BASE, BASEC, PARAMCD, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0127A
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, BASE, BASEC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFL-REQUIRED_IF_PRESENT-BASE, PMDA-AD0127A-2]
+- id: AD0129
+  severity: Warning
+  datasets: [BDS, ADNCA]
+  variables: [BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0130
+  severity: Warning
+  datasets: [BDS, ADNCA]
+  variables: [BASEC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0132
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, BASE, R2BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0132A
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [BASE, R2BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0132A]
+- id: AD0132B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, BASE, CHG, PCHG, R2BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0133
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyLO, R2AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0133A
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyLO, R2AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0133A]
+- id: AD0133B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyLO, R2AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0133B]
+- id: AD0133C
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyLO, R2AyLO]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0133C]
+- id: AD0134
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyHI, R2AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0134A
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyHI, R2AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0134A]
+- id: AD0134B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AyHI, R2AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0134B]
+- id: AD0134C
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyHI, R2AyHI]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0134C]
+- id: AD0135
+  severity: Error
+  datasets: [BDS]
+  variables: [SHIFTy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0135B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [SHIFTy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0136
+  severity: Error
+  datasets: [BDS]
+  variables: [SHIFTyN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0136B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [SHIFTyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0137
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [CRITy, CRITyFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0137]
+- id: AD0141
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAM, PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0142
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAM, PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0143
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAMCD-TEXT-2]
+- id: AD0146
+  severity: Error
+  datasets: [BDS]
+  variables: [PARAM]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0146B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAM]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0147
+  severity: Error
+  datasets: [BDS]
+  variables: [PARAMN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0147B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PARAMN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0148
+  severity: Error
+  datasets: [BDS]
+  variables: [PARAMN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0149
+  severity: Warning
+  datasets: [BDS]
+  variables: [AVALC]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0149B
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVALC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0150
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0151
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CRITy, PARAMCD]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0152
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, AVAL, BASE]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0152]
+- id: AD0154
+  severity: Error
+  datasets: [BDS, ADNCA]
+  variables: [BASETYPE, PARAMCD, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0156
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [CRITy, CRITyFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0156]
+- id: AD0157
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [CRITy, CRITyFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0157]
+- id: AD0159
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ADY, ARELTM, AWTARGET, AWTDIFF]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0160
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AWHI, AWLO, AWU]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0160]
+- id: AD0163
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ATOXGR, BTOXGR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0163]
+- id: AD0164
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, BTOXGR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0164]
+- id: AD0165
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, ATOXGR, BTOXGR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0165]
+- id: AD0166
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANRIND, BNRIND]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0166]
+- id: AD0167
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, BNRIND]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0167]
+- id: AD0168
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, ANRIND, BNRIND]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0168]
+- id: AD0169
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CNSR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0170
+  severity: Error
+  datasets: [BDS]
+  variables: [CNSR, STARTDT]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0170]
+- id: AD0176
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0176]
+- id: AD0178
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ANLzzFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0178]
+- id: AD0196
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PARAM-TEXT, PMDA-AD0196-1, ADAMIG-BDS-PARAMCD-TEXT-1, PMDA-AD0196-2]
+- id: AD0198
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, AVALC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVAL-REQUIRED, ADAMIG-BDS-AVALC-TEXT]
+- id: AD0201
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTAGy, TRTAGyN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-TRTAGYN-NEEDS-TRTAGY, PMDA-AD0201]
+- id: AD0204
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, AGE, DM, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0205
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, AGEU, DM, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0206
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, DM, SEX, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0207
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, DM, RACE, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0208
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, DM, SUBJID, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0209
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, DM, SITEID, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0210
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL, ARM, DM, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0211
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0211]
+- id: AD0212
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ANLzzFN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0212]
+- id: AD0215
+  severity: Error
+  datasets: [ADSL, ADAMOTHER]
+  variables: [RACEGRy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0221
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: ['*CATy']
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0223
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, BASE, CHG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0225
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVAL, BASE, PCHG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0225A
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [BASE, PCHG]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0225A]
+- id: AD0227
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTSEQP]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0227B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTSEQP]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0228
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTSEQPN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0228B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTSEQPN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0229
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTSEQA]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0229B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTSEQA]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0230
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTSEQAN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0230B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTSEQAN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0231
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP, TRxxPGy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0232
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRxxPGy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0232B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxPGy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0233
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxPGyN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0234
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxA, TRxxAGy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0235
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRxxAGy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0235B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxAGy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0236
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRxxAGyN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0236B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRxxAGyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0237
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTPGy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0237B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTPGy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0238
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTPGyN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0238B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTPGyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0239
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [TRTA, TRTAGy, TRTPGy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0239]
+- id: AD0239A
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxA, TRxxAGy, TRxxPGy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0239A]
+- id: AD0240
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTAGy]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0240B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTAGy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0241
+  severity: Error
+  datasets: [BDS, ADAMOTHER]
+  variables: [TRTAGyN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0241B
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTAGyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0242
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTxxAN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0242B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxAN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0243
+  severity: Error
+  datasets: [ADSL]
+  variables: [TRTxxA]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0243B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxA]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0245
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CNSR, STARTDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0245]
+- id: AD0246
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ADT, ADTM, CNSR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0246]
+- id: AD0247
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ADT, ADTM, AVAL, CNSR, STARTDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0250
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CNSDTDSC, CNSR, EVNTDESC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0250]
+- id: AD0251
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CNSDTDSC, CNSR]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0251]
+- id: AD0252
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: [ADaM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0253
+  severity: Error
+  datasets: [AE]
+  variables: [ADAE, ADaM, AE, SDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0256
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, ADaM, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0258
+  severity: Error
+  datasets: [ADAE]
+  variables: [ADAE, ADaM, AE, SDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0263
+  severity: Error
+  datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
+  variables: ['*DT', '*DTF']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0263]
+- id: AD0264
+  severity: Error
+  datasets: [ADSL, BDS, OCCDS, ADAE, ADAMOTHER]
+  variables: ['*TM', '*TMF']
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [PMDA-AD0264]
+- id: AD0267
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ADURN, ADURU, Only]
+  versions: ['1.0']
+  status: implemented
+  rule: [PMDA-AD0267]
+- id: AD0269
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0269-1, PMDA-AD0269-2, PMDA-AD0269-3, PMDA-AD0269-4, PMDA-AD0269-5]
+- id: AD0272
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0272]
+- id: AD0273
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AOCCzzFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0274
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [DOSAEONU, DOSEAEON, Only]
+  versions: ['1.0']
+  status: implemented
+  rule: [PMDA-AD0274]
+- id: AD0275
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [DOSECUM, DOSECUMU, Only]
+  versions: ['1.0']
+  status: implemented
+  rule: [PMDA-AD0275]
+- id: AD0279
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0279-1, PMDA-AD0279-2, PMDA-AD0279-3]
+- id: AD0280
+  severity: Error
+  datasets: [ADAE]
+  variables: [AESEV]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0280B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AESEV]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0281
+  severity: Error
+  datasets: [ADAE]
+  variables: [AESEVN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0281B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AESEVN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0282A
+  severity: Error
+  datasets: [OCCDS, ADAE]
+  variables: [Analy]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0283
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ASEV]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0283B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ASEV]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0284
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ASEVN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0284B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ASEVN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0287
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [AEREL]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0287B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [AEREL]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0288
+  severity: Error
+  datasets: [ADAE]
+  variables: [AERELN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0288B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AERELN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0289
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [AREL]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0289B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [AREL]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0290
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ARELN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0290B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ARELN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0293
+  severity: Error
+  datasets: [ADAE]
+  variables: [AETOXGR]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0293B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AETOXGR]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0294
+  severity: Error
+  datasets: [ADAE]
+  variables: [AETOXGRN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0294B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [AETOXGRN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0295
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ATOXGR]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0295B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ATOXGR]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0296
+  severity: Error
+  datasets: [ADAE, ADAMOTHER]
+  variables: [ATOXGRN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0296B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ATOXGRN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0299
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [CD, NAM, SC, SCN, SMQzz]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0303
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [CQzzNAM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0304
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [Only, SMQzzCD, SMQzzNAM, SMQzzSC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0310
+  severity: Error
+  datasets: [ADAE]
+  variables: [SMQzzSC]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0310B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [SMQzzSC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0311
+  severity: Error
+  datasets: [ADAE]
+  variables: [SMQzzSCN]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0311B
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [SMQzzSCN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0312
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [BROAD, NARROW, SMQzzSC]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0312]
+- id: AD0313
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [SMQzzSCN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0313]
+- id: AD0314
+  severity: Error
+  datasets: [ADAE]
+  variables: ['*ORGy', MedDRA]
+  versions: ['1.0']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0320
+  severity: Error
+  datasets: [ADSL]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs the label, which Fleet does not pass to CORE.
+- id: AD0320B
+  severity: Error
+  datasets: [ADDL]
+  variables: []
+  versions: ['1.3']
+  status: not_implemented
+  reason: Needs the label, which Fleet does not pass to CORE.
+- id: AD0322
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [TRTP, TRTPGy]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0323
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: [APHASEN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0324
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: [APHASE]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0325
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ASPER]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0326
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ASPERC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0327
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVALCAT*]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0328
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AVALCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0329
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [BASECAT*]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0330
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [BASECAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0331
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CHGCAT*]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0332
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [CHGCAT*N]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0333
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PCHGCAT*]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0334
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [PCHGCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0337
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITy, MCRITyML]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0337]
+- id: AD0338
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITy, MCRITyML]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0338]
+- id: AD0339
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITy, MCRITyML]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0339]
+- id: AD0340
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITyML]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0341
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITyMN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0342
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANRLO]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0343
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANRLOC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0344
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANRHI]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0345
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANRHIC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0346
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyLO, R2AyLO]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYLO-TEXT]
+- id: AD0347
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyLO]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0348
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyLOC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0349
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyHI, R2AyHI]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-R2AYHI-TEXT]
+- id: AD0350
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyHI]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0351
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyHIC]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0352
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [AyHI, AyHIC, AyIND, AyLO, AyLOC]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0352]
+- id: AD0353
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ABLFL, AyIND, B*IND]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0353]
+- id: AD0355
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [REGION*]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0356
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [REGION*N]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0359
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [DTHCAUS]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0360
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [DTHCAUSN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0361
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [AENDT, ASTDT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0361]
+- id: AD0362
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [AENDTM, ASTDTM]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0362]
+- id: AD0364
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [DOSCUMA, DOSEON, DOSEU]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0364]
+- id: AD0366
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [RANDDT, RANDFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0366]
+- id: AD0366A
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [RANDDT, RANDFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0366A]
+- id: AD0366B
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [RANDDT, RANDFL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0366B]
+- id: AD0367
+  severity: Error
+  datasets: [ADSL]
+  variables: [ACTARM, ADSL, DM, USUBJID]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0369
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DT', '*DTF', '*DTM']
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0369-1, PMDA-AD0369-2, PMDA-AD0369-3]
+- id: AD0370
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: ['*DTM', '*TM', '*TMF']
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0370-1, PMDA-AD0370-2, PMDA-AD0370-3]
+- id: AD0376
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [Primary]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0381
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0382
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BTOXGRN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0384
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BTOXGRLN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0388
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BTOXGRHN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0396
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXGRLN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0400
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXGRHN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0401
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXDSCL, ATOXGRL, AVAL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0401]
+- id: AD0402
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXDSCH, ATOXGRH, AVAL]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0402]
+- id: AD0403
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXDSCL]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0405
+  severity: Warning
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ATOXDSCH]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0450
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITyML, MCRITyMN]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0450]
+- id: AD0451
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITyML, MCRITyMN]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0451]
+- id: AD0468
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATAR]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0469
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATARN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0472
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATwR]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0473
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATwRN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0476
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATAV]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0477
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATAVN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0480
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATwV]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0481
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [STRATwVN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0482
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BCHGCATy, BCHGCAyN, Primary]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0482]
+- id: AD0483
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BCHGCATy, BCHGCAyN, Secondary]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0483]
+- id: AD0484
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PBCHGCAy, PBCHGCyN, Primary]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0484]
+- id: AD0485
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PBCHGCAy, PBCHGCyN, Secondary]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [PMDA-AD0485]
+- id: AD0492
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [ANRIND, ATOXGR, ATOXGRH, ATOXGRL, AVAL, AVALC, AVALCATy, AyIND, BASE, BASEC, BASECATy, BNRIND,
+    BTOXGR, BTOXGRH, BTOXGRL, ByIND, SHIFTy]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0499
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [APERIOD, ASPER]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIOD-REQUIRED_IF_PRESENT-ASPER, PMDA-AD0499]
+- id: AD0501
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [APERIOD, ASPER]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-APERIOD-TEXT, PMDA-AD0501]
+- id: AD0543
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AVALCATy, AVALCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-AVALCAYN-NEEDS-AVALCATY, PMDA-AD0543]
+- id: AD0544
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BASECATy, BASECAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BASECAYN-NEEDS-BASECATY, PMDA-AD0544]
+- id: AD0545
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [CHGCATy, CHGCATyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CHGCATYN-NEEDS-CHGCATY, PMDA-AD0545]
+- id: AD0546
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PCHGCATy, PCHGCAyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PCHGCAYN-NEEDS-PCHGCATY, PMDA-AD0546]
+- id: AD0552
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [MCRITyML, MCRITyMN]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-MCRITYMN-NEEDS-MCRITYML, PMDA-AD0552]
+- id: AD0565
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BCHGCATy, BCHGCAyN]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-BCHGCAYN-NEEDS-BCHGCATY, PMDA-AD0565]
+- id: AD0566
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PBCHGCAy, PBCHGCyN]
+  versions: ['1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PBCHGCYN-NEEDS-PBCHGCAY, PMDA-AD0566]
+- id: AD0570
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRTxxP]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0582
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AVAL, BASE, BCHG]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0584
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BCHGCATy, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0585
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [BCHGCAyN, PARAMCD]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0586
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [AVAL, BASE, PBCHG]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs arithmetic with a rounding tolerance.
+- id: AD0588
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PARAMCD, PBCHGCAy]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0589
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, ADAMOTHER]
+  variables: [PARAMCD, PBCHGCyN]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0605
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHSDT, PHwSDT]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0607
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHSTM, PHwSTM]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0609
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHSDTM, PHwSDTM]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0611
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHEDT, PHwEDT]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0613
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHETM, PHwETM]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0615
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [ADSL, APHASEN, PHEDTM, PHwEDTM]
+  versions: ['1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD0616
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRCMPGy]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0617
+  severity: Error
+  datasets: [ADSL, ADDL]
+  variables: [TRCMPGyN]
+  versions: ['1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0647
+  severity: Error
+  datasets: [ADAE]
+  variables: [TREMxxFL, TRTEMFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0647]
+- id: AD0648
+  severity: Error
+  datasets: [ADAE]
+  variables: [TRTEMFL, TRTEMwFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0648]
+- id: AD0649
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [ONTRTFL, ONTRxxFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0649]
+- id: AD0650
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [ONTRTFL, ONTRTwFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0650]
+- id: AD0651
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [ONTRTFL, ONTRxxFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0651]
+- id: AD0652
+  severity: Error
+  datasets: [OCCDS, ADAE, MDOCCDS]
+  variables: [ONTRTFL, ONTRTwFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0652]
+- id: AD0658
+  severity: Error
+  datasets: [ADNCA]
+  variables: [NCAXFN]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0658]
+- id: AD0659
+  severity: Error
+  datasets: [ADNCA]
+  variables: [PKSUMXFN]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0659]
+- id: AD0660
+  severity: Error
+  datasets: [ADNCA]
+  variables: [METABFL]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0660]
+- id: AD0661
+  severity: Error
+  datasets: [ADNCA]
+  variables: [ADOSEDUR, DOSEDURU, NDOSEDUR]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0661]
+- id: AD0662
+  severity: Error
+  datasets: [ADNCA]
+  variables: [ARRLT, NRRLT, TMPCTDF]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0662]
+- id: AD0666
+  severity: Error
+  datasets: [ADNCA]
+  variables: [DOSEA, DOSEP, DOSPCTDF]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0666]
+- id: AD0667
+  severity: Error
+  datasets: [ADNCA]
+  variables: [DOSPCTDF, TRTA]
+  versions: ['1.3']
+  status: implemented
+  rule: [PMDA-AD0667]
+- id: AD0677
+  severity: Error
+  datasets: [ADDL]
+  variables: [DEVTYGy]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0678
+  severity: Error
+  datasets: [ADDL]
+  variables: [DEVTYGyN]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0681
+  severity: Error
+  datasets: [ADDL]
+  variables: [MODELGy]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0682
+  severity: Error
+  datasets: [ADDL]
+  variables: [MODELGyN]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0687
+  severity: Error
+  datasets: [ADDL]
+  variables: [DEVIPDT, DEVXPDT]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0688
+  severity: Error
+  datasets: [ADDL]
+  variables: [SPDEVID]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0691
+  severity: Error
+  datasets: [MDBDS]
+  variables: [BASE, BASEC, PARAMCD, SPDEVID, USUBJID]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0693
+  severity: Error
+  datasets: [MDBDS]
+  variables: [BASE]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0694
+  severity: Error
+  datasets: [MDBDS]
+  variables: [BASEC]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD0696
+  severity: Error
+  datasets: [MDBDS]
+  variables: [BASETYPE, PARAMCD, SPDEVID, USUBJID]
+  versions: ['1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD1011
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, MDOCCDS, ADAMOTHER]
+  variables: [Secondary]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD1012A
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [Secondary]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD1018
+  severity: Error
+  datasets: [BDS, ADNCA, MDBDS]
+  variables: [ANLzzFL, FN]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD1019
+  severity: Error
+  datasets: [ADSL]
+  variables: [ADSL]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: AD1024
+  severity: Error
+  datasets: [GLOBAL]
+  variables: [DM, Traceability]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD1025
+  severity: Error
+  datasets: [GLOBAL]
+  variables: [AE, Traceability]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD1026
+  severity: Error
+  datasets: [GLOBAL]
+  variables: [EX, Traceability]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs a second dataset, for example ADSL or DM.
+- id: AD9999
+  severity: Warning
+  datasets: [UNRECOGNIZED]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: No check written yet.
+- id: CT2001
+  severity: Reject
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: CT2002
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: CT2003
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: [CDISC, CT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: CT2004
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: CT2005
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: CT2006
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS]
+  variables: [CDISC, CT]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0001
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0037
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0054
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0059
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0060
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0061
+  severity: Error
+  datasets: [GLOBAL]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD0062
+  severity: Reject
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER, SUPPAE, AE, DM, EX]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1063
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1082
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1142
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [GB]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1228
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1229
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1230
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: [DataTy]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1231
+  severity: Warning
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1324
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.
+- id: SD1325
+  severity: Error
+  datasets: [ADSL, ADDL, BDS, ADNCA, MDBDS, OCCDS, ADAE, MDOCCDS, ADAMOTHER]
+  variables: []
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: not_implemented
+  reason: Needs controlled terminology or the Define-XML.

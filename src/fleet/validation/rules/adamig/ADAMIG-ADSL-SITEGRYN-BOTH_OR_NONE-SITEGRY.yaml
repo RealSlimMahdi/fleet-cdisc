@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-ADSL-SITEGRYN-BOTH_OR_NONE-SITEGRY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of SITEGRyN and SITEGRy is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.SITEGRyN.both_or_none.SITEGRy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.SITEGRyN.both_or_none.SITEGRy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  any:
+  - all:
+    - name: SITEGRyN
+      operator: non_empty
+    - name: SITEGRy
+      operator: empty
+  - all:
+    - name: SITEGRyN
+      operator: empty
+    - name: SITEGRy
+      operator: non_empty
+Outcome:
+  Message: Only one of SITEGRyN and SITEGRy is populated

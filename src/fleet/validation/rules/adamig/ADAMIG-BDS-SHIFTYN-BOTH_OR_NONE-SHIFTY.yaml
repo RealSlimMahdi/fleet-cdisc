@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-BDS-SHIFTYN-BOTH_OR_NONE-SHIFTY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of SHIFTyN and SHIFTy is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.SHIFTyN.both_or_none.SHIFTy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.SHIFTyN.both_or_none.SHIFTy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  any:
+  - all:
+    - name: SHIFTyN
+      operator: non_empty
+    - name: SHIFTy
+      operator: empty
+  - all:
+    - name: SHIFTyN
+      operator: empty
+    - name: SHIFTy
+      operator: non_empty
+Outcome:
+  Message: Only one of SHIFTyN and SHIFTy is populated

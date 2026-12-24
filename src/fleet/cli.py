@@ -1292,6 +1292,7 @@ def _run_validate(args: argparse.Namespace) -> None:
             timeout=args.timeout,
             config=Path(args.config) if args.config else None,
             define_xml=args.define,
+            authority=args.authority,
         )
     except ValidationSetupError as exc:
         _fail(str(exc), code=_VALIDATE_COULD_NOT_RUN)
@@ -1328,6 +1329,7 @@ def _run_validate(args: argparse.Namespace) -> None:
             custom_rules=setup.custom_rules.value,
             timeout=setup.timeout.value,
             define_xml=setup.define_xml.value,
+            authority=setup.authority.value,
         )
         setups = {d.name: d.setup for d in datasets}
         for name, result in by_name.items():
@@ -3104,6 +3106,17 @@ def _add_exec_parsers(sub: argparse._SubParsersAction) -> None:
         help=(
             "Directory of custom validation rule YAML files, relative to the working "
             "directory. Default: validation.custom_rules from the discovered study_config.yaml."
+        ),
+    )
+    validate.add_argument(
+        "--pmda",
+        dest="authority",
+        action="store_const",
+        const="pmda",
+        default=None,
+        help=(
+            "Run the PMDA rules with the CDISC rules (ADaM only today). "
+            "Default: validation.authority from the discovered study_config.yaml."
         ),
     )
     validate.add_argument(

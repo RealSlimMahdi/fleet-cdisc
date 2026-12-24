@@ -1,0 +1,33 @@
+Core:
+  Id: PMDA-AD0648
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTEMwFL is Y, but TRTEMFL is not Y.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0648
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: TRTEMwFL
+    operator: equal_to
+    value: Y
+  - name: TRTEMFL
+    operator: not_equal_to
+    value: Y
+Outcome:
+  Message: TRTEMwFL is Y, but TRTEMFL is not Y (PMDA AD0648, Error)

@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-ADSL-TRCMPGYN-ONE_TO_ONE-TRCMPGY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRCMPGyN and TRCMPGy are not one-to-one.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.TRCMPGyN.one_to_one.TRCMPGy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.TRCMPGyN.one_to_one.TRCMPGy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRCMPGyN
+    operator: non_empty
+  - name: TRCMPGy
+    operator: non_empty
+  - name: TRCMPGyN
+    operator: is_not_unique_relationship
+    value: TRCMPGy
+Outcome:
+  Message: TRCMPGyN and TRCMPGy are not one-to-one

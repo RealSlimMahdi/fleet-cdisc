@@ -120,7 +120,7 @@ uv run fleet validate --report findings.html   # HTML findings report
 - Exit codes: 0 nothing blocks, 1 a finding blocks, 2 a dataset could not
   run. So `fleet validate` drops straight into CI. The last line counts each
   status and the findings.
-- **Rule counts**: each report states, per engine run (official, custom),
+- **Rule counts**: each report states, per engine run (official, fleet, custom),
   how many rules executed, were skipped and could not run, for example
   `Rules (engine run, official): 90 executed, 313 skipped, 27 could not run`.
   The counts belong to the engine run, not to one dataset. A rule that could
@@ -243,11 +243,47 @@ mid-2026 that means:
 | USDM | ✅ |
 | **ADaMIG 1.0–1.3** | ⚠️ **selection plumbing exists (engine ≥ v0.13.0), but no executable ADaMIG rule set is published yet** — [ADaM Conformance Rules v5.0](https://www.cdisc.org/standards/foundational/adam/adam-conformance-rules-v5-0) remains a document, not machine rules |
 
-Practical consequence: an ADaM `fleet validate` run today executes your
-**custom rules** (plus any TIG-ADaM rules you opt into), while SDTM runs get
-the full official battery. Fleet tracks the upstream catalog — when CDISC
-publishes executable ADaMIG rules, the same command picks them up through
-the engine's standard/version selection with no Fleet change.
+Fleet closes a part of this gap with its own rules.
+
+## Fleet rules for ADaM and PMDA
+
+Fleet ships rules in the CORE rule schema (ADR-0084). They run in the same
+engine, in a run of their own, and each finding shows the source `(fleet)`.
+
+| Rules | When they run | Source |
+| --- | --- | --- |
+| ADaMIG 1.0 to 1.3 | every validation of ADSL or a BDS dataset | the variable definitions of the ADaMIG |
+| PMDA, ADaM sheet | with `authority="pmda"` | PMDA Validation Rules 6.0 |
+
+One validation takes one authority. The CDISC rules always run too:
+
+```python
+adlb.adam.validate("ADLB", authority="pmda")
+```
+
+```bash
+fleet validate data/adam --pmda
+```
+
+```yaml
+# study_config.yaml
+validation:
+  authority: pmda
+```
+
+Example: ADLB has BTOXGR but no ATOXGR. The ADaMIG does not forbid this, so
+the default run has no finding. PMDA rule AD0163 calls it an error, so the
+`--pmda` run reports `PMDA-AD0163`.
+
+An occurrence dataset such as ADAE has rules only with an authority. Without
+one it still gives `NOT ASSESSED`, because its requirements are in the OCCDS
+guide, which the register does not hold yet.
+
+**A `PASS` does not mean that every ADaM rule was checked.** The register
+[`register.yaml`](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/src/fleet/validation/rules/register.yaml)
+lists each source rule with its status: `implemented` (with the rule ID),
+`not_implemented` or `not_checkable`, and the reason. Fleet has no PMDA rule
+for SDTM yet, and the report header says so.
 
 ## Where CORE sits in Fleet's validation stack
 

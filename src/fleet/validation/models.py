@@ -16,8 +16,9 @@ if TYPE_CHECKING:
 #: default — see :mod:`fleet.core.log` to route or silence them).
 _logger = fleet_log.get_logger("fleet.validation")
 
-#: Which engine run a finding came from: the CDISC rules, or the study's custom rules.
-RuleSource = Literal["official", "custom"]
+#: Which engine run a finding came from: the CDISC rules, Fleet's own rules (ADaMIG
+#: and agency), or the study's custom rules.
+RuleSource = Literal["official", "fleet", "custom"]
 
 
 class Severity(Enum):
@@ -127,7 +128,7 @@ class RuleRun:
             f"Rules (engine run, {self.source}): {self.executed} executed, "
             f"{self.skipped} skipped, {len(self.could_not_run)} could not run"
         )
-        if self.source == "custom":
+        if self.source != "official":
             line += f", {len(self.not_loaded)} not loaded"
         return line
 
@@ -135,7 +136,7 @@ class RuleRun:
         """The rules that could not run or were not loaded, for the CLI and HTML report."""
         lines = []
         if self.could_not_run:
-            if self.source == "custom":
+            if self.source != "official":
                 named = (f"{rid} ({why})" for rid, why in self.could_not_run.items())
             else:
                 named = iter(self.could_not_run)
@@ -163,7 +164,7 @@ class ValidationResult:
     rules_executed: int | None = None
     #: Why the engine could not run (crash, timeout, no report), or ``None``.
     could_not_run: str | None = None
-    #: One entry per engine run (official, custom) that gave a ``Rules_Report``.
+    #: One entry per engine run (official, fleet, custom) that gave a ``Rules_Report``.
     rule_runs: list[RuleRun] = field(default_factory=list)
 
     @property

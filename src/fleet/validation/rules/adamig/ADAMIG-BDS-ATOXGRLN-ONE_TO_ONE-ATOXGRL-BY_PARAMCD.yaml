@@ -1,0 +1,50 @@
+Core:
+  Id: ADAMIG-BDS-ATOXGRLN-ONE_TO_ONE-ATOXGRL-BY_PARAMCD
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ATOXGRLN and ATOXGRL are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.ATOXGRLN.one_to_one.ATOXGRL.by_PARAMCD
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.ATOXGRLN.one_to_one.ATOXGRL.by_PARAMCD
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: ATOXGRLN
+    operator: non_empty
+  - name: ATOXGRL
+    operator: non_empty
+  - any:
+    - name: ATOXGRLN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - ATOXGRL
+    - name: ATOXGRL
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - ATOXGRLN
+Outcome:
+  Message: ATOXGRLN and ATOXGRL are not one-to-one within PARAMCD

@@ -1,0 +1,31 @@
+Core:
+  Id: ADAMIG-BDS-AVAL-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AVAL and AVALC are not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.AVAL.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: AVAL
+    operator: not_exists
+  - name: AVALC
+    operator: not_exists
+Outcome:
+  Message: AVAL and AVALC are not present

@@ -1,0 +1,29 @@
+Core:
+  Id: ADAMIG-BDS-TRTP-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTP is not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.TRTP.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: TRTP
+    operator: not_exists
+Outcome:
+  Message: TRTP is not present

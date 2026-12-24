@@ -1818,7 +1818,7 @@ Available on `df.sdtm`; the Trial Design verbs follow in the next section. `assi
 - `to_frame() -> DataFrame` — Materialise the accumulated pipeline into a Polars DataFrame.
 - `to_spec_yaml(*, dataset: str | None = None, path: str | Path | None = None, predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None) -> str` — Serialise the pipeline's lineage into a define.yaml spec.
 - `trail() -> Self` — Log a table of each derived variable's origin in the pipeline.
-- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
+- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, authority: "Literal['pmda'] | None" = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
 - `write_parquet(path: str | Path, *, mkdir: bool = True) -> DataFrame` — Materialise the pipeline, write to Parquet, and return the DataFrame.
 
 ## Trial Design Domain (TDD) verbs
@@ -1896,7 +1896,7 @@ Every ADaM namespace has these verbs: `adam` and its sub-namespaces `adsl`, `occ
 - `to_frame() -> DataFrame` — Materialise the accumulated pipeline into a Polars DataFrame.
 - `to_spec_yaml(*, dataset: str | None = None, path: str | Path | None = None, predecessor: str | tuple[str, pl.DataFrame | pl.LazyFrame] | None = None) -> str` — Serialise the pipeline's lineage into a define.yaml spec.
 - `trail() -> Self` — Log a table of each derived variable's origin in the pipeline.
-- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
+- `validate(dataset_or_domain: str, *, version: str | None = None, rules_engine_path: Path | None = None, custom_rules: str | Path | None = None, authority: "Literal['pmda'] | None" = None, report: "Literal['smart', 'summary', 'full']" = 'smart', on_fail: "Literal['warn', 'raise', 'ignore']" = 'warn') -> Self` — Run CDISC conformance validation and report the findings.
 - `whereclauses(*, where: str | pl.Expr) -> Self` — Filter records by a *where* expression.
 - `write_parquet(path: str | Path, *, mkdir: bool = True) -> DataFrame` — Materialise the pipeline, write to Parquet, and return the DataFrame.
 

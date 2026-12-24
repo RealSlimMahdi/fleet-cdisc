@@ -35,6 +35,7 @@ class ValidationService:
         version: str,
         custom_rules: Path | str | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         if isinstance(df, pl.LazyFrame):
             df = df.collect()
@@ -45,6 +46,7 @@ class ValidationService:
             version=check_ig_version("sdtm", version),
             custom_rules=resolved,
             timeout=timeout,
+            authority=authority,
         )
 
     def validate_adam(
@@ -54,6 +56,7 @@ class ValidationService:
         version: str,
         custom_rules: Path | str | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         if isinstance(df, pl.LazyFrame):
             df = df.collect()
@@ -64,6 +67,7 @@ class ValidationService:
             version=check_ig_version("adam", version),
             custom_rules=resolved,
             timeout=timeout,
+            authority=authority,
         )
 
     def validate_datasets(
@@ -74,6 +78,7 @@ class ValidationService:
         custom_rules: Path | str | None = None,
         timeout: float = 300,
         define_xml: Path | str | None = None,
+        authority: str | None = None,
     ) -> dict[str, ValidationResult]:
         """Validate several datasets of one standard together, in one engine run.
 
@@ -85,6 +90,7 @@ class ValidationService:
             timeout: Seconds before the engine run is stopped.
             define_xml: A Define-XML file CORE checks with the datasets
                 (``-dxp``).  Opt-in: no define is passed by default.
+            authority: An agency whose rules are added (``"pmda"``), or ``None``.
 
         Returns:
             dict[str, ValidationResult]: One result per dataset name.
@@ -105,5 +111,6 @@ class ValidationService:
             version=check_ig_version(standard, version),  # type: ignore[arg-type]
             custom_rules=resolved,
             timeout=timeout,
+            authority=authority,
             define_xml=define,
         )

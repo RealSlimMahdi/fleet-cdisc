@@ -98,13 +98,15 @@ def _run(argv: list[str]) -> int:
 
 
 class TestSweep:
-    def test_one_engine_run_per_standard_and_one_result_per_dataset(
+    def test_one_official_run_per_standard_and_one_result_per_dataset(
         self, study: Path, engine: FakeEngine, capsys: pytest.CaptureFixture
     ) -> None:
         assert _run(["validate"]) == 0
 
-        assert engine.standards() == ["sdtmig", "adamig"]
-        assert engine.datasets == [["AE.json", "DM.json", "VS.json"], ["ADAE.json", "ADSL.json"]]
+        # The second ADaM run holds Fleet's own ADaMIG rules (ADR 0084).
+        assert engine.standards() == ["sdtmig", "adamig", "adamig"]
+        adam = ["ADAE.json", "ADSL.json"]
+        assert engine.datasets == [["AE.json", "DM.json", "VS.json"], adam, adam]
         out = capsys.readouterr().out
         assert out.count("CDISC Validation Report:") == 5
         assert (
@@ -251,26 +253,25 @@ class TestCustomRules:
         assert "<td>FLEET-AE-001</td><td>custom</td>" in html
         assert "CORE version: 0.15.0" in html
 
-    def test_a_sweep_of_both_standards_makes_four_runs(
+    def test_a_sweep_of_both_standards_makes_five_runs(
         self, rules_study: Path, engine: FakeEngine, capsys: pytest.CaptureFixture
     ) -> None:
         assert _run(["validate"]) == 0
 
-        assert engine.standards() == ["sdtmig", "sdtmig", "adamig", "adamig"]
-        assert ["-lr" in cmd for cmd in engine.calls] == [False, True, False, True]
+        assert engine.standards() == ["sdtmig", "sdtmig", "adamig", "adamig", "adamig"]
+        assert ["-lr" in cmd for cmd in engine.calls] == [False, True, False, True, True]
         out = capsys.readouterr().out
         assert out.count("CDISC Validation Report:") == 5
         assert (
             "5 passed, 0 with accepted findings, 0 not assessed, 0 failed, 0 could not run" in out
         )
 
-    def test_without_custom_rules_one_run_per_standard(
+    def test_without_custom_rules_only_adam_gets_a_local_rules_run(
         self, study: Path, engine: FakeEngine
     ) -> None:
         _run(["validate"])
 
-        assert len(engine.calls) == 2
-        assert not any("-lr" in cmd for cmd in engine.calls)
+        assert ["-lr" in cmd for cmd in engine.calls] == [False, False, True]
 
 
 def test_doctor_prints_the_engine_of_the_run_setup(

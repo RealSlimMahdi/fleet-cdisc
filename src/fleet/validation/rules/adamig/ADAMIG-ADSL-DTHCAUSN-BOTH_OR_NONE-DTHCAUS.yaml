@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-ADSL-DTHCAUSN-BOTH_OR_NONE-DTHCAUS
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of DTHCAUSN and DTHCAUS is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.DTHCAUSN.both_or_none.DTHCAUS
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.DTHCAUSN.both_or_none.DTHCAUS
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  any:
+  - all:
+    - name: DTHCAUSN
+      operator: non_empty
+    - name: DTHCAUS
+      operator: empty
+  - all:
+    - name: DTHCAUSN
+      operator: empty
+    - name: DTHCAUS
+      operator: non_empty
+Outcome:
+  Message: Only one of DTHCAUSN and DTHCAUS is populated

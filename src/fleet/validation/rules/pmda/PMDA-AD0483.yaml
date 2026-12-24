@@ -1,0 +1,40 @@
+Core:
+  Id: PMDA-AD0483
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BCHGCAyN is populated, but BCHGCATy is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0483
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0483
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: BCHGCAyN
+    operator: non_empty
+  - name: BCHGCATy
+    operator: empty
+Outcome:
+  Message: BCHGCAyN is populated, but BCHGCATy is null (PMDA AD0483, Error)

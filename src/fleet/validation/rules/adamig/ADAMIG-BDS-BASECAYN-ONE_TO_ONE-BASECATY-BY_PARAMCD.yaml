@@ -1,0 +1,50 @@
+Core:
+  Id: ADAMIG-BDS-BASECAYN-ONE_TO_ONE-BASECATY-BY_PARAMCD
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BASECAyN and BASECATy are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.BASECAyN.one_to_one.BASECATy.by_PARAMCD
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.BASECAyN.one_to_one.BASECATy.by_PARAMCD
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: BASECAyN
+    operator: non_empty
+  - name: BASECATy
+    operator: non_empty
+  - any:
+    - name: BASECAyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BASECATy
+    - name: BASECATy
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BASECAyN
+Outcome:
+  Message: BASECAyN and BASECATy are not one-to-one within PARAMCD

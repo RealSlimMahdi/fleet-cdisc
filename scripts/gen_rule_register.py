@@ -1,0 +1,200 @@
+"""Build the register of source rules: what Fleet checks and what it does not check yet.
+
+The register lists each requirement of its two sources, so that no rule is
+forgotten silently:
+
+- the variable definitions of the ADaMIG, from the CDISC Library API;
+- the ADaM sheet of the PMDA Validation Rules.
+
+It keeps facts only (IDs, variables, versions, severity), not the source text.
+``scripts/gen_validation_rules.py`` then writes the rules and sets ``status``,
+``rule`` and ``reason``.
+
+Usage::
+
+    uv run python scripts/gen_rule_register.py --adamig DIR --pmda FILE.xlsx
+
+``DIR`` holds ``adamig-1-0.json`` to ``adamig-1-3.json``, each the answer of
+``/mdr/adam/adamig-<version>`` of the CDISC Library API.
+"""
+
+import argparse
+import json
+import re
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+from xml.etree import ElementTree
+
+import yaml
+
+REGISTER = Path(__file__).parents[1] / "src/fleet/validation/rules/register.yaml"
+VERSIONS = ("1.0", "1.1", "1.2", "1.3")
+KEPT = ("status", "reason", "rule")
+HEADER = """\
+# Source rules and their status in Fleet. Generated: do not edit.
+# To add a check, edit scripts/gen_validation_rules.py and run it.
+#
+# status: implemented      a Fleet rule checks it (named in `rule`)
+#         not_implemented  a candidate for a new feature
+#         not_checkable    the data cannot show it, or it is not a requirement (see `reason`)
+"""
+
+_NAME = r"[A-Z*][A-Za-z0-9*]*[A-Z0-9*yzwx]"
+#: Requirement kind to the fixed phrase the ADaMIG states it with.
+PHRASES = {
+    "needs": re.compile(rf"\b({_NAME}) cannot be present unless ({_NAME}) is also present"),
+    "one_to_one": re.compile(
+        r"one-to-one (?:relationship|map(?:ping)?)(?P<before>[^.]*?) between "
+        rf"({_NAME}) and ({_NAME})(?P<after>[^.]*)"
+    ),
+    "both_or_none": re.compile(
+        rf"When ({_NAME}) and ({_NAME}) are present, then on a given record, either both"
+    ),
+    "required_if_present": re.compile(rf"\b({_NAME}) is required (?:if|when) ({_NAME}) is present"),
+    "not_one_to_one": re.compile(r"[Nn]ot necessarily a one-to-one map(?:ping)? to ([A-Z]+)"),
+}
+#: The text that names the group of a one-to-one relationship, to its variable.
+GROUPS = {
+    "PARAMCD": re.compile(r"within a (?:given )?(?:parameter|PARAM)"),
+    "USUBJID": re.compile(r"within a subject"),
+    "APERIOD": re.compile(r"within a value of APERIOD"),
+}
+#: Any other sentence that states a requirement: a person must read it.
+_OTHER = re.compile(r"\b(?:must|required (?:if|when)|cannot be)\b")
+_SPREADSHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def _variables(node: object, names: tuple[str, ...] = ()) -> Iterator[tuple[str, dict]]:
+    """Yield ``(data structure, variable)`` for each variable of an ADaMIG product."""
+    if isinstance(node, dict):
+        if {"core", "name", "description"} <= node.keys():
+            yield names[1] if len(names) > 1 else "", node
+            return
+        inner = (*names, node["name"]) if node.get("name") else names
+        for key, value in node.items():
+            if key != "_links":
+                yield from _variables(value, inner)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _variables(value, names)
+
+
+def _requirements(structure: str, variable: dict) -> Iterator[dict]:
+    """Yield the testable requirements one variable definition states."""
+    name, text = variable["name"], variable["description"].replace("\\n", " ")
+    text = re.sub(r"\(i\.e\.,[^)]*\)\s*", "", text)
+    if variable["core"] == "Req":
+        yield {"id": f"{structure}.{name}.required", "kind": "required", "variables": [name]}
+    left = text
+    for kind, phrase in PHRASES.items():
+        for match in phrase.finditer(text):
+            found = re.findall(_NAME, match[0])
+            names = [name, match[1]] if kind == "not_one_to_one" else found[:2]
+            if kind == "one_to_one":
+                names = [match[2], match[3]]
+            left = left.replace(match[0], "")
+            if kind in ("one_to_one", "both_or_none"):
+                names = [name, *(n for n in names if n != name)]
+            row = {
+                "id": f"{structure}.{names[0]}.{kind}.{names[1]}",
+                "kind": kind,
+                "variables": names[:2],
+            }
+            if kind == "one_to_one":
+                where = match["before"] + match["after"]
+                group = next((g for g, p in GROUPS.items() if p.search(where)), None)
+                if group:
+                    row |= {"id": f"{row['id']}.by_{group}", "group": group}
+            yield row
+    left = re.sub(r"either both must be populated or both must be null", "", left)
+    if _OTHER.search(left):
+        yield {"id": f"{structure}.{name}.text", "kind": "text", "variables": [name]}
+
+
+def adamig_requirements(folder: Path) -> list[dict]:
+    """The requirements of every ADaMIG version, one row per requirement."""
+    rows: dict[str, dict] = {}
+    for version in VERSIONS:
+        product = json.loads((folder / f"adamig-{version.replace('.', '-')}.json").read_text())
+        for structure, variable in _variables(product):
+            for row in _requirements(structure, variable):
+                versions = rows.setdefault(row["id"], {**row, "versions": []})["versions"]
+                if version not in versions:
+                    versions.append(version)
+    return list(rows.values())
+
+
+def _sheet(workbook: Path, name: str) -> list[dict[str, str]]:
+    """The rows of one Excel sheet, each as column letter to text."""
+    with zipfile.ZipFile(workbook) as book:
+        strings = [
+            "".join(t.text or "" for t in item.iter(f"{_SPREADSHEET}t"))
+            for item in ElementTree.fromstring(book.read("xl/sharedStrings.xml"))
+        ]
+        sheets = ElementTree.fromstring(book.read("xl/workbook.xml")).iter(f"{_SPREADSHEET}sheet")
+        number = [s.get("name") for s in sheets].index(name) + 1
+        root = ElementTree.fromstring(book.read(f"xl/worksheets/sheet{number}.xml"))
+    rows = []
+    for row in root.iter(f"{_SPREADSHEET}row"):
+        cells = {}
+        for cell in row:
+            value = cell.find(f"{_SPREADSHEET}v")
+            if value is not None and value.text is not None:
+                text = strings[int(value.text)] if cell.get("t") == "s" else value.text
+                cells[re.sub(r"\d", "", cell.get("r", ""))] = text.strip()
+        rows.append(cells)
+    return rows
+
+
+def pmda_rules(workbook: Path) -> list[dict]:
+    """The rules of the PMDA ADaM sheet, one row per rule ID."""
+    rows = []
+    for cells in _sheet(workbook, "ADaM Rules"):
+        if not re.fullmatch(r"[A-Z]{2}\d+[A-Z]?", cells.get("A", "")):
+            continue
+        rows.append(
+            {
+                "id": cells["A"],
+                "severity": cells.get("E", ""),
+                "datasets": [d.strip() for d in cells.get("D", "").split(",") if d.strip()],
+                "variables": sorted(set(re.findall(rf"(?<!\w){_NAME}", cells.get("B", "")))),
+                "versions": [v for v, c in zip(VERSIONS, "FGHI", strict=True) if cells.get(c)],
+            }
+        )
+    return rows
+
+
+def build(adamig: Path, pmda: Path, register: Path = REGISTER) -> dict[str, list[dict]]:
+    """The register content, with the status of the present file kept."""
+    old = yaml.safe_load(register.read_text(encoding="utf-8")) if register.exists() else {}
+    sources = {"adamig": adamig_requirements(adamig), "pmda_adam_6_0": pmda_rules(pmda)}
+    for source, rows in sources.items():
+        kept = {row["id"]: row for row in old.get(source, [])}
+        for row in rows:
+            row["status"] = "not_implemented"
+            if row.get("kind") == "not_one_to_one":
+                row["status"] = "not_checkable"
+                row["reason"] = "The ADaMIG allows several categories for one value."
+            row.update({k: v for k, v in kept.get(row["id"], {}).items() if k in KEPT})
+    return sources
+
+
+def dump(content: dict[str, list[dict]]) -> str:
+    """The text of the register file."""
+    return HEADER + yaml.safe_dump(content, sort_keys=False, width=100, default_flow_style=None)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--adamig", type=Path, required=True)
+    parser.add_argument("--pmda", type=Path, required=True)
+    args = parser.parse_args()
+    content = build(args.adamig, args.pmda)
+    REGISTER.write_text(dump(content), encoding="utf-8")
+    for source, rows in content.items():
+        print(f"{source}: {len(rows)} rows")
+
+
+if __name__ == "__main__":
+    main()

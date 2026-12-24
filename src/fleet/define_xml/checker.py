@@ -630,6 +630,7 @@ class DatasetChecker:
             raise ValidationSetupError(missing_engine_reason(setup))
 
         svc = ValidationService(rules_engine_path=setup.engine.value)
+        agency = setup.authority.value
         ig, rules, timeout = (
             setup.ig_version.value,
             setup.custom_rules.value,
@@ -637,11 +638,21 @@ class DatasetChecker:
         )
         if setup.standard.value == "adam":
             result = svc.validate_adam(
-                df, dataset=dataset, version=ig, custom_rules=rules, timeout=timeout
+                df,
+                dataset=dataset,
+                version=ig,
+                custom_rules=rules,
+                timeout=timeout,
+                authority=agency,
             )
         else:
             result = svc.validate_sdtm(
-                df, domain=dataset, version=ig, custom_rules=rules, timeout=timeout
+                df,
+                domain=dataset,
+                version=ig,
+                custom_rules=rules,
+                timeout=timeout,
+                authority=agency,
             )
         result.apply_setup(setup)
         return result
