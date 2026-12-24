@@ -1,0 +1,50 @@
+Core:
+  Id: FDA-SD1449-5
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AETERM is populated, but AEHLTCD is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1449
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1449
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1449
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - AE
+Check:
+  all:
+  - name: AETERM
+    operator: non_empty
+  - name: AEHLTCD
+    operator: empty
+Outcome:
+  Message: AETERM is populated, but AEHLTCD is null (FDA SD1449)

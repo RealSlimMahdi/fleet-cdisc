@@ -3108,7 +3108,19 @@ def _add_exec_parsers(sub: argparse._SubParsersAction) -> None:
             "directory. Default: validation.custom_rules from the discovered study_config.yaml."
         ),
     )
-    validate.add_argument(
+    agency = validate.add_mutually_exclusive_group()
+    agency.add_argument(
+        "--fda",
+        dest="authority",
+        action="store_const",
+        const="fda",
+        default=None,
+        help=(
+            "Run the FDA rules that CORE does not check with the CDISC rules (SDTM only today). "
+            "Default: validation.authority from the discovered study_config.yaml."
+        ),
+    )
+    agency.add_argument(
         "--pmda",
         dest="authority",
         action="store_const",

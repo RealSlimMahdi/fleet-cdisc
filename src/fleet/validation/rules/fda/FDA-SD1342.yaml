@@ -1,0 +1,50 @@
+Core:
+  Id: FDA-SD1342
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RFXENDTC is populated, but RFXSTDTC is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1342
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1342
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1342
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DM
+Check:
+  all:
+  - name: RFXENDTC
+    operator: non_empty
+  - name: RFXSTDTC
+    operator: empty
+Outcome:
+  Message: RFXENDTC is populated, but RFXSTDTC is null (FDA SD1342)

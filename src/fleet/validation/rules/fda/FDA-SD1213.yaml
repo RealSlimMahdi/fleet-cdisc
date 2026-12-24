@@ -1,0 +1,56 @@
+Core:
+  Id: FDA-SD1213
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Subject is treated, but RFSTDTC is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1213
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1213
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1213
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DM
+Check:
+  all:
+  - name: ACTARMCD
+    operator: non_empty
+  - name: ACTARMCD
+    operator: is_not_contained_by_case_insensitive
+    value:
+    - SCRNFAIL
+    - NOTASSGN
+    - NOTTRT
+  - name: RFSTDTC
+    operator: empty
+Outcome:
+  Message: Subject is treated, but RFSTDTC is null (FDA SD1213)

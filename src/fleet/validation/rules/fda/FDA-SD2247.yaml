@@ -1,0 +1,53 @@
+Core:
+  Id: FDA-SD2247
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSVAL of SSTDTC is not an ISO 8601 date.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2247
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2247
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2247
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: TSPARMCD
+    operator: equal_to
+    value: SSTDTC
+  - name: TSVAL
+    operator: non_empty
+  - name: TSVAL
+    operator: invalid_date
+Outcome:
+  Message: TSVAL of SSTDTC is not an ISO 8601 date (FDA SD2247)

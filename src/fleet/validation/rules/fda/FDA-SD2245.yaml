@@ -1,0 +1,37 @@
+Core:
+  Id: FDA-SD2245
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSVAL of DCUTDTC is not an ISO 8601 date.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2245
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: TSPARMCD
+    operator: equal_to
+    value: DCUTDTC
+  - name: TSVAL
+    operator: non_empty
+  - name: TSVAL
+    operator: invalid_date
+Outcome:
+  Message: TSVAL of DCUTDTC is not an ISO 8601 date (FDA SD2245)

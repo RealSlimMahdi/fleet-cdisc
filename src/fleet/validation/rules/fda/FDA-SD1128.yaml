@@ -1,0 +1,53 @@
+Core:
+  Id: FDA-SD1128
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RELTYPE is not ONE, MANY or null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - RELREC
+Check:
+  all:
+  - name: RELTYPE
+    operator: non_empty
+  - name: RELTYPE
+    operator: is_not_contained_by
+    value:
+    - ONE
+    - MANY
+Outcome:
+  Message: RELTYPE is not ONE, MANY or null (FDA SD1128)

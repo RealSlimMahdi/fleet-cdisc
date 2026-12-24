@@ -2,7 +2,7 @@
 
 Reads ``src/fleet/validation/rules/register.yaml`` (see
 ``scripts/gen_rule_register.py``) and writes one CORE rule file per check to
-``rules/adamig`` and ``rules/pmda``. Two rows that state the same check share
+``rules/adamig``, ``rules/pmda`` and ``rules/fda``. Two rows that state the same check share
 one rule, so one problem gives one finding.
 
 Usage::
@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 
 import yaml
+
+from fleet.sdtm.tdd_audit import TS_REQUIRED
 
 ROOT = Path(__file__).parents[1] / "src/fleet/validation/rules"
 STRUCTURES = {
@@ -152,10 +154,10 @@ def zero_divisor(ratio: str, divisor: str) -> Check:
     )
 
 
-def after(start: str, end: str) -> Check:
+def after(start: str, end: str, operator: str = "greater_than") -> Check:
     """*start* is later than *end*."""
     return _all(
-        _is(start, "non_empty"), _is(end, "non_empty"), _is(start, "greater_than", end)
+        _is(start, "non_empty"), _is(end, "non_empty"), _is(start, operator, end)
     ), f"{start} is after {end}"
 
 
@@ -384,6 +386,273 @@ PMDA_REASONS = {
 }
 
 
+# ── FDA rules for SDTM ─────────────────────────────────────────────────── #
+
+EVENTS = ["INTERVENTIONS", "EVENTS"]
+FINDINGS = ["FINDINGS", "FINDINGS ABOUT"]
+#: Trial Summary parameters FDA asks for in every study, with their FDA rule.
+#: The list is the one `fleet tdd audit` uses.
+TS_SINGLE = {
+    "SD1214": "ADDON",
+    "SD1216": "AGEMAX",
+    "SD1218": "AGEMIN",
+    "SD1220": "LENGTH",
+    "SD1222": "PLANSUB",
+    "SD1224": "RANDOM",
+    "SD1225": "SEXPOP",
+    "SD1227": "NARMS",
+}
+MEDDRA = "LLT LLTCD PTCD HLT HLTCD HLGT HLGTCD BODSYS BDSYCD SOC SOCCD".split()
+#: The CDISC pilot writes "Scrnfail": a check on upper case calls it a treated subject.
+TREATED = _all(
+    _is("ACTARMCD", "non_empty"),
+    _is("ACTARMCD", "is_not_contained_by_case_insensitive", ["SCRNFAIL", "NOTASSGN", "NOTTRT"]),
+)["all"]
+
+
+def ts_value(parameter: str, operator: str, value: object, text: str) -> Check:
+    """TSVAL of one Trial Summary parameter is populated with a wrong value."""
+    return _all(
+        _is("TSPARMCD", "equal_to", parameter),
+        _is("TSVAL", "non_empty"),
+        _is("TSVAL", operator, value),
+    ), f"TSVAL of {parameter} is not {text}"
+
+
+def ts_missing(parameter: str) -> Check:
+    """TS has no record for one parameter. ``$records`` counts them."""
+    return _all(_is("$records", "equal_to", 0)), f"TS has no {parameter} record"
+
+
+def _no_disposition_date() -> list[Check]:
+    """A DS record has no date and no study day; DSDTC and DSSTDY may be absent."""
+    text = "DSSTDTC, DSDTC and DSSTDY are all missing"
+    return [
+        (_all(_is("DSSTDTC", "empty"), _is("DSDTC", dtc), _is("DSSTDY", day)), text)
+        for dtc in ("empty", "not_exists")
+        for day in ("empty", "not_exists")
+    ]
+
+
+#: FDA rules CORE does not check, that fit SDTMIG 3.4: classes, domains, checks.
+FDA_CHECKS: dict[str, tuple[list[str], list[str], list[Check]]] = {
+    "SD0012": (EVENTS, [], [after("--STDY", "--ENDY")]),
+    "SD0024": (FINDINGS, [], [filled("--ENDTC", "--DTC")]),
+    "SD0049": ([*EVENTS, *FINDINGS], [], [filled("--STRTPT", "--STTPT")]),
+    "SD0050": ([*EVENTS, *FINDINGS], [], [filled("--ENRTPT", "--ENTPT")]),
+    "SD1118": ([], ["DS"], _no_disposition_date()),
+    "SD1128": ([], ["RELREC"], [values("RELTYPE", "ONE", "MANY")]),
+    "SD1213": (
+        [],
+        ["DM"],
+        [(_all(*TREATED, _is("RFSTDTC", "empty")), "Subject is treated, but RFSTDTC is null")],
+    ),
+    "SD1331": (EVENTS, [], [after("--STDTC", "--DTC", "date_greater_than")]),
+    "SD1342": ([], ["DM"], [filled("RFXENDTC", "RFXSTDTC")]),
+    "SD1343": (
+        [],
+        ["DM"],
+        [(_all(*TREATED, _is("RFXSTDTC", "empty")), "Subject is treated, but RFXSTDTC is null")],
+    ),
+    "SD1350": ([], ["PP"], [filled("PPSTINT", "PPENINT")]),
+    "SD1351": ([], ["PP"], [filled("PPENINT", "PPSTINT")]),
+    "SD1449": ([], ["AE"], [filled("AETERM", f"AE{part}") for part in MEDDRA]),
+    "SD1450": ([], ["CV", "EG", "PP", "RE"], [needs("--STINT", "--ENINT")]),
+    "SD1451": ([], ["CV", "EG", "PP", "RE"], [needs("--ENINT", "--STINT")]),
+    **{
+        rule: (
+            [],
+            ["TS"],
+            [
+                (
+                    _all(
+                        _is("TSPARMCD", "equal_to", parameter),
+                        _is("TSPARMCD", "is_not_unique_set", ["STUDYID"]),
+                    ),
+                    f"TS has more than one {parameter} record",
+                )
+            ],
+        )
+        for rule, parameter in TS_SINGLE.items()
+    },
+    **{rule: ([], ["TS"], [ts_missing(parm)]) for parm, rule in TS_REQUIRED.items()},
+    **{
+        rule: ([], ["TS"], [ts_value(parm, "is_not_contained_by", ["Y", "N"], "Y or N")])
+        for rule, parm in (("SD1223", "RANDOM"), ("SD1295", "ADDON"), ("SD1296", "ADAPT"))
+    },
+    **{
+        rule: ([], ["TS"], [ts_value(parm, "not_matches_regex", r"^[0-9]+$", "a whole number")])
+        for rule, parm in (("SD1221", "PLANSUB"), ("SD2246", "NARMS"), ("SD2249", "ACTSUB"))
+    },
+    **{
+        rule: ([], ["TS"], [ts_value(parm, "invalid_date", None, "an ISO 8601 date")])
+        for rule, parm in (("SD2245", "DCUTDTC"), ("SD2247", "SSTDTC"), ("SD2248", "SENDTC"))
+    },
+    "SD1269": (
+        [],
+        ["TS"],
+        [
+            ts_value(
+                "RANDQT",
+                "not_matches_regex",
+                r"^(0?\.[0-9]+|0|1|1\.0+)$",
+                "a number from 0 to 1",
+            )
+        ],
+    ),
+}
+
+#: FDA rules CORE checks under an FDA business rule ID, so the sheet does not link them.
+IN_CORE = {
+    "SD0007": ["CORE-000699"],
+    "SD0013": ["CORE-000711", "CORE-000718"],
+    "SD0014": ["CORE-000308"],
+    "SD0015": ["CORE-000305"],
+    "SD0025": ["CORE-000866"],
+    "SD0028": ["CORE-000672"],
+    "SD0031": ["CORE-000892"],
+    "SD0040": ["CORE-000303"],
+    "SD0046": ["CORE-000302"],
+    "SD0070": ["CORE-000885"],
+    "SD0079": ["CORE-000927"],
+    "SD0080": ["CORE-000717"],
+    "SD1002": ["CORE-000711"],
+    "SD1021": ["CORE-000867", "CORE-000890"],
+    "SD1033": ["CORE-000318"],
+    "SD1034": ["CORE-000318"],
+    "SD1035": ["CORE-000522"],
+    "SD1043": ["CORE-000303"],
+    "SD1050": ["CORE-000132"],
+    "SD1069": ["CORE-000179"],
+    "SD1070": ["CORE-000179"],
+    "SD1071": ["CORE-000765"],
+    "SD1083": ["CORE-000321"],
+    "SD1084": ["CORE-000853"],
+    "SD1087": ["CORE-000328"],
+    "SD1091": ["CORE-000776"],
+    "SD1121": ["CORE-001043"],
+    "SD1123": ["CORE-000099"],
+    "SD1124": ["CORE-000774"],
+    "SD1130": ["CORE-000302"],
+    "SD1131": ["CORE-000643"],
+    "SD1133": ["CORE-000791"],
+    "SD1134": ["CORE-000791"],
+    "SD1150": ["CORE-000743"],
+    "SD1151": ["CORE-000743"],
+    "SD1203": ["CORE-000720"],
+    "SD1204": ["CORE-000952"],
+    "SD1205": ["CORE-000239"],
+    "SD1206": ["CORE-000238"],
+    "SD1207": ["CORE-000238"],
+    "SD1208": ["CORE-000714"],
+    "SD1212": ["CORE-000542"],
+    "SD1238": ["CORE-000248"],
+    "SD1245": ["CORE-000165"],
+    "SD1330": ["CORE-000707"],
+    "SD1332": ["CORE-000657"],
+    "SD1333": ["CORE-000659"],
+    "SD1334": ["CORE-000713"],
+    "SD1335": ["CORE-000658"],
+    "SD1339": ["CORE-000701"],
+    "SD1347": ["CORE-000841"],
+    "SD1439": ["CORE-000914"],
+    "SD1445": ["CORE-000915"],
+    "SD1448": ["CORE-000732"],
+    "SD1452": ["CORE-000518"],
+    "SD2005": ["CORE-000705"],
+    "SD2020": ["CORE-000068"],
+    "SD2023": ["CORE-001043"],
+    "SD2236": ["CORE-000655"],
+    "SD2237": ["CORE-000656"],
+    "SD2270": ["CORE-000700"],
+    "SD2271": ["CORE-000862"],
+    "SD2272": ["CORE-000864"],
+}
+
+#: FDA rules that would report correct SDTMIG 3.4 data.
+FDA_NOT_RELEVANT = {
+    "SD0021": "DS and DV records have no end date, so correct records would be reported.",
+    "SD0022": "The start of a medical history event can be unknown.",
+    "SD0026": "A result can have no unit, for example pH.",
+    "SD0029": "A result can have no unit, for example pH.",
+    "SD0084": "An infant can have AGE 0.",
+    "SD0087": "A subject who is randomized but not treated can have no RFSTDTC.",
+    "SD1129": "SDTMIG 3.4 has no AGETXT, and CORE reports a missing AGE.",
+    "SD1135": "RFSTDTC can be the randomization date, after a run-in treatment.",
+    "SD1202": "A serious adverse event can start after the end of participation.",
+    "SD1209": "A subject on treatment at the data cut has no RFXENDTC.",
+    "SD1210": "The data cannot show that a study did not collect the consent date.",
+    "SD1364": "SDTMIG 3.4 gives the reason in ARMNRS, which CORE checks.",
+    "SD2019": "SDTMIG 3.4 has no AGETXT.",
+}
+#: Why an FDA rule is not written yet, by a part of its publisher ID or domain list.
+FDA_OUTSIDE = "Needs a dictionary, controlled terminology or the Define-XML."
+FDA_DROPPED = "The CDISC rule behind it stops before SDTMIG 3.4."
+
+
+def _fda_reason(row: dict) -> tuple[str, str]:
+    """Status and reason of an FDA row without a check."""
+    if row["id"] in FDA_NOT_RELEVANT:
+        return "not_relevant", FDA_NOT_RELEVANT[row["id"]]
+    if row.get("core"):
+        return "not_relevant", FDA_DROPPED
+    outside = ("FDAB003", "FDAB017", "TCG 4.1.4.5")
+    if row["id"].startswith("CT") or any(o in row["publisher"] for o in outside):
+        return "not_implemented", FDA_OUTSIDE
+    return "not_implemented", "No check written yet."
+
+
+def _fda(register: dict, files: dict[str, dict]) -> None:
+    """Add the FDA rule files and set the status of each FDA row."""
+    missing = {rule: parameter for parameter, rule in TS_REQUIRED.items()}
+    for row in register["fda_sdtm_1_6"]:
+        for key in ("rule", "reason"):
+            row.pop(key, None)
+        if row["id"] in IN_CORE:
+            row["core"] = {"3.4": IN_CORE[row["id"]]}
+        in_core = row.get("core", {})
+        classes, domains, checks = FDA_CHECKS.get(row["id"], ([], [], []))
+        # A version that CORE checks already gets no second finding.
+        versions = [v for v in (*row["versions"], "3.4") if v not in in_core]
+        if "3.4" in in_core:
+            row["status"] = "in_core"
+            continue
+        if not checks:
+            row["status"], row["reason"] = _fda_reason(row)
+            continue
+        row["status"], row["rule"] = "implemented", []
+        for number, (check, message) in enumerate(checks, start=1):
+            rule_id = f"FDA-{row['id']}" if len(checks) == 1 else f"FDA-{row['id']}-{number}"
+            rule = _rule(
+                rule_id,
+                check,
+                message,
+                [],
+                versions,
+                organization="FDA",
+                origin="FDA Validator Rules",
+                origin_version="1.6",
+                source_id=row["id"],
+                note=f" (FDA {row['id']})",
+                standard="SDTMIG",
+            )
+            rule["Scope"] = {
+                "Classes": {"Include": classes or ["ALL"]},
+                "Domains": {"Include": domains or ["ALL"]},
+            }
+            if row["id"] in missing:
+                rule["Sensitivity"] = "Dataset"
+                rule["Operations"] = [
+                    {
+                        "id": "$records",
+                        "operator": "record_count",
+                        "filter": {"TSPARMCD": missing[row["id"]]},
+                    }
+                ]
+            files[rule_id] = rule
+            row["rule"].append(rule_id)
+
+
 class Rules:
     """The rule files of one run, with one file per different check."""
 
@@ -429,6 +698,7 @@ def _rule(
     origin_version: str | None,
     source_id: str,
     note: str = "",
+    standard: str = "ADaMIG",
 ) -> dict:
     """One rule in the CORE rule schema."""
     presence = "non_empty" not in json.dumps(check) and "_exists" in json.dumps(check)
@@ -443,7 +713,7 @@ def _rule(
                 "Organization": organization,
                 "Standards": [
                     {
-                        "Name": "ADaMIG",
+                        "Name": standard,
                         "Version": version,
                         "References": [
                             {
@@ -554,6 +824,8 @@ def build() -> tuple[dict[str, dict], dict[str, list[dict]]]:
             covering += rules.add(rule_id, check, structures, row["versions"], source)
         reason = "" if checks else _pmda_reason(row["id"])
         settle(row, list(dict.fromkeys(covering)), reason)
+
+    _fda(register, rules.files)
     return rules.files, register
 
 
@@ -564,7 +836,7 @@ def render() -> dict[Path, str]:
     files, register = build()
     out = {ROOT / "register.yaml": dump(register)}
     for rule_id, rule in files.items():
-        folder = "pmda" if rule_id.startswith("PMDA-") else "adamig"
+        folder = rule_id.partition("-")[0].lower()
         out[ROOT / folder / f"{rule_id}.yaml"] = yaml.safe_dump(rule, sort_keys=False, width=100)
     return out
 
@@ -574,7 +846,7 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="fail when a file is stale")
     args = parser.parse_args()
     files = render()
-    present = {*ROOT.glob("adamig/*.yaml"), *ROOT.glob("pmda/*.yaml")}
+    present = {*ROOT.glob("*/*.yaml")}
     if args.check:
         stale = [p for p, t in files.items() if not p.exists() or p.read_text("utf-8") != t]
         stale += present - files.keys()

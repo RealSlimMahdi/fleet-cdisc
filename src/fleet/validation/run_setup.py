@@ -29,7 +29,7 @@ from fleet.core.study_context import (
     load_study_context,
 )
 from fleet.validation.engine import engine_version, find_engine, untested_note
-from fleet.validation.rule_pack import AUTHORITIES
+from fleet.validation.rule_pack import AUTHORITIES, AUTHORITY_STANDARD
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -119,10 +119,11 @@ class RunSetup:
         agency = self.authority.value
         if agency is None:
             return f"none, CDISC rules only ({self.authority.source})"
-        if self.standard.value == "sdtm":
+        if self.standard.value != AUTHORITY_STANDARD[agency]:
+            standard = "SDTM" if self.standard.value == "sdtm" else "ADaM"
             return (
                 f"{agency.upper()} ({self.authority.source}): Fleet has no {agency.upper()} "
-                "rule for SDTM yet, so only the CDISC rules run"
+                f"rule for {standard} yet, so only the CDISC rules run"
             )
         return f"{agency.upper()} ({self.authority.source})"
 

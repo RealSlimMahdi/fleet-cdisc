@@ -16,7 +16,7 @@ from fleet.validation.run_setup import build_run_setup
 needs_engine = pytest.mark.skipif(discover_engine() is None, reason="CORE is not installed")
 
 _REGISTER = yaml.safe_load((rule_pack.RULES_DIR / "register.yaml").read_text(encoding="utf-8"))
-_ALL_RULES = [*rule_pack._load("adamig"), *rule_pack._load("pmda")]
+_ALL_RULES = [r for folder in ("adamig", "pmda", "fda") for r in rule_pack._load(folder)]
 
 
 def _resolve(rule_id: str, name: str, frame: pl.DataFrame) -> list[dict]:
@@ -31,11 +31,12 @@ class TestRegister:
         assert named == {rule["Core"]["Id"] for rule in _ALL_RULES}
 
     def test_a_row_without_a_rule_says_why(self) -> None:
+        assert all(row["core"] for row in _REGISTER["fda_sdtm_1_6"] if row["status"] == "in_core")
         silent = [
             row["id"]
             for rows in _REGISTER.values()
             for row in rows
-            if row["status"] != "implemented" and not row.get("reason")
+            if row["status"] not in ("implemented", "in_core") and not row.get("reason")
         ]
 
         assert silent == []
@@ -88,14 +89,17 @@ class TestResolve:
         assert dates["Check"]["all"][-1]["operator"] == "date_greater_than"
         assert numbers["Check"]["all"][-1]["operator"] == "greater_than"
 
-    def test_the_pmda_rules_need_the_authority_and_sdtm_has_none(self) -> None:
+    def test_each_authority_adds_rules_to_its_own_standard_only(self) -> None:
         def ids(authority: str | None) -> set[str]:
             return {r["Core"]["Id"] for r in rule_pack.select_rules("adam", "1.3", authority)}
 
         assert "PMDA-AD0163" not in ids(None)
         assert ids("pmda") > ids(None)
         assert "PMDA-AD0163" in ids("pmda")
+        assert ids("fda") == ids(None)
         assert rule_pack.select_rules("sdtm", "3.4", "pmda") == []
+        assert rule_pack.select_rules("sdtm", "3.4") == []
+        assert rule_pack.select_rules("sdtm", "3.4", "fda")
 
     def test_a_stopped_index_keeps_the_findings_of_the_others(self) -> None:
         report = {
@@ -129,10 +133,16 @@ class TestAuthority:
         with pytest.raises(ValidationSetupError, match="unknown authority 'ema'"):
             build_run_setup(name="ADLB", start=tmp_path, authority="ema")
 
-    def test_the_header_says_that_sdtm_has_no_pmda_rule(self, tmp_path: Path) -> None:
-        setup = build_run_setup(name="DM", start=tmp_path, authority="pmda")
+    @pytest.mark.parametrize(
+        ("name", "authority", "text"),
+        [("DM", "pmda", "no PMDA rule for SDTM yet"), ("ADSL", "fda", "no FDA rule for ADaM yet")],
+    )
+    def test_the_header_says_that_the_agency_has_no_rule_for_the_standard(
+        self, tmp_path: Path, name: str, authority: str, text: str
+    ) -> None:
+        setup = build_run_setup(name=name, start=tmp_path, authority=authority)
 
-        assert "no PMDA rule for SDTM yet" in "\n".join(setup.header_lines())
+        assert text in "\n".join(setup.header_lines())
 
 
 # ── Against the engine ────────────────────────────────────────────────── #
@@ -262,3 +272,107 @@ def test_correct_adlb_passes_and_each_mistake_is_named() -> None:
         "ADAMIG-BDS-AVISITN-TEXT",
         "ADAMIG-BDS-ABLFL-REQUIRED_IF_PRESENT-BASE",
     } <= found(wrong)
+
+
+def _fda_findings(frames: dict[str, pl.DataFrame], version: str) -> set[str]:
+    results = ValidationService().validate_datasets(frames, "sdtm", version, authority="fda")
+    assert all(r.could_not_run is None for r in results.values())
+    return {i.rule_id for r in results.values() for i in r.errors if i.source == "fleet"}
+
+
+def _sdtm(domain: str, **columns: list) -> pl.DataFrame:
+    rows = len(next(iter(columns.values())))
+    return pl.DataFrame(
+        {"STUDYID": ["S1"] * rows, "DOMAIN": [domain] * rows, "USUBJID": ["S1-001"] * rows}
+        | {f"{domain}SEQ": list(range(1, rows + 1))}
+        | columns
+    )
+
+
+def _ts(*records: tuple[str, str | None]) -> pl.DataFrame:
+    codes, values = zip(*records, strict=True)
+    return pl.DataFrame({"TSPARMCD": codes, "TSVAL": values}).select(
+        pl.lit("S1").alias("STUDYID"),
+        pl.lit("TS").alias("DOMAIN"),
+        pl.int_range(1, pl.len() + 1).alias("TSSEQ"),
+        "TSPARMCD",
+        "TSVAL",
+    )
+
+
+_SINGLE = ("ADDON", "AGEMAX", "AGEMIN", "LENGTH", "PLANSUB", "RANDOM", "SEXPOP", "NARMS")
+_MEDDRA = "LLT LLTCD PTCD HLT HLTCD HLGT HLGTCD BODSYS BDSYCD SOC SOCCD".split()
+
+
+@needs_engine
+def test_every_fda_rule_fires_on_data_that_breaks_it() -> None:
+    """DS and TS need several studies: a column or a parameter is present in one only."""
+    study = {
+        "AE": _sdtm(
+            "AE",
+            AETERM=["RASH", "PAIN"],
+            AESTDTC=["2024-02-02", "2024-01-01"],
+            AEDTC=["2024-02-01", "2024-01-01"],
+            AESTDY=[5, 1],
+            AEENDY=[4, 1],
+            AESTRTPT=["BEFORE", ""],
+            AESTTPT=["", ""],
+            AEENRTPT=["ONGOING", ""],
+            AEENTPT=["", ""],
+            **{f"AE{part}": [None, None] for part in _MEDDRA},
+        ),
+        "DM": pl.DataFrame(
+            {
+                "STUDYID": ["S1"] * 2,
+                "DOMAIN": ["DM"] * 2,
+                "USUBJID": ["S1-001", "S1-002"],
+                "ACTARMCD": ["A", "A"],
+                "RFSTDTC": [None, "2024-01-01"],
+                "RFXSTDTC": [None, "2024-01-01"],
+                "RFXENDTC": ["2024-02-01", "2024-02-01"],
+            }
+        ),
+        "LB": _sdtm("LB", LBTESTCD=["ALT"], LBDTC=[None], LBENDTC=["2024-01-01"]),
+        "RELREC": pl.DataFrame({"STUDYID": ["S1"], "RDOMAIN": ["AE"], "RELTYPE": ["SOME"]}),
+        "PP": _sdtm("PP", PPTESTCD=["A", "B"], PPSTINT=["PT0H", None], PPENINT=[None, "PT4H"]),
+        "EG": _sdtm("EG", EGTESTCD=["QT"], EGSTINT=["PT0H"]),
+        "CV": _sdtm("CV", CVTESTCD=["LVEF"], CVENINT=["PT1H"]),
+    }
+    wrong = [("RANDQT", "2"), ("ADAPT", "MAYBE"), ("ACTSUB", "many")]
+    wrong += [(code, "2024-13-01") for code in ("SSTDTC", "SENDTC", "DCUTDTC")]
+    summaries = [_ts(("X", "x")), _ts(*wrong, *((code, "?") for code in _SINGLE * 2))]
+    dates = [{}, {"DSDTC": [None]}, {"DSSTDY": [None]}, {"DSDTC": [None], "DSSTDY": [None]}]
+
+    found: set[str] = set()
+    for number, extra in enumerate(dates):
+        ds = _sdtm("DS", DSTERM=["COMPLETED"], DSSTDTC=[None], **extra)
+        found |= _fda_findings(study | {"DS": ds, "TS": summaries[number % 2]}, "3.4")
+
+    # Every FDA rule runs for 3.4; the older versions run a part of them.
+    assert sorted({r["Core"]["Id"] for r in rule_pack._load("fda")} - found) == []
+
+
+@needs_engine
+def test_correct_sdtm_has_no_fda_finding() -> None:
+    dm = pl.from_repr("""
+    ┌─────────┬────────┬─────────┬──────────┬────────────┬────────────┬────────────┐
+    │ STUDYID ┆ DOMAIN ┆ USUBJID ┆ ACTARMCD ┆ RFSTDTC    ┆ RFXSTDTC   ┆ RFXENDTC   │
+    │ ---     ┆ ---    ┆ ---     ┆ ---      ┆ ---        ┆ ---        ┆ ---        │
+    │ str     ┆ str    ┆ str     ┆ str      ┆ str        ┆ str        ┆ str        │
+    ╞═════════╪════════╪═════════╪══════════╪════════════╪════════════╪════════════╡
+    │ S1      ┆ DM     ┆ S1-001  ┆ A        ┆ 2024-01-05 ┆ 2024-01-05 ┆ null       │
+    │ S1      ┆ DM     ┆ S1-002  ┆ Scrnfail ┆ null       ┆ null       ┆ null       │
+    │ S1      ┆ DM     ┆ S1-003  ┆ null     ┆ null       ┆ null       ┆ null       │
+    └─────────┴────────┴─────────┴──────────┴────────────┴────────────┴────────────┘
+    """)
+    # A partial date that can be the same day, and an ongoing event with no end day.
+    ae = _sdtm(
+        "AE",
+        AETERM=["RASH", "PAIN"],
+        AESTDTC=["2024-01", "2024-01-05T10:00"],
+        AEDTC=["2024-01-05", "2024-01-05"],
+        AESTDY=[None, 1],
+        AEENDY=[1, None],
+    )
+
+    assert _fda_findings({"DM": dm, "AE": ae}, "3.4") == set()

@@ -1,0 +1,54 @@
+Core:
+  Id: FDA-SD2280
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TS has no SDTIGVER record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2280
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2280
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2280
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: TS has no SDTIGVER record (FDA SD2280)
+Operations:
+- id: $records
+  operator: record_count
+  filter:
+    TSPARMCD: SDTIGVER

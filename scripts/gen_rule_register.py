@@ -1,10 +1,11 @@
 """Build the register of source rules: what Fleet checks and what it does not check yet.
 
-The register lists each requirement of its two sources, so that no rule is
+The register lists each requirement of its sources, so that no rule is
 forgotten silently:
 
 - the variable definitions of the ADaMIG, from the CDISC Library API;
-- the ADaM sheet of the PMDA Validation Rules.
+- the ADaM sheet of the PMDA Validation Rules;
+- the FDA Validator Rules, the rows for SDTMIG.
 
 It keeps facts only (IDs, variables, versions, severity), not the source text.
 ``scripts/gen_validation_rules.py`` then writes the rules and sets ``status``,
@@ -12,10 +13,12 @@ It keeps facts only (IDs, variables, versions, severity), not the source text.
 
 Usage::
 
-    uv run python scripts/gen_rule_register.py --adamig DIR --pmda FILE.xlsx
+    uv run python scripts/gen_rule_register.py --adamig DIR --pmda FILE.xlsx \
+        --fda FILE.xlsx --core RULES.json
 
 ``DIR`` holds ``adamig-1-0.json`` to ``adamig-1-3.json``, each the answer of
-``/mdr/adam/adamig-<version>`` of the CDISC Library API.
+``/mdr/adam/adamig-<version>`` of the CDISC Library API. ``RULES.json`` is the
+output of ``core list-rules``: it shows which FDA rules CORE checks already.
 """
 
 import argparse
@@ -36,7 +39,9 @@ HEADER = """\
 # To add a check, edit scripts/gen_validation_rules.py and run it.
 #
 # status: implemented      a Fleet rule checks it (named in `rule`)
+#         in_core          the CDISC rules check it already (named in `core`)
 #         not_implemented  a candidate for a new feature
+#         not_relevant     it does not fit SDTMIG 3.4, or it reports correct data (see `reason`)
 #         not_checkable    the data cannot show it, or it is not a requirement (see `reason`)
 """
 
@@ -165,10 +170,60 @@ def pmda_rules(workbook: Path) -> list[dict]:
     return rows
 
 
-def build(adamig: Path, pmda: Path, register: Path = REGISTER) -> dict[str, list[dict]]:
+def _core_rules(listing: Path) -> dict[str, dict[str, set[str]]]:
+    """CDISC rule ID to the CORE rules that check it, by SDTMIG version."""
+    found: dict[str, dict[str, set[str]]] = {}
+    for rule in json.loads(listing.read_text(encoding="utf-8")):
+        for authority in rule["authorities"]:
+            for standard in authority["Standards"]:
+                if standard["Name"] != "SDTMIG":
+                    continue
+                for reference in standard["References"]:
+                    source = str(reference["Rule_Identifier"]["Id"])
+                    versions = found.setdefault(source, {})
+                    versions.setdefault(str(standard["Version"]), set()).add(rule["core_id"])
+    return found
+
+
+def fda_rules(workbook: Path, core: Path) -> list[dict]:
+    """The SDTMIG rows of the FDA sheet, with the CORE rules that check each one.
+
+    The sheet names the CDISC rule behind a row in ``Publisher ID``, and CORE
+    cites the same ID. The sheet has no column for SDTMIG 3.4.
+    """
+    checked = _core_rules(core)
+    rows = []
+    for cells in _sheet(workbook, "FDA Validator Rules v1.6"):
+        if not re.fullmatch(r"[A-Z]{2}\d+[A-Z]?", cells.get("A", "")):
+            continue
+        if not any(cells.get(column) for column in "GHIJ"):
+            continue  # SEND only
+        by_version: dict[str, set[str]] = {}
+        for source in re.findall(r"[A-Z]+\d+", cells.get("C", "")):
+            for version, rules in checked.get(source, {}).items():
+                by_version.setdefault(version, set()).update(rules)
+        row: dict = {
+            "id": cells["A"],
+            "publisher": cells.get("C", ""),
+            "domains": [d.strip() for d in cells.get("F", "").split(",") if d.strip()],
+            "versions": [v for v, c in (("3.2", "I"), ("3.3", "J")) if cells.get(c)],
+        }
+        if by_version:
+            row["core"] = {v: sorted(r) for v, r in sorted(by_version.items())}
+        rows.append(row)
+    return rows
+
+
+def build(
+    adamig: Path, pmda: Path, fda: Path, core: Path, register: Path = REGISTER
+) -> dict[str, list[dict]]:
     """The register content, with the status of the present file kept."""
     old = yaml.safe_load(register.read_text(encoding="utf-8")) if register.exists() else {}
-    sources = {"adamig": adamig_requirements(adamig), "pmda_adam_6_0": pmda_rules(pmda)}
+    sources = {
+        "adamig": adamig_requirements(adamig),
+        "pmda_adam_6_0": pmda_rules(pmda),
+        "fda_sdtm_1_6": fda_rules(fda, core),
+    }
     for source, rows in sources.items():
         kept = {row["id"]: row for row in old.get(source, [])}
         for row in rows:
@@ -189,8 +244,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--adamig", type=Path, required=True)
     parser.add_argument("--pmda", type=Path, required=True)
+    parser.add_argument("--fda", type=Path, required=True)
+    parser.add_argument("--core", type=Path, required=True)
     args = parser.parse_args()
-    content = build(args.adamig, args.pmda)
+    content = build(args.adamig, args.pmda, args.fda, args.core)
     REGISTER.write_text(dump(content), encoding="utf-8")
     for source, rows in content.items():
         print(f"{source}: {len(rows)} rows")
