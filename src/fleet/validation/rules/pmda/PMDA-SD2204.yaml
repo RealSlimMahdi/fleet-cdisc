@@ -1,0 +1,38 @@
+Core:
+  Id: PMDA-SD2204
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TS has no LENGTH record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD2204
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: TS has no LENGTH record (PMDA SD2204, Warning)
+Operations:
+- id: $records
+  operator: record_count
+  filter:
+    TSPARMCD: LENGTH

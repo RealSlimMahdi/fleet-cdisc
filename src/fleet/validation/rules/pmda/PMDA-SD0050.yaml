@@ -1,0 +1,53 @@
+Core:
+  Id: PMDA-SD0050
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when --ENRTPT is populated, but --ENTPT is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD0050
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD0050
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD0050
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - INTERVENTIONS
+    - EVENTS
+    - FINDINGS
+    - FINDINGS ABOUT
+  Domains:
+    Include:
+    - ALL
+Check:
+  all:
+  - name: --ENRTPT
+    operator: non_empty
+  - name: --ENTPT
+    operator: empty
+Outcome:
+  Message: --ENRTPT is populated, but --ENTPT is null (PMDA SD0050, Warning)

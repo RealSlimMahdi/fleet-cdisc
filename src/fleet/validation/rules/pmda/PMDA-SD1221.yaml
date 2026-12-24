@@ -1,0 +1,38 @@
+Core:
+  Id: PMDA-SD1221
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSVAL of PLANSUB is not a whole number.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1221
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: TSPARMCD
+    operator: equal_to
+    value: PLANSUB
+  - name: TSVAL
+    operator: non_empty
+  - name: TSVAL
+    operator: not_matches_regex
+    value: ^[0-9]+$
+Outcome:
+  Message: TSVAL of PLANSUB is not a whole number (PMDA SD1221, Error)

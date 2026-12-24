@@ -1,0 +1,38 @@
+Core:
+  Id: PMDA-SD1269
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSVAL of RANDQT is not a number from 0 to 1.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1269
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: TSPARMCD
+    operator: equal_to
+    value: RANDQT
+  - name: TSVAL
+    operator: non_empty
+  - name: TSVAL
+    operator: not_matches_regex
+    value: ^(0?\.[0-9]+|0|1|1\.0+)$
+Outcome:
+  Message: TSVAL of RANDQT is not a number from 0 to 1 (PMDA SD1269, Warning)

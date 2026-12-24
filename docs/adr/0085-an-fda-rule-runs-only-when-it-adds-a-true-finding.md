@@ -30,4 +30,5 @@ The sheet names the CDISC rule behind a row, and CORE cites the same ID. CORE ci
 - The Trial Summary parameters are those of `fleet tdd audit`, from the same list, so both commands agree.
 - The CDISC pilot SDTM was used to look for false findings. It showed one: `ACTARMCD = "Scrnfail"` read as a treated subject. The check now ignores case.
 - Rules that need MedDRA, WHODrug, controlled terminology or the Define-XML stay `not_implemented`.
+- ADR 0087 adds 23 FDA rules, because the PMDA sheet marks them for SDTMIG 3.4.
 - A new CORE release can check more FDA rules. The register is then built again from its `core list-rules`.

@@ -1,8 +1,8 @@
 Core:
-  Id: FDA-SD1449-11
+  Id: FDA-SD1068
   Status: Draft
   Version: '1'
-Description: Raise a finding when AETERM is populated, but AESOCCD is null.
+Description: Raise a finding when ELEMENT is not unique in the dataset.
 Rule Type: Record Data
 Sensitivity: Record
 Executability: Fully Executable
@@ -15,7 +15,7 @@ Authorities:
     - Origin: FDA Validator Rules
       Version: '1.6'
       Rule Identifier:
-        Id: SD1449
+        Id: SD1068
         Version: '1'
   - Name: SDTMIG
     Version: '3.3'
@@ -23,7 +23,7 @@ Authorities:
     - Origin: FDA Validator Rules
       Version: '1.6'
       Rule Identifier:
-        Id: SD1449
+        Id: SD1068
         Version: '1'
   - Name: SDTMIG
     Version: '3.4'
@@ -31,7 +31,7 @@ Authorities:
     - Origin: FDA Validator Rules
       Version: '1.6'
       Rule Identifier:
-        Id: SD1449
+        Id: SD1068
         Version: '1'
 Scope:
   Classes:
@@ -39,12 +39,12 @@ Scope:
     - ALL
   Domains:
     Include:
-    - AE
+    - TE
 Check:
   all:
-  - name: AETERM
-    operator: non_empty
-  - name: AESOCCD
-    operator: empty
+  - name: ELEMENT
+    operator: is_not_unique_set
+    value:
+    - STUDYID
 Outcome:
-  Message: AETERM is populated, but AESOCCD is null (FDA SD1449)
+  Message: ELEMENT is not unique in the dataset (FDA SD1068)

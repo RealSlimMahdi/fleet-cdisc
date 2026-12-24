@@ -26,8 +26,9 @@ import yaml
 #: The agencies whose rules Fleet can add to the CDISC rules.
 Authority = Literal["pmda", "fda"]
 AUTHORITIES: tuple[str, ...] = get_args(Authority)
-#: The standard each agency has rules for in Fleet. The others are in the register.
-AUTHORITY_STANDARD = {"pmda": "adam", "fda": "sdtm"}
+#: The standards each agency has rules for in Fleet. The others are in the register.
+AUTHORITY_STANDARDS = {"pmda": ("adam", "sdtm"), "fda": ("sdtm",)}
+_IG_NAMES = {"adam": "ADaMIG", "sdtm": "SDTMIG"}
 
 RULES_DIR = Path(__file__).parent / "rules"
 
@@ -92,12 +93,14 @@ def select_rules(standard: str, version: str, authority: str | None = None) -> l
             agency rules only: CORE ships the SDTMIG rules.
     """
     rules = [*_load("adamig"), *_load("occds")] if standard == "adam" else []
-    if authority and AUTHORITY_STANDARD[authority] == standard:
-        rules += _load(authority)
+    rules += _load(authority) if authority else ()
+    wanted = (_IG_NAMES[standard], version)
     return [
         rule
         for rule in rules
-        if any(s["Version"] == version for a in rule["Authorities"] for s in a["Standards"])
+        if any(
+            (s["Name"], s["Version"]) == wanted for a in rule["Authorities"] for s in a["Standards"]
+        )
     ]
 
 

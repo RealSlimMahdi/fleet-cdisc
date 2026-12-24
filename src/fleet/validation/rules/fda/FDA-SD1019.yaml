@@ -1,0 +1,34 @@
+Core:
+  Id: FDA-SD1019
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when The visit is unplanned (SVUPDES), but VISITDY is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1019
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - SV
+Check:
+  all:
+  - name: SVUPDES
+    operator: non_empty
+  - name: VISITDY
+    operator: non_empty
+Outcome:
+  Message: The visit is unplanned (SVUPDES), but VISITDY is populated (FDA SD1019)

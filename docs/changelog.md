@@ -16,7 +16,8 @@ All notable changes to Fleet are documented here.
   values. ADSL and BDS flags are checked against their value lists too, so
   `SAFFL = "YES"` is a finding.
 - `authority="pmda"`, `fleet validate --pmda` or `validation.authority: pmda`
-  adds the PMDA rules for ADaM to the CDISC rules.
+  adds the PMDA rules to the CDISC rules: for ADaM, and for SDTM those that CORE
+  does not check (ADR-0087).
 - `authority="fda"`, `fleet validate --fda` or `validation.authority: fda` adds
   the FDA Validator Rules for SDTM that CORE does not check and that fit
   SDTMIG 3.4 (ADR-0085).

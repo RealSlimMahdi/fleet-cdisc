@@ -1,0 +1,37 @@
+Core:
+  Id: FDA-SD1219
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TSVAL of LENGTH is not an ISO 8601 duration.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1219
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: TSPARMCD
+    operator: equal_to
+    value: LENGTH
+  - name: TSVAL
+    operator: non_empty
+  - name: TSVAL
+    operator: invalid_duration
+Outcome:
+  Message: TSVAL of LENGTH is not an ISO 8601 duration (FDA SD1219)

@@ -2755,7 +2755,7 @@ class SharedVerbsMixin:
                 the engine via ``-lr``.  Defaults to
                 ``validation.custom_rules``.
             authority: Agency whose rules run with the CDISC rules:
-                ``"pmda"`` (ADaM) or ``"fda"`` (SDTM).  Defaults to ``validation.authority``,
+                ``"pmda"`` (ADaM and SDTM) or ``"fda"`` (SDTM).  Defaults to ``validation.authority``,
                 else the CDISC rules only.
             report: Report detail level — ``"smart"`` (default) for a
                 deduplicated view grouping identical findings with row

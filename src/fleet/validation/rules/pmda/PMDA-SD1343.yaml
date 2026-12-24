@@ -1,0 +1,48 @@
+Core:
+  Id: PMDA-SD1343
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Subject is treated, but RFXSTDTC is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1343
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1343
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DM
+Check:
+  all:
+  - name: ACTARMCD
+    operator: non_empty
+  - name: ACTARMCD
+    operator: is_not_contained_by_case_insensitive
+    value:
+    - SCRNFAIL
+    - NOTASSGN
+    - NOTTRT
+  - name: RFXSTDTC
+    operator: empty
+Outcome:
+  Message: Subject is treated, but RFXSTDTC is null (PMDA SD1343, Warning)

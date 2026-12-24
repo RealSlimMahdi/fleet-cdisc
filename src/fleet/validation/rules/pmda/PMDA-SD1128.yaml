@@ -1,0 +1,53 @@
+Core:
+  Id: PMDA-SD1128
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RELTYPE is not ONE, MANY or null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1128
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - RELREC
+Check:
+  all:
+  - name: RELTYPE
+    operator: non_empty
+  - name: RELTYPE
+    operator: is_not_contained_by
+    value:
+    - ONE
+    - MANY
+Outcome:
+  Message: RELTYPE is not ONE, MANY or null (PMDA SD1128, Error)

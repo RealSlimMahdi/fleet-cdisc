@@ -5326,6 +5326,3981 @@ pmda_adam_6_0:
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
   reason: Needs controlled terminology or the Define-XML.
+pmda_sdtm_6_0:
+- id: CT2001
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: CT2002
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: CT2003
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: CT2004
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: CT2005
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: CT2006
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0001
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000579]
+    '3.3': [CORE-000579]
+    '3.4': [CORE-000579]
+  status: in_core
+- id: SD0002
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000002, CORE-000355, CORE-000356]
+    '3.3': [CORE-000002, CORE-000355, CORE-000356]
+    '3.4': [CORE-000002, CORE-000355, CORE-000356]
+  status: in_core
+- id: SD0003
+  severity: Error
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD0004
+  severity: Warning
+  domains: [ALL (-POOLDEF, -RELREC, -RELSPEC, -RELSUB, -SUPPQUAL)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000598]
+    '3.3': [CORE-000598]
+    '3.4': [CORE-000598]
+  status: in_core
+- id: SD0005
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM), INTERVENTIONS (-DX), FINDINGS (-DO, -DU), EVENTS (-DE, -DT), FINDINGS
+      ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000544]
+    '3.3': [CORE-000544]
+    '3.4': [CORE-000544]
+  status: in_core
+- id: SD0006
+  severity: Warning
+  domains: [EG, LB, MB, MS, PC, VS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD0007
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id001 [CORE-000699]
+- id: SD0008
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0008C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0009
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000266]
+    '3.3': [CORE-000266]
+    '3.4': [CORE-000266]
+  status: in_core
+- id: SD0011
+  severity: Error
+  domains: [DM, TA]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000543]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD0012
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD0012]
+- id: SD0013
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO), INTERVENTIONS, EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id002 [CORE-000711, CORE-000718]
+- id: SD0014
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id003 [CORE-000308]
+- id: SD0015
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TE]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id004 [CORE-000305]
+- id: SD0016
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000021, CORE-000200]
+    '3.3': [CORE-000021, CORE-000200]
+    '3.4': [CORE-000021, CORE-000200]
+  status: in_core
+- id: SD0017
+  severity: Error
+  domains: [FINDINGS (-IE), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000199]
+    '3.3': [CORE-000199]
+    '3.4': [CORE-000199]
+  status: in_core
+- id: SD0018
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000220, CORE-000541]
+    '3.3': [CORE-000220, CORE-000541]
+    '3.4': [CORE-000220, CORE-000541]
+  status: in_core
+- id: SD0019
+  severity: Error
+  domains: [TS, STUDY REFERENCE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000148]
+    '3.3': [CORE-000148]
+    '3.4': [CORE-000148]
+  status: in_core
+- id: SD0020
+  severity: Error
+  domains: [TS, STUDY REFERENCE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000147]
+    '3.3': [CORE-000147]
+    '3.4': [CORE-000147]
+  status: in_core
+- id: SD0021
+  severity: Warning
+  domains: [INTERVENTIONS (-AG, -ML), EVENTS (-BE, -DE, -DS, -DT, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: DS and DV records have no end date, so correct records would be reported.
+- id: SD0022
+  severity: Warning
+  domains: [INTERVENTIONS, EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: The start of a medical history event can be unknown.
+- id: SD0023
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000225]
+    '3.3': [CORE-000225]
+    '3.4': [CORE-000225]
+  status: in_core
+- id: SD0024
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD0024]
+- id: SD0025
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id005 [CORE-000866]
+- id: SD0026
+  severity: Warning
+  domains: [FINDINGS (-IE, -QS, -SC, -SS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: A result can have no unit, for example pH.
+- id: SD0027
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000200]
+    '3.3': [CORE-000200]
+    '3.4': [CORE-000200]
+  status: in_core
+- id: SD0028
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id006 [CORE-000672]
+- id: SD0029
+  severity: Warning
+  domains: [FINDINGS (-IE, -QS, -SC, -SS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: A result can have no unit, for example pH.
+- id: SD0030
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000133]
+    '3.3': [CORE-000133]
+    '3.4': [CORE-000133]
+  status: in_core
+- id: SD0031
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id007 [CORE-000892]
+- id: SD0032
+  severity: Warning
+  domains: [CO, INTERVENTIONS (-DX), FINDINGS, EVENTS (-DS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': [CORE-000166]
+  status: in_core
+- id: SD0033
+  severity: Warning
+  domains: [CO, INTERVENTIONS, FINDINGS, EVENTS (-DS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000026]
+    '3.3': [CORE-000026]
+    '3.4': [CORE-000026]
+  status: in_core
+- id: SD0034
+  severity: Warning
+  domains: [CO, INTERVENTIONS, FINDINGS, EVENTS (-DS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000028]
+    '3.3': [CORE-000028]
+    '3.4': [CORE-000028]
+  status: in_core
+- id: SD0035
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000093]
+    '3.3': [CORE-000093]
+    '3.4': [CORE-000093]
+  status: in_core
+- id: SD0036
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000021]
+    '3.3': [CORE-000021, CORE-000082]
+    '3.4': [CORE-000021, CORE-000082]
+  status: in_core
+- id: SD0037
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0038
+  severity: Error
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000529]
+    '3.3': [CORE-000529]
+    '3.4': [CORE-000529]
+  status: in_core
+- id: SD0040
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id008 [CORE-000303]
+- id: SD0041
+  severity: Warning
+  domains: [INTERVENTIONS (-EX), EVENTS (-AE, -DS, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000014, CORE-000016, CORE-000018]
+    '3.3': [CORE-000014, CORE-000016, CORE-000018]
+    '3.4': [CORE-000014, CORE-000016, CORE-000018, CORE-000038]
+  status: in_core
+- id: SD0042
+  severity: Warning
+  domains: [INTERVENTIONS (-EX), EVENTS (-AE, -DS, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000018, CORE-000117, CORE-000118]
+    '3.3': [CORE-000018, CORE-000117, CORE-000118]
+    '3.4': [CORE-000018, CORE-000117, CORE-000118]
+  status: in_core
+- id: SD0043
+  severity: Warning
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000100]
+    '3.3': [CORE-000100]
+    '3.4': [CORE-000100]
+  status: in_core
+- id: SD0044
+  severity: Warning
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000091, CORE-000100]
+    '3.3': [CORE-000091, CORE-000100]
+    '3.4': [CORE-000091, CORE-000100]
+  status: in_core
+- id: SD0045
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000101]
+    '3.3': [CORE-000101]
+    '3.4': [CORE-000101]
+  status: in_core
+- id: SD0046
+  severity: Error
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id009 [CORE-000302]
+- id: SD0047
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000200]
+    '3.3': [CORE-000200]
+    '3.4': [CORE-000200]
+  status: in_core
+- id: SD0049
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD0049]
+- id: SD0050
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD0050]
+- id: SD0051
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000361]
+    '3.3': [CORE-000361]
+    '3.4': [CORE-000361]
+  status: in_core
+- id: SD0052
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000361]
+    '3.3': [CORE-000361]
+    '3.4': [CORE-000361]
+  status: in_core
+- id: SD0053
+  severity: Error
+  domains: [DM, TA]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000377]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD0054
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0055
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-001082]
+    '3.3': [CORE-001082]
+    '3.4': [CORE-001082]
+  status: in_core
+- id: SD0056
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000355, CORE-000356, CORE-000585]
+    '3.3': [CORE-000107, CORE-000355, CORE-000356]
+    '3.4': [CORE-000107, CORE-000355, CORE-000356]
+  status: in_core
+- id: SD0057
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000334]
+    '3.3': [CORE-000334]
+    '3.4': [CORE-000334]
+  status: in_core
+- id: SD0058
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000550]
+    '3.3': [CORE-000072, CORE-000111, CORE-000112, CORE-000113, CORE-000114, CORE-001079]
+    '3.4': [CORE-000072, CORE-000111, CORE-000112, CORE-000113, CORE-000114, CORE-000550]
+  status: in_core
+- id: SD0059
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0060
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0061
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD0062
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD0063
+  severity: Warning
+  domains: [ALL (-APAE, -APMH, -APRELSUB, -RELSUB, -APDM)]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000398]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD0063A
+  severity: Warning
+  domains: [ALL (-APAE, -APMH, -APRELSUB, -RELSUB, -APDM)]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000398]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD0064
+  severity: Reject
+  domains: [ALL (-DM, -DI, -OI, -TA, -TD, -TE, -TI, -TM, -TS, -TV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000201]
+    '3.3': [CORE-000201]
+    '3.4': [CORE-000201]
+  status: in_core
+- id: SD0065
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-SV), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000168]
+    '3.3': [CORE-000168]
+    '3.4': [CORE-000168]
+  status: in_core
+- id: SD0066
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000531]
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD0067
+  severity: Error
+  domains: [SE, TA]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000173]
+    '3.3': [CORE-000173]
+    '3.4': [CORE-000173]
+  status: in_core
+- id: SD0068
+  severity: Error
+  domains: [IE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000228]
+    '3.3': [CORE-000228]
+    '3.4': [CORE-000228]
+  status: in_core
+- id: SD0069
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000515]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD0070
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id010 [CORE-000885]
+- id: SD0071
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000368, CORE-000531]
+    '3.3': [CORE-000047, CORE-000210]
+    '3.4': [CORE-000047, CORE-000210]
+  status: in_core
+- id: SD0072
+  severity: Error
+  domains: [CO, RELREC, SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000384, CORE-000457, CORE-000502]
+    '3.3': [CORE-000384, CORE-000457, CORE-000502]
+    '3.4': [CORE-000384, CORE-000457, CORE-000502]
+  status: in_core
+- id: SD0075
+  severity: Error
+  domains: [CO, RELREC, SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000712, CORE-000916, CORE-000953]
+    '3.3': [CORE-000712, CORE-000916, CORE-000953]
+    '3.4': [CORE-000712, CORE-000916, CORE-000953]
+  status: in_core
+- id: SD0077
+  severity: Error
+  domains: [CO, RELREC, SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000206, CORE-000218]
+    '3.3': [CORE-000206, CORE-000218]
+    '3.4': [CORE-000206, CORE-000218]
+  status: in_core
+- id: SD0079
+  severity: Warning
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id011 [CORE-000927]
+- id: SD0080
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id012 [CORE-000717]
+- id: SD0082
+  severity: Warning
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD0083
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000351]
+    '3.3': [CORE-000351]
+    '3.4': [CORE-000351]
+  status: in_core
+- id: SD0084
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: An infant can have AGE 0.
+- id: SD0085
+  severity: Warning
+  domains: [IE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000025]
+    '3.3': [CORE-000025]
+    '3.4': [CORE-000025]
+  status: in_core
+- id: SD0086
+  severity: Error
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000203]
+    '3.3': [CORE-000203]
+    '3.4': [CORE-000203]
+  status: in_core
+- id: SD0087
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: A subject who is randomized but not treated can have no RFSTDTC.
+- id: SD0088
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.3': [CORE-000191]
+    '3.4': [CORE-000191]
+  status: in_core
+- id: SD0089
+  severity: Error
+  domains: [TE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000027]
+    '3.3': [CORE-000027]
+    '3.4': [CORE-000027]
+  status: in_core
+- id: SD0090
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000022]
+    '3.3': [CORE-000022]
+    '3.4': [CORE-000022]
+  status: in_core
+- id: SD0091
+  severity: Error
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000022]
+    '3.3': [CORE-000022]
+    '3.4': [CORE-000022]
+  status: in_core
+- id: SD0092
+  severity: Warning
+  domains: [SE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000095]
+    '3.3': [CORE-000095]
+    '3.4': [CORE-000095]
+  status: in_core
+- id: SD0093
+  severity: Warning
+  domains: [DM]
+  versions: []
+  core:
+    '3.2': [CORE-000452]
+    '3.3': [CORE-000452]
+    '3.4': [CORE-000189]
+  status: in_core
+- id: SD0095
+  severity: Error
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000134, CORE-000502]
+    '3.3': [CORE-000134, CORE-000502]
+    '3.4': [CORE-000134, CORE-000502]
+  status: in_core
+- id: SD1001
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000186]
+    '3.3': [CORE-000186]
+    '3.4': [CORE-000186]
+  status: in_core
+- id: SD1002
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id013 [CORE-000711]
+- id: SD1003
+  severity: Warning
+  domains: [DM]
+  versions: []
+  core:
+    '3.2': [CORE-000453]
+    '3.3': [CORE-000453]
+    '3.4': [CORE-000190]
+  status: in_core
+- id: SD1004
+  severity: Error
+  domains: [DM, TA, TV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000010]
+    '3.3': [CORE-000010]
+    '3.4': [CORE-000010]
+  status: in_core
+- id: SD1005
+  severity: Error
+  domains: [ALL (-DM)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000172]
+    '3.3': [CORE-000172]
+    '3.4': [CORE-000172]
+  status: in_core
+- id: SD1008
+  severity: Warning
+  domains: [CO]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000187]
+    '3.3': [CORE-000187]
+    '3.4': [CORE-000187]
+  status: in_core
+- id: SD1009
+  severity: Error
+  domains: [SE, TA, TE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000143]
+    '3.3': [CORE-000143]
+    '3.4': [CORE-000143]
+  status: in_core
+- id: SD1010
+  severity: Warning
+  domains: [SE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000009]
+    '3.3': [CORE-000009]
+    '3.4': [CORE-000009]
+  status: in_core
+- id: SD1011
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT, TRIAL DESIGN
+      (-TA, -TI, -TS, -TV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000028]
+    '3.3': [CORE-000028]
+    '3.4': [CORE-000028]
+  status: in_core
+- id: SD1012
+  severity: Error
+  domains: [SE, TA]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000173]
+    '3.3': [CORE-000173]
+    '3.4': [CORE-000173]
+  status: in_core
+- id: SD1013
+  severity: Error
+  domains: [SE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000020]
+    '3.3': [CORE-000020]
+    '3.4': [CORE-000020]
+  status: in_core
+- id: SD1014
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1015
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS (-SC), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000271]
+    '3.3': [CORE-000271]
+    '3.4': [CORE-000271]
+  status: in_core
+- id: SD1016
+  severity: Error
+  domains: [IE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000227]
+    '3.3': [CORE-000227]
+    '3.4': [CORE-000227]
+  status: in_core
+- id: SD1017
+  severity: Warning
+  domains: [SV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000842]
+    '3.3': [CORE-000842]
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1018
+  severity: Warning
+  domains: [SV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000249, CORE-000269, CORE-000270, CORE-000333]
+    '3.3': [CORE-000249, CORE-000269, CORE-000270, CORE-000333]
+    '3.4': [CORE-000036, CORE-000249, CORE-000269, CORE-000270]
+  status: in_core
+- id: SD1019
+  severity: Error
+  domains: [SV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000501]
+    '3.3': [CORE-000501]
+  status: implemented
+  rule: [PMDA-SD1019]
+- id: SD1020
+  severity: Reject
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1021
+  severity: Warning
+  domains: [ALL (-RELSPEC, -RELSUB)]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id014 [CORE-000867, CORE-000890]
+- id: SD1022
+  severity: Error
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000221]
+    '3.3': [CORE-000221]
+    '3.4': [CORE-000221]
+  status: in_core
+- id: SD1023
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000269]
+    '3.3': [CORE-000269]
+    '3.4': [CORE-000269]
+  status: in_core
+- id: SD1026
+  severity: Error
+  domains: [RELREC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000202]
+    '3.3': [CORE-000202]
+    '3.4': [CORE-000202]
+  status: in_core
+- id: SD1027
+  severity: Error
+  domains: [SE, TA]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000132]
+    '3.3': [CORE-000132]
+    '3.4': [CORE-000132]
+  status: in_core
+- id: SD1029
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT, SUPPQUAL, TI, TS, STUDY REFERENCE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1030
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000262]
+    '3.3': [CORE-000262]
+    '3.4': [CORE-000262]
+  status: in_core
+- id: SD1031
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000177]
+    '3.3': [CORE-000177]
+    '3.4': [CORE-000177]
+  status: in_core
+- id: SD1032
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000366]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1033
+  severity: Error
+  domains: [DM, TA, TV]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id015 [CORE-000318]
+- id: SD1034
+  severity: Error
+  domains: [DM, TA, TV]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id016 [CORE-000318]
+- id: SD1035
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id017 [CORE-000522]
+- id: SD1036
+  severity: Warning
+  domains: [CP, CV, EG, LB, MI, PC, PP, RE, VS, AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000102]
+    '3.3': [CORE-000102]
+    '3.4': [CORE-000102]
+  status: in_core
+- id: SD1037
+  severity: Warning
+  domains: [CP, CV, EG, LB, MI, MO, PC, PP, RE, VS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000102]
+    '3.3': [CORE-000102]
+    '3.4': [CORE-000102]
+  status: in_core
+- id: SD1038
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000154]
+    '3.3': [CORE-000154]
+    '3.4': [CORE-000154]
+  status: in_core
+- id: SD1039
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000196, CORE-000272, CORE-000365]
+    '3.3': [CORE-000196, CORE-000272, CORE-000365]
+    '3.4': [CORE-000196, CORE-000272, CORE-000365]
+  status: in_core
+- id: SD1040
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000195, CORE-000197, CORE-000198, CORE-000219]
+    '3.3': [CORE-000195, CORE-000197, CORE-000198, CORE-000219]
+    '3.4': [CORE-000195, CORE-000197, CORE-000198, CORE-000219]
+  status: in_core
+- id: SD1041
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000237]
+    '3.3': [CORE-000237]
+    '3.4': [CORE-000237]
+  status: in_core
+- id: SD1042
+  severity: Warning
+  domains: [INTERVENTIONS, EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000240, CORE-000241]
+    '3.3': [CORE-000240, CORE-000241]
+    '3.4': [CORE-000240, CORE-000241]
+  status: in_core
+- id: SD1043
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id018 [CORE-000303]
+- id: SD1044
+  severity: Warning
+  domains: [FINDINGS]
+  versions: ['3.2']
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1045
+  severity: Error
+  domains: [IE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000011]
+    '3.3': [CORE-000011]
+    '3.4': [CORE-000011]
+  status: in_core
+- id: SD1046
+  severity: Error
+  domains: [IE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000001]
+    '3.3': [CORE-000001]
+    '3.4': [CORE-000001]
+  status: in_core
+- id: SD1047
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000092]
+    '3.3': [CORE-000092]
+    '3.4': [CORE-000092]
+  status: in_core
+- id: SD1049
+  severity: Error
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000222]
+    '3.3': [CORE-000222]
+    '3.4': [CORE-000222]
+  status: in_core
+- id: SD1050
+  severity: Warning
+  domains: [SE, TA]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id019 [CORE-000132]
+- id: SD1051
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000134, CORE-000135]
+    '3.3': [CORE-000134, CORE-000135]
+    '3.4': [CORE-000134, CORE-000135]
+  status: in_core
+- id: SD1052
+  severity: Error
+  domains: [TA]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000144]
+    '3.3': [CORE-000144]
+    '3.4': [CORE-000144]
+  status: in_core
+- id: SD1053
+  severity: Warning
+  domains: [TA, TV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000371]
+  status: implemented
+  rule: [PMDA-SD1053]
+- id: SD1060
+  severity: Warning
+  domains: [SV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000204]
+    '3.3': [CORE-000204]
+    '3.4': [CORE-000204]
+  status: in_core
+- id: SD1061
+  severity: Warning
+  domains: [MB]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000188]
+    '3.3': [CORE-000188]
+    '3.4': [CORE-000188]
+  status: in_core
+- id: SD1062
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000022]
+    '3.3': [CORE-000022]
+    '3.4': [CORE-000022]
+  status: in_core
+- id: SD1063
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1064
+  severity: Error
+  domains: [TE]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1064]
+- id: SD1065
+  severity: Error
+  domains: [CO]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000017, CORE-000090]
+    '3.3': [CORE-000017, CORE-000090]
+    '3.4': [CORE-000017, CORE-000090]
+  status: in_core
+- id: SD1066
+  severity: Warning
+  domains: [RELREC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000136, CORE-000202]
+    '3.3': [CORE-000136, CORE-000202]
+    '3.4': [CORE-000136, CORE-000202]
+  status: in_core
+- id: SD1067
+  severity: Warning
+  domains: [RELREC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000136, CORE-000202]
+    '3.3': [CORE-000136, CORE-000202]
+    '3.4': [CORE-000136, CORE-000202]
+  status: in_core
+- id: SD1068
+  severity: Warning
+  domains: [TE]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1068]
+- id: SD1069
+  severity: Error
+  domains: [TS, STUDY REFERENCE]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id020 [CORE-000179]
+- id: SD1070
+  severity: Warning
+  domains: [TS, STUDY REFERENCE]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id021 [CORE-000179]
+- id: SD1072
+  severity: Warning
+  domains: [RELREC, SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000134, CORE-000135, CORE-000206]
+    '3.3': [CORE-000134, CORE-000135, CORE-000206]
+    '3.4': [CORE-000134, CORE-000135, CORE-000206]
+  status: in_core
+- id: SD1073
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000003, CORE-000012, CORE-000013, CORE-000075, CORE-000076, CORE-000077, CORE-000078]
+    '3.3': [CORE-000003, CORE-000012, CORE-000013, CORE-000075, CORE-000076, CORE-000077, CORE-000078]
+    '3.4': [CORE-000003, CORE-000012, CORE-000013, CORE-000075, CORE-000076, CORE-000077, CORE-000078]
+  status: in_core
+- id: SD1074
+  severity: Reject
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000174, CORE-000175, CORE-000176, CORE-000226, CORE-000242, CORE-000243, CORE-000244]
+    '3.3': [CORE-000174, CORE-000175, CORE-000176, CORE-000226, CORE-000242, CORE-000243, CORE-000244]
+    '3.4': [CORE-000048, CORE-000071, CORE-000174, CORE-000175, CORE-000176, CORE-000226, CORE-000242,
+      CORE-000243, CORE-000244]
+  status: in_core
+- id: SD1075
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000207]
+    '3.3': [CORE-000207]
+    '3.4': [CORE-000207]
+  status: in_core
+- id: SD1076
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000550]
+    '3.3': [CORE-001079]
+    '3.4': [CORE-000550]
+  status: in_core
+- id: SD1077
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM, -SV), INTERVENTIONS (-DX, -SU), FINDINGS (-DO, -DU, -SC), EVENTS
+      (-DE, -DT, -MH), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1078
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1079
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000852]
+    '3.3': [CORE-000852]
+    '3.4': [CORE-000852]
+  status: in_core
+- id: SD1082
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1083
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id022 [CORE-000321]
+- id: SD1084
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id023 [CORE-000853]
+- id: SD1085
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000354]
+    '3.3': [CORE-000354]
+    '3.4': [CORE-000354]
+  status: in_core
+- id: SD1086
+  severity: Error
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUTT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000529]
+    '3.3': [CORE-000529]
+    '3.4': [CORE-000529]
+  status: in_core
+- id: SD1087
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS (-SU), FINDINGS (-DO), EVENTS (-MH), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id024 [CORE-000328]
+- id: SD1088
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000552]
+    '3.3': [CORE-000552]
+    '3.4': [CORE-000552]
+  status: in_core
+- id: SD1089
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000138]
+    '3.3': [CORE-000138]
+    '3.4': [CORE-000138]
+  status: in_core
+- id: SD1090
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000552]
+    '3.3': [CORE-000552]
+    '3.4': [CORE-000552]
+  status: in_core
+- id: SD1091
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS (-SU), FINDINGS (-DO), EVENTS (-MH), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id025 [CORE-000776]
+- id: SD1092
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000553]
+    '3.3': [CORE-000553]
+    '3.4': [CORE-000553]
+  status: in_core
+- id: SD1093
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000139]
+    '3.3': [CORE-000139]
+    '3.4': [CORE-000139]
+  status: in_core
+- id: SD1094
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000553]
+    '3.3': [CORE-000553]
+    '3.4': [CORE-000553]
+  status: in_core
+- id: SD1095
+  severity: Error
+  domains: [CO, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000510]
+    '3.3': [CORE-000510]
+    '3.4': [CORE-000510]
+  status: in_core
+- id: SD1096
+  severity: Warning
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1097
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1098
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000103, CORE-000785]
+    '3.3': [CORE-000103, CORE-000785]
+    '3.4': [CORE-000103, CORE-000785]
+  status: in_core
+- id: SD1099
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000104, CORE-000786]
+    '3.3': [CORE-000104, CORE-000786]
+    '3.4': [CORE-000104, CORE-000786]
+  status: in_core
+- id: SD1101
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000171]
+    '3.3': [CORE-000171]
+    '3.4': [CORE-000171]
+  status: in_core
+- id: SD1102
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000084]
+    '3.3': [CORE-000084]
+    '3.4': [CORE-000084]
+  status: in_core
+- id: SD1103
+  severity: Error
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000258]
+    '3.3': [CORE-000258]
+    '3.4': [CORE-000258]
+  status: in_core
+- id: SD1104
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000261]
+    '3.3': [CORE-000261]
+    '3.4': [CORE-000261]
+  status: in_core
+- id: SD1105
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000364]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1106
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1107
+  severity: Warning
+  domains: [LB]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1108
+  severity: Warning
+  domains: [VS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1109
+  severity: Warning
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1110
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1111
+  severity: Warning
+  domains: [SE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1112
+  severity: Error
+  domains: [TA]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1113
+  severity: Error
+  domains: [TE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1114
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1114C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1115
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: A single dataset cannot show that the study lacks another one.
+- id: SD1116
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1117
+  severity: Warning
+  domains: [FINDINGS (-DA, -MB, -MS, -RS, -TR, -TU), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
+- id: SD1118
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1118-1, PMDA-SD1118-2, PMDA-SD1118-3, PMDA-SD1118-4]
+- id: SD1119
+  severity: Error
+  domains: [CO]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000187]
+    '3.3': [CORE-000187]
+    '3.4': [CORE-000187]
+  status: in_core
+- id: SD1120
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1121
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id026 [CORE-001043]
+- id: SD1122
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1123
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id027 [CORE-000099]
+- id: SD1125
+  severity: Warning
+  domains: [CO, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000142]
+    '3.3': [CORE-000142]
+    '3.4': [CORE-000142]
+  status: in_core
+- id: SD1126
+  severity: Warning
+  domains: [CO, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000141, CORE-000685, CORE-000686, CORE-000689]
+    '3.3': [CORE-000141, CORE-000685, CORE-000686, CORE-000689]
+    '3.4': [CORE-000141]
+  status: in_core
+- id: SD1127
+  severity: Warning
+  domains: [CO, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000141, CORE-000685, CORE-000686, CORE-000689]
+    '3.3': [CORE-000141, CORE-000685, CORE-000686, CORE-000689]
+    '3.4': [CORE-000141]
+  status: in_core
+- id: SD1128
+  severity: Error
+  domains: [RELREC]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1128]
+- id: SD1129
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: SDTMIG 3.4 has no AGETXT, and CORE reports a missing AGE.
+- id: SD1130
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id028 [CORE-000302]
+- id: SD1131
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id029 [CORE-000643]
+- id: SD1132
+  severity: Error
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000022]
+    '3.3': [CORE-000022]
+    '3.4': [CORE-000022]
+  status: in_core
+- id: SD1133
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id030 [CORE-000791]
+- id: SD1134
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id031 [CORE-000791]
+- id: SD1135
+  severity: Warning
+  domains: [EC, EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: RFSTDTC can be the randomization date, after a run-in treatment.
+- id: SD1137
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000200]
+    '3.3': [CORE-000200]
+    '3.4': [CORE-000200]
+  status: in_core
+- id: SD1142
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000765]
+- id: SD1143
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000597]
+    '3.3': [CORE-000597]
+    '3.4': [CORE-000597]
+  status: in_core
+- id: SD1144
+  severity: Warning
+  domains: [MH]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000236]
+    '3.3': [CORE-000236]
+    '3.4': [CORE-000236]
+  status: in_core
+- id: SD1147
+  severity: Error
+  domains: [INTERVENTIONS (-EX), EVENTS (-AE, -DS, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000015]
+    '3.3': [CORE-000015]
+    '3.4': [CORE-000015]
+  status: in_core
+- id: SD1150
+  severity: Error
+  domains: [TI]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id032 [CORE-000743]
+- id: SD1151
+  severity: Error
+  domains: [TI]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id033 [CORE-000743]
+- id: SD1152
+  severity: Error
+  domains: [ALL]
+  versions: ['3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1201
+  severity: Warning
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
+- id: SD1202
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: A serious adverse event can start after the end of participation.
+- id: SD1203
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id034 [CORE-000720]
+- id: SD1204
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id035 [CORE-000952]
+- id: SD1205
+  severity: Error
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id036 [CORE-000239]
+- id: SD1206
+  severity: Error
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id037 [CORE-000238]
+- id: SD1207
+  severity: Error
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id038 [CORE-000238]
+- id: SD1208
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id039 [CORE-000714]
+- id: SD1209
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: A subject on treatment at the data cut has no RFXENDTC.
+- id: SD1210
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: The data cannot show that a study did not collect the consent date.
+- id: SD1212
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id040 [CORE-000542]
+- id: SD1213
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1213]
+- id: SD1214
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1214]
+- id: SD1215
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000294]
+    '3.3': [CORE-000294]
+    '3.4': [CORE-000294]
+  status: in_core
+- id: SD1216
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1216]
+- id: SD1217
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000730]
+    '3.3': [CORE-000730]
+  status: implemented
+  rule: [PMDA-SD1217]
+- id: SD1218
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1218]
+- id: SD1219
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000731]
+    '3.3': [CORE-000731]
+  status: implemented
+  rule: [PMDA-SD1219]
+- id: SD1220
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1220]
+- id: SD1221
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000340]
+    '3.3': [CORE-000340]
+  status: implemented
+  rule: [PMDA-SD1221]
+- id: SD1222
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1222]
+- id: SD1223
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000373]
+    '3.3': [CORE-000373]
+  status: implemented
+  rule: [PMDA-SD1223]
+- id: SD1224
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1224]
+- id: SD1225
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1225]
+- id: SD1227
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1227]
+- id: SD1228
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1229
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1230
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1231
+  severity: Warning
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1233
+  severity: Error
+  domains: [CO, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, DR]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1234
+  severity: Error
+  domains: [DI]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1235
+  severity: Warning
+  domains: [DU]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.3': [CORE-000107]
+    '3.4': [CORE-000107]
+  status: in_core
+- id: SD1236
+  severity: Error
+  domains: [DX, DO, DU, DE, DT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000544]
+    '3.3': [CORE-000544]
+    '3.4': [CORE-000544]
+  status: in_core
+- id: SD1237
+  severity: Warning
+  domains: [DO]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
+- id: SD1238
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id041 [CORE-000248]
+- id: SD1240
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000370]
+    '3.3': [CORE-000370]
+    '3.4': [CORE-000370]
+  status: in_core
+- id: SD1241
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000024]
+    '3.3': [CORE-000024]
+    '3.4': [CORE-000024]
+  status: in_core
+- id: SD1242
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000184]
+    '3.3': [CORE-000184]
+    '3.4': [CORE-000184]
+  status: in_core
+- id: SD1243
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000184]
+    '3.3': [CORE-000184]
+    '3.4': [CORE-000184]
+  status: in_core
+- id: SD1244
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': [CORE-000166]
+  status: in_core
+- id: SD1245
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id042 [CORE-000165]
+- id: SD1246
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000167]
+    '3.3': [CORE-000167]
+    '3.4': [CORE-000167]
+  status: in_core
+- id: SD1247
+  severity: Warning
+  domains: [EC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000137]
+    '3.3': [CORE-000137]
+    '3.4': [CORE-000137]
+  status: in_core
+- id: SD1248
+  severity: Error
+  domains: [EC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000004]
+    '3.3': [CORE-000004]
+    '3.4': [CORE-000004]
+  status: in_core
+- id: SD1249
+  severity: Error
+  domains: [EX]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000005]
+    '3.3': [CORE-000005]
+    '3.4': [CORE-000005]
+  status: in_core
+- id: SD1250
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000026]
+    '3.3': [CORE-000026]
+    '3.4': [CORE-000026]
+  status: in_core
+- id: SD1251
+  severity: Warning
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000091]
+    '3.3': [CORE-000091]
+    '3.4': [CORE-000091]
+  status: in_core
+- id: SD1252
+  severity: Error
+  domains: [SS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000008]
+    '3.3': [CORE-000008]
+    '3.4': [CORE-000008]
+  status: in_core
+- id: SD1253
+  severity: Error
+  domains: [DD]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000108]
+    '3.3': [CORE-000108]
+    '3.4': [CORE-000108]
+  status: in_core
+- id: SD1254
+  severity: Error
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000254]
+    '3.3': [CORE-000254]
+    '3.4': [CORE-000254]
+  status: in_core
+- id: SD1255
+  severity: Error
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000253]
+    '3.3': [CORE-000253]
+    '3.4': [CORE-000253]
+  status: in_core
+- id: SD1256
+  severity: Error
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000252]
+    '3.3': [CORE-000252]
+    '3.4': [CORE-000252]
+  status: in_core
+- id: SD1258
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000379]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1259
+  severity: Warning
+  domains: [DM]
+  versions: ['3.4']
+  core:
+    '3.2': [CORE-000088]
+    '3.3': [CORE-000088]
+    '3.4': [CORE-000088]
+  status: in_core
+- id: SD1260
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1261
+  severity: Warning
+  domains: [SS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000259]
+    '3.3': [CORE-000259]
+    '3.4': [CORE-000259]
+  status: in_core
+- id: SD1262
+  severity: Warning
+  domains: [SS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000178]
+    '3.3': [CORE-000178]
+    '3.4': [CORE-000178]
+  status: in_core
+- id: SD1263
+  severity: Warning
+  domains: [MB]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000332]
+  status: not_implemented
+  reason: No check written yet.
+- id: SD1264
+  severity: Error
+  domains: [RELREC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000136]
+    '3.3': [CORE-000136]
+    '3.4': [CORE-000136]
+  status: in_core
+- id: SD1265
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000375]
+    '3.3': [CORE-000375]
+  status: not_relevant
+  reason: A coded value is assigned, but it is not subjective, so QEVAL can be null.
+- id: SD1266
+  severity: Warning
+  domains: [SE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000256]
+    '3.3': [CORE-000256]
+    '3.4': [CORE-000256]
+  status: in_core
+- id: SD1267
+  severity: Error
+  domains: [TA]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000534]
+    '3.3': [CORE-000534]
+    '3.4': [CORE-000534]
+  status: in_core
+- id: SD1268
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000153]
+    '3.3': [CORE-000153]
+    '3.4': [CORE-000153]
+  status: in_core
+- id: SD1269
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000335]
+    '3.3': [CORE-000335]
+  status: implemented
+  rule: [PMDA-SD1269]
+- id: SD1270
+  severity: Error
+  domains: [PC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000183]
+    '3.3': [CORE-000183]
+    '3.4': [CORE-000183]
+  status: in_core
+- id: SD1271
+  severity: Warning
+  domains: [TE]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000580]
+    '3.3': [CORE-000580]
+    '3.4': [CORE-000580]
+  status: in_core
+- id: SD1272
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000159]
+    '3.3': [CORE-000159]
+    '3.4': [CORE-000159]
+  status: in_core
+- id: SD1273
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000160]
+    '3.3': [CORE-000160]
+    '3.4': [CORE-000160]
+  status: in_core
+- id: SD1274
+  severity: Error
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000161]
+    '3.3': [CORE-000161]
+    '3.4': [CORE-000161]
+  status: in_core
+- id: SD1275
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000162]
+    '3.3': [CORE-000162]
+    '3.4': [CORE-000162]
+  status: in_core
+- id: SD1276
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000163]
+    '3.3': [CORE-000163]
+    '3.4': [CORE-000163]
+  status: in_core
+- id: SD1277
+  severity: Error
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000164]
+    '3.3': [CORE-000164]
+    '3.4': [CORE-000164]
+  status: in_core
+- id: SD1278
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000152]
+    '3.3': [CORE-000152]
+    '3.4': [CORE-000152]
+  status: in_core
+- id: SD1279
+  severity: Warning
+  domains: [EC]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000217]
+    '3.3': [CORE-000217]
+    '3.4': [CORE-000217]
+  status: in_core
+- id: SD1280
+  severity: Warning
+  domains: [FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000023]
+    '3.3': [CORE-000023]
+    '3.4': [CORE-000023]
+  status: in_core
+- id: SD1282
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000080]
+    '3.3': [CORE-000080]
+    '3.4': [CORE-000080]
+  status: in_core
+- id: SD1283
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS (-DA, -DU, -IE, -PC, -PP, -QS, -SC), EVENTS (-BE, -CE, -DE, -DS),
+    FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000079]
+    '3.3': [CORE-000079]
+    '3.4': [CORE-000079]
+  status: in_core
+- id: SD1284
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000096]
+    '3.3': [CORE-000096]
+    '3.4': [CORE-000096]
+  status: in_core
+- id: SD1285
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000098]
+    '3.3': [CORE-000098]
+    '3.4': [CORE-000098]
+  status: in_core
+- id: SD1286
+  severity: Error
+  domains: [TI]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000145]
+    '3.3': [CORE-000145]
+    '3.4': [CORE-000145]
+  status: in_core
+- id: SD1287
+  severity: Error
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000268]
+    '3.3': [CORE-000268]
+    '3.4': [CORE-000268]
+  status: in_core
+- id: SD1288
+  severity: Error
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000268]
+    '3.3': [CORE-000268]
+    '3.4': [CORE-000268]
+  status: in_core
+- id: SD1289
+  severity: Error
+  domains: [EVENTS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000267]
+    '3.3': [CORE-000267]
+    '3.4': [CORE-000267]
+  status: in_core
+- id: SD1290
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000586]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1291
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000106]
+    '3.3': [CORE-000106]
+    '3.4': [CORE-000106]
+  status: in_core
+- id: SD1292
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SV), INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000085]
+    '3.3': [CORE-000085]
+    '3.4': [CORE-000085]
+  status: in_core
+- id: SD1293
+  severity: Warning
+  domains: [INTERVENTIONS (-DX, -EX), EVENTS (-DS, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000030]
+    '3.3': [CORE-000030]
+    '3.4': [CORE-000030]
+  status: in_core
+- id: SD1294
+  severity: Warning
+  domains: [INTERVENTIONS (-DX, -EX), EVENTS (-DS, -DV)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000081]
+    '3.3': [CORE-000081]
+    '3.4': [CORE-000081]
+  status: in_core
+- id: SD1295
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000372]
+    '3.3': [CORE-000372]
+  status: implemented
+  rule: [PMDA-SD1295]
+- id: SD1296
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000563]
+    '3.3': [CORE-000563]
+  status: implemented
+  rule: [PMDA-SD1296]
+- id: SD1297
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000787]
+    '3.3': [CORE-000787]
+    '3.4': [CORE-000041, CORE-000787]
+  status: in_core
+- id: SD1298
+  severity: Warning
+  domains: [LB]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000169]
+    '3.3': [CORE-000169]
+    '3.4': [CORE-000169]
+  status: in_core
+- id: SD1299
+  severity: Warning
+  domains: [INTERVENTIONS, FINDINGS (-IE, -SC), EVENTS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000575]
+    '3.3': [CORE-000575]
+    '3.4': [CORE-000575]
+  status: in_core
+- id: SD1300
+  severity: Error
+  domains: [ALL (-POOLDEF, -RELREC, -RELSPEC, -RELSUB, -SUPPQUAL)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000180]
+    '3.3': [CORE-000180]
+    '3.4': [CORE-000180]
+  status: in_core
+- id: SD1301
+  severity: Error
+  domains: [TD]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000779]
+    '3.3': [CORE-000779]
+    '3.4': [CORE-000779]
+  status: in_core
+- id: SD1306
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000473]
+    '3.3': [CORE-000473]
+  status: implemented
+  rule: [PMDA-SD1306]
+- id: SD1307
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000562]
+    '3.3': [CORE-000562]
+  status: implemented
+  rule: [PMDA-SD1307]
+- id: SD1308
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000532]
+    '3.3': [CORE-000532]
+  status: implemented
+  rule: [PMDA-SD1308]
+- id: SD1309
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000468]
+    '3.3': [CORE-000468]
+  status: implemented
+  rule: [PMDA-SD1309]
+- id: SD1310
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id043 [CORE-000741]
+  status: in_core
+- id: SD1311
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id044 [CORE-000741]
+  status: in_core
+- id: SD1312
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000497]
+    '3.3': [CORE-000497]
+  status: not_relevant
+  reason: A device study has no pharmacological class.
+- id: SD1313
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id045 [CORE-000701]
+  status: in_core
+- id: SD1314
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000033]
+    '3.3': [CORE-000033]
+    '3.4': [CORE-000033]
+  status: in_core
+- id: SD1315
+  severity: Warning
+  domains: [DS]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000322]
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
+- id: SD1316
+  severity: Warning
+  domains: [SS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000251]
+    '3.3': [CORE-000251]
+    '3.4': [CORE-000251]
+  status: in_core
+- id: SD1317
+  severity: Error
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000034]
+    '3.3': [CORE-000034]
+    '3.4': [CORE-000034]
+  status: in_core
+- id: SD1318
+  severity: Error
+  domains: [DS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1319
+  severity: Warning
+  domains: [DS, DV]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000086, CORE-000363]
+    '3.3': [CORE-000086, CORE-000363]
+    '3.4': [CORE-000086, CORE-000363]
+  status: in_core
+- id: SD1320
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000200]
+    '3.3': [CORE-000200]
+    '3.4': [CORE-000200]
+  status: in_core
+- id: SD1321
+  severity: Warning
+  domains: [AE]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1322
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1323
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000339]
+    '3.3': [CORE-000339]
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1324
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1325
+  severity: Error
+  domains: [ALL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1326
+  severity: Error
+  domains: [APDM, APAE, APMH, APRELSUB]
+  versions: ['3.2']
+  core:
+    '3.2': [CORE-000233]
+    '3.3': [CORE-000233]
+    '3.4': [CORE-000233]
+  status: in_core
+- id: SD1327
+  severity: Error
+  domains: [RELSPEC, RELSUB]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000232]
+    '3.3': [CORE-000232]
+    '3.4': [CORE-000232]
+  status: in_core
+- id: SD1328
+  severity: Error
+  domains: [RELSPEC, RELSUB]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000231]
+    '3.3': [CORE-000231]
+    '3.4': [CORE-000231]
+  status: in_core
+- id: SD1330
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id046 [CORE-000707]
+- id: SD1331
+  severity: Error
+  domains: [INTERVENTIONS, EVENTS (-BE)]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1331]
+- id: SD1332
+  severity: Warning
+  domains: [AE]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id047 [CORE-000657]
+- id: SD1333
+  severity: Warning
+  domains: [AE]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id048 [CORE-000659]
+- id: SD1334
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id049 [CORE-000713]
+- id: SD1335
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id050 [CORE-000658]
+- id: SD1336
+  severity: Error
+  domains: [TR]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000571]
+    '3.3': [CORE-000571]
+    '3.4': [CORE-000571]
+  status: in_core
+- id: SD1337
+  severity: Error
+  domains: [RS]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000571]
+    '3.3': [CORE-000571]
+    '3.4': [CORE-000571]
+  status: in_core
+- id: SD1338
+  severity: Error
+  domains: [RS]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000358]
+    '3.3': [CORE-000358]
+    '3.4': [CORE-000358]
+  status: in_core
+- id: SD1339
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM, -SV), INTERVENTIONS (-DX), FINDINGS (-DO, -DU, -SC), EVENTS (-DS,
+    -DT, -MH), FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id051 [CORE-000701]
+- id: SD1340
+  severity: Warning
+  domains: [EX]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1342
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1342]
+- id: SD1343
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD1343]
+- id: SD1347
+  severity: Warning
+  domains: [AE]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id052 [CORE-000841]
+- id: SD1349
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000172]
+    '3.3': [CORE-000172]
+    '3.4': [CORE-000172]
+  status: in_core
+- id: SD1352
+  severity: Warning
+  domains: [AG, EC, EX]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
+- id: SD1353
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000021]
+    '3.3': [CORE-000021]
+    '3.4': [CORE-000021]
+  status: in_core
+- id: SD1354
+  severity: Warning
+  domains: [TA]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000531]
+  status: not_relevant
+  reason: An arm can have no subject yet.
+- id: SD1355
+  severity: Warning
+  domains: [TM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000297]
+    '3.4': [CORE-000297]
+  status: in_core
+- id: SD1356
+  severity: Warning
+  domains: [TM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000777]
+    '3.4': [CORE-000777]
+  status: in_core
+- id: SD1357
+  severity: Error
+  domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000193]
+    '3.4': [CORE-000193]
+  status: in_core
+- id: SD1358
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000223, CORE-000224]
+    '3.4': [CORE-000223, CORE-000224]
+  status: in_core
+- id: SD1359
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000045, CORE-000046]
+    '3.4': [CORE-000045, CORE-000046]
+  status: in_core
+- id: SD1360
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000121]
+    '3.4': [CORE-000121]
+  status: in_core
+- id: SD1361
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000119]
+    '3.4': [CORE-000119]
+  status: in_core
+- id: SD1362
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000120]
+    '3.4': [CORE-000120]
+  status: in_core
+- id: SD1363
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000115]
+    '3.4': [CORE-000115]
+  status: in_core
+- id: SD1364
+  severity: Error
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  status: not_relevant
+  reason: SDTMIG 3.4 gives the reason in ARMNRS, which CORE checks.
+- id: SD1365
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000211]
+    '3.4': [CORE-000211]
+  status: in_core
+- id: SD1366
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000192]
+    '3.4': [CORE-000192]
+  status: in_core
+- id: SD1367
+  severity: Warning
+  domains: [DS]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000213, CORE-000374]
+    '3.4': [CORE-000213, CORE-000374]
+  status: in_core
+- id: SD1368
+  severity: Error
+  domains: [SM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000109]
+    '3.4': [CORE-000109]
+  status: in_core
+- id: SD1369
+  severity: Error
+  domains: [FINDINGS (-MK, -OE), FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000110]
+    '3.4': [CORE-000110]
+  status: in_core
+- id: SD1370
+  severity: Error
+  domains: [FINDINGS (-MK, -OE), FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000295]
+    '3.4': [CORE-000295]
+  status: in_core
+- id: SD1371
+  severity: Error
+  domains: [FINDINGS (-DD, -IE, -SC), FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000083]
+    '3.4': [CORE-000083]
+  status: in_core
+- id: SD1372
+  severity: Error
+  domains: [FINDINGS (-DD, -IE, -SC), FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000105]
+    '3.4': [CORE-000105]
+  status: in_core
+- id: SD1373
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000758]
+    '3.4': [CORE-000758]
+  status: in_core
+- id: SD1374
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000296]
+    '3.4': [CORE-000296]
+  status: in_core
+- id: SD1375
+  severity: Warning
+  domains: [DM]
+  versions: ['3.4']
+  core:
+    '3.2': [CORE-000369]
+  status: not_relevant
+  reason: RFENDTC can be another date than the end of treatment.
+- id: SD1376
+  severity: Warning
+  domains: [DM]
+  versions: ['3.4']
+  core:
+    '3.2': [CORE-000378]
+  status: not_relevant
+  reason: A subject on treatment at the data cut has no RFENDTC.
+- id: SD1377
+  severity: Warning
+  domains: [DM]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000366]
+    '3.3': [CORE-000223]
+    '3.4': [CORE-000223]
+  status: in_core
+- id: SD1378
+  severity: Error
+  domains: [TE]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000173]
+    '3.3': [CORE-000173]
+    '3.4': [CORE-000173]
+  status: in_core
+- id: SD1379
+  severity: Warning
+  domains: [TE]
+  versions: ['3.3', '3.4']
+  core:
+    '3.2': [CORE-000173]
+    '3.3': [CORE-000173]
+    '3.4': [CORE-000173]
+  status: in_core
+- id: SD1380
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, RELATIONSHIP
+      (-DR, -POOLDEF, -RELREC)]
+  versions: ['3.3', '3.4']
+  core:
+    '3.3': [CORE-000107]
+    '3.4': [CORE-000107]
+  status: in_core
+- id: SD1439
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id053 [CORE-000914]
+- id: SD1440
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1441
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1442
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1443
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1444
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD1445
+  severity: Warning
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id054 [CORE-000915]
+- id: SD1446
+  severity: Warning
+  domains: [EX]
+  versions: ['3.4']
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
+- id: SD1448
+  severity: Error
+  domains: [FINDINGS, FINDINGS ABOUT]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': &id055 [CORE-000732]
+- id: SD1449
+  severity: Warning
+  domains: [AE]
+  versions: ['3.4']
+  status: implemented
+  rule: [PMDA-SD1449-1, PMDA-SD1449-2, PMDA-SD1449-3, PMDA-SD1449-4, PMDA-SD1449-5, PMDA-SD1449-6, PMDA-SD1449-7,
+    PMDA-SD1449-8, PMDA-SD1449-9, PMDA-SD1449-10]
+- id: SD1450
+  severity: Error
+  domains: [PP]
+  versions: ['3.4']
+  status: implemented
+  rule: [PMDA-SD1450]
+- id: SD1451
+  severity: Error
+  domains: [PP]
+  versions: ['3.4']
+  status: implemented
+  rule: [PMDA-SD1451]
+- id: SD1452
+  severity: Error
+  domains: [INTERVENTIONS]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': &id056 [CORE-000518]
+- id: SD1453
+  severity: Error
+  domains: [DI]
+  versions: ['3.4']
+  core:
+    '3.2': [CORE-000544]
+    '3.3': [CORE-000544]
+    '3.4': [CORE-000544]
+  status: in_core
+- id: SD1454
+  severity: Warning
+  domains: [FINDINGS (-MK, -OE), FINDINGS ABOUT]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000110]
+- id: SD1457
+  severity: Error
+  domains: [ALL]
+  versions: ['3.4']
+  status: not_implemented
+  reason: The finding would not name the dataset or variable.
+- id: SD1461
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000024]
+- id: SD1462
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.4']
+  status: not_relevant
+  reason: A sponsor can use another class than the primary SOC for the analysis.
+- id: SD1463
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.4']
+  status: not_relevant
+  reason: A sponsor can use another class than the primary SOC for the analysis.
+- id: SD1464
+  severity: Warning
+  domains: [INTERVENTIONS]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000094]
+- id: SD1465
+  severity: Error
+  domains: [CO]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000017]
+- id: SD1467
+  severity: Warning
+  domains: [INTERVENTIONS (-EX), EVENTS (-AE, -DS, -DV)]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000014]
+- id: SD1468
+  severity: Warning
+  domains: [EX]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000291]
+- id: SD1469
+  severity: Warning
+  domains: [EX]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000292]
+- id: SD1470
+  severity: Warning
+  domains: [LB]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000290]
+- id: SD1471
+  severity: Warning
+  domains: [LB]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000289]
+- id: SD1472
+  severity: Warning
+  domains: [LB]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000298]
+- id: SD1473
+  severity: Warning
+  domains: [LB]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000299]
+- id: SD1474
+  severity: Error
+  domains: [ALL]
+  versions: ['3.4']
+  status: not_implemented
+  reason: The finding would not name the dataset or variable.
+- id: SD1475
+  severity: Error
+  domains: [ALL]
+  versions: ['3.4']
+  status: not_implemented
+  reason: Needs the label, which Fleet does not pass to CORE.
+- id: SD1476
+  severity: Warning
+  domains: [DM]
+  versions: ['3.4']
+  status: not_relevant
+  reason: Some countries do not allow the collection of race.
+- id: SD2001
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000185]
+    '3.3': [CORE-000185]
+    '3.4': [CORE-000185]
+  status: in_core
+- id: SD2002
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000331]
+    '3.3': [CORE-000208]
+    '3.4': [CORE-000208]
+  status: in_core
+- id: SD2003
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000367]
+    '3.3': [CORE-000209]
+    '3.4': [CORE-000209]
+  status: in_core
+- id: SD2004
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000007]
+    '3.3': [CORE-000007]
+    '3.4': [CORE-000007]
+  status: in_core
+- id: SD2005
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id057 [CORE-000705]
+- id: SD2006
+  severity: Warning
+  domains: [SUPPQUAL]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2007
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2008
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2008C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2009
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2010
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2010C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2011
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2012
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2012C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2013
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2014
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2015
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2015C
+  severity: Warning
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2016
+  severity: Error
+  domains: [AE, CE, MH]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2017
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000149, CORE-000150]
+    '3.3': [CORE-000149, CORE-000150]
+    '3.4': [CORE-000149, CORE-000150]
+  status: in_core
+- id: SD2018
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000149, CORE-000150]
+    '3.3': [CORE-000149, CORE-000150]
+    '3.4': [CORE-000149, CORE-000150]
+  status: in_core
+- id: SD2019
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_relevant
+  reason: SDTMIG 3.4 has no AGETXT.
+- id: SD2020
+  severity: Error
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id058 [CORE-000068]
+- id: SD2021
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000122, CORE-000453]
+    '3.3': [CORE-000122, CORE-000453]
+    '3.4': [CORE-000122]
+  status: in_core
+- id: SD2022
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id059 [CORE-000189]
+  status: in_core
+- id: SD2023
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id060 [CORE-001043]
+- id: SD2024
+  severity: Error
+  domains: [SPECIAL PURPOSE (-DM, -SE, -SM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT, RELATIONSHIP
+      (-DR, -POOLDEF, -RELREC)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000229, CORE-000230]
+    '3.3': [CORE-000229, CORE-000230]
+    '3.4': [CORE-000229, CORE-000230]
+  status: in_core
+- id: SD2201
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2201]
+- id: SD2202
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2202]
+- id: SD2203
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2203]
+- id: SD2204
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2204]
+- id: SD2205
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2205]
+- id: SD2206
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2206]
+- id: SD2207
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD2207]
+- id: SD2208
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2208]
+- id: SD2209
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2209]
+- id: SD2210
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2210]
+- id: SD2211
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2211]
+- id: SD2212
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2212]
+- id: SD2213
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2213]
+- id: SD2214
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2214]
+- id: SD2215
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2215]
+- id: SD2216
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2216]
+- id: SD2217
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2217]
+- id: SD2218
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2218]
+- id: SD2219
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2219]
+- id: SD2221
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2221]
+- id: SD2222
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2222]
+- id: SD2223
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: not_relevant
+  reason: A device study has no pharmacological class.
+- id: SD2224
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2224]
+- id: SD2225
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2225]
+- id: SD2226
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2226]
+- id: SD2227
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2227]
+- id: SD2228
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id061 [CORE-000741]
+  status: in_core
+- id: SD2229
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2229]
+- id: SD2230
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2230]
+- id: SD2231
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.4': &id062 [CORE-000741]
+  status: in_core
+- id: SD2232
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD2232]
+- id: SD2233
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2233]
+- id: SD2234
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2234]
+- id: SD2235
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000740]
+    '3.3': [CORE-000740]
+  status: implemented
+  rule: [PMDA-SD2235]
+- id: SD2236
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id063 [CORE-000655]
+- id: SD2237
+  severity: Warning
+  domains: [DM]
+  versions: ['3.2', '3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id064 [CORE-000656]
+- id: SD2238
+  severity: Error
+  domains: [INTERVENTIONS (-DX, -EC, -PR), EVENTS (-DE, -DT, -HO)]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000085, CORE-000258, CORE-000261]
+    '3.3': [CORE-000085, CORE-000258, CORE-000261]
+    '3.4': [CORE-000085, CORE-000258, CORE-000261]
+  status: in_core
+- id: SD2239
+  severity: Error
+  domains: [FINDINGS (-DD, -DO, -DU, -IS, -MI, -RP, -SS), FINDINGS ABOUT]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000141]
+    '3.3': [CORE-000141]
+    '3.4': [CORE-000141]
+  status: in_core
+- id: SD2241
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2242
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2243
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2244
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2245
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000504]
+    '3.3': [CORE-000504]
+  status: implemented
+  rule: [PMDA-SD2245]
+- id: SD2246
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000587]
+    '3.3': [CORE-000587]
+  status: implemented
+  rule: [PMDA-SD2246]
+- id: SD2247
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD2247]
+- id: SD2247A
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: implemented
+  rule: [PMDA-SD2247A]
+- id: SD2248
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000506]
+    '3.3': [CORE-000506]
+  status: implemented
+  rule: [PMDA-SD2248]
+- id: SD2249
+  severity: Error
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000338]
+    '3.3': [CORE-000338]
+  status: implemented
+  rule: [PMDA-SD2249]
+- id: SD2250
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2251
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2252
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000152]
+    '3.3': [CORE-000152]
+    '3.4': [CORE-000152]
+  status: in_core
+- id: SD2253
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2254
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2255
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000152]
+    '3.3': [CORE-000152]
+    '3.4': [CORE-000152]
+  status: in_core
+- id: SD2256
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  core:
+    '3.2': [CORE-000735]
+    '3.3': [CORE-000735]
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2260
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2261
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2262
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2263
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2264
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2265
+  severity: Warning
+  domains: [TS]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2270
+  severity: Warning
+  domains: [SPECIAL PURPOSE, INTERVENTIONS, FINDINGS (-DO), EVENTS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id065 [CORE-000700]
+- id: SD2271
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id066 [CORE-000862]
+- id: SD2272
+  severity: Warning
+  domains: [SPECIAL PURPOSE (-CO, -DM), INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
+  versions: ['3.3', '3.4']
+  status: in_core
+  core:
+    '3.4': &id067 [CORE-000864]
+- id: SD2283
+  severity: Warning
+  domains: [TS]
+  versions: ['3.3', '3.4']
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
+- id: SD2286
+  severity: Warning
+  domains: [INTERVENTIONS]
+  versions: ['3.4']
+  status: implemented
+  rule: [PMDA-SD2286]
+- id: SD2287
+  severity: Warning
+  domains: [TS]
+  versions: ['3.4']
+  status: not_implemented
+  reason: FDA lists the parameter as desired, not as required.
+- id: SD2288
+  severity: Warning
+  domains: [DM]
+  versions: ['3.4']
+  status: in_core
+  core:
+    '3.4': [CORE-000296]
+- id: SD9999
+  severity: Error
+  domains: [UNRECOGNIZED]
+  versions: ['3.2', '3.3', '3.4']
+  status: not_implemented
+  reason: No check written yet.
 fda_sdtm_1_6:
 - id: CT2001
   publisher: FDAB017
@@ -5417,7 +9392,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000699]
+    '3.4': *id001
 - id: SD0008
   publisher: FDAB003
   domains: [AE, CE, MH]
@@ -5446,7 +9421,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000543]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD0012
   publisher: FDAB034
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS]
@@ -5459,21 +9434,21 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000711, CORE-000718]
+    '3.4': *id002
 - id: SD0014
   publisher: FDAB040
   domains: [INTERVENTIONS]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000308]
+    '3.4': *id003
 - id: SD0015
   publisher: FDAB040
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT, TE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000305]
+    '3.4': *id004
 - id: SD0016
   publisher: CG0348, CG0397, 172
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5552,7 +9527,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000866]
+    '3.4': *id005
 - id: SD0026
   publisher: CG0425
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5574,7 +9549,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000672]
+    '3.4': *id006
 - id: SD0029
   publisher: CG0425, 193
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5596,7 +9571,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000892]
+    '3.4': *id007
 - id: SD0032
   publisher: CG0091, 207
   domains: [CO, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -5661,7 +9636,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000303]
+    '3.4': *id008
 - id: SD0041
   publisher: CG0086, CG0087, CG0089, CG0654
   domains: [INTERVENTIONS, EVENTS]
@@ -5713,7 +9688,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000302]
+    '3.4': *id009
 - id: SD0047
   publisher: CG0348, 85, 144, 145
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -5760,7 +9735,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000377]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD0054
   publisher: TCG 4.1.4.5
   domains: [ALL]
@@ -5834,7 +9809,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000398]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD0063A
   publisher: CG0303
   domains: [ALL]
@@ -5842,7 +9817,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000398]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD0064
   publisher: CG0029, 109
   domains: [ALL]
@@ -5867,8 +9842,8 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   core:
     '3.2': [CORE-000531]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD0067
   publisher: CG0414, 123
   domains: [SE, TA]
@@ -5894,14 +9869,14 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000515]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD0070
   publisher: FDAB023
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000885]
+    '3.4': *id010
 - id: SD0071
   publisher: CG0120, CG0121, CG0126, CG0128, CG0516, CG0518, 223, 224, 225
   domains: [DM]
@@ -5944,20 +9919,20 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000927]
+    '3.4': *id011
 - id: SD0080
   publisher: FDAB034
   domains: [AE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000717]
+    '3.4': *id012
 - id: SD0082
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD0083
   publisher: CG0151, 37, 97
   domains: [DI, DM]
@@ -6074,7 +10049,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000711]
+    '3.4': *id013
 - id: SD1003
   publisher: CG0433, CG0666
   domains: [DM]
@@ -6161,7 +10136,7 @@ fda_sdtm_1_6:
   domains: [CO, SE, SM, SV, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1015
   publisher: CG0009
   domains: [SE, SM, SV, INTERVENTIONS, FINDINGS, FINDINGS ABOUT, EVENTS, STUDY REFERENCE]
@@ -6187,8 +10162,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000842]
     '3.3': [CORE-000842]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: not_implemented
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1018
   publisher: CG0031, CG0032, CG0033, CG0215, CG0657
   domains: [SV]
@@ -6205,21 +10180,21 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000501]
     '3.3': [CORE-000501]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1019]
 - id: SD1020
   publisher: eCTD 1736
   domains: [DM]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1021
   publisher: FDAB015
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000867, CORE-000890]
+    '3.4': *id014
 - id: SD1022
   publisher: CG0417, 20, 21, 22, 23
   domains: [SUPPQUAL]
@@ -6287,28 +10262,28 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000366]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1033
   publisher: FDAB009
   domains: [DM, TA, TV]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000318]
+    '3.4': *id015
 - id: SD1034
   publisher: FDAB009
   domains: [DM, TA, TV]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000318]
+    '3.4': *id016
 - id: SD1035
   publisher: FDAB014
   domains: [DS]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000522]
+    '3.4': *id017
 - id: SD1036
   publisher: CG0428
   domains: [CV, EG, FT, LB, MK, NV, OE, PC, PP, RE, UR, AE, CE, MH]
@@ -6378,13 +10353,13 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000303]
+    '3.4': *id018
 - id: SD1044
   publisher: TCG 4.1.4.1
   domains: [FINDINGS]
   versions: ['3.2']
-  status: not_implemented
-  reason: No check written yet.
+  status: not_relevant
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1045
   publisher: CG0175
   domains: [IE]
@@ -6427,7 +10402,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000132]
+    '3.4': *id019
 - id: SD1051
   publisher: CG0203, CG0204
   domains: [SUPPQUAL]
@@ -6452,8 +10427,8 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   core:
     '3.2': [CORE-000371]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1053]
 - id: SD1060
   publisher: CG0410
   domains: [SV]
@@ -6491,8 +10466,8 @@ fda_sdtm_1_6:
   publisher: FDAB009
   domains: [TE]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [FDA-SD1064]
 - id: SD1065
   publisher: CG0164, CG0166, 116, 121
   domains: [CO]
@@ -6524,22 +10499,22 @@ fda_sdtm_1_6:
   publisher: FDAB009
   domains: [TE]
   versions: ['3.2', '3.3']
-  status: not_implemented
-  reason: No check written yet.
+  status: implemented
+  rule: [FDA-SD1068]
 - id: SD1069
   publisher: FDAB009
   domains: [DI, TS, TX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000179]
+    '3.4': *id020
 - id: SD1070
   publisher: FDAB009
   domains: [DI, TS, TX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000179]
+    '3.4': *id021
 - id: SD1071
   publisher: FDAB024
   domains: [ALL]
@@ -6627,14 +10602,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000321]
+    '3.4': *id022
 - id: SD1084
   publisher: FDAB016
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000853]
+    '3.4': *id023
 - id: SD1085
   publisher: CG0007, 71, 72, 73, 74
   domains: [CO, DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6659,7 +10634,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000328]
+    '3.4': *id024
 - id: SD1088
   publisher: CG0220, 71, 72, 73, 74
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6693,7 +10668,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000776]
+    '3.4': *id025
 - id: SD1092
   publisher: CG0222, 71, 72, 73, 74
   domains: [SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6741,7 +10716,7 @@ fda_sdtm_1_6:
   domains: [SUPPAE]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1098
   publisher: CG0429
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6803,55 +10778,55 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000364]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1106
   publisher: FDAB004
   domains: [AE]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1107
   publisher: FDAB004
   domains: [LB]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1108
   publisher: FDAB004
   domains: [VS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1109
   publisher: FDAB004, FDAB065
   domains: [EX]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1110
   publisher: FDAB004, FDAB065
   domains: [DS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1111
   publisher: FDAB004
   domains: [SE]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1112
   publisher: FDAB011
   domains: [TA]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1113
   publisher: FDAB011
   domains: [TE]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1114
   publisher: FDAB003
   domains: [AE, CE, MH]
@@ -6869,7 +10844,7 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: A single dataset cannot show that the study lacks another one.
 - id: SD1116
   publisher: FDAB018
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6881,7 +10856,7 @@ fda_sdtm_1_6:
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
 - id: SD1118
   publisher: FDAB038
   domains: [DS]
@@ -6909,7 +10884,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-001043]
+    '3.4': *id026
 - id: SD1122
   publisher: FDAB031
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -6922,7 +10897,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000099]
+    '3.4': *id027
 - id: SD1124
   publisher: FDAB042
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -6975,14 +10950,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000302]
+    '3.4': *id028
 - id: SD1131
   publisher: FDAB026
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000643]
+    '3.4': *id029
 - id: SD1132
   publisher: CG0041
   domains: [AE]
@@ -6998,14 +10973,14 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000791]
+    '3.4': *id030
 - id: SD1134
   publisher: FDAB009
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000791]
+    '3.4': *id031
 - id: SD1135
   publisher: FDAB036
   domains: [EC, EX]
@@ -7072,20 +11047,20 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000743]
+    '3.4': *id032
 - id: SD1151
   publisher: FDAB009
   domains: [TI]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000743]
+    '3.4': *id033
 - id: SD1201
   publisher: CG0019, 140
   domains: [EVENTS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
 - id: SD1202
   publisher: FDAB034
   domains: [DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -7098,42 +11073,42 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000720]
+    '3.4': *id034
 - id: SD1204
   publisher: FDAB034
   domains: [DI, DM, DR, SE, SM, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000952]
+    '3.4': *id035
 - id: SD1205
   publisher: FDAB008
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000239]
+    '3.4': *id036
 - id: SD1206
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000238]
+    '3.4': *id037
 - id: SD1207
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000238]
+    '3.4': *id038
 - id: SD1208
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000714]
+    '3.4': *id039
 - id: SD1209
   publisher: FDAB043
   domains: [DM]
@@ -7152,7 +11127,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000542]
+    '3.4': *id040
 - id: SD1213
   publisher: FDAB038
   domains: [DM]
@@ -7187,8 +11162,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000730]
     '3.3': [CORE-000730]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1217]
 - id: SD1218
   publisher: FDAB011
   domains: [TS]
@@ -7202,8 +11177,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000731]
     '3.3': [CORE-000731]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1219]
 - id: SD1220
   publisher: FDAB011
   domains: [TS]
@@ -7281,7 +11256,7 @@ fda_sdtm_1_6:
   domains: [CO, DR, INTERVENTIONS, FINDINGS, EVENTS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1234
   publisher: ''
   domains: [DI]
@@ -7310,14 +11285,14 @@ fda_sdtm_1_6:
   domains: [DO]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
 - id: SD1238
   publisher: FDAB037
   domains: [ALL]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000248]
+    '3.4': *id041
 - id: SD1240
   publisher: CG0143
   domains: [DM]
@@ -7367,7 +11342,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000165]
+    '3.4': *id042
 - id: SD1246
   publisher: CG0092, 84, 279
   domains: [ALL]
@@ -7474,7 +11449,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000379]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1259
   publisher: CG0149, 25
   domains: [DM]
@@ -7514,8 +11489,8 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   core:
     '3.2': [CORE-000332]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: not_implemented
+  reason: No check written yet.
 - id: SD1264
   publisher: CG0201
   domains: [RELREC]
@@ -7533,7 +11508,7 @@ fda_sdtm_1_6:
     '3.2': [CORE-000375]
     '3.3': [CORE-000375]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: A coded value is assigned, but it is not subjective, so QEVAL can be null.
 - id: SD1266
   publisher: CG0210, 125
   domains: [SE]
@@ -7748,7 +11723,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000586]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1291
   publisher: CG0045
   domains: [ALL]
@@ -7855,8 +11830,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000473]
     '3.3': [CORE-000473]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1306]
 - id: SD1307
   publisher: CG0273
   domains: [TS]
@@ -7864,8 +11839,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000562]
     '3.3': [CORE-000562]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1307]
 - id: SD1308
   publisher: CG0275
   domains: [TS]
@@ -7873,8 +11848,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000532]
     '3.3': [CORE-000532]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1308]
 - id: SD1309
   publisher: CG0276
   domains: [TS]
@@ -7882,26 +11857,22 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000468]
     '3.3': [CORE-000468]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD1309]
 - id: SD1310
   publisher: CG0277
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000469]
-    '3.3': [CORE-000469]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id043
+  status: in_core
 - id: SD1311
   publisher: CG0278
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000470]
-    '3.3': [CORE-000470]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id044
+  status: in_core
 - id: SD1312
   publisher: CG0279
   domains: [TS]
@@ -7910,15 +11881,14 @@ fda_sdtm_1_6:
     '3.2': [CORE-000497]
     '3.3': [CORE-000497]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: A device study has no pharmacological class.
 - id: SD1313
   publisher: CG0063
   domains: [DS]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000329]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id045
+  status: in_core
 - id: SD1314
   publisher: CG0065
   domains: [DS]
@@ -7935,7 +11905,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000322]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: The PMDA sheet does not mark it for SDTMIG 3.4.
 - id: SD1316
   publisher: CG0067
   domains: [SS]
@@ -7959,7 +11929,7 @@ fda_sdtm_1_6:
   domains: [DS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1319
   publisher: CG0068, CG0075
   domains: [DS, DV]
@@ -7983,7 +11953,7 @@ fda_sdtm_1_6:
   domains: [AE]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1322
   publisher: FDAB017
   domains: [DM]
@@ -7997,8 +11967,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000339]
     '3.3': [CORE-000339]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD1324
   publisher: TCG 4.1.4.5
   domains: [ALL]
@@ -8044,7 +12014,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000707]
+    '3.4': *id046
 - id: SD1331
   publisher: FDAB034
   domains: [INTERVENTIONS, EVENTS]
@@ -8057,28 +12027,28 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000657]
+    '3.4': *id047
 - id: SD1333
   publisher: FDAB034
   domains: [AE]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000659]
+    '3.4': *id048
 - id: SD1334
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000713]
+    '3.4': *id049
 - id: SD1335
   publisher: FDAB034
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000658]
+    '3.4': *id050
 - id: SD1336
   publisher: CG0024
   domains: [TR]
@@ -8112,13 +12082,13 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000701]
+    '3.4': *id051
 - id: SD1340
   publisher: FDAB023
   domains: [EX]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1342
   publisher: FDAB038
   domains: [DM]
@@ -8155,13 +12125,13 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000841]
+    '3.4': *id052
 - id: SD1348
   publisher: '295'
   domains: [PP]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The test name tells the interval in free text.
 - id: SD1349
   publisher: CG0409, 249
   domains: [DM]
@@ -8188,7 +12158,7 @@ fda_sdtm_1_6:
   domains: [AG, EC, EX]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: The key of a record is in the Define-XML; a fixed key reports correct records.
 - id: SD1353
   publisher: CG0397, 94
   domains: [FINDINGS, FINDINGS ABOUT]
@@ -8205,7 +12175,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000531]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: An arm can have no subject yet.
 - id: SD1355
   publisher: CG0501
   domains: [INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
@@ -8371,7 +12341,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000369]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: RFENDTC can be another date than the end of treatment.
 - id: SD1376
   publisher: CG0142
   domains: [DM]
@@ -8379,7 +12349,7 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000378]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: A subject on treatment at the data cut has no RFENDTC.
 - id: SD1377
   publisher: CG0109, CG0513
   domains: [DM]
@@ -8421,7 +12391,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000914]
+    '3.4': *id053
 - id: SD1440
   publisher: FDAB003
   domains: [AE, CE, MH]
@@ -8458,27 +12428,27 @@ fda_sdtm_1_6:
   versions: ['3.3']
   status: in_core
   core:
-    '3.4': [CORE-000915]
+    '3.4': *id054
 - id: SD1446
   publisher: FDAB034
   domains: [EX]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a second dataset, for example DM or TA.
 - id: SD1448
   publisher: FDAB031
   domains: [FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000732]
+    '3.4': *id055
 - id: SD1449
   publisher: FDAB003, TCG 6.3.1.1
   domains: [AE]
   versions: ['3.2', '3.3']
   status: implemented
   rule: [FDA-SD1449-1, FDA-SD1449-2, FDA-SD1449-3, FDA-SD1449-4, FDA-SD1449-5, FDA-SD1449-6, FDA-SD1449-7,
-    FDA-SD1449-8, FDA-SD1449-9, FDA-SD1449-10, FDA-SD1449-11]
+    FDA-SD1449-8, FDA-SD1449-9, FDA-SD1449-10]
 - id: SD1450
   publisher: FDAB044
   domains: [CV, EG, PP, RE]
@@ -8497,7 +12467,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000518]
+    '3.4': *id056
 - id: SD1453
   publisher: CG0028
   domains: [DI]
@@ -8549,7 +12519,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000705]
+    '3.4': *id057
 - id: SD2006
   publisher: FDAB003
   domains: [SUPPQUAL]
@@ -8670,7 +12640,7 @@ fda_sdtm_1_6:
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000068]
+    '3.4': *id058
 - id: SD2021
   publisher: CG0433, CG0434, 104
   domains: [DM]
@@ -8685,17 +12655,15 @@ fda_sdtm_1_6:
   domains: [DM]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000452]
-    '3.3': [CORE-000452]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id059
+  status: in_core
 - id: SD2023
   publisher: FDAB005, FDAB086
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-001043]
+    '3.4': *id060
 - id: SD2024
   publisher: CG0361, CG0362, 36, 132
   domains: [CO, SV, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT, RELSUB, SUPPQUAL]
@@ -8712,8 +12680,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2201]
 - id: SD2202
   publisher: CG0287
   domains: [TS]
@@ -8739,8 +12707,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2204]
 - id: SD2205
   publisher: CG0287
   domains: [TS]
@@ -8757,8 +12725,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2206]
 - id: SD2207
   publisher: FDAB011
   domains: [TS]
@@ -8772,8 +12740,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2208]
 - id: SD2209
   publisher: CG0287
   domains: [TS]
@@ -8799,8 +12767,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2211]
 - id: SD2212
   publisher: CG0287
   domains: [TS]
@@ -8808,8 +12776,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2212]
 - id: SD2213
   publisher: CG0287
   domains: [TS]
@@ -8844,8 +12812,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2216]
 - id: SD2217
   publisher: CG0287
   domains: [TS]
@@ -8871,8 +12839,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2219]
 - id: SD2221
   publisher: CG0287
   domains: [TS]
@@ -8899,7 +12867,7 @@ fda_sdtm_1_6:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
   status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  reason: A device study has no pharmacological class.
 - id: SD2224
   publisher: CG0287
   domains: [TS]
@@ -8925,8 +12893,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2226]
 - id: SD2227
   publisher: CG0287
   domains: [TS]
@@ -8934,17 +12902,15 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2227]
 - id: SD2228
   publisher: CG0287
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000740]
-    '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id061
+  status: in_core
 - id: SD2229
   publisher: CG0287
   domains: [TS]
@@ -8968,10 +12934,8 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   core:
-    '3.2': [CORE-000740]
-    '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+    '3.4': *id062
+  status: in_core
 - id: SD2232
   publisher: eCTD 1734, FDAB011
   domains: [TS]
@@ -8985,8 +12949,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2233]
 - id: SD2234
   publisher: CG0287
   domains: [TS]
@@ -8994,8 +12958,8 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2234]
 - id: SD2235
   publisher: CG0287
   domains: [TS]
@@ -9003,22 +12967,22 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000740]
     '3.3': [CORE-000740]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: implemented
+  rule: [FDA-SD2235]
 - id: SD2236
   publisher: FDAB025
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000655]
+    '3.4': *id063
 - id: SD2237
   publisher: FDAB025
   domains: [DM]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000656]
+    '3.4': *id064
 - id: SD2238
   publisher: CG0059, CG0060, CG0061, CG0062
   domains: [INTERVENTIONS, EVENTS]
@@ -9042,31 +13006,31 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2241
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2242
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2243
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2244
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2245
   publisher: CG0283
   domains: [TS]
@@ -9114,13 +13078,13 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2251
   publisher: CG0443
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2252
   publisher: CG0265
   domains: [TS]
@@ -9135,13 +13099,13 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2254
   publisher: CG0446
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2255
   publisher: CG0265
   domains: [TS]
@@ -9158,107 +13122,107 @@ fda_sdtm_1_6:
   core:
     '3.2': [CORE-000735]
     '3.3': [CORE-000735]
-  status: not_relevant
-  reason: The CDISC rule behind it stops before SDTMIG 3.4.
+  status: not_implemented
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2257
   publisher: CG0448
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2258
   publisher: CG0449
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2259
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2260
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2261
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2262
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2263
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2264
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2265
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2266
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2267
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2268
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2269
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2270
   publisher: FDAB038
   domains: [SPECIAL PURPOSE, INTERVENTIONS, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000700]
+    '3.4': *id065
 - id: SD2271
   publisher: FDAB038
   domains: [CO, DM, DR, SE, SM, SV, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000862]
+    '3.4': *id066
 - id: SD2272
   publisher: FDAB038
   domains: [CO, DM, DR, SE, SM, SV, EVENTS, FINDINGS, FINDINGS ABOUT]
   versions: ['3.2', '3.3']
   status: in_core
   core:
-    '3.4': [CORE-000864]
+    '3.4': *id067
 - id: SD2273
   publisher: FDAB011
   domains: [TS]
@@ -9270,7 +13234,7 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2275
   publisher: FDAB011
   domains: [TS]
@@ -9282,25 +13246,25 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2277
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2278
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2279
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2280
   publisher: FDAB011
   domains: [TS]
@@ -9318,19 +13282,19 @@ fda_sdtm_1_6:
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: FDA lists the parameter as desired, not as required.
 - id: SD2283
   publisher: FDAB011
   domains: [TS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD2285
   publisher: CG0400
   domains: [LB, MB, MS]
   versions: ['3.2', '3.3']
   status: not_implemented
-  reason: No check written yet.
+  reason: Needs a dictionary, controlled terminology or the Define-XML.
 - id: SD9999
   publisher: CG0320, CG0321, CG0463, CG0464, 266, 266.1, 267, 267.1, 268, 268.1, 269, 269.1
   domains: [UNRECOGNIZED]

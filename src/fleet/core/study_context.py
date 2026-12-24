@@ -130,7 +130,7 @@ class ValidationConfig(_ConfigModel):
     )
     authority: Literal["pmda", "fda"] | None = Field(
         default=None,
-        description="Agency whose rules run with the CDISC rules: ``pmda`` (ADaM) or ``fda`` (SDTM).",
+        description="Agency whose rules run with the CDISC rules: ``pmda`` (ADaM and SDTM) or ``fda`` (SDTM).",
     )
     timeout: float | None = Field(
         default=None,
