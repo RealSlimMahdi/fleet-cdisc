@@ -132,7 +132,8 @@ def _bindings(names: set[str], columns: list[str]) -> list[dict[str, str]]:
             if match:
                 binding = dict(zip(letters, match.groups(), strict=True))
                 found.setdefault(tuple(sorted(binding.items())), binding)
-    return list(found.values())
+    # *names* is a set: sort, so that two runs report in the same order.
+    return [found[key] for key in sorted(found)]
 
 
 def _fill(text: str, binding: dict[str, str]) -> str:
