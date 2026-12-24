@@ -1,0 +1,39 @@
+Core:
+  Id: PMDA-AD0075
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTxxPN is present, but TRTxxP is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0075
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0075
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTxxPN
+    operator: exists
+  - name: TRTxxP
+    operator: not_exists
+Outcome:
+  Message: TRTxxPN is present, but TRTxxP is not (PMDA AD0075, Error)

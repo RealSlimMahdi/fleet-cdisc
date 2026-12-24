@@ -1,0 +1,38 @@
+Core:
+  Id: PMDA-AD0274
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of DOSEAEON and DOSAEONU is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0274
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  any:
+  - all:
+    - name: DOSEAEON
+      operator: non_empty
+    - name: DOSAEONU
+      operator: empty
+  - all:
+    - name: DOSEAEON
+      operator: empty
+    - name: DOSAEONU
+      operator: non_empty
+Outcome:
+  Message: Only one of DOSEAEON and DOSAEONU is populated (PMDA AD0274, Error)

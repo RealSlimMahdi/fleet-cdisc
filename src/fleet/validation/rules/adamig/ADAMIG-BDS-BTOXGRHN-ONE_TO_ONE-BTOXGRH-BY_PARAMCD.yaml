@@ -1,0 +1,50 @@
+Core:
+  Id: ADAMIG-BDS-BTOXGRHN-ONE_TO_ONE-BTOXGRH-BY_PARAMCD
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BTOXGRHN and BTOXGRH are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.BTOXGRHN.one_to_one.BTOXGRH.by_PARAMCD
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.BTOXGRHN.one_to_one.BTOXGRH.by_PARAMCD
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: BTOXGRHN
+    operator: non_empty
+  - name: BTOXGRH
+    operator: non_empty
+  - any:
+    - name: BTOXGRHN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BTOXGRH
+    - name: BTOXGRH
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - BTOXGRHN
+Outcome:
+  Message: BTOXGRHN and BTOXGRH are not one-to-one within PARAMCD

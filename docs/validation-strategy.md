@@ -283,7 +283,7 @@ transitive licences in the SBOM against your policy.
 | Cross-language algorithm benchmark | `tests/unit/test_admiral_parity.py`             | BSA, MAP, QTc, LOCF, BMI, ANL01FL, age/period (frozen admiral values) | Runs in CI on every commit  |
 | admiral oracle                     | `scripts/admiral_oracle.py`                     | Study day, duration, TRTEMFL, ANL01FL on real ADAE shapes, run by admiral 1.4.1 | Runs in CI weekly           |
 | SDTM conformance                   | `ValidationService.validate_sdtm()`             | All SDTM domains, SDTMIG 3.4                              | Run at study delivery       |
-| ADaM conformance                   | `ValidationService.validate_adam()`             | ADSL, BDS, OCCDS datasets, ADaMIG 1.3                     | Gives NOT ASSESSED until CORE ships ADaM rules, so it is not a qualification activity today |
+| ADaM conformance                   | `ValidationService.validate_adam()`             | ADSL, BDS, OCCDS datasets, ADaMIG 1.3                     | Runs the Fleet rules for ADSL and BDS, a part of the ADaM conformance rules. ADAE has rules only with an authority. The rule register lists what is not checked |
 | Unit and integration tests         | `pytest` (the full suite)                       | Namespace verbs, CT validation, Define-XML, TDD workflows | Runs in CI on every commit, Python 3.12 to 3.14 |
 | Static analysis                    | `ruff check` + `ruff format`                    | Full source tree                                          | Runs in CI on every commit  |
 | End-to-end smoke tests             | `examples/*.py` listed in the CI "Run the examples" step (CDISCPILOT01 study) | Full SDTM + ADaM pipelines and TLGs | Runs in CI on every commit  |

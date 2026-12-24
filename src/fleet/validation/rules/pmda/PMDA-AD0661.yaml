@@ -1,0 +1,33 @@
+Core:
+  Id: PMDA-AD0661
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ADOSEDUR is present, but NDOSEDUR and DOSEDURU are not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0661
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: ADOSEDUR
+    operator: exists
+  - name: NDOSEDUR
+    operator: not_exists
+  - name: DOSEDURU
+    operator: not_exists
+Outcome:
+  Message: ADOSEDUR is present, but NDOSEDUR and DOSEDURU are not (PMDA AD0661, Error)

@@ -1,0 +1,56 @@
+Core:
+  Id: PMDA-AD0366A
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RANDFL is Y, but RANDDT is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0366A
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0366A
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0366A
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0366A
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: RANDFL
+    operator: equal_to
+    value: Y
+  - name: RANDDT
+    operator: empty
+Outcome:
+  Message: RANDFL is Y, but RANDDT is null (PMDA AD0366A, Error)

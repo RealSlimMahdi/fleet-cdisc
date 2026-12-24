@@ -1,0 +1,57 @@
+Core:
+  Id: PMDA-AD0046
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when *DY is 0.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0046
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0046
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0046
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0046
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+    - BASIC DATA STRUCTURE
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: '*DY'
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: '*DY is 0 (PMDA AD0046, Error)'

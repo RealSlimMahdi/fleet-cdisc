@@ -198,7 +198,7 @@ class TestValidate:
     ) -> None:
         result = fleet_validate(str(study / "data" / "adam" / "adsl.parquet"))
 
-        official, custom = engine_calls
+        official, _fleet, custom = engine_calls
         assert Path(official[0]).resolve() == (study / "bin" / "core").resolve()
         assert _flag(official, "-s") == "adamig"
         assert _flag(official, "-v") == "1-1"
@@ -229,8 +229,7 @@ class TestValidate:
 
         result = fleet_validate(str(adsl))
 
-        (cmd,) = engine_calls
-        assert _flag(cmd, "-s") == "adamig"
+        assert {_flag(cmd, "-s") for cmd in engine_calls} == {"adamig"}
         assert result["setup"]["standard"] == {"value": "adam", "source": "dataset name"}
 
     def test_custom_rules_argument_reaches_the_engine(

@@ -14,6 +14,7 @@ from pathlib import Path
 import polars as pl
 import yaml
 
+from fleet.validation import rule_pack
 from fleet.validation.engine import discover_engine
 from fleet.validation.models import (
     RuleRun,
@@ -229,11 +230,13 @@ class OfficialCDISCValidator:
         domain: str | None = None,
         custom_rules: Path | None = None,
         timeout: float = 300,
+        authority: str | None = None,
     ) -> ValidationResult:
         """Run CDISC rules engine validation on a Polars DataFrame.
 
-        With *custom_rules*, the official and the custom rules run in two
-        engine runs, because CORE runs only the ``-lr`` rules when given.
+        The official rules, Fleet's own rules (ADaM, see
+        :mod:`fleet.validation.rule_pack`) and the *custom_rules* each run in
+        their own engine run, because CORE runs only the ``-lr`` rules when given.
         """
         name = domain or "unknown"
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -241,7 +244,13 @@ class OfficialCDISCValidator:
             dataset_path = tmpdir_path / f"{dataset_name}.json"
             self._write_dataset_json(data, dataset_path, domain=domain or dataset_name)
             outcomes = self._run_sources(
-                ["-dp", str(dataset_path)], standard, version, custom_rules, timeout, tmpdir_path
+                ["-dp", str(dataset_path)],
+                standard,
+                version,
+                custom_rules,
+                timeout,
+                tmpdir_path,
+                self._fleet_rules({dataset_name: data}, standard, version, authority),
             )
         return _join_sources(
             (
@@ -261,13 +270,14 @@ class OfficialCDISCValidator:
         custom_rules: Path | None = None,
         timeout: float = 300,
         define_xml: Path | None = None,
+        authority: str | None = None,
     ) -> dict[str, ValidationResult]:
         """Validate several datasets of one standard in one engine run.
 
         All datasets are written to one directory, so rules that span
         several datasets can execute.  The one engine report is split into
-        one result per dataset.  With *custom_rules*, a second engine run
-        executes the custom rules, and its findings join the same results.
+        one result per dataset.  Fleet's own rules and the *custom_rules* run
+        in engine runs of their own, and their findings join the same results.
 
         Args:
             datasets: Dataset name (``"AE"``) to its frame.
@@ -277,6 +287,7 @@ class OfficialCDISCValidator:
             timeout: Seconds before the engine run is stopped.
             define_xml: A Define-XML file each engine run checks with the
                 datasets (``-dxp``), or ``None``.
+            authority: An agency whose rules are added (``"pmda"``), or ``None``.
 
         Returns:
             dict[str, ValidationResult]: One result per dataset name.  A
@@ -309,6 +320,7 @@ class OfficialCDISCValidator:
                 custom_rules,
                 timeout,
                 tmpdir_path,
+                self._fleet_rules(datasets, standard, version, authority),
             )
         return _join_sources(
             (
@@ -322,6 +334,16 @@ class OfficialCDISCValidator:
             for source, outcome in outcomes
         )
 
+    @staticmethod
+    def _fleet_rules(
+        frames: Mapping[str, pl.DataFrame], standard: str, version: str, authority: str | None
+    ) -> dict[str, dict]:
+        """Fleet's own rules for these datasets, resolved for the engine."""
+        rules = rule_pack.select_rules(
+            standard.removesuffix("ig"), version.replace("-", "."), authority
+        )
+        return rule_pack.resolve_rules(rules, frames)
+
     def _run_sources(
         self,
         data_args: list[str],
@@ -330,17 +352,30 @@ class OfficialCDISCValidator:
         custom_rules: Path | None,
         timeout: float,
         workdir: Path,
+        fleet_rules: Mapping[str, dict],
     ) -> list[tuple[RuleSource, dict | _CouldNotRun]]:
-        """Run the official rules, then the custom rules when given: one engine run each."""
+        """Run the official, Fleet's own and the custom rules: one engine run each."""
         runs: list[tuple[RuleSource, Path | None]] = [("official", None)]
+        if fleet_rules:
+            rule_pack.write_rules(fleet_rules, workdir / "fleet_rules")
+            runs.append(("fleet", workdir / "fleet_rules"))
         if custom_rules is not None:
             runs.append(("custom", custom_rules))
-        return [
+        outcomes = [
             (
                 source,
                 self._run_engine(data_args, standard, version, rules, timeout, workdir, source),
             )
             for source, rules in runs
+        ]
+        return [
+            (
+                source,
+                rule_pack.merge_report(outcome)
+                if source == "fleet" and isinstance(outcome, dict)
+                else outcome,
+            )
+            for source, outcome in outcomes
         ]
 
     def _run_engine(

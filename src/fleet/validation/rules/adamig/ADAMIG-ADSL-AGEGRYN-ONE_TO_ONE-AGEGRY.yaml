@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-ADSL-AGEGRYN-ONE_TO_ONE-AGEGRY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AGEGRyN and AGEGRy are not one-to-one.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.AGEGRyN.one_to_one.AGEGRy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.AGEGRyN.one_to_one.AGEGRy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: AGEGRyN
+    operator: non_empty
+  - name: AGEGRy
+    operator: non_empty
+  - name: AGEGRyN
+    operator: is_not_unique_relationship
+    value: AGEGRy
+Outcome:
+  Message: AGEGRyN and AGEGRy are not one-to-one

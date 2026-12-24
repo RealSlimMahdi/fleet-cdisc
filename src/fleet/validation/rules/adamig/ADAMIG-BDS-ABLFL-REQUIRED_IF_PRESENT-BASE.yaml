@@ -1,0 +1,55 @@
+Core:
+  Id: ADAMIG-BDS-ABLFL-REQUIRED_IF_PRESENT-BASE
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when BASE is present, but ABLFL is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.ABLFL.required_if_present.BASE
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.ABLFL.required_if_present.BASE
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.ABLFL.required_if_present.BASE
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.ABLFL.required_if_present.BASE
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: BASE
+    operator: exists
+  - name: ABLFL
+    operator: not_exists
+Outcome:
+  Message: BASE is present, but ABLFL is not

@@ -4,6 +4,23 @@ All notable changes to Fleet are documented here.
 
 ## [Unreleased]
 
+### Features
+
+- ADaM validation checks real rules (ADR-0084). `.adam.validate()`,
+  `fleet validate` and the MCP tool run Fleet's own ADaMIG 1.0 to 1.3 rules,
+  written from the variable definitions of the ADaMIG. Before, every ADaM run
+  gave `NOT ASSESSED`, because CDISC publishes no executable ADaMIG rules.
+  The rules cover ADSL and BDS datasets. ADAE has rules only with an authority.
+- `authority="pmda"`, `fleet validate --pmda` or `validation.authority: pmda`
+  adds the PMDA rules for ADaM to the CDISC rules.
+- `src/fleet/validation/rules/register.yaml` lists every source rule with its
+  status, so a rule that Fleet does not check yet is named with its reason.
+
+### Changed
+
+- An ADaM dataset that gave `NOT ASSESSED` (exit code 0) can now give `FAIL`
+  (exit code 1). Fix the finding, or accept it in `validation.accepted`.
+
 ## [0.2.0a1] — pre-alpha
 
 First pre-alpha on PyPI. It replaces 0.1.0, which is yanked. Install with `pip install --pre fleet-cdisc`.

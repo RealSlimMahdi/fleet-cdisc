@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-ADSL-TRXXAGYN-BOTH_OR_NONE-TRXXAGY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of TRxxAGyN and TRxxAGy is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.TRxxAGyN.both_or_none.TRxxAGy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.TRxxAGyN.both_or_none.TRxxAGy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  any:
+  - all:
+    - name: TRxxAGyN
+      operator: non_empty
+    - name: TRxxAGy
+      operator: empty
+  - all:
+    - name: TRxxAGyN
+      operator: empty
+    - name: TRxxAGy
+      operator: non_empty
+Outcome:
+  Message: Only one of TRxxAGyN and TRxxAGy is populated

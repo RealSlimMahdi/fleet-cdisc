@@ -140,6 +140,7 @@ Run one step of the study bootstrap: cfg, then define, then ct, then rules. Each
 | `--version` | _(none)_ | IG version. It applies to every dataset of the run, SDTM and ADaM. Default: the sdtm/adam ig_version declared in the discovered study_config.yaml (3.4 / 1.3 outside a study). |
 | `--define` | _(none)_ | Define-XML file that CORE checks with the datasets (CORE -dxp). Opt-in: Fleet never passes a define by default. |
 | `--custom-rules` | _(none)_ | Directory of custom validation rule YAML files, relative to the working directory. Default: validation.custom_rules from the discovered study_config.yaml. |
+| `--pmda` | _(none)_ | Run the PMDA rules with the CDISC rules (ADaM only today). Default: validation.authority from the discovered study_config.yaml. |
 | `--timeout` | _(none)_ | Seconds before an engine run is stopped. Default: validation.timeout from the discovered study_config.yaml, else 300. |
 | `--report` | _(none)_ | Write an HTML findings report to PATH. |
 | `--encoding` | _(none)_ | Text encoding of the CSV and SAS files, e.g. iso-8859-1 for files from a WLATIN1 SAS session (default: UTF-8). |

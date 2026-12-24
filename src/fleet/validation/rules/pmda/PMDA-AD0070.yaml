@@ -1,0 +1,39 @@
+Core:
+  Id: PMDA-AD0070
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRxxAGyN is present, but TRxxAGy is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0070
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0070
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRxxAGyN
+    operator: exists
+  - name: TRxxAGy
+    operator: not_exists
+Outcome:
+  Message: TRxxAGyN is present, but TRxxAGy is not (PMDA AD0070, Error)

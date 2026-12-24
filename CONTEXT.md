@@ -25,19 +25,31 @@ The resolved inputs of one validation, fixed before the engine starts: the stand
 _Avoid_: engine setup, run settings, validation plan
 
 **Not assessed**:
-The outcome of a validation in which no rule executed, so the dataset is neither passed nor failed. Today every ADaM run ends this way, because CDISC has published no executable ADaMIG rules.
+The outcome of a validation in which no rule executed, so the dataset is neither passed nor failed. For example an SDTM domain that no rule of the IG version covers.
 _Avoid_: pass, skipped, empty run
 
 **Could not run**:
 The outcome of a validation that never reached the rules, because its run setup was refused, for example when the directory and the file name of a dataset point to different standards. Neither passed nor failed, and distinct from not assessed, where the rules were reached and none applied.
 _Avoid_: error, fail, skipped
 
+**Fleet rule**:
+A conformance rule that ships with Fleet, written in the CORE rule schema from the ADaMIG or from the rule sheet of an agency. Fleet rules run in their own engine run, because CDISC publishes no executable ADaMIG rules.
+_Avoid_: built-in rule, internal rule, official rule
+
+**Authority**:
+The agency whose rules a validation adds to the CDISC rules, for example PMDA. One validation has at most one, so two agencies with conflicting rules never meet in one report.
+_Avoid_: agency mode, profile, rule set
+
+**Rule register**:
+The list of every source rule Fleet knows of, each with its status: implemented, not implemented, or not checkable, and the reason. It is where a new rule starts.
+_Avoid_: backlog, coverage list, todo
+
 **Custom rule**:
-A sponsor rule written in the CORE rule schema and kept in the study's custom rules directory. Custom rules run in their own engine run next to the official CDISC rules, and each finding says which of the two it came from.
+A sponsor rule written in the CORE rule schema and kept in the study's custom rules directory. Custom rules run in their own engine run next to the official CDISC rules and the Fleet rules, and each finding says which of the three it came from.
 _Avoid_: local rule, sponsor check, SOP rule
 
 **Sweep**:
-A validation of every dataset in the study's data directories, in one engine run per standard (two with custom rules), so that rules spanning several datasets of that standard can execute. The SDTM and ADaM results are joined into one report with one verdict. The verb validates one dataset and cannot run those rules.
+A validation of every dataset in the study's data directories, in one engine run per standard and rule source, so that rules spanning several datasets of that standard can execute. The SDTM and ADaM results are joined into one report with one verdict. The verb validates one dataset and cannot run those rules.
 _Avoid_: batch, bulk validation, study run
 
 ### Verbs

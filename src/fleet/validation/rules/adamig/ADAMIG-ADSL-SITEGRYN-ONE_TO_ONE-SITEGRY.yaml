@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-ADSL-SITEGRYN-ONE_TO_ONE-SITEGRY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when SITEGRyN and SITEGRy are not one-to-one.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.SITEGRyN.one_to_one.SITEGRy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.SITEGRyN.one_to_one.SITEGRy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: SITEGRyN
+    operator: non_empty
+  - name: SITEGRy
+    operator: non_empty
+  - name: SITEGRyN
+    operator: is_not_unique_relationship
+    value: SITEGRy
+Outcome:
+  Message: SITEGRyN and SITEGRy are not one-to-one

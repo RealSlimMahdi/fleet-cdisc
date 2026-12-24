@@ -1,0 +1,31 @@
+Core:
+  Id: PMDA-AD0652
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ONTRTwFL is present, but ONTRTFL is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0652
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: ONTRTwFL
+    operator: exists
+  - name: ONTRTFL
+    operator: not_exists
+Outcome:
+  Message: ONTRTwFL is present, but ONTRTFL is not (PMDA AD0652, Error)

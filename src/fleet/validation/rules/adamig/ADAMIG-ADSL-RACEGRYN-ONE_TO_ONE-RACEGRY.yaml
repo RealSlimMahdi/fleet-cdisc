@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-ADSL-RACEGRYN-ONE_TO_ONE-RACEGRY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RACEGRyN and RACEGRy are not one-to-one.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: ADSL.RACEGRyN.one_to_one.RACEGRy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: ADSL.RACEGRyN.one_to_one.RACEGRy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: RACEGRyN
+    operator: non_empty
+  - name: RACEGRy
+    operator: non_empty
+  - name: RACEGRyN
+    operator: is_not_unique_relationship
+    value: RACEGRy
+Outcome:
+  Message: RACEGRyN and RACEGRy are not one-to-one

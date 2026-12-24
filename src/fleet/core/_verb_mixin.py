@@ -2718,6 +2718,7 @@ class SharedVerbsMixin:
         version: str | None = None,
         rules_engine_path: Path | None = None,
         custom_rules: str | Path | None = None,
+        authority: Literal["pmda"] | None = None,
         report: Literal["smart", "summary", "full"] = "smart",
         on_fail: Literal["warn", "raise", "ignore"] = "warn",
     ) -> Self:
@@ -2753,6 +2754,9 @@ class SharedVerbsMixin:
             custom_rules: Directory of custom rule YAML files, passed to
                 the engine via ``-lr``.  Defaults to
                 ``validation.custom_rules``.
+            authority: Agency whose rules run with the CDISC rules, for
+                example ``"pmda"``.  Defaults to ``validation.authority``,
+                else the CDISC rules only.
             report: Report detail level — ``"smart"`` (default) for a
                 deduplicated view grouping identical findings with row
                 ranges, ``"summary"`` for one line per issue, ``"full"``
@@ -2797,6 +2801,10 @@ class SharedVerbsMixin:
                     .validate("ADSL", on_fail="raise")
                     .to_frame()
                 )
+
+            Add the PMDA rules for a submission to Japan::
+
+                adlb.adam.validate("ADLB", authority="pmda")
         """
         from fleet.core.lineage import latest_lineage_of
         from fleet.validation.lineage_join import enrich_with_lineage
@@ -2811,6 +2819,7 @@ class SharedVerbsMixin:
                 version=version,
                 custom_rules=custom_rules,
                 engine=rules_engine_path,
+                authority=authority,
             )
             if setup.engine.value is None:
                 raise ValidationSetupError(missing_engine_reason(setup))
@@ -2826,6 +2835,7 @@ class SharedVerbsMixin:
                 version=setup.ig_version.value,
                 custom_rules=setup.custom_rules.value,
                 timeout=setup.timeout.value,
+                authority=setup.authority.value,
             )
         else:
             result = svc.validate_sdtm(
@@ -2834,6 +2844,7 @@ class SharedVerbsMixin:
                 version=setup.ig_version.value,
                 custom_rules=setup.custom_rules.value,
                 timeout=setup.timeout.value,
+                authority=setup.authority.value,
             )
 
         result.apply_setup(setup)

@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-BDS-ANLZZFN-BOTH_OR_NONE-ANLZZFL
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of ANLzzFN and ANLzzFL is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.ANLzzFN.both_or_none.ANLzzFL
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.ANLzzFN.both_or_none.ANLzzFL
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  any:
+  - all:
+    - name: ANLzzFN
+      operator: non_empty
+    - name: ANLzzFL
+      operator: empty
+  - all:
+    - name: ANLzzFN
+      operator: empty
+    - name: ANLzzFL
+      operator: non_empty
+Outcome:
+  Message: Only one of ANLzzFN and ANLzzFL is populated

@@ -1,0 +1,39 @@
+Core:
+  Id: PMDA-AD0170
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when STARTDT is present, but CNSR is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0170
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0170
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: STARTDT
+    operator: exists
+  - name: CNSR
+    operator: not_exists
+Outcome:
+  Message: STARTDT is present, but CNSR is not (PMDA AD0170, Error)

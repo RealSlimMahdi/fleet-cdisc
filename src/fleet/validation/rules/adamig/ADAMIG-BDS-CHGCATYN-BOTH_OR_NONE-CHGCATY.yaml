@@ -1,0 +1,45 @@
+Core:
+  Id: ADAMIG-BDS-CHGCATYN-BOTH_OR_NONE-CHGCATY
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when Only one of CHGCATyN and CHGCATy is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.CHGCATyN.both_or_none.CHGCATy
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.CHGCATyN.both_or_none.CHGCATy
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  any:
+  - all:
+    - name: CHGCATyN
+      operator: non_empty
+    - name: CHGCATy
+      operator: empty
+  - all:
+    - name: CHGCATyN
+      operator: empty
+    - name: CHGCATy
+      operator: non_empty
+Outcome:
+  Message: Only one of CHGCATyN and CHGCATy is populated

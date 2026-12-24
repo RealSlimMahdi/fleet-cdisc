@@ -1,0 +1,40 @@
+Core:
+  Id: PMDA-AD0499
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ASPER is present, but APERIOD is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0499
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0499
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: ASPER
+    operator: exists
+  - name: APERIOD
+    operator: not_exists
+Outcome:
+  Message: ASPER is present, but APERIOD is not (PMDA AD0499, Error)
