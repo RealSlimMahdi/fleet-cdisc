@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: TRTxxA
     operator: non_empty
-  - name: TRTxxAN
-    operator: is_not_unique_relationship
-    value: TRTxxA
+  - any:
+    - name: TRTxxAN
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRTxxA
+    - name: TRTxxA
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRTxxAN
 Outcome:
   Message: TRTxxAN and TRTxxA are not one-to-one

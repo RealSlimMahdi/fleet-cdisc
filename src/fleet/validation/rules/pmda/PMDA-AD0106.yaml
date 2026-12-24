@@ -1,0 +1,37 @@
+Core:
+  Id: PMDA-AD0106
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when APERIOD has more than one value for one APERIODC.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0106
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: APERIOD
+    operator: non_empty
+  - name: APERIODC
+    operator: non_empty
+  - name: APERIOD
+    operator: is_inconsistent_across_dataset
+    value:
+    - APERIODC
+Outcome:
+  Message: APERIOD has more than one value for one APERIODC (PMDA AD0106, Error)

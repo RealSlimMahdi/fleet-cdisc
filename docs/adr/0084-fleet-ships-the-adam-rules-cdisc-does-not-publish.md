@@ -20,7 +20,7 @@ Each point was measured on the engine.
 - **A rule for a BDS dataset stops with an error** when its scope is `Data Structures: BASIC DATA STRUCTURE`. Fleet finds the structure itself and gives CORE the dataset names.
 - **`TRTPGyN` is not a variable name for CORE.** Fleet writes one rule for each index in the data (TRTPG1N, TRTPG2N).
 - **`greater_than` on two dates finds nothing and reports success.** Fleet uses `date_greater_than` when the column is a date.
-- **A null counts as a value in a one-to-one check.** AVALC null on some records would give a finding, but the ADaMIG allows it. Fleet writes a one-to-one rule only where a null is already an error. The other rows stay `not_implemented` with this reason.
+- **A null counts as a value in a one-to-one check.** AVALC null on some records would give a finding, but the ADaMIG allows it. ADR 0088 gives the form that leaves the null out.
 
 ## Considered options
 
@@ -35,5 +35,5 @@ Each point was measured on the engine.
 - `PASS` means that no rule Fleet has found a problem. It does not mean that every ADaM conformance rule was checked. The register says which were not.
 - The ADaMIG defines ADSL and BDS only. The rules for ADAE follow in ADR 0086.
 - The FDA rules for SDTM follow in ADR 0085.
-- Rules that need a second dataset, arithmetic, SAS formats, labels, controlled terminology or the Define-XML are future work.
+- Rules that need arithmetic, SAS formats, labels, controlled terminology or the Define-XML are future work. ADR 0088 adds checks against a second dataset.
 - When CDISC publishes ADaMIG rules, both sets run, and Fleet can retire its own.

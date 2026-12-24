@@ -1,0 +1,36 @@
+Core:
+  Id: PMDA-AD0241
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTAGyN has more than one value for one TRTAGy.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0241
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: TRTAGyN
+    operator: non_empty
+  - name: TRTAGy
+    operator: non_empty
+  - name: TRTAGyN
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTAGy
+Outcome:
+  Message: TRTAGyN has more than one value for one TRTAGy (PMDA AD0241, Error)

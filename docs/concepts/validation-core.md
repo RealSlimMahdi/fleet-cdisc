@@ -227,7 +227,8 @@ Example: a DM with `SEX = "X"`, `AGEU = "DECADES"`, `RACE = "MARTIAN"` and
 `AESEV = "HORRIBLE"`, `AEOUT = "BETTER"` and `AESTDTC = "2020-13-45"`.
 `fleet validate` (CORE 0.15.0) reports only CORE-000087 and CORE-000266
 (AESER) and CORE-000726 (ETHNIC) for these values. It names no finding for
-SEX, AGEU, RACE, AESEV, AEOUT or the bad ISO 8601 date.
+SEX, AGEU, RACE, AESEV, AEOUT or the bad ISO 8601 date. With `--pmda` or
+`--fda`, rule SD0003 reports the date.
 
 ## Which rules actually exist upstream
 
@@ -290,11 +291,25 @@ and null may be used. So the default run accepts `TRTEMFL = "N"` and reports
 `TRTEMFL = "YES"`. PMDA rule AD0269 allows Y and null only, so `--pmda` reports
 the `N` too.
 
+**A null is not a second value (ADR-0088).** Example: AVALC is `20` on one record
+and null on the next, both with AVAL 20. This is correct, and Fleet does not
+report it. Two different values of AVISITN for one AVISIT are a finding.
+
+**Some checks need ADSL in the same run.** TRTP must be a value of a treatment
+variable in ADSL, for example TRT01P. So validate the folder, not one dataset:
+
+```bash
+fleet validate data/adam
+```
+
+`adlb.adam.validate("ADLB")` sees ADLB only, and it skips these checks.
+
 **A `PASS` does not mean that every ADaM rule was checked.** The register
 [`register.yaml`](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/src/fleet/validation/rules/register.yaml)
 lists each source rule with its status: `implemented` (with the rule ID),
-`in_core` (CORE checks it), `not_implemented`, `not_relevant` or
-`not_checkable`, and the reason. The FDA sheet has no rule for ADaM, and the
+`in_core` (CORE checks it), `in_fleet` (`DatasetChecker` checks it with the
+define.yaml), `not_implemented`, `not_relevant` or `not_checkable`, and the
+reason. No rule checks a calculation, for example CHG = AVAL - BASE. The FDA sheet has no rule for ADaM, and the
 report header says so.
 
 **An agency rule for SDTM must add a true finding.** Fleet runs it only when it

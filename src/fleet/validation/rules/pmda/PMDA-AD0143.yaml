@@ -1,0 +1,42 @@
+Core:
+  Id: PMDA-AD0143
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when PARAMCD is not 1 to 8 letters, digits or underscores that start with
+  a letter.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0143
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0143
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: PARAMCD
+    operator: non_empty
+  - name: PARAMCD
+    operator: not_matches_regex
+    value: ^[A-Z][A-Z0-9_]{0,7}$
+Outcome:
+  Message: PARAMCD is not 1 to 8 letters, digits or underscores that start with a letter (PMDA AD0143,
+    Error)

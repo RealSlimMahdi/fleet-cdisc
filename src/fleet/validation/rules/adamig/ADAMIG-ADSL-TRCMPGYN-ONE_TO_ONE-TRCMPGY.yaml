@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: TRCMPGy
     operator: non_empty
-  - name: TRCMPGyN
-    operator: is_not_unique_relationship
-    value: TRCMPGy
+  - any:
+    - name: TRCMPGyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRCMPGy
+    - name: TRCMPGy
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRCMPGyN
 Outcome:
   Message: TRCMPGyN and TRCMPGy are not one-to-one

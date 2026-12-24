@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0232
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRxxPGy has more than one value for one TRxxPGyN.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0232
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRxxPGy
+    operator: non_empty
+  - name: TRxxPGyN
+    operator: non_empty
+  - name: TRxxPGy
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRxxPGyN
+Outcome:
+  Message: TRxxPGy has more than one value for one TRxxPGyN (PMDA AD0232, Error)

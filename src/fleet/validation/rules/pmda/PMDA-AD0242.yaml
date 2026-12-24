@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0242
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTxxAN has more than one value for one TRTxxA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0242
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRTxxAN
+    operator: non_empty
+  - name: TRTxxA
+    operator: non_empty
+  - name: TRTxxAN
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTxxA
+Outcome:
+  Message: TRTxxAN has more than one value for one TRTxxA (PMDA AD0242, Error)

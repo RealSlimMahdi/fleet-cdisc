@@ -1,0 +1,52 @@
+Core:
+  Id: PMDA-AD0095B
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTAN has more than one value for one TRTA.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0095B
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0095B
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0095B
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: TRTAN
+    operator: non_empty
+  - name: TRTA
+    operator: non_empty
+  - name: TRTAN
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTA
+Outcome:
+  Message: TRTAN has more than one value for one TRTA (PMDA AD0095B, Error)

@@ -1,0 +1,36 @@
+Core:
+  Id: PMDA-AD0290
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ARELN has more than one value for one AREL.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0290
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: ARELN
+    operator: non_empty
+  - name: AREL
+    operator: non_empty
+  - name: ARELN
+    operator: is_inconsistent_across_dataset
+    value:
+    - AREL
+Outcome:
+  Message: ARELN has more than one value for one AREL (PMDA AD0290, Error)

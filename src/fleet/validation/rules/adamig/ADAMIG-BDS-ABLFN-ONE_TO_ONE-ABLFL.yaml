@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: ABLFL
     operator: non_empty
-  - name: ABLFN
-    operator: is_not_unique_relationship
-    value: ABLFL
+  - any:
+    - name: ABLFN
+      operator: is_inconsistent_across_dataset
+      value:
+      - ABLFL
+    - name: ABLFL
+      operator: is_inconsistent_across_dataset
+      value:
+      - ABLFN
 Outcome:
   Message: ABLFN and ABLFL are not one-to-one

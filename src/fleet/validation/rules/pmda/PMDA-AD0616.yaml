@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0616
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRCMPGy has more than one value for one TRCMPGyN.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0616
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: TRCMPGy
+    operator: non_empty
+  - name: TRCMPGyN
+    operator: non_empty
+  - name: TRCMPGy
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRCMPGyN
+Outcome:
+  Message: TRCMPGy has more than one value for one TRCMPGyN (PMDA AD0616, Error)

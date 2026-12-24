@@ -41,7 +41,7 @@ The agency whose rules a validation adds to the CDISC rules, for example PMDA. O
 _Avoid_: agency mode, profile, rule set
 
 **Rule register**:
-The list of every source rule Fleet knows of, each with its status: implemented, not implemented, or not checkable, and the reason. It is where a new rule starts.
+The list of every source rule Fleet knows of, each with its status (for example implemented, not implemented or not checkable) and the reason. It is where a new rule starts.
 _Avoid_: backlog, coverage list, todo
 
 **Custom rule**:

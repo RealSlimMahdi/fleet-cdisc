@@ -1,0 +1,36 @@
+Core:
+  Id: PMDA-AD0136B
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when SHIFTyN has more than one value for one SHIFTy within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0136B
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: SHIFTyN
+    operator: non_empty
+  - name: SHIFTy
+    operator: non_empty
+  - name: SHIFTyN
+    operator: is_inconsistent_across_dataset
+    value:
+    - PARAMCD
+    - SHIFTy
+Outcome:
+  Message: SHIFTyN has more than one value for one SHIFTy within PARAMCD (PMDA AD0136B, Error)

@@ -1,0 +1,58 @@
+Core:
+  Id: ADAMIG-BDS-AYLOC-ONE_TO_ONE-AYLO-BY_PARAMCD
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when AyLOC and AyLO are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.AyLOC.one_to_one.AyLO.by_PARAMCD
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.AyLOC.one_to_one.AyLO.by_PARAMCD
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.AyLOC.one_to_one.AyLO.by_PARAMCD
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: AyLOC
+    operator: non_empty
+  - name: AyLO
+    operator: non_empty
+  - any:
+    - name: AyLOC
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - AyLO
+    - name: AyLO
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - AyLOC
+Outcome:
+  Message: AyLOC and AyLO are not one-to-one within PARAMCD

@@ -1,0 +1,64 @@
+Core:
+  Id: ADAMIG-BDS-PARAMN-ONE_TO_ONE-PARAM
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when PARAMN and PARAM are not one-to-one.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.0'
+      Rule Identifier:
+        Id: BDS.PARAMN.one_to_one.PARAM
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.PARAMN.one_to_one.PARAM
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.PARAMN.one_to_one.PARAM
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.3'
+      Rule Identifier:
+        Id: BDS.PARAMN.one_to_one.PARAM
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: PARAMN
+    operator: non_empty
+  - name: PARAM
+    operator: non_empty
+  - any:
+    - name: PARAMN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAM
+    - name: PARAM
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMN
+Outcome:
+  Message: PARAMN and PARAM are not one-to-one

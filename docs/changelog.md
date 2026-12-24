@@ -21,6 +21,9 @@ All notable changes to Fleet are documented here.
 - `authority="fda"`, `fleet validate --fda` or `validation.authority: fda` adds
   the FDA Validator Rules for SDTM that CORE does not check and that fit
   SDTMIG 3.4 (ADR-0085).
+- One-to-one pairs (PARAMCD and PARAM, AVISIT and AVISITN, TRTP and TRTPN) are
+  checked, and a null is not a second value (ADR-0088). When ADSL is in the run,
+  TRTP, TRTA, APHASE and ASPERC are compared with it, and USUBJID with `--pmda`.
 - `src/fleet/validation/rules/register.yaml` lists every source rule with its
   status, so a rule that Fleet does not check yet is named with its reason.
 

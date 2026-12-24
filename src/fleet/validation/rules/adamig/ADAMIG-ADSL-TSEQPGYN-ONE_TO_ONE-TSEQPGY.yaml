@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: TSEQPGy
     operator: non_empty
-  - name: TSEQPGyN
-    operator: is_not_unique_relationship
-    value: TSEQPGy
+  - any:
+    - name: TSEQPGyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - TSEQPGy
+    - name: TSEQPGy
+      operator: is_inconsistent_across_dataset
+      value:
+      - TSEQPGyN
 Outcome:
   Message: TSEQPGyN and TSEQPGy are not one-to-one

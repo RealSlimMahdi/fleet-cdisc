@@ -1,0 +1,35 @@
+Core:
+  Id: PMDA-AD0356
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when REGIONyN has more than one value for one REGIONy.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0356
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - SUBJECT LEVEL ANALYSIS DATASET
+Check:
+  all:
+  - name: REGIONyN
+    operator: non_empty
+  - name: REGIONy
+    operator: non_empty
+  - name: REGIONyN
+    operator: is_inconsistent_across_dataset
+    value:
+    - REGIONy
+Outcome:
+  Message: REGIONyN has more than one value for one REGIONy (PMDA AD0356, Error)

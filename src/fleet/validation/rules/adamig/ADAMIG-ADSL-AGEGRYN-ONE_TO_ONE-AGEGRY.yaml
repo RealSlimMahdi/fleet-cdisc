@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: AGEGRy
     operator: non_empty
-  - name: AGEGRyN
-    operator: is_not_unique_relationship
-    value: AGEGRy
+  - any:
+    - name: AGEGRyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - AGEGRy
+    - name: AGEGRy
+      operator: is_inconsistent_across_dataset
+      value:
+      - AGEGRyN
 Outcome:
   Message: AGEGRyN and AGEGRy are not one-to-one

@@ -42,6 +42,7 @@ HEADER = """\
 #
 # status: implemented      a Fleet rule checks it (named in `rule`)
 #         in_core          the CDISC rules check it already (named in `core`)
+#         in_fleet         DatasetChecker.check() compares the data with the define.yaml
 #         not_implemented  a candidate for a new feature
 #         not_relevant     it does not fit SDTMIG 3.4, or it reports correct data (see `reason`)
 #         not_checkable    the data cannot show it, or it is not a requirement (see `reason`)
@@ -100,13 +101,46 @@ def _values(structure: str, variable: dict) -> Iterator[dict]:
         }
 
 
+#: The CDISC codelists that take no new term, by NCI code. The terms are those of
+#: every published version since 2014, so a study on an old package passes.
+FIXED_CODELISTS: dict[str, tuple[str, list[str]]] = {
+    "C81223": ("DATEFL", ["Y", "M", "D"]),
+    "C81226": ("TIMEFL", ["H", "M", "S"]),
+    "C81225": ("PARAMTYP", ["DERIVED"]),
+    "C66781": ("AGEU", ["YEARS", "MONTHS", "WEEKS", "DAYS", "HOURS"]),
+    "C66731": ("SEX", ["F", "M", "U", "UNDIFFERENTIATED", "INTERSEX"]),
+}
+
+
+def _codelist(structure: str, variable: dict) -> Iterator[dict]:
+    """Yield the codelist of one variable, when CDISC allows no new term in it."""
+    links = variable.get("_links", {}).get("codelist") or []
+    codes = {link["href"].rpartition("/")[2] for link in links}
+    if len(codes) == 1 and (code := codes.pop()) in FIXED_CODELISTS:
+        name, (codelist, terms) = variable["name"], FIXED_CODELISTS[code]
+        yield {
+            "id": f"{structure}.{name}.codelist",
+            "kind": "codelist",
+            "variables": [name],
+            "codelist": codelist,
+            "values": terms,
+        }
+
+
 def _requirements(structure: str, variable: dict) -> Iterator[dict]:
     """Yield the testable requirements one variable definition states."""
     name, text = variable["name"], variable["description"].replace("\\n", " ")
     text = re.sub(r"\(i\.e\.,[^)]*\)\s*", "", text)
+    text = text.replace("DTHCGy", "DTHCGRy")  # A typing error in the ADaMIG.
+    text = re.sub(
+        r"one-to-one mapping (?:with|to) PARAM\b",
+        f"one-to-one mapping between {name} and PARAM",
+        text,
+    )
     if variable["core"] == "Req":
         yield {"id": f"{structure}.{name}.required", "kind": "required", "variables": [name]}
     yield from _values(structure, variable)
+    yield from _codelist(structure, variable)
     left = text
     for kind, phrase in PHRASES.items():
         for match in phrase.finditer(text):
@@ -128,7 +162,9 @@ def _requirements(structure: str, variable: dict) -> Iterator[dict]:
                 if group:
                     row |= {"id": f"{row['id']}.by_{group}", "group": group}
             yield row
-    left = re.sub(r"either both must be populated or both must be null", "", left)
+    # What is left of a sentence whose requirement has its own row.
+    left = re.sub(r"(?:either both )?must be populated or both must be null", "", left)
+    left = re.sub(r"there must be a\s*\.", "", left, flags=re.IGNORECASE)
     if _OTHER.search(left):
         yield {"id": f"{structure}.{name}.text", "kind": "text", "variables": [name]}
 

@@ -35,8 +35,14 @@ Check:
     operator: non_empty
   - name: TRTAGy
     operator: non_empty
-  - name: TRTAGyN
-    operator: is_not_unique_relationship
-    value: TRTAGy
+  - any:
+    - name: TRTAGyN
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRTAGy
+    - name: TRTAGy
+      operator: is_inconsistent_across_dataset
+      value:
+      - TRTAGyN
 Outcome:
   Message: TRTAGyN and TRTAGy are not one-to-one

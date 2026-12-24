@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-BDS-ATOXDSCH-ONE_TO_ONE-ATOXDCSH-BY_USUBJID
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ATOXDSCH and ATOXDCSH are not one-to-one within USUBJID.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.2'
+      Rule Identifier:
+        Id: BDS.ATOXDSCH.one_to_one.ATOXDCSH.by_USUBJID
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: ATOXDSCH
+    operator: non_empty
+  - name: ATOXDCSH
+    operator: non_empty
+  - any:
+    - name: ATOXDSCH
+      operator: is_inconsistent_across_dataset
+      value:
+      - USUBJID
+      - ATOXDCSH
+    - name: ATOXDCSH
+      operator: is_inconsistent_across_dataset
+      value:
+      - USUBJID
+      - ATOXDSCH
+Outcome:
+  Message: ATOXDSCH and ATOXDCSH are not one-to-one within USUBJID

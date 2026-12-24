@@ -1,0 +1,54 @@
+Core:
+  Id: FDA-SD1097
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when SUPPAE has no AETRTEM record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1097
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1097
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1097
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - SUPPAE
+Check:
+  all:
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: SUPPAE has no AETRTEM record (FDA SD1097)
+Operations:
+- id: $records
+  operator: record_count
+  filter:
+    QNAM: AETRTEM

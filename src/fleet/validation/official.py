@@ -27,6 +27,13 @@ from fleet.validation.models import (
 #: ``Rules_Report`` statuses of a rule the engine executed.
 _EXECUTED_STATUSES = frozenset({"SUCCESS", "ISSUE_REPORTED"})
 
+#: How a date, datetime and time are written for the engine: ISO 8601 text.
+_ISO_FORMATS = {
+    pl.Date: "%Y-%m-%d",
+    pl.Datetime: "%Y-%m-%dT%H:%M:%S%.f",
+    pl.Time: "%H:%M:%S%.f",
+}
+
 #: What CORE says when its rule cache has nothing for the standard and version.
 _NO_RULES = "No rules were selected"
 
@@ -462,14 +469,21 @@ class OfficialCDISCValidator:
 
     @staticmethod
     def _write_dataset_json(df: pl.DataFrame, path: Path, *, domain: str) -> None:
-        """Write the engine input; a null text value is written as "".
+        """Write the engine input; a null text or date value is written as "".
 
         A SAS transport file has no null text, and CORE operators such as
-        ``max_date`` stop on a null (c2-887).
+        ``max_date`` stop on a null (c2-887).  One null date is enough to stop
+        ``min`` and ``max`` on every numeric column of the dataset (ADR 0088).
         """
         from fleet.io.dataset_json import save_dataset_json
 
-        save_dataset_json(df.with_columns(pl.col(pl.String).fill_null("")), path, domain=domain)
+        iso = [
+            pl.col(name).dt.strftime(_ISO_FORMATS[dtype.base_type()])
+            for name, dtype in df.schema.items()
+            if dtype.base_type() in _ISO_FORMATS
+        ]
+        text = df.with_columns(iso).with_columns(pl.col(pl.String).fill_null(""))
+        save_dataset_json(text, path, domain=domain)
 
     @staticmethod
     def _parse_validation_result(

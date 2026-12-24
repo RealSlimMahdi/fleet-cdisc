@@ -9,6 +9,9 @@ of the run (ADR 0084):
 - **Index names.** ``TRTPGyN`` stands for ``TRTPG1N``, ``TRTPG2N`` and so on.
   Fleet writes one rule for each index the dataset has.
 
+``is_inconsistent_across_dataset`` counts a null as a value. Fleet writes the
+check in a form that leaves a null out (ADR 0088).
+
 ``rules/register.yaml`` lists every source rule, with the ones Fleet does not
 check yet.
 """
@@ -114,13 +117,98 @@ def _conditions(check: dict) -> Iterator[dict]:
 def _others(condition: dict) -> list[str]:
     """The variables a condition compares its own variable with."""
     value, operator = condition.get("value"), condition["operator"]
+    if condition["name"] == "variable_name":
+        return [value]
     if operator in ("is_inconsistent_across_dataset", "is_not_unique_set"):
         return list(value)
-    if operator in ("is_not_unique_relationship", "greater_than"):
+    if operator == "greater_than" and isinstance(value, str):
         return [value]
     if operator == "not_equal_to" and isinstance(value, str) and len(value) > 1:
         return [value]
     return []
+
+
+def _variables(condition: dict) -> list[str]:
+    """The dataset variables of a condition, without operation results and metadata names."""
+    names = (condition["name"], *_others(condition))
+    return [n for n in names if not n.startswith(("$", "variable_"))]
+
+
+def _operation_inputs(rule: dict) -> tuple[set[str], set[str]]:
+    """The variables and the other datasets the operations of a rule read."""
+    variables, datasets = set(), set()
+    for operation in rule.get("Operations", ()):
+        if "domain" in operation:
+            datasets.add(operation["domain"])
+            continue
+        variables.update(operation.get("group", ()), operation.get("filter", ()))
+        if "name" in operation:
+            variables.add(operation["name"])
+    return variables, datasets
+
+
+def _pattern(name: str) -> re.Pattern:
+    """A variable name with an index, as a pattern with one group for each index."""
+    parts = re.split(r"(xx|zz|y|w|\*)", name)
+    return re.compile("".join(f"({_INDEX[p]})" if p in _INDEX else re.escape(p) for p in parts))
+
+
+def _with_lookups(rule: dict, frames: Mapping[str, pl.DataFrame]) -> dict | None:
+    """The rule with one lookup for each variable that the other dataset has.
+
+    Operations with the same ID are one list of values: ``$known`` from TRTxxP
+    and TRTSEQP is a value of TRT01P, TRT02P or TRTSEQP. ``None`` when the
+    other dataset has none of the variables.
+    """
+    out = copy.deepcopy(rule)
+    operations, ids = [], []
+    for operation in out["Operations"]:
+        if "domain" not in operation:
+            operations.append(operation)
+            continue
+        pattern = _pattern(operation["name"])
+        for column in filter(pattern.fullmatch, frames[operation["domain"]].columns):
+            ids.append(f"{operation['id']}{len(ids) + 1}")
+            operations.append({**operation, "id": ids[-1], "name": column})
+    if not ids:
+        return None
+    out["Operations"] = operations
+    for condition in list(_conditions(out["Check"])):
+        if condition.get("value") == "$known":
+            each = [{**condition, "value": known} for known in ids]
+            condition.clear()
+            condition["all"] = each
+    return out
+
+
+def _without_nulls(condition: dict, frame: pl.DataFrame, number: int) -> tuple[dict, list[dict]]:
+    """``is_inconsistent_across_dataset`` as a check that leaves a null out.
+
+    A numeric variable has one value in its group when the minimum is the
+    maximum. A text variable has one value when the group and the pair have
+    the same count; a group with a blank is not judged, because CORE cannot
+    leave the blank out of the count.
+    """
+    name, keys = condition["name"], condition["value"]
+    kind = frame.schema[name]
+    if kind.is_numeric():
+        low, high = f"$min{number}", f"$max{number}"
+        operations = [
+            {"id": low, "operator": "min", "name": name, "group": keys},
+            {"id": high, "operator": "max", "name": name, "group": keys},
+        ]
+        return {"name": low, "operator": "not_equal_to", "value": high}, operations
+    blank, group, pair = f"$blank{number}", f"$group{number}", f"$pair{number}"
+    operations = [
+        {"id": blank, "operator": "record_count", "group": keys, "filter": {name: ""}},
+        {"id": group, "operator": "record_count", "group": keys},
+        {"id": pair, "operator": "record_count", "group": [*keys, name]},
+    ]
+    check = [
+        {"name": blank, "operator": "equal_to", "value": 0},
+        {"name": group, "operator": "not_equal_to", "value": pair},
+    ]
+    return {"all": check}, operations
 
 
 def _bindings(names: set[str], columns: list[str]) -> list[dict[str, str]]:
@@ -131,11 +219,7 @@ def _bindings(names: set[str], columns: list[str]) -> list[dict[str, str]]:
         letters = _INDEX_NAME.findall(name)
         if set(letters) != wanted:
             continue
-        parts = [
-            f"({_INDEX[p]})" if p in _INDEX else re.escape(p)
-            for p in re.split(r"(xx|zz|y|w|\*)", name)
-        ]
-        pattern = re.compile("".join(parts))
+        pattern = _pattern(name)
         for column in columns:
             match = pattern.fullmatch(column)
             if match:
@@ -152,7 +236,8 @@ def _fill(text: str, binding: dict[str, str]) -> str:
 def _resolve(rule: dict, names: set[str], binding: dict[str, str], frame: pl.DataFrame) -> dict:
     """The rule with real variable names and the operators the column types need."""
     out = copy.deepcopy(rule)
-    for condition in _conditions(out["Check"]):
+    operations = out.get("Operations", [])
+    for number, condition in enumerate(list(_conditions(out["Check"]))):
         others = _others(condition)
         condition["name"] = _fill(condition["name"], binding)
         if others:
@@ -162,6 +247,17 @@ def _resolve(rule: dict, names: set[str], binding: dict[str, str], frame: pl.Dat
         if condition["operator"] == "greater_than" and kind is not None and kind.is_temporal():
             # CORE reads a date as text: greater_than then finds nothing and says SUCCESS.
             condition["operator"] = "date_greater_than"
+        read = {condition["name"], *_others(condition)}
+        if (
+            condition["operator"] == "is_inconsistent_across_dataset"
+            and read <= frame.schema.keys()
+        ):
+            check, needed = _without_nulls(condition, frame, number)
+            condition.clear()
+            condition.update(check)
+            operations = [*operations, *needed]
+    if operations:
+        out["Operations"] = operations
     message = out["Outcome"]["Message"]
     out["Outcome"]["Message"] = _WORD.sub(
         lambda m: _fill(m[0], binding) if m[0] in names else m[0], message
@@ -184,17 +280,21 @@ def resolve_rules(rules: list[dict], frames: Mapping[str, pl.DataFrame]) -> dict
     out: dict[str, dict] = {}
     for rule in rules:
         rule_id = rule["Core"]["Id"]
+        read, lookups = _operation_inputs(rule)
+        if not lookups <= frames.keys():
+            continue  # CORE stops on a lookup in a dataset that is not in the run.
         if "Data Structures" not in rule["Scope"]:
             out[rule_id] = rule  # An SDTM rule: CORE knows its classes and the -- prefix.
             continue
+        if lookups:
+            expanded = _with_lookups(rule, frames)
+            if expanded is None:
+                continue
+            rule = expanded
         conditions = list(_conditions(rule["Check"]))
-        names = {n for c in conditions for n in (c["name"], *_others(c))}
-        valued = {
-            n
-            for c in conditions
-            if c["operator"] not in _PRESENCE
-            for n in (c["name"], *_others(c))
-        }
+        names = {n for c in conditions for n in _variables(c)}
+        text_only = any(c["name"] == "variable_data_type" for c in conditions)
+        valued = {n for c in conditions if c["operator"] not in _PRESENCE for n in _variables(c)}
         indexed = any(_INDEX_NAME.search(n) for n in names)
         for dataset, structure in structures.items():
             if structure not in rule["Scope"]["Data Structures"]["Include"]:
@@ -202,9 +302,16 @@ def resolve_rules(rules: list[dict], frames: Mapping[str, pl.DataFrame]) -> dict
             frame = frames[dataset]
             if "Subclasses" in rule["Scope"] and not is_adverse_event(dataset, frame.columns):
                 continue
+            if not read <= set(frame.columns):
+                continue
             bindings = _bindings(names, frame.columns) if indexed else [{}]
             for binding in bindings:
                 if indexed and not {_fill(n, binding) for n in valued} <= set(frame.columns):
+                    continue
+                # A date column goes to CORE as text, so only Fleet knows its type.
+                if text_only and any(
+                    frame.schema.get(_fill(n, binding)) != pl.String for n in names
+                ):
                     continue
                 engine_id = f"{rule_id}@{dataset}" + "".join(f".{v}" for v in binding.values())
                 resolved = _resolve(rule, names, binding, frame)

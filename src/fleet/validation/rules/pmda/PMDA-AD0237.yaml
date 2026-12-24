@@ -1,0 +1,36 @@
+Core:
+  Id: PMDA-AD0237
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TRTPGy has more than one value for one TRTPGyN.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: ADaMIG
+    Version: '1.0'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: AD0237
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+    - ADAM OTHER
+Check:
+  all:
+  - name: TRTPGy
+    operator: non_empty
+  - name: TRTPGyN
+    operator: non_empty
+  - name: TRTPGy
+    operator: is_inconsistent_across_dataset
+    value:
+    - TRTPGyN
+Outcome:
+  Message: TRTPGy has more than one value for one TRTPGyN (PMDA AD0237, Error)

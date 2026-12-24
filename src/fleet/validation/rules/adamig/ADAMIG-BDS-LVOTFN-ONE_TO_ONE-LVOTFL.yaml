@@ -10,6 +10,14 @@ Authorities:
 - Organization: CDISC
   Standards:
   - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.LVOTFN.one_to_one.LVOTFL
+        Version: '1'
+  - Name: ADaMIG
     Version: '1.2'
     References:
     - Origin: ADaMIG variable definition
@@ -35,8 +43,14 @@ Check:
     operator: non_empty
   - name: LVOTFL
     operator: non_empty
-  - name: LVOTFN
-    operator: is_not_unique_relationship
-    value: LVOTFL
+  - any:
+    - name: LVOTFN
+      operator: is_inconsistent_across_dataset
+      value:
+      - LVOTFL
+    - name: LVOTFL
+      operator: is_inconsistent_across_dataset
+      value:
+      - LVOTFN
 Outcome:
   Message: LVOTFN and LVOTFL are not one-to-one

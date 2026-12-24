@@ -1,0 +1,42 @@
+Core:
+  Id: ADAMIG-BDS-MCRITYMN-ONE_TO_ONE-MCRITYML
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when MCRITyMN and MCRITyML are not one-to-one within PARAMCD.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaMIG variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: BDS.MCRITyMN.one_to_one.MCRITyML
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - BASIC DATA STRUCTURE
+Check:
+  all:
+  - name: MCRITyMN
+    operator: non_empty
+  - name: MCRITyML
+    operator: non_empty
+  - any:
+    - name: MCRITyMN
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - MCRITyML
+    - name: MCRITyML
+      operator: is_inconsistent_across_dataset
+      value:
+      - PARAMCD
+      - MCRITyMN
+Outcome:
+  Message: MCRITyMN and MCRITyML are not one-to-one within PARAMCD
