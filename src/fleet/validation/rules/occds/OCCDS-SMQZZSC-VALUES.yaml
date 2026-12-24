@@ -1,0 +1,50 @@
+Core:
+  Id: OCCDS-SMQZZSC-VALUES
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when SMQzzSC is not BROAD, NARROW or null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.SMQzzSC.values
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.SMQzzSC.values
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.SMQzzSC.values
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: SMQzzSC
+    operator: non_empty
+  - name: SMQzzSC
+    operator: is_not_contained_by
+    value:
+    - BROAD
+    - NARROW
+Outcome:
+  Message: SMQzzSC is not BROAD, NARROW or null

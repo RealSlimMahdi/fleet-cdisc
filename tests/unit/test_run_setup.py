@@ -346,7 +346,7 @@ class TestVerb:
     ) -> None:
         pl.from_repr(_ADAE).adam.validate("ADAE")
 
-        official, custom = fake_engine
+        official, _fleet, custom = fake_engine
         assert Path(official[0]) == (study / "bin" / "core").resolve()
         assert _flag(official, "-v") == "1-1"
         assert "-lr" not in official
@@ -365,7 +365,7 @@ class TestVerb:
             rules_engine_path=study / "other-core",
         )
 
-        official, custom = fake_engine
+        official, _fleet, custom = fake_engine
         assert Path(official[0]) == study / "other-core"
         assert _flag(official, "-v") == "1-3"
         assert Path(_flag(custom, "-lr") or "") == study / "other_rules"
@@ -375,7 +375,12 @@ class TestVerb:
     ) -> None:
         def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
             if "validate" in cmd:
-                rule = "FLEET-AE-001" if "-lr" in cmd else "CORE-000001"
+                source = Path(_flag(cmd, "-o") or "").name.removeprefix("validation_result_")
+                rule = {
+                    "official": "CORE-000001",
+                    "fleet": "OCCDS-AESER-VALUES@ADAE",
+                    "custom": "FLEET-AE-001",
+                }[source]
                 report = {"Issue_Details": [{"core_id": rule, "message": "m"}]}
                 out = Path(_flag(cmd, "-o") or "").with_suffix(".json")
                 out.write_text(json.dumps(report), encoding="utf-8")
@@ -389,6 +394,7 @@ class TestVerb:
         assert result is not None
         assert [(i.rule_id, i.source) for i in result.errors] == [
             ("CORE-000001", "official"),
+            ("OCCDS-AESER-VALUES", "fleet"),
             ("FLEET-AE-001", "custom"),
         ]
 
@@ -414,9 +420,9 @@ class TestVerb:
 
         pl.from_repr(_ADAE).adam.validate("ADAE", rules_engine_path=engine)
 
-        (cmd,) = fake_engine
-        assert _flag(cmd, "-v") == "1-3"
-        assert "-lr" not in cmd
+        official, _fleet = fake_engine
+        assert _flag(official, "-v") == "1-3"
+        assert "-lr" not in official
         assert "no study config" in capsys.readouterr().out
 
     @pytest.mark.parametrize("on_fail", ["warn", "raise", "ignore"])

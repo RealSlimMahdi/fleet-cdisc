@@ -3,7 +3,8 @@
 The register lists each requirement of its sources, so that no rule is
 forgotten silently:
 
-- the variable definitions of the ADaMIG, from the CDISC Library API;
+- the variable definitions of the ADaMIG and of the OCCDS guides, from the
+  CDISC Library API;
 - the ADaM sheet of the PMDA Validation Rules;
 - the FDA Validator Rules, the rows for SDTMIG.
 
@@ -17,7 +18,8 @@ Usage::
         --fda FILE.xlsx --core RULES.json
 
 ``DIR`` holds ``adamig-1-0.json`` to ``adamig-1-3.json``, each the answer of
-``/mdr/adam/adamig-<version>`` of the CDISC Library API. ``RULES.json`` is the
+``/mdr/adam/adamig-<version>`` of the CDISC Library API, and the same for
+``adam-occds-1-0.json`` and ``adam-occds-1-1.json``. ``RULES.json`` is the
 output of ``core list-rules``: it shows which FDA rules CORE checks already.
 """
 
@@ -85,12 +87,26 @@ def _variables(node: object, names: tuple[str, ...] = ()) -> Iterator[tuple[str,
             yield from _variables(value, names)
 
 
+def _values(structure: str, variable: dict) -> Iterator[dict]:
+    """Yield the allowed values of one variable, when the guide lists them."""
+    allowed = sorted(variable.get("valueList") or [])
+    if allowed:
+        name = variable["name"]
+        yield {
+            "id": f"{structure}.{name}.values",
+            "kind": "values",
+            "variables": [name],
+            "values": [int(v) if v.isdigit() else v for v in allowed],
+        }
+
+
 def _requirements(structure: str, variable: dict) -> Iterator[dict]:
     """Yield the testable requirements one variable definition states."""
     name, text = variable["name"], variable["description"].replace("\\n", " ")
     text = re.sub(r"\(i\.e\.,[^)]*\)\s*", "", text)
     if variable["core"] == "Req":
         yield {"id": f"{structure}.{name}.required", "kind": "required", "variables": [name]}
+    yield from _values(structure, variable)
     left = text
     for kind, phrase in PHRASES.items():
         for match in phrase.finditer(text):
@@ -124,6 +140,41 @@ def adamig_requirements(folder: Path) -> list[dict]:
         product = json.loads((folder / f"adamig-{version.replace('.', '-')}.json").read_text())
         for structure, variable in _variables(product):
             for row in _requirements(structure, variable):
+                versions = rows.setdefault(row["id"], {**row, "versions": []})["versions"]
+                if version not in versions:
+                    versions.append(version)
+    return list(rows.values())
+
+
+def occds_requirements(folder: Path) -> list[dict]:
+    """The requirements of the OCCDS guides 1.0 and 1.1, one row per requirement.
+
+    ``versions`` are OCCDS versions. ``ADAE`` rows are the requirements for
+    adverse events: OCCDS 1.1 lists them apart, OCCDS 1.0 states them in the text.
+    """
+    rows: dict[str, dict] = {}
+    for version in ("1.0", "1.1"):
+        product = json.loads(
+            (folder / f"adam-occds-{version.replace('.', '-')}.json").read_text(encoding="utf-8")
+        )
+        for structure, variable in _variables(product):
+            adverse = structure == "AE"
+            found = list(_requirements("OCCDS", variable))
+            if adverse:
+                found = [row for row in found if row["kind"] == "required"]
+            for_ae = "Required for Adverse Event data" in variable["description"]
+            if version == "1.0" and (variable["core"] == "Req" or for_ae):
+                if variable["name"] != "CMTRT":
+                    found.append({"kind": "required", "variables": [variable["name"]], "ae": True})
+            for row in found:
+                if row["variables"][0] in ("STUDYID", "USUBJID") and "id" not in row:
+                    continue
+                if adverse and row["variables"][0] in ("STUDYID", "USUBJID"):
+                    continue  # Every occurrence dataset needs them: the OCCDS row covers ADAE.
+                if adverse or row.pop("ae", False) or row["kind"] == "values":
+                    row["variables"] = [n.replace("--", "AE") for n in row["variables"]]
+                    owner = "OCCDS" if row["kind"] == "values" else "ADAE"
+                    row["id"] = f"{owner}.{row['variables'][0]}.{row['kind']}"
                 versions = rows.setdefault(row["id"], {**row, "versions": []})["versions"]
                 if version not in versions:
                     versions.append(version)
@@ -221,6 +272,7 @@ def build(
     old = yaml.safe_load(register.read_text(encoding="utf-8")) if register.exists() else {}
     sources = {
         "adamig": adamig_requirements(adamig),
+        "occds": occds_requirements(adamig),
         "pmda_adam_6_0": pmda_rules(pmda),
         "fda_sdtm_1_6": fda_rules(fda, core),
     }

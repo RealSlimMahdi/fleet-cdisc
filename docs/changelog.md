@@ -10,7 +10,11 @@ All notable changes to Fleet are documented here.
   `fleet validate` and the MCP tool run Fleet's own ADaMIG 1.0 to 1.3 rules,
   written from the variable definitions of the ADaMIG. Before, every ADaM run
   gave `NOT ASSESSED`, because CDISC publishes no executable ADaMIG rules.
-  The rules cover ADSL and BDS datasets. ADAE has rules only with an authority.
+  The rules cover ADSL and BDS datasets.
+- ADAE and the other occurrence datasets are checked against the OCCDS guides
+  1.0 and 1.1 (ADR-0086): the variables both versions require, and the allowed
+  values. ADSL and BDS flags are checked against their value lists too, so
+  `SAFFL = "YES"` is a finding.
 - `authority="pmda"`, `fleet validate --pmda` or `validation.authority: pmda`
   adds the PMDA rules for ADaM to the CDISC rules.
 - `authority="fda"`, `fleet validate --fda` or `validation.authority: fda` adds

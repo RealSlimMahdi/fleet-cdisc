@@ -1,0 +1,47 @@
+Core:
+  Id: OCCDS-CMTRT-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when CMDECOD is present, but CMTRT is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.CMTRT.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.CMTRT.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.CMTRT.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: CMDECOD
+    operator: exists
+  - name: CMTRT
+    operator: not_exists
+Outcome:
+  Message: CMDECOD is present, but CMTRT is not

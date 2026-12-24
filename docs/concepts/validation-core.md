@@ -253,6 +253,7 @@ engine, in a run of their own, and each finding shows the source `(fleet)`.
 | Rules | When they run | Source |
 | --- | --- | --- |
 | ADaMIG 1.0 to 1.3 | every validation of ADSL or a BDS dataset | the variable definitions of the ADaMIG |
+| OCCDS 1.0 and 1.1 | every validation of ADAE or another occurrence dataset, ADaMIG 1.1 to 1.3 | the variable definitions of the OCCDS guides |
 | PMDA, ADaM sheet | ADaM, with `authority="pmda"` | PMDA Validation Rules 6.0 |
 | FDA, SDTMIG rows | SDTM, with `authority="fda"` | FDA Validator Rules 1.6 |
 
@@ -277,9 +278,16 @@ Example: ADLB has BTOXGR but no ATOXGR. The ADaMIG does not forbid this, so
 the default run has no finding. PMDA rule AD0163 calls it an error, so the
 `--pmda` run reports `PMDA-AD0163`.
 
-An occurrence dataset such as ADAE has rules only with an authority. Without
-one it still gives `NOT ASSESSED`, because its requirements are in the OCCDS
-guide, which the register does not hold yet.
+**ADAE (ADR-0086).** A study does not tell Fleet which OCCDS version it uses, so
+Fleet asks only for the variables that both versions require: STUDYID, USUBJID,
+AESEQ, AETERM, AEDECOD, AEBODSYS and AESER. OCCDS 1.1 alone also requires, for
+example, AEHLTCD: the register lists it and Fleet does not report it. With
+ADaMIG 1.0, ADAE gives `NOT ASSESSED` without an authority.
+
+**A flag may be `N`.** The guides list `Y` only for many flags and add that Y, N
+and null may be used. So the default run accepts `TRTEMFL = "N"` and reports
+`TRTEMFL = "YES"`. PMDA rule AD0269 allows Y and null only, so `--pmda` reports
+the `N` too.
 
 **A `PASS` does not mean that every ADaM rule was checked.** The register
 [`register.yaml`](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/src/fleet/validation/rules/register.yaml)

@@ -33,7 +33,7 @@ Each point was measured on the engine.
 
 - An ADaM validation makes one engine run more.
 - `PASS` means that no rule Fleet has found a problem. It does not mean that every ADaM conformance rule was checked. The register says which were not.
-- ADAE still gives `NOT ASSESSED` without an authority. The ADaMIG defines ADSL and BDS only, and the OCCDS guide is not in the register yet.
+- The ADaMIG defines ADSL and BDS only. The rules for ADAE follow in ADR 0086.
 - The FDA rules for SDTM follow in ADR 0085.
 - Rules that need a second dataset, arithmetic, SAS formats, labels, controlled terminology or the Define-XML are future work.
 - When CDISC publishes ADaMIG rules, both sets run, and Fleet can retire its own.

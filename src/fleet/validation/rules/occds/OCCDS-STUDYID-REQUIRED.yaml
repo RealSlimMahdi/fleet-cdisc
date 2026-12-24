@@ -1,0 +1,45 @@
+Core:
+  Id: OCCDS-STUDYID-REQUIRED
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when STUDYID is not present.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: CDISC
+  Standards:
+  - Name: ADaMIG
+    Version: '1.1'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.STUDYID.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.2'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.STUDYID.required
+        Version: '1'
+  - Name: ADaMIG
+    Version: '1.3'
+    References:
+    - Origin: ADaM OCCDS variable definition
+      Version: '1.1'
+      Rule Identifier:
+        Id: OCCDS.STUDYID.required
+        Version: '1'
+Scope:
+  Data Structures:
+    Include:
+    - OCCURRENCE DATA STRUCTURE
+Check:
+  all:
+  - name: STUDYID
+    operator: not_exists
+Outcome:
+  Message: STUDYID is not present

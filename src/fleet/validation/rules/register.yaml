@@ -79,42 +79,91 @@ adamig:
   versions: ['1.0', '1.1']
   status: not_implemented
   reason: A person must read the definition.
+- id: ADSL.FASFL.values
+  kind: values
+  variables: [FASFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-FASFL-VALUES]
 - id: ADSL.FASFL.text
   kind: text
   variables: [FASFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-FASFL-TEXT]
+- id: ADSL.SAFFL.values
+  kind: values
+  variables: [SAFFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-SAFFL-VALUES]
 - id: ADSL.SAFFL.text
   kind: text
   variables: [SAFFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-SAFFL-TEXT]
+- id: ADSL.ITTFL.values
+  kind: values
+  variables: [ITTFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-ITTFL-VALUES]
 - id: ADSL.ITTFL.text
   kind: text
   variables: [ITTFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-ITTFL-TEXT]
+- id: ADSL.PPROTFL.values
+  kind: values
+  variables: [PPROTFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-PPROTFL-VALUES]
 - id: ADSL.PPROTFL.text
   kind: text
   variables: [PPROTFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-PPROTFL-TEXT]
+- id: ADSL.COMPLFL.values
+  kind: values
+  variables: [COMPLFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-COMPLFL-VALUES]
 - id: ADSL.COMPLFL.text
   kind: text
   variables: [COMPLFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-COMPLFL-TEXT]
+- id: ADSL.RANDFL.values
+  kind: values
+  variables: [RANDFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-RANDFL-VALUES]
 - id: ADSL.RANDFL.text
   kind: text
   variables: [RANDFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-ADSL-RANDFL-TEXT]
+- id: ADSL.ENRLFL.values
+  kind: values
+  variables: [ENRLFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-ADSL-ENRLFL-VALUES]
 - id: ADSL.ENRLFL.text
   kind: text
   variables: [ENRLFL]
@@ -357,6 +406,13 @@ adamig:
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
   rule: [ADAMIG-BDS-R2AYHI-TEXT]
+- id: BDS.ABLFL.values
+  kind: values
+  variables: [ABLFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFL-VALUES]
 - id: BDS.ABLFL.required_if_present.BASE
   kind: required_if_present
   variables: [ABLFL, BASE]
@@ -369,12 +425,215 @@ adamig:
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
   reason: A person must read the definition.
+- id: BDS.ABLFN.values
+  kind: values
+  variables: [ABLFN]
+  values: [1]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ABLFN-VALUES]
+- id: BDS.ANLzzFL.values
+  kind: values
+  variables: [ANLzzFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ANLZZFL-VALUES]
 - id: BDS.ANLzzFL.text
   kind: text
   variables: [ANLzzFL]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: not_implemented
   reason: A person must read the definition.
+- id: BDS.ANLzzFN.values
+  kind: values
+  variables: [ANLzzFN]
+  values: [1]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ANLZZFN-VALUES]
+- id: BDS.ONTRTFL.values
+  kind: values
+  variables: [ONTRTFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ONTRTFL-VALUES]
+- id: BDS.ONTRTFN.values
+  kind: values
+  variables: [ONTRTFN]
+  values: [1]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ONTRTFN-VALUES]
+- id: BDS.LVOTFL.values
+  kind: values
+  variables: [LVOTFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-LVOTFL-VALUES]
+- id: BDS.LVOTFN.values
+  kind: values
+  variables: [LVOTFN]
+  values: [1]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-LVOTFN-VALUES]
+- id: BDS.ITTRFL.values
+  kind: values
+  variables: [ITTRFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ITTRFL-VALUES]
+- id: BDS.ITTRFN.values
+  kind: values
+  variables: [ITTRFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-ITTRFN-VALUES]
+- id: BDS.ITTPFL.values
+  kind: values
+  variables: [ITTPFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-ITTPFL-VALUES]
+- id: BDS.ITTPFN.values
+  kind: values
+  variables: [ITTPFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-ITTPFN-VALUES]
+- id: BDS.SAFRFL.values
+  kind: values
+  variables: [SAFRFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-SAFRFL-VALUES]
+- id: BDS.SAFRFN.values
+  kind: values
+  variables: [SAFRFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-SAFRFN-VALUES]
+- id: BDS.SAFPFL.values
+  kind: values
+  variables: [SAFPFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-SAFPFL-VALUES]
+- id: BDS.SAFPFN.values
+  kind: values
+  variables: [SAFPFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-SAFPFN-VALUES]
+- id: BDS.FASRFL.values
+  kind: values
+  variables: [FASRFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-FASRFL-VALUES]
+- id: BDS.FASRFN.values
+  kind: values
+  variables: [FASRFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-FASRFN-VALUES]
+- id: BDS.FASPFL.values
+  kind: values
+  variables: [FASPFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-FASPFL-VALUES]
+- id: BDS.FASPFN.values
+  kind: values
+  variables: [FASPFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-FASPFN-VALUES]
+- id: BDS.PPROTRFL.values
+  kind: values
+  variables: [PPROTRFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PPROTRFL-VALUES]
+- id: BDS.PPROTRFN.values
+  kind: values
+  variables: [PPROTRFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-PPROTRFN-VALUES]
+- id: BDS.PPROTPFL.values
+  kind: values
+  variables: [PPROTPFL]
+  values: [Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-PPROTPFL-VALUES]
+- id: BDS.PPROTPFN.values
+  kind: values
+  variables: [PPROTPFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-PPROTPFN-VALUES]
+- id: BDS.COMPRFL.values
+  kind: values
+  variables: [COMPRFL]
+  values: [Y]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPRFL-VALUES]
+- id: BDS.COMPRFN.values
+  kind: values
+  variables: [COMPRFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPRFN-VALUES]
+- id: BDS.COMPPFL.values
+  kind: values
+  variables: [COMPPFL]
+  values: [Y]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPPFL-VALUES]
+- id: BDS.COMPPFN.values
+  kind: values
+  variables: [COMPPFN]
+  values: [1]
+  versions: ['1.0']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPPFN-VALUES]
+- id: BDS.CRITyFL.values
+  kind: values
+  variables: [CRITyFL]
+  values: [N, Y]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFL-VALUES]
+- id: BDS.CRITyFN.values
+  kind: values
+  variables: [CRITyFN]
+  values: [0, 1]
+  versions: ['1.0', '1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-CRITYFN-VALUES]
 - id: ADSL.AAGE.text
   kind: text
   variables: [AAGE]
@@ -804,6 +1063,20 @@ adamig:
   status: implemented
   rule: [ADAMIG-BDS-LVOTFN-ONE_TO_ONE-LVOTFL]
   reason: 'Not checked for 1.1: CORE counts a null as a value here, so correct data would give a finding.'
+- id: BDS.COMPLRFL.values
+  kind: values
+  variables: [COMPLRFL]
+  values: [Y]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPLRFL-VALUES]
+- id: BDS.COMPLPFL.values
+  kind: values
+  variables: [COMPLPFL]
+  values: [Y]
+  versions: ['1.1', '1.2', '1.3']
+  status: implemented
+  rule: [ADAMIG-BDS-COMPLPFL-VALUES]
 - id: ADSL.SITEGRyN.needs.SITEGRy
   kind: needs
   variables: [SITEGRyN, SITEGRy]
@@ -1977,6 +2250,362 @@ adamig:
   versions: ['1.3']
   status: not_implemented
   reason: 'Not checked for 1.3: CORE counts a null as a value here, so correct data would give a finding.'
+occds:
+- id: OCCDS.STUDYID.required
+  kind: required
+  variables: [STUDYID]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-STUDYID-REQUIRED]
+- id: OCCDS.USUBJID.required
+  kind: required
+  variables: [USUBJID]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-USUBJID-REQUIRED]
+- id: OCCDS.--SEQ.required
+  kind: required
+  variables: [--SEQ]
+  versions: ['1.0']
+  status: not_implemented
+  reason: Only OCCDS 1.0 requires it, and a study does not name its OCCDS version.
+- kind: required
+  variables: [AESEQ]
+  id: ADAE.AESEQ.required
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ADAE-AESEQ-REQUIRED]
+- id: OCCDS.--TERM.required
+  kind: required
+  variables: [--TERM]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-TERM-REQUIRED]
+  reason: Checked for medical history; ADAE has its own row.
+- kind: required
+  variables: [AETERM]
+  id: ADAE.AETERM.required
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ADAE-AETERM-REQUIRED]
+- kind: required
+  variables: [AEDECOD]
+  id: ADAE.AEDECOD.required
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ADAE-AEDECOD-REQUIRED]
+- kind: required
+  variables: [AEBODSYS]
+  id: ADAE.AEBODSYS.required
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ADAE-AEBODSYS-REQUIRED]
+- id: OCCDS.CMTRT.required
+  kind: required
+  variables: [CMTRT]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-CMTRT-REQUIRED]
+- id: OCCDS.APERIOD.text
+  kind: text
+  variables: [APERIOD]
+  versions: ['1.0', '1.1']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: OCCDS.AEOCCUR.values
+  kind: values
+  variables: [AEOCCUR]
+  values: [N, Y]
+  versions: ['1.0']
+  status: not_implemented
+  reason: OCCDS 1.1 gives a CDISC codelist instead, which can hold more values.
+- id: OCCDS.AEPRESP.values
+  kind: values
+  variables: [AEPRESP]
+  values: [N, Y]
+  versions: ['1.0']
+  status: not_implemented
+  reason: OCCDS 1.1 gives a CDISC codelist instead, which can hold more values.
+- id: OCCDS.ANLzzFL.values
+  kind: values
+  variables: [ANLzzFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ANLZZFL-VALUES]
+- id: OCCDS.TRTEMFL.values
+  kind: values
+  variables: [TRTEMFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-TRTEMFL-VALUES]
+- id: OCCDS.AETRTEM.values
+  kind: values
+  variables: [AETRTEM]
+  values: [N, Y]
+  versions: ['1.0']
+  status: not_implemented
+  reason: OCCDS 1.1 gives a CDISC codelist instead, which can hold more values.
+- id: OCCDS.ONTRTFL.values
+  kind: values
+  variables: [ONTRTFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ONTRTFL-VALUES]
+- id: OCCDS.PREFL.values
+  kind: values
+  variables: [PREFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-PREFL-VALUES]
+- id: OCCDS.FUPFL.values
+  kind: values
+  variables: [FUPFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-FUPFL-VALUES]
+- id: OCCDS.AOCCFL.values
+  kind: values
+  variables: [AOCCFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCFL-VALUES]
+- id: OCCDS.AOCCPFL.values
+  kind: values
+  variables: [AOCCPFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCPFL-VALUES]
+- id: OCCDS.AOCCIFL.values
+  kind: values
+  variables: [AOCCIFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCIFL-VALUES]
+- id: OCCDS.AOCCPIFL.values
+  kind: values
+  variables: [AOCCPIFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCPIFL-VALUES]
+- id: OCCDS.AOCCzzFL.values
+  kind: values
+  variables: [AOCCzzFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCZZFL-VALUES]
+- id: OCCDS.AOCCSFL.values
+  kind: values
+  variables: [AOCCSFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCSFL-VALUES]
+- id: OCCDS.AOCCSIFL.values
+  kind: values
+  variables: [AOCCSIFL]
+  values: [Y]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AOCCSIFL-VALUES]
+- id: OCCDS.AESER.required
+  kind: required
+  variables: [AESER]
+  versions: ['1.0']
+  status: not_implemented
+  reason: Only OCCDS 1.0 requires it, and a study does not name its OCCDS version.
+- id: OCCDS.AESER.values
+  kind: values
+  variables: [AESER]
+  values: [N, Y]
+  versions: ['1.0']
+  status: implemented
+  rule: [OCCDS-AESER-VALUES]
+- kind: required
+  variables: [AESER]
+  id: ADAE.AESER.required
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ADAE-AESER-REQUIRED]
+- id: OCCDS.AESEVN.values
+  kind: values
+  variables: [AESEVN]
+  values: [1, 2, 3]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-AESEVN-VALUES]
+- id: OCCDS.ASEVN.values
+  kind: values
+  variables: [ASEVN]
+  values: [1, 2, 3]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-ASEVN-VALUES]
+- id: OCCDS.SMQzzSC.values
+  kind: values
+  variables: [SMQzzSC]
+  values: [BROAD, NARROW]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-SMQZZSC-VALUES]
+- id: OCCDS.SMQzzSCN.values
+  kind: values
+  variables: [SMQzzSCN]
+  values: [1, 2]
+  versions: ['1.0', '1.1']
+  status: implemented
+  rule: [OCCDS-SMQZZSCN-VALUES]
+- id: OCCDS.TREMxxFL.values
+  kind: values
+  variables: [TREMxxFL]
+  values: [Y]
+  versions: ['1.1']
+  status: implemented
+  rule: [OCCDS-TREMXXFL-VALUES]
+- id: OCCDS.TREMxxFL.text
+  kind: text
+  variables: [TREMxxFL]
+  versions: ['1.1']
+  status: not_implemented
+  reason: A person must read the definition.
+- id: OCCDS.TRTEMwFL.values
+  kind: values
+  variables: [TRTEMwFL]
+  values: [Y]
+  versions: ['1.1']
+  status: implemented
+  rule: [OCCDS-TRTEMWFL-VALUES]
+- id: OCCDS.ONTRxxFL.values
+  kind: values
+  variables: [ONTRxxFL]
+  values: [Y]
+  versions: ['1.1']
+  status: implemented
+  rule: [OCCDS-ONTRXXFL-VALUES]
+- id: OCCDS.ONTRTwFL.values
+  kind: values
+  variables: [ONTRTwFL]
+  values: [Y]
+  versions: ['1.1']
+  status: implemented
+  rule: [OCCDS-ONTRTWFL-VALUES]
+- id: ADAE.AEBDSYCD.required
+  kind: required
+  variables: [AEBDSYCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AELLT.required
+  kind: required
+  variables: [AELLT]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AELLTCD.required
+  kind: required
+  variables: [AELLTCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEPTCD.required
+  kind: required
+  variables: [AEPTCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEHLT.required
+  kind: required
+  variables: [AEHLT]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEHLTCD.required
+  kind: required
+  variables: [AEHLTCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEHLGT.required
+  kind: required
+  variables: [AEHLGT]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEHLGTCD.required
+  kind: required
+  variables: [AEHLGTCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AESOC.required
+  kind: required
+  variables: [AESOC]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AESOCCD.required
+  kind: required
+  variables: [AESOCCD]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AESTDTC.required
+  kind: required
+  variables: [AESTDTC]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.ASTDT.required
+  kind: required
+  variables: [ASTDT]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEENDTC.required
+  kind: required
+  variables: [AEENDTC]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AENDT.required
+  kind: required
+  variables: [AENDT]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.ASTDY.required
+  kind: required
+  variables: [ASTDY]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AENDY.required
+  kind: required
+  variables: [AENDY]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.TRTEMFL.required
+  kind: required
+  variables: [TRTEMFL]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
+- id: ADAE.AEREL.required
+  kind: required
+  variables: [AEREL]
+  versions: ['1.1']
+  status: not_implemented
+  reason: Only OCCDS 1.1 requires it, and a study does not name its OCCDS version.
 pmda_adam_6_0:
 - id: AD0001
   severity: Reject
@@ -3414,7 +4043,7 @@ pmda_adam_6_0:
   variables: []
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [PMDA-AD0279-1, PMDA-AD0279-2, PMDA-AD0279-3]
+  rule: [OCCDS-AESEVN-VALUES, PMDA-AD0279-1, OCCDS-ASEVN-VALUES, PMDA-AD0279-2, PMDA-AD0279-3]
 - id: AD0280
   severity: Error
   datasets: [ADAE]
@@ -3645,14 +4274,14 @@ pmda_adam_6_0:
   variables: [BROAD, NARROW, SMQzzSC]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [PMDA-AD0312]
+  rule: [OCCDS-SMQZZSC-VALUES, PMDA-AD0312]
 - id: AD0313
   severity: Error
   datasets: [OCCDS, ADAE, MDOCCDS]
   variables: [SMQzzSCN]
   versions: ['1.0', '1.1', '1.2', '1.3']
   status: implemented
-  rule: [PMDA-AD0313]
+  rule: [OCCDS-SMQZZSCN-VALUES, PMDA-AD0313]
 - id: AD0314
   severity: Error
   datasets: [ADAE]
