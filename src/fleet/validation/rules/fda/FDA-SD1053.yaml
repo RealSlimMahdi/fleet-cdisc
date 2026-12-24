@@ -1,0 +1,44 @@
+Core:
+  Id: FDA-SD1053
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when ARMCD is SCRNFAIL or NOTASSGN, which is not an arm of the trial.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1053
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1053
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TA
+    - TV
+Check:
+  all:
+  - name: ARMCD
+    operator: is_contained_by_case_insensitive
+    value:
+    - SCRNFAIL
+    - NOTASSGN
+Outcome:
+  Message: ARMCD is SCRNFAIL or NOTASSGN, which is not an arm of the trial (FDA SD1053)

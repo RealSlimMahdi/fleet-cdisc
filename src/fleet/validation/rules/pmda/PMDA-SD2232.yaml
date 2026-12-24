@@ -1,0 +1,54 @@
+Core:
+  Id: PMDA-SD2232
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when TS has no SSTDTC record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD2232
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD2232
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD2232
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: TS has no SSTDTC record (PMDA SD2232, Warning)
+Operations:
+- id: $records
+  operator: record_count
+  filter:
+    TSPARMCD: SSTDTC

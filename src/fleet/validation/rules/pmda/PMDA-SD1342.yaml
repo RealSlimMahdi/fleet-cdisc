@@ -1,0 +1,42 @@
+Core:
+  Id: PMDA-SD1342
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when RFXENDTC is populated, but RFXSTDTC is null.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1342
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1342
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DM
+Check:
+  all:
+  - name: RFXENDTC
+    operator: non_empty
+  - name: RFXSTDTC
+    operator: empty
+Outcome:
+  Message: RFXENDTC is populated, but RFXSTDTC is null (PMDA SD1342, Warning)

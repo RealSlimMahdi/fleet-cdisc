@@ -1,0 +1,52 @@
+Core:
+  Id: PMDA-SD1118-4
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when DSSTDTC, DSDTC and DSSTDY are all missing.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.2'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1118
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.3'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1118
+        Version: '1'
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1118
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - DS
+Check:
+  all:
+  - name: DSSTDTC
+    operator: empty
+  - name: DSDTC
+    operator: not_exists
+  - name: DSSTDY
+    operator: not_exists
+Outcome:
+  Message: DSSTDTC, DSDTC and DSSTDY are all missing (PMDA SD1118, Warning)

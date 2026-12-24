@@ -1,0 +1,37 @@
+Core:
+  Id: PMDA-SD1450
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when --STINT is present, but --ENINT is not.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD1450
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - CV
+    - EG
+    - PP
+    - RE
+Check:
+  all:
+  - name: --STINT
+    operator: exists
+  - name: --ENINT
+    operator: not_exists
+Outcome:
+  Message: --STINT is present, but --ENINT is not (PMDA SD1450, Error)

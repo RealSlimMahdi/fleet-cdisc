@@ -1,0 +1,46 @@
+Core:
+  Id: PMDA-SD2219
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when STYPE is INTERVENTIONAL, but TS has no TRT record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: PMDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: PMDA Validation Rules
+      Version: '6.0'
+      Rule Identifier:
+        Id: SD2219
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $trigger
+    operator: greater_than
+    value: 0
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: STYPE is INTERVENTIONAL, but TS has no TRT record (PMDA SD2219, Warning)
+Operations:
+- id: $trigger
+  operator: record_count
+  filter:
+    TSPARMCD: STYPE
+    TSVAL: INTERVENTIONAL
+- id: $records
+  operator: record_count
+  filter:
+    TSPARMCD: TRT

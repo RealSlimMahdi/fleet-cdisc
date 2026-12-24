@@ -31,7 +31,8 @@ class TestRegister:
         assert named == {rule["Core"]["Id"] for rule in _ALL_RULES}
 
     def test_a_row_without_a_rule_says_why(self) -> None:
-        assert all(row["core"] for row in _REGISTER["fda_sdtm_1_6"] if row["status"] == "in_core")
+        sheets = [*_REGISTER["fda_sdtm_1_6"], *_REGISTER["pmda_sdtm_6_0"]]
+        assert all(row["core"] for row in sheets if row["status"] == "in_core")
         silent = [
             row["id"]
             for rows in _REGISTER.values()
@@ -109,9 +110,10 @@ class TestResolve:
         assert ids("pmda") > ids(None)
         assert "PMDA-AD0163" in ids("pmda")
         assert ids("fda") == ids(None)
-        assert rule_pack.select_rules("sdtm", "3.4", "pmda") == []
+        sdtm = {agency: rule_pack.select_rules("sdtm", "3.4", agency) for agency in ("pmda", "fda")}
+        for agency, rules in sdtm.items():
+            assert {r["Core"]["Id"].split("-")[0].lower() for r in rules} == {agency}
         assert rule_pack.select_rules("sdtm", "3.4") == []
-        assert rule_pack.select_rules("sdtm", "3.4", "fda")
 
     def test_a_stopped_index_keeps_the_findings_of_the_others(self) -> None:
         report = {
@@ -145,16 +147,10 @@ class TestAuthority:
         with pytest.raises(ValidationSetupError, match="unknown authority 'ema'"):
             build_run_setup(name="ADLB", start=tmp_path, authority="ema")
 
-    @pytest.mark.parametrize(
-        ("name", "authority", "text"),
-        [("DM", "pmda", "no PMDA rule for SDTM yet"), ("ADSL", "fda", "no FDA rule for ADaM yet")],
-    )
-    def test_the_header_says_that_the_agency_has_no_rule_for_the_standard(
-        self, tmp_path: Path, name: str, authority: str, text: str
-    ) -> None:
-        setup = build_run_setup(name=name, start=tmp_path, authority=authority)
+    def test_the_header_says_that_fda_has_no_rule_for_adam(self, tmp_path: Path) -> None:
+        setup = build_run_setup(name="ADSL", start=tmp_path, authority="fda")
 
-        assert text in "\n".join(setup.header_lines())
+        assert "no FDA rule for ADaM yet" in "\n".join(setup.header_lines())
 
 
 # ── Against the engine ────────────────────────────────────────────────── #
@@ -287,8 +283,8 @@ def test_correct_adlb_passes_and_each_mistake_is_named() -> None:
     } <= found(wrong)
 
 
-def _fda_findings(frames: dict[str, pl.DataFrame], version: str) -> set[str]:
-    results = ValidationService().validate_datasets(frames, "sdtm", version, authority="fda")
+def _agency_findings(frames: dict[str, pl.DataFrame], authority: str) -> set[str]:
+    results = ValidationService().validate_datasets(frames, "sdtm", "3.4", authority=authority)
     assert all(r.could_not_run is None for r in results.values())
     return {i.rule_id for r in results.values() for i in r.errors if i.source == "fleet"}
 
@@ -318,7 +314,8 @@ _MEDDRA = "LLT LLTCD PTCD HLT HLTCD HLGT HLGTCD BODSYS BDSYCD SOC SOCCD".split()
 
 
 @needs_engine
-def test_every_fda_rule_fires_on_data_that_breaks_it() -> None:
+@pytest.mark.parametrize("authority", ["pmda", "fda"])
+def test_every_sdtm_rule_fires_on_data_that_breaks_it(authority: str) -> None:
     """DS and TS need several studies: a column or a parameter is present in one only."""
     study = {
         "AE": _sdtm(
@@ -350,23 +347,39 @@ def test_every_fda_rule_fires_on_data_that_breaks_it() -> None:
         "PP": _sdtm("PP", PPTESTCD=["A", "B"], PPSTINT=["PT0H", None], PPENINT=[None, "PT4H"]),
         "EG": _sdtm("EG", EGTESTCD=["QT"], EGSTINT=["PT0H"]),
         "CV": _sdtm("CV", CVTESTCD=["LVEF"], CVENINT=["PT1H"]),
+        "CM": _sdtm("CM", CMTRT=["SALINE"], CMVAMT=[None], CMVAMTU=["mL"]),
+        "SV": _sdtm("SV", VISITNUM=[1.1], VISITDY=[5], SVUPDES=["FALL"]),
+        "TA": pl.DataFrame({"STUDYID": ["S1"], "DOMAIN": ["TA"], "ARMCD": ["Scrnfail"]}),
+        "TE": pl.DataFrame(
+            {"STUDYID": ["S1"] * 2, "DOMAIN": ["TE"] * 2, "ETCD": ["A"] * 2, "ELEMENT": ["A"] * 2}
+        ),
     }
     wrong = [("RANDQT", "2"), ("ADAPT", "MAYBE"), ("ACTSUB", "many")]
     wrong += [(code, "2024-13-01") for code in ("SSTDTC", "SENDTC", "DCUTDTC")]
-    summaries = [_ts(("X", "x")), _ts(*wrong, *((code, "?") for code in _SINGLE * 2))]
+    triggers = [("HLTSUBJI", "N"), ("ADDON", "Y"), ("STYPE", "INTERVENTIONAL")]
+    summaries = [
+        _ts(("X", "x")),
+        _ts(*wrong, *((code, "?") for code in _SINGLE * 2)),
+        _ts(*triggers),
+        _ts(*triggers, ("HLTSUBJI", "Y"), ("TDIGRP", "GOUT"), ("SSTDTC", "2024-01")).vstack(
+            _ts(("TDIGRP", None), ("CURTRT", None), ("TRT", None))
+        ),
+    ]
     dates = [{}, {"DSDTC": [None]}, {"DSSTDY": [None]}, {"DSDTC": [None], "DSSTDY": [None]}]
 
     found: set[str] = set()
     for number, extra in enumerate(dates):
         ds = _sdtm("DS", DSTERM=["COMPLETED"], DSSTDTC=[None], **extra)
-        found |= _fda_findings(study | {"DS": ds, "TS": summaries[number % 2]}, "3.4")
+        found |= _agency_findings(study | {"DS": ds, "TS": summaries[number]}, authority)
 
-    # Every FDA rule runs for 3.4; the older versions run a part of them.
-    assert sorted({r["Core"]["Id"] for r in rule_pack._load("fda")} - found) == []
+    # Every rule runs for 3.4; the older versions run a part of them.
+    expected = {r["Core"]["Id"] for r in rule_pack.select_rules("sdtm", "3.4", authority)}
+    assert sorted(expected - found) == []
 
 
 @needs_engine
-def test_correct_sdtm_has_no_fda_finding() -> None:
+@pytest.mark.parametrize("authority", ["pmda", "fda"])
+def test_correct_sdtm_has_no_agency_finding(authority: str) -> None:
     dm = pl.from_repr("""
     ┌─────────┬────────┬─────────┬──────────┬────────────┬────────────┬────────────┐
     │ STUDYID ┆ DOMAIN ┆ USUBJID ┆ ACTARMCD ┆ RFSTDTC    ┆ RFXSTDTC   ┆ RFXENDTC   │
@@ -388,7 +401,7 @@ def test_correct_sdtm_has_no_fda_finding() -> None:
         AEENDY=[1, None],
     )
 
-    assert _fda_findings({"DM": dm, "AE": ae}, "3.4") == set()
+    assert _agency_findings({"DM": dm, "AE": ae}, authority) == set()
 
 
 @needs_engine

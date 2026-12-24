@@ -255,6 +255,7 @@ engine, in a run of their own, and each finding shows the source `(fleet)`.
 | ADaMIG 1.0 to 1.3 | every validation of ADSL or a BDS dataset | the variable definitions of the ADaMIG |
 | OCCDS 1.0 and 1.1 | every validation of ADAE or another occurrence dataset, ADaMIG 1.1 to 1.3 | the variable definitions of the OCCDS guides |
 | PMDA, ADaM sheet | ADaM, with `authority="pmda"` | PMDA Validation Rules 6.0 |
+| PMDA, SDTM sheet | SDTM, with `authority="pmda"` | PMDA Validation Rules 6.0 |
 | FDA, SDTMIG rows | SDTM, with `authority="fda"` | FDA Validator Rules 1.6 |
 
 One validation takes one authority. The CDISC rules always run too:
@@ -264,7 +265,7 @@ adlb.adam.validate("ADLB", authority="pmda")
 ```
 
 ```bash
-fleet validate data/adam --pmda
+fleet validate --pmda
 fleet validate data/sdtm --fda
 ```
 
@@ -293,12 +294,13 @@ the `N` too.
 [`register.yaml`](https://github.com/RealSlimMahdi/fleet-cdisc/blob/main/src/fleet/validation/rules/register.yaml)
 lists each source rule with its status: `implemented` (with the rule ID),
 `in_core` (CORE checks it), `not_implemented`, `not_relevant` or
-`not_checkable`, and the reason. Fleet has no PMDA rule for SDTM and no FDA
-rule for ADaM yet, and the report header says so.
+`not_checkable`, and the reason. The FDA sheet has no rule for ADaM, and the
+report header says so.
 
-**The FDA sheet stops at SDTMIG 3.3.** Fleet runs an FDA rule on 3.4 only when
-the rule fits SDTMIG 3.4, CORE does not check it, and it does not report
-correct data. For example FDA rule SD0087 asks for RFSTDTC for every
+**An agency rule for SDTM must add a true finding.** Fleet runs it only when it
+fits SDTMIG 3.4, CORE does not check it, and it does not report correct data.
+The FDA sheet stops at SDTMIG 3.3, and the PMDA sheet has a column for 3.4. The
+two share most rule IDs, so the PMDA sheet says which FDA rules fit 3.4. For example FDA rule SD0087 asks for RFSTDTC for every
 randomized subject. In 3.4 a subject who is randomized but not treated can
 have none, so Fleet does not run it.
 

@@ -1,0 +1,44 @@
+Core:
+  Id: FDA-SD1306
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when HLTSUBJI is Y, but TSVAL of TDIGRP is populated.
+Rule Type: Record Data
+Sensitivity: Record
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD1306
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $trigger
+    operator: greater_than
+    value: 0
+  - name: TSPARMCD
+    operator: equal_to
+    value: TDIGRP
+  - name: TSVAL
+    operator: non_empty
+Outcome:
+  Message: HLTSUBJI is Y, but TSVAL of TDIGRP is populated (FDA SD1306)
+Operations:
+- id: $trigger
+  operator: record_count
+  filter:
+    TSPARMCD: HLTSUBJI
+    TSVAL: Y

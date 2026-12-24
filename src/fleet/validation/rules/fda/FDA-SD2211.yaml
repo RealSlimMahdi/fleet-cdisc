@@ -1,0 +1,46 @@
+Core:
+  Id: FDA-SD2211
+  Status: Draft
+  Version: '1'
+Description: Raise a finding when HLTSUBJI is N, but TS has no TDIGRP record.
+Rule Type: Record Data
+Sensitivity: Dataset
+Executability: Fully Executable
+Authorities:
+- Organization: FDA
+  Standards:
+  - Name: SDTMIG
+    Version: '3.4'
+    References:
+    - Origin: FDA Validator Rules
+      Version: '1.6'
+      Rule Identifier:
+        Id: SD2211
+        Version: '1'
+Scope:
+  Classes:
+    Include:
+    - ALL
+  Domains:
+    Include:
+    - TS
+Check:
+  all:
+  - name: $trigger
+    operator: greater_than
+    value: 0
+  - name: $records
+    operator: equal_to
+    value: 0
+Outcome:
+  Message: HLTSUBJI is N, but TS has no TDIGRP record (FDA SD2211)
+Operations:
+- id: $trigger
+  operator: record_count
+  filter:
+    TSPARMCD: HLTSUBJI
+    TSVAL: N
+- id: $records
+  operator: record_count
+  filter:
+    TSPARMCD: TDIGRP

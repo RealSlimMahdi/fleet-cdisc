@@ -2,7 +2,7 @@ Core:
   Id: FDA-SD1449-9
   Status: Draft
   Version: '1'
-Description: Raise a finding when AETERM is populated, but AEBDSYCD is null.
+Description: Raise a finding when AETERM is populated, but AESOC is null.
 Rule Type: Record Data
 Sensitivity: Record
 Executability: Fully Executable
@@ -44,7 +44,7 @@ Check:
   all:
   - name: AETERM
     operator: non_empty
-  - name: AEBDSYCD
+  - name: AESOC
     operator: empty
 Outcome:
-  Message: AETERM is populated, but AEBDSYCD is null (FDA SD1449)
+  Message: AETERM is populated, but AESOC is null (FDA SD1449)

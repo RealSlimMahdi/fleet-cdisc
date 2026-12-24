@@ -5,7 +5,7 @@ forgotten silently:
 
 - the variable definitions of the ADaMIG and of the OCCDS guides, from the
   CDISC Library API;
-- the ADaM sheet of the PMDA Validation Rules;
+- the ADaM and SDTM sheets of the PMDA Validation Rules;
 - the FDA Validator Rules, the rows for SDTMIG.
 
 It keeps facts only (IDs, variables, versions, severity), not the source text.
@@ -265,16 +265,41 @@ def fda_rules(workbook: Path, core: Path) -> list[dict]:
     return rows
 
 
+def pmda_sdtm_rules(workbook: Path, fda: list[dict]) -> list[dict]:
+    """The rows of the PMDA SDTM sheet for SDTMIG 3.2, 3.3 and 3.4.
+
+    The sheet names no CDISC rule, but it shares most IDs with the FDA sheet,
+    so the CORE rules of a row are those of the FDA row with the same ID.
+    """
+    core = {row["id"]: row["core"] for row in fda if "core" in row}
+    rows = []
+    for cells in _sheet(workbook, "SDTM Rules"):
+        if not re.fullmatch(r"[A-Z]{2}\d+[A-Z]?", cells.get("A", "")):
+            continue
+        row: dict = {
+            "id": cells["A"],
+            "severity": cells.get("E", ""),
+            "domains": [d.strip() for d in cells.get("D", "").split(",") if d.strip()],
+            "versions": [v for v, c in (("3.2", "H"), ("3.3", "I"), ("3.4", "J")) if cells.get(c)],
+        }
+        if cells["A"] in core:
+            row["core"] = {version: list(rules) for version, rules in core[cells["A"]].items()}
+        rows.append(row)
+    return rows
+
+
 def build(
     adamig: Path, pmda: Path, fda: Path, core: Path, register: Path = REGISTER
 ) -> dict[str, list[dict]]:
     """The register content, with the status of the present file kept."""
     old = yaml.safe_load(register.read_text(encoding="utf-8")) if register.exists() else {}
+    fda_rows = fda_rules(fda, core)
     sources = {
         "adamig": adamig_requirements(adamig),
         "occds": occds_requirements(adamig),
         "pmda_adam_6_0": pmda_rules(pmda),
-        "fda_sdtm_1_6": fda_rules(fda, core),
+        "pmda_sdtm_6_0": pmda_sdtm_rules(pmda, fda_rows),
+        "fda_sdtm_1_6": fda_rows,
     }
     for source, rows in sources.items():
         kept = {row["id"]: row for row in old.get(source, [])}

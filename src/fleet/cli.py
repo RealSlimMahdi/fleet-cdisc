@@ -3127,7 +3127,7 @@ def _add_exec_parsers(sub: argparse._SubParsersAction) -> None:
         const="pmda",
         default=None,
         help=(
-            "Run the PMDA rules with the CDISC rules (ADaM only today). "
+            "Run the PMDA rules with the CDISC rules: ADaM, and the SDTM rules CORE lacks. "
             "Default: validation.authority from the discovered study_config.yaml."
         ),
     )
